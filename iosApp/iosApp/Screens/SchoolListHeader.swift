@@ -233,32 +233,11 @@ struct AportarSheet: View {
     var onEscuela: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("APORTAR AL CATÁLOGO")
-                .font(Cumbre.mono(11, .bold)).tracking(1.2)
-                .foregroundStyle(Cumbre.terra)
-            opcion(L("Una piedra, desde una foto"),
-                   L("La foto dice en qué escuela se hizo"), onPiedra)
-            opcion(L("Una escuela nueva"),
-                   L("Si el sitio no está en el catálogo"), onEscuela)
-            Spacer()
+        OptionsSheet(title: L("APORTAR AL CATÁLOGO")) {
+            OptionCard(icon: "camera", title: L("Una piedra, desde una foto"),
+                       detail: L("La foto dice en qué escuela se hizo"), action: onPiedra)
+            OptionCard(icon: "mappin.and.ellipse", title: L("Una escuela nueva"),
+                       detail: L("Si el sitio no está en el catálogo"), action: onEscuela)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Cumbre.bg.ignoresSafeArea())
-    }
-
-    private func opcion(_ titulo: String, _ detalle: String,
-                        _ accion: @escaping () -> Void) -> some View {
-        Button(action: accion) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(titulo).font(.system(size: 16)).foregroundStyle(Cumbre.ink)
-                Text(detalle).font(.system(size: 13)).foregroundStyle(Cumbre.ink3)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .overlay(Rectangle().stroke(Cumbre.ink, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
     }
 }

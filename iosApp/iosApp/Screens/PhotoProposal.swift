@@ -207,15 +207,10 @@ struct SubmitBlockPhotoFlow: View {
             // distintos cada vez (Álvaro, 2026-08-23). Con el frame fijo,
             // el ancla es siempre el contenedor entero → posición estable.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // confirmationDialog NATIVO en vez del propio hecho a mano: el
-            // propio no respondía al toque (2026-08-22: "no funciona
-            // para poder pulsarlo") — el nativo es simple pero SIEMPRE
-            // pulsable, que es lo de verdad importa.
-            .confirmationDialog("¿Cómo quieres la foto?", isPresented: $eligiendoOrigen) {
-                Button("Hacer foto ahora") { presentaCamara() }
-                Button("Elegir de galería") { presentaSelector() }
-                Button("Cancelar", role: .cancel) { onDismiss() }
-            }
+            .photoSourceSheet(isPresented: $eligiendoOrigen,
+                              onCamera: { presentaCamara() },
+                              onGallery: { presentaSelector() },
+                              onCancel: { onDismiss() })
             .alert("No se puede ubicar la foto", isPresented: Binding(
                 get: { aviso != nil }, set: { if !$0 { aviso = nil; onDismiss() } })
             ) {

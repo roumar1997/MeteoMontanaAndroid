@@ -549,15 +549,11 @@
     <string name="day_detail_screen_sin_datos_horarios_para">Sin datos horarios para este día.</string>
     <string name="day_detail_screen_indice_del_dia">ÍNDICE DEL DÍA</string>
     <string name="add_line_row_descripcion_opcional">Descripción (opcional)</string>
-    <string name="add_lines_flow_como_quieres_la_foto">¿Cómo quieres la foto?</string>
-    <string name="add_lines_flow_elegir_de_galeria">ELEGIR DE GALERÍA</string>
     <string name="boulder_form_dialog_rellena_los_datos_de">Rellena los datos de la piedra. Podrás añadir fotos y dibujar las líneas de cada ascenso sobre ellas.</string>
     <string name="boulder_form_dialog_es_una_piedra_de">¿Es una piedra de boulder (sentadas, bloques cortos) o de vía (escalada deportiva, más larga)?</string>
     <string name="boulder_form_dialog_orientacion_de_la_piedra">ORIENTACIÓN DE LA PIEDRA (opcional)</string>
     <string name="boulder_form_dialog_muro_sector_y_numeracion">Muro, sector y numeración</string>
     <string name="boulder_form_dialog_orientacion_de_esta_cara">ORIENTACIÓN DE ESTA CARA (opcional)</string>
-    <string name="boulder_form_dialog_como_quieres_la_foto">¿Cómo quieres la foto?</string>
-    <string name="boulder_form_dialog_elegir_de_galeria">ELEGIR DE GALERÍA</string>
     <string name="boulder_form_dialog_vias_en_esta_foto">VÍAS EN ESTA FOTO</string>
     <string name="boulder_form_dialog_anadir_via">+ AÑADIR VÍA</string>
     <string name="boulder_form_dialog_anade_una_foto_para">Añade una foto para poder dibujar las líneas</string>
@@ -627,8 +623,6 @@
     <string name="school_list_screen_te_es_util_la">¿Te es útil la app?</string>
     <string name="school_list_screen_invitame_a_un_cafe">☕ INVÍTAME A UN CAFÉ</string>
     <string name="school_list_screen_cada_cafe_nos_acerca">Cada café nos acerca a nuevas funciones. ¡Gracias de corazón!</string>
-    <string name="submit_block_photo_flow_como_quieres_la_foto">¿Cómo quieres la foto?</string>
-    <string name="submit_block_photo_flow_elegir_de_galeria">ELEGIR DE GALERÍA</string>
     <string name="submit_block_photo_flow_en_que_escuela_es">¿En qué escuela es esta piedra?</string>
     <string name="submit_school_screen_pega_aqui_ej_40">Pega aquí ej: 40.4168, -3.7038</string>
     <string name="submit_school_screen_notas">NOTAS</string>
@@ -777,7 +771,6 @@
     <string name="add_line_row_v2_tipo_de_inicio">Tipo de inicio</string>
     <string name="add_line_row_v2_grado">Grado</string>
     <string name="add_lines_flow_v2_cancelar">CANCELAR</string>
-    <string name="add_lines_flow_v2_hacer_foto_ahora">HACER FOTO AHORA</string>
     <string name="boulder_form_dialog_v2_si_estas_mirando_la_pared">Si estás mirando la pared, ella mira al contrario.</string>
     <string name="boulder_form_dialog_v2_estas_mirando_al">Estás mirando al %1$s · %2$s</string>
     <string name="boulder_form_dialog_v2_linea_dibujada_1_s_puntos">✓ Línea dibujada (%1$s puntos)</string>
@@ -786,7 +779,6 @@
     <string name="boulder_form_dialog_v2_nombre_opcional">Nombre (opcional)</string>
     <string name="boulder_form_dialog_v2_coordenadas_lat_lon">COORDENADAS (LAT, LON)</string>
     <string name="boulder_form_dialog_v2_cancelar">CANCELAR</string>
-    <string name="boulder_form_dialog_v2_hacer_foto_ahora">HACER FOTO AHORA</string>
     <string name="boulder_form_dialog_v2_seleccionar_foto">SELECCIONAR FOTO</string>
     <string name="boulder_form_dialog_v2_sin_foto_seleccionada">Sin foto seleccionada</string>
     <string name="boulder_form_dialog_v2_cambiar_foto">CAMBIAR FOTO</string>
@@ -974,7 +966,6 @@
     <string name="submit_block_photo_flow_v2_buscar_escuela">Buscar escuela…</string>
     <string name="submit_block_photo_flow_v2_esta_foto_no_trae_ubicacion">Esta foto no trae ubicación (frecuente si llegó por WhatsApp — borra esos datos al reenviarla). Elige la escuela y coloca el punto a mano en el mapa.</string>
     <string name="submit_block_photo_flow_v2_cancelar_2">CANCELAR</string>
-    <string name="submit_block_photo_flow_v2_hacer_foto_ahora">HACER FOTO AHORA</string>
     <string name="my_submissions_screen_v2_motivo_1_s">Motivo: %1$s</string>
     <string name="my_submissions_screen_v2_motivo_1_s_2">Motivo: %1$s</string>
     <string name="submit_school_screen_v2_escribe_el_valor">Escribe el valor</string>
@@ -2306,4 +2297,7 @@
     <string name="propose_guide_send_title">ENVIAR</string>
     <string name="propose_guide_send_body">Ya está. Revísalo y pulsa Enviar, arriba. Un admin lo revisa antes de publicarlo.</string>
     <string name="meetups_sheet_see">VER %1$d QUEDADAS</string>
+    <string name="photo_source_title">¿CÓMO QUIERES LA FOTO?</string>
+    <string name="photo_source_camera">Hacer foto ahora</string>
+    <string name="photo_source_gallery">Elegir de galería</string>
 </resources>

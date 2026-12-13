@@ -158,9 +158,8 @@ extension BoulderFormSheet {
                             .overlay(RoundedRectangle(cornerRadius: Cumbre.pillRadius).stroke(Cumbre.rule, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .confirmationDialog("¿Cómo quieres la foto?", isPresented: $eligiendoOrigenFotoCara) {
-                        Button("HACER FOTO AHORA") {
-                            let idx = faceIdx
+                    .photoSourceSheet(isPresented: $eligiendoOrigenFotoCara, onCamera: {
+                        let idx = faceIdx
                             CameraAccess.request { granted in
                                 guard granted else { return }
                                 presentSystemCamera(context: "piedra-nueva-\(idx)") { image in
@@ -168,10 +167,9 @@ extension BoulderFormSheet {
                                     sendError = nil
                                 }
                             }
-                        }
-                        Button("ELEGIR DE GALERÍA") { elegirFotoDeGaleria() }
-                        Button("CANCELAR", role: .cancel) {}
-                    }
+                    }, onGallery: {
+                        elegirFotoDeGaleria()
+                    })
                     // F: orientación de ESTA cara (opcional). Solo tiene
                     // sentido con varias fotos; con una sola vale la general.
                     if faces.count > 1 {

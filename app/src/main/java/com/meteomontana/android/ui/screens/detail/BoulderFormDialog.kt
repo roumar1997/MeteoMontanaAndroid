@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.screens.schools.PhotoSourceSheet
 import com.meteomontana.android.util.CatalogLabels
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.ui.theme.CumbrePillShape
@@ -355,27 +356,10 @@ internal fun BoulderFormDialog(
         }
 
         if (eligiendoOrigenFoto) {
-            // AlertDialog NATIVO (mismo patrón que el resto de la app): siempre
-            // pulsable en cualquier móvil.
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { eligiendoOrigenFoto = false },
-                title = { Text(stringResource(R.string.boulder_form_dialog_como_quieres_la_foto)) },
-                text = {
-                    Column {
-                        androidx.compose.material3.TextButton(
-                            onClick = { eligiendoOrigenFoto = false; launchCamera() },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(stringResource(R.string.boulder_form_dialog_v2_hacer_foto_ahora), modifier = Modifier.fillMaxWidth()) }
-                        androidx.compose.material3.TextButton(
-                            onClick = { eligiendoOrigenFoto = false; elegirFoto() },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(stringResource(R.string.boulder_form_dialog_elegir_de_galeria), modifier = Modifier.fillMaxWidth()) }
-                    }
-                },
-                confirmButton = {},
-                dismissButton = {
-                    androidx.compose.material3.TextButton(onClick = { eligiendoOrigenFoto = false }) { Text(stringResource(R.string.boulder_form_dialog_v2_cancelar)) }
-                }
+            PhotoSourceSheet(
+                onDismiss = { eligiendoOrigenFoto = false },
+                onCamera = { eligiendoOrigenFoto = false; launchCamera() },
+                onGallery = { eligiendoOrigenFoto = false; elegirFoto() }
             )
         }
 

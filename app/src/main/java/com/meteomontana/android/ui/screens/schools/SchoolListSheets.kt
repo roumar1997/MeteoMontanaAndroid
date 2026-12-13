@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddLocationAlt
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.GridView
@@ -77,57 +79,25 @@ import kotlinx.coroutines.flow.first
 // Hojas y avisos de Escuelas: «Aportar», banner y diálogo del café, y su botón con borde.
 
 /** Las dos formas de aportar al catalogo, cada una con su porque. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun AportarSheet(
     onDismiss: () -> Unit,
     onPiedra: () -> Unit,
     onEscuela: () -> Unit
 ) {
-    androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        shape = com.meteomontana.android.ui.components.CumbreSheetShape
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()
-            .cumbreSheetSurface()
-            .padding(Spacing.lg)) {
-            Text(
-                stringResource(R.string.contribute_title),
-                style = com.meteomontana.android.ui.theme.EyebrowTextStyle,
-                color = Terra
-            )
-            Spacer(Modifier.height(Spacing.md))
-            AportarOpcion(
-                titulo = stringResource(R.string.contribute_block),
-                detalle = stringResource(R.string.contribute_block_hint),
-                onClick = onPiedra
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            AportarOpcion(
-                titulo = stringResource(R.string.contribute_school),
-                detalle = stringResource(R.string.contribute_school_hint),
-                onClick = onEscuela
-            )
-            Spacer(Modifier.height(Spacing.xl))
-        }
-    }
-}
-
-@Composable
-internal fun AportarOpcion(titulo: String, detalle: String, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .border(1.dp, MaterialTheme.colorScheme.onBackground, MaterialTheme.shapes.small)
-            .clickable(onClick = onClick)
-            .padding(Spacing.md)
-    ) {
-        Text(titulo, style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground)
-        Text(detalle, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    OptionsSheet(stringResource(R.string.contribute_title), onDismiss) {
+        AportarOpcion(
+            icono = Icons.Outlined.PhotoCamera,
+            titulo = stringResource(R.string.contribute_block),
+            detalle = stringResource(R.string.contribute_block_hint),
+            onClick = onPiedra
+        )
+        AportarOpcion(
+            icono = Icons.Outlined.AddLocationAlt,
+            titulo = stringResource(R.string.contribute_school),
+            detalle = stringResource(R.string.contribute_school_hint),
+            onClick = onEscuela
+        )
     }
 }
 

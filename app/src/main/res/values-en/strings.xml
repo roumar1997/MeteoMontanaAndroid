@@ -490,15 +490,11 @@
     <string name="day_detail_screen_sin_datos_horarios_para">No hourly data for this day.</string>
     <string name="day_detail_screen_indice_del_dia">DAY INDEX</string>
     <string name="add_line_row_descripcion_opcional">Description (optional)</string>
-    <string name="add_lines_flow_como_quieres_la_foto">How do you want the photo?</string>
-    <string name="add_lines_flow_elegir_de_galeria">PICK FROM GALLERY</string>
     <string name="boulder_form_dialog_rellena_los_datos_de">Fill in the rock\'s details. You\'ll be able to add photos and draw each climb\'s lines on them.</string>
     <string name="boulder_form_dialog_es_una_piedra_de">Is it a boulder (sit-starts, short problems) or a route (sport climbing, longer)?</string>
     <string name="boulder_form_dialog_orientacion_de_la_piedra">BOULDER ORIENTATION (optional)</string>
     <string name="boulder_form_dialog_muro_sector_y_numeracion">Wall, sector and numbering</string>
     <string name="boulder_form_dialog_orientacion_de_esta_cara">ORIENTATION OF THIS FACE (optional)</string>
-    <string name="boulder_form_dialog_como_quieres_la_foto">How do you want the photo?</string>
-    <string name="boulder_form_dialog_elegir_de_galeria">PICK FROM GALLERY</string>
     <string name="boulder_form_dialog_vias_en_esta_foto">ROUTES IN THIS PHOTO</string>
     <string name="boulder_form_dialog_anadir_via">+ ADD ROUTE</string>
     <string name="boulder_form_dialog_anade_una_foto_para">Add a photo to draw the lines</string>
@@ -568,8 +564,6 @@
     <string name="school_list_screen_te_es_util_la">Does the app help you?</string>
     <string name="school_list_screen_invitame_a_un_cafe">☕ BUY ME A COFFEE</string>
     <string name="school_list_screen_cada_cafe_nos_acerca">Every coffee brings us closer to new features. Thank you so much!</string>
-    <string name="submit_block_photo_flow_como_quieres_la_foto">How do you want the photo?</string>
-    <string name="submit_block_photo_flow_elegir_de_galeria">PICK FROM GALLERY</string>
     <string name="submit_block_photo_flow_en_que_escuela_es">Which school is this boulder at?</string>
     <string name="submit_school_screen_pega_aqui_ej_40">Paste here e.g.: 40.4168, -3.7038</string>
     <string name="submit_school_screen_notas">NOTES</string>
@@ -718,7 +712,6 @@
     <string name="add_line_row_v2_tipo_de_inicio">Start type</string>
     <string name="add_line_row_v2_grado">Grade</string>
     <string name="add_lines_flow_v2_cancelar">CANCEL</string>
-    <string name="add_lines_flow_v2_hacer_foto_ahora">TAKE PHOTO NOW</string>
     <string name="boulder_form_dialog_v2_si_estas_mirando_la_pared">If you\'re facing the wall, it faces the opposite way.</string>
     <string name="boulder_form_dialog_v2_estas_mirando_al">You\'re facing %1$s · %2$s</string>
     <string name="boulder_form_dialog_v2_linea_dibujada_1_s_puntos">✓ Line drawn (%1$s points)</string>
@@ -727,7 +720,6 @@
     <string name="boulder_form_dialog_v2_nombre_opcional">Name (optional)</string>
     <string name="boulder_form_dialog_v2_coordenadas_lat_lon">COORDINATES (LAT, LON)</string>
     <string name="boulder_form_dialog_v2_cancelar">CANCEL</string>
-    <string name="boulder_form_dialog_v2_hacer_foto_ahora">TAKE PHOTO NOW</string>
     <string name="boulder_form_dialog_v2_seleccionar_foto">SELECT PHOTO</string>
     <string name="boulder_form_dialog_v2_sin_foto_seleccionada">No photo selected</string>
     <string name="boulder_form_dialog_v2_cambiar_foto">CHANGE PHOTO</string>
@@ -915,7 +907,6 @@
     <string name="submit_block_photo_flow_v2_buscar_escuela">Search school…</string>
     <string name="submit_block_photo_flow_v2_esta_foto_no_trae_ubicacion">This photo has no location data (common if it came via WhatsApp — it strips that data when forwarding). Choose the school and place the point by hand on the map.</string>
     <string name="submit_block_photo_flow_v2_cancelar_2">CANCEL</string>
-    <string name="submit_block_photo_flow_v2_hacer_foto_ahora">TAKE PHOTO NOW</string>
     <string name="my_submissions_screen_v2_motivo_1_s">Reason: %1$s</string>
     <string name="my_submissions_screen_v2_motivo_1_s_2">Reason: %1$s</string>
     <string name="submit_school_screen_v2_escribe_el_valor">Type the value</string>
@@ -2247,4 +2238,7 @@
     <string name="propose_guide_send_title">SEND</string>
     <string name="propose_guide_send_body">All set. Check it and tap Send at the top. An admin reviews it before it goes live.</string>
     <string name="meetups_sheet_see">SEE %1$d MEETUPS</string>
+    <string name="photo_source_title">HOW DO YOU WANT THE PHOTO?</string>
+    <string name="photo_source_camera">Take photo now</string>
+    <string name="photo_source_gallery">Pick from gallery</string>
 </resources>

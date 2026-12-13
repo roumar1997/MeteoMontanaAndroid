@@ -100,32 +100,46 @@ fun BlocksSection(
     }
     // Aqui la escuela YA se conoce: solo hace falta que la foto sepa donde se
     // hizo. Nada de buscarla por cercania como en la lista de escuelas.
-    val elegirFotoDePiedra = com.meteomontana.android.ui.components.rememberSelectorDeFoto { uri ->
-        if (uri != null) {
-            val donde = com.meteomontana.android.ui.components.readPhotoLocation(ctx, uri)
-            val km = donde?.let {
-                com.meteomontana.android.domain.util.Geo.haversineKm(
-                    it.lat, it.lon, schoolLat, schoolLon)
-            }
-            if (donde == null) {
-                avisoFoto = ctx.getString(com.meteomontana.android.R.string.photo_no_coords)
-            } else if (km != null &&
-                km > com.meteomontana.android.domain.util.PhotoPlacement.RADIO_ESCUELA_KM) {
-                // La piedra se coloca DONDE SE HIZO LA FOTO. Si la foto es de
-                // otro sitio, acabaria en el mapa de esta escuela a kilometros
-                // de ella. Quite este control al entrar desde la escuela
-                // pensando que "ya sabemos cual es" — y Rodrigo colo una foto de
-                // Valsain en Zarzalejo, a 32 km.
-                avisoFoto = AppText.get(R.string.blocks_section_photo_far, km.toInt(), schoolName)
-            } else {
-                photoSeed = com.meteomontana.android.ui.screens.detail.PhotoSeed(
-                    photoUri = uri,
-                    lat = donde.lat, lon = donde.lon,
-                    aspect = donde.cameraDegrees?.let {
-                        com.meteomontana.android.domain.util.PhotoPlacement.aspectFromCameraDirection(it)
-                    })
-            }
+    fun usarFoto(uri: android.net.Uri, donde: com.meteomontana.android.ui.components.PhotoLocation?) {
+        val km = donde?.let {
+            com.meteomontana.android.domain.util.Geo.haversineKm(
+                it.lat, it.lon, schoolLat, schoolLon)
         }
+        if (donde == null) {
+            avisoFoto = ctx.getString(com.meteomontana.android.R.string.photo_no_coords)
+        } else if (km != null &&
+            km > com.meteomontana.android.domain.util.PhotoPlacement.RADIO_ESCUELA_KM) {
+            // La piedra se coloca DONDE SE HIZO LA FOTO. Si la foto es de
+            // otro sitio, acabaria en el mapa de esta escuela a kilometros
+            // de ella. Quite este control al entrar desde la escuela
+            // pensando que "ya sabemos cual es" — y Rodrigo colo una foto de
+            // Valsain en Zarzalejo, a 32 km.
+            avisoFoto = AppText.get(R.string.blocks_section_photo_far, km.toInt(), schoolName)
+        } else {
+            photoSeed = com.meteomontana.android.ui.screens.detail.PhotoSeed(
+                photoUri = uri,
+                lat = donde.lat, lon = donde.lon,
+                aspect = donde.cameraDegrees?.let {
+                    com.meteomontana.android.domain.util.PhotoPlacement.aspectFromCameraDirection(it)
+                })
+        }
+    }
+    val elegirDeGaleria = com.meteomontana.android.ui.components.rememberSelectorDeFoto { uri ->
+        if (uri != null) usarFoto(uri, com.meteomontana.android.ui.components.readPhotoLocation(ctx, uri))
+    }
+    // Sin GPS al hacer la foto aquí, se parte del centro de la escuela y el punto se ajusta en el mapa (como iOS).
+    val hacerFoto = com.meteomontana.android.ui.screens.schools.rememberLocatedCamera(onPhoto = { uri, donde ->
+        usarFoto(uri, donde ?: com.meteomontana.android.ui.components.PhotoLocation(schoolLat, schoolLon, null))
+    })
+    var eligiendoOrigen by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    if (eligiendoOrigen) {
+        com.meteomontana.android.ui.screens.schools.PhotoSourceSheet(
+            onDismiss = { eligiendoOrigen = false },
+            onCamera = { eligiendoOrigen = false; hacerFoto() },
+            onGallery = { eligiendoOrigen = false; elegirDeGaleria() }
+        )
     }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         SchoolMap(
@@ -137,7 +151,7 @@ fun BlocksSection(
             schoolId      = schoolId,
             viewModel     = viewModel,
             photoSeed     = photoSeed,
-            onPickBoulderFromPhoto = elegirFotoDePiedra,
+            onPickBoulderFromPhoto = { eligiendoOrigen = true },
             onPhotoSeedConsumed = { photoSeed = null },
             borrador = borradorPiedra,
             onGuardarBorrador = { d -> val con = d.copy(schoolId = schoolId); borradores.save(con); borradorPiedra = con },

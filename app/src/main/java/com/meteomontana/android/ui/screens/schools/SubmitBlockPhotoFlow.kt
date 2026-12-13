@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -75,8 +73,6 @@ fun SubmitBlockPhotoFlow(
     // Elegir origen ANTES de lanzar nada: cámara en el momento o galería
     // (Rodrigo, 2026-08-21: "que te permita hacerla en ese mismo momento").
     var eligiendoOrigen by remember { mutableStateOf(true) }
-    var pidiendoUbicacionCamara by remember { mutableStateOf(false) }
-    var cameraUriPendiente by remember { mutableStateOf<Uri?>(null) }
 
     fun seedYAbrir(schoolId: String, uri: Uri, lat: Double, lon: Double, aspect: String?) {
         seedStore.put(PhotoProposalSeed.Seed(schoolId, uri.toString(), lat, lon, aspect))
@@ -132,97 +128,13 @@ fun SubmitBlockPhotoFlow(
         if (uri == null) onDismiss() else elegida(uri)
     }
 
-    // Cámara en el momento: la foto se guarda en un fichero propio (vía
-    // FileProvider) y la ubicación NO sale del EXIF —lo escribe el propio
-    // fabricante de la cámara, si le da la gana— sino del GPS del móvil AHORA
-    // MISMO, que es justo lo que se necesita al fotografiar en la roca.
-    val cameraLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.TakePicture()
-    ) { ok ->
-        val uri = cameraUriPendiente
-        if (ok && uri != null) { pidiendoUbicacionCamara = true }
-        else onDismiss()
-    }
-    fun launchCamera() {
-        val dir = java.io.File(context.cacheDir, "propuesta-piedra").apply { mkdirs() }
-        val file = java.io.File(dir, "foto-${System.currentTimeMillis()}.jpg")
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            context, "${context.packageName}.fileprovider", file
-        )
-        cameraUriPendiente = uri
-        runCatching { cameraLauncher.launch(uri) }
-    }
-    val locationPermLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
-    ) { /* se comprueba el resultado leyendo el permiso directamente abajo */ }
-
-    if (pidiendoUbicacionCamara) {
-        val uri = cameraUriPendiente
-        LaunchedEffect(uri) {
-            if (uri == null) { onDismiss(); return@LaunchedEffect }
-            val fino = androidx.core.content.ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.ACCESS_FINE_LOCATION
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            val aprox = androidx.core.content.ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.ACCESS_COARSE_LOCATION
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (!fino && !aprox) {
-                locationPermLauncher.launch(arrayOf(
-                    android.Manifest.permission.ACCESS_FINE_LOCATION,
-                    android.Manifest.permission.ACCESS_COARSE_LOCATION
-                ))
-                // Sin bloquear en seco: si el usuario deniega, se sigue sin
-                // ubicación (mismo camino que una foto sin EXIF).
-                kotlinx.coroutines.delay(400)
-            }
-            val fused = com.google.android.gms.location.LocationServices
-                .getFusedLocationProviderClient(context)
-            // CON TOPE: sin él, en interiores o con mala señal getCurrentLocation
-            // puede tardar mucho más de lo razonable y parece que "no pasa nada"
-            // tras hacer la foto (Rodrigo, 2026-08-22). A los 8 s se sigue sin
-            // ubicación, por el mismo camino que una foto sin EXIF.
-            val donde: com.meteomontana.android.ui.components.PhotoLocation? = runCatching {
-                kotlinx.coroutines.withTimeoutOrNull(8000) {
-                    val ok = androidx.core.content.ContextCompat.checkSelfPermission(
-                        context, android.Manifest.permission.ACCESS_COARSE_LOCATION
-                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    if (!ok) return@withTimeoutOrNull null
-                    @Suppress("MissingPermission")
-                    val loc = fused.getCurrentLocation(
-                        com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, null
-                    ).await()
-                    loc?.let { com.meteomontana.android.ui.components.PhotoLocation(it.latitude, it.longitude, null) }
-                }
-            }.getOrNull()
-            pidiendoUbicacionCamara = false
-            procesar(uri, donde)
-        }
-    }
+    val launchCamera = rememberLocatedCamera(onPhoto = { uri, donde -> procesar(uri, donde) }, onCancel = onDismiss)
 
     if (eligiendoOrigen) {
-        // AlertDialog NATIVO en vez del propio hecho a mano: el propio no
-        // respondía al toque en algunos móviles (Rodrigo, 2026-08-22: "no
-        // funciona para poder pulsarlo") — el nativo es simple pero SIEMPRE
-        // pulsable, que es lo que de verdad importa.
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { eligiendoOrigen = false; onDismiss() },
-            title = { Text(stringResource(R.string.submit_block_photo_flow_como_quieres_la_foto)) },
-            text = {
-                Column {
-                    androidx.compose.material3.TextButton(
-                        onClick = { eligiendoOrigen = false; launchCamera() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.submit_block_photo_flow_v2_hacer_foto_ahora), modifier = Modifier.fillMaxWidth()) }
-                    androidx.compose.material3.TextButton(
-                        onClick = { eligiendoOrigen = false; elegirFoto() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.submit_block_photo_flow_elegir_de_galeria), modifier = Modifier.fillMaxWidth()) }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { eligiendoOrigen = false; onDismiss() }) { Text(stringResource(R.string.submit_block_photo_flow_v2_cancelar_2)) }
-            }
+        PhotoSourceSheet(
+            onDismiss = { eligiendoOrigen = false; onDismiss() },
+            onCamera = { eligiendoOrigen = false; launchCamera() },
+            onGallery = { eligiendoOrigen = false; elegirFoto() }
         )
     }
 

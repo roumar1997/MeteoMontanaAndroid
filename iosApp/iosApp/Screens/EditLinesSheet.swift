@@ -505,9 +505,8 @@ struct EditLinesSheet: View {
                 borradorPendiente = borrador
             }
         }
-        .confirmationDialog("¿Cómo quieres la foto?", isPresented: $eligiendoOrigenFoto, titleVisibility: .visible) {
-            Button("HACER FOTO AHORA") {
-                let idx = faceIdx
+        .photoSourceSheet(isPresented: $eligiendoOrigenFoto, onCamera: {
+            let idx = faceIdx
                 CameraAccess.request { granted in
                     guard granted else { return }
                     presentSystemCamera(context: "edit-\(block.id)-\(idx)") { img in
@@ -515,16 +514,13 @@ struct EditLinesSheet: View {
                         sendError = nil
                     }
                 }
-            }
-            Button("ELEGIR DE GALERÍA") {
-                let idx = faceIdx
+        }, onGallery: {
+            let idx = faceIdx
                 presentSystemPhotoPicker(context: "edit-\(block.id)-\(idx)") { img in
                     facePicked[idx] = img
                     sendError = nil
                 }
-            }
-            Button("CANCELAR", role: .cancel) {}
-        }
+        })
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
             let idx = faceIdx
