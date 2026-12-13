@@ -98,7 +98,7 @@ struct SchoolDryPill: View {
     @State private var outlook: RockDryOutlook?
 
     var body: some View {
-        HStack(spacing: 6) {
+        FlowLayoutView(spacing: 6) {
             if let o = outlook {
                 let c = o.wet ? rainBlue : Cumbre.ok
                 pill(RockDryText.texts(o).0, c)

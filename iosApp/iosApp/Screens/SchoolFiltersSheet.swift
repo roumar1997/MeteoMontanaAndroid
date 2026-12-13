@@ -7,6 +7,21 @@ struct SchoolFiltersSheet: View {
     @ObservedObject var vm: SchoolListViewModel
     @ObservedObject var explore: ExploreLinesViewModel
     let onDismiss: () -> Void
+
+    var body: some View {
+        FiltersPanel(resultLabel: explore.tab == .schools && !vm.loading ? L("VER %@ ESCUELAS", vm.filtered.count) : L("VER RESULTADOS"),
+                     onClear: { resetSchoolFilters(vm, explore) }, onDismiss: onDismiss) {
+            FilterSections(vm: vm, explore: explore)
+        }
+    }
+}
+
+/// El panel inferior en sí, para Escuelas y Quedadas.
+struct FiltersPanel<Content: View>: View {
+    let resultLabel: String
+    let onClear: () -> Void
+    let onDismiss: () -> Void
+    @ViewBuilder let content: () -> Content
     @State private var contentHeight: CGFloat = 320
 
     /// En móviles bajos se encoge más (el resto se desliza dentro) para que quede mapa a la vista.
@@ -35,7 +50,7 @@ struct SchoolFiltersSheet: View {
             .gesture(DragGesture().onEnded { if $0.translation.height > 40 { onDismiss() } })
 
             ScrollView {
-                FilterSections(vm: vm, explore: explore)
+                content()
                     .padding(.bottom, 4)
                     .background(GeometryReader { g in
                         Color.clear
@@ -47,14 +62,14 @@ struct SchoolFiltersSheet: View {
 
             HStack(spacing: 10) {
                 Button(action: onDismiss) {
-                    Text(explore.tab == .schools && !vm.loading ? L("VER %@ ESCUELAS", vm.filtered.count) : L("VER RESULTADOS"))
+                    Text(resultLabel)
                         .font(Cumbre.mono(12, .bold)).tracking(0.8).foregroundStyle(.white)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Cumbre.terraFill, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                Button { resetSchoolFilters(vm, explore) } label: {
+                Button(action: onClear) {
                     Text(L("LIMPIAR")).font(Cumbre.mono(12, .bold)).tracking(0.8).foregroundStyle(Cumbre.ink2)
                         .padding(.horizontal, 18).frame(minHeight: 44)
                         .overlay(Capsule().stroke(Cumbre.rule, lineWidth: 1))

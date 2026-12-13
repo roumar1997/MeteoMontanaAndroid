@@ -83,6 +83,8 @@ fun MeetupsScreen(
     onCreateMeetup: () -> Unit = {},
     onOpenAlert: () -> Unit = {},
     visible: Boolean = true,
+    /** Con los filtros abiertos se esconden la barra de pestañas y la burbuja del asistente. */
+    onFiltersOpen: (Boolean) -> Unit = {},
     viewModel: MeetupsViewModel = hiltViewModel()
 ) {
     val state by viewModel.listState.collectAsStateWithLifecycle()
@@ -101,7 +103,10 @@ fun MeetupsScreen(
     val gymCoords = remember { viewModel.gymCoords() }
     fun coordsOf(m: Meetup): Pair<Double, Double>? =
         if (m.schoolLat != null && m.schoolLon != null) m.schoolLat!! to m.schoolLon!! else m.gymId?.let { gymCoords[it] }
-    var filtersExpanded by remember { mutableStateOf(false) }
+    var filtersOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = filtersOpen && visible) { filtersOpen = false }
+    LaunchedEffect(filtersOpen, visible) { onFiltersOpen(filtersOpen && visible) }
+    val screenHeightDp = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
 
     // Recarga el estado de la alerta cada vez que la pestaña se hace VISIBLE sin
     // overlay encima (p.ej. al CERRAR la hoja de configurar alerta, que usa otro
@@ -163,6 +168,7 @@ fun MeetupsScreen(
         state.maxDistanceKm?.toString(), state.filterDiscipline
     ).size + state.filterDays.size
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         // ── Header (fijo) ──
         Row(
@@ -212,6 +218,15 @@ fun MeetupsScreen(
         }
 
         PlaceFilterBar(placeFilter, { placeFilter = it }, Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs))
+        // Una fila como en Escuelas: MAPA (sí o no) y FILTROS (n) con su ✕.
+        com.meteomontana.android.ui.screens.schools.SchoolsToolbar(
+            mapOn = mapExpanded, onToggleMap = { mapExpanded = !mapExpanded },
+            filtersOpen = filtersOpen, filterCount = activeFilterCount,
+            onOpenFilters = { filtersOpen = !filtersOpen }, onClearFilters = { viewModel.clearAllFilters() },
+            favsOn = null, onToggleFavs = {}, dayLabel = null,
+            modifier = Modifier.padding(vertical = Spacing.xs).guideTarget("meetups.filters")
+        )
+        HorizontalDivider()
         // ── Todo en LazyColumn scrollable (mapa scrollea con el resto) ──
         when {
             state.isLoading && displayedMeetups.isEmpty() -> {
@@ -239,19 +254,12 @@ fun MeetupsScreen(
                     contentPadding = PaddingValues(bottom = Spacing.xxl +
                         com.meteomontana.android.ui.components.LocalTabBarInset.current)
                 ) {
-                    // Toggle filtros
-                    // Coach marks
-                    item(key = "hints") {
-                        Column {
-                        }
-                    }
-
                     // Mapa (dentro del scroll)
                     item(key = "map") {
                         MeetupsMapPanel(
                             meetups = displayedMeetups,
                             expanded = mapExpanded,
-                            onToggle = { mapExpanded = !mapExpanded },
+                            mapHeight = if (filtersOpen) maxOf(130, screenHeightDp / 5).dp else 240.dp,
                             onSchoolSelected = { schoolId ->
                                 val name = displayedMeetups.firstOrNull { it.schoolId == schoolId }?.schoolName
                                     ?: state.meetups.firstOrNull { it.schoolId == schoolId }?.schoolName
@@ -265,136 +273,6 @@ fun MeetupsScreen(
                             onRadiusChange = { viewModel.setMaxDistance(it) }
                         )
                     }
-
-                    item(key = "filter_toggle") {
-                        // Botón flotante con borde, como el "VER MAPA" de Escuelas —
-                        // antes era una barra a todo el ancho pegada al borde, el
-                        // único sitio de la app que aún se veía distinto (Rodrigo,
-                        // 2026-08-21).
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                                .guideTarget("meetups.filters")
-                                .clip(com.meteomontana.android.ui.theme.CumbrePillShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                                .border(1.dp, MaterialTheme.colorScheme.primary, com.meteomontana.android.ui.theme.CumbrePillShape)
-                                .clickable { filtersExpanded = !filtersExpanded }
-                                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Outlined.FilterList, null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.size(6.dp))
-                            Text(stringResource(R.string.common_filters), style = EyebrowTextStyle,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.weight(1f))
-                            if (activeFilterCount > 0) {
-                                Box(Modifier.clip(com.meteomontana.android.ui.theme.CumbrePillShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                                    .padding(horizontal = 7.dp, vertical = 1.dp)) {
-                                    Text("$activeFilterCount", style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                                }
-                                Spacer(Modifier.size(6.dp))
-                            }
-                            Icon(
-                                if (filtersExpanded) Icons.Outlined.KeyboardArrowUp
-                                else Icons.Outlined.KeyboardArrowDown,
-                                contentDescription = null, modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
-                    if (filtersExpanded) {
-                        item(key = "filters") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(0.dp))
-                                    .padding(Spacing.md),
-                                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                            ) {
-                                FilterGroupLabel(stringResource(R.string.meetups_screen_v4_tipo_de_grupo))
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    FilterChip(stringResource(R.string.meetups_filter_all), state.filterRelation == null && state.filterPrivacy == null) {
-                                        viewModel.setFilterRelation(null); viewModel.setFilterPrivacy(null)
-                                    }
-                                    FilterChip(stringResource(R.string.meetups_filter_following), state.filterRelation == "following") {
-                                        viewModel.setFilterRelation(if (state.filterRelation == "following") null else "following")
-                                    }
-                                    FilterChip(stringResource(R.string.create_meetup_privacy_followers), state.filterPrivacy == "FOLLOWERS") {
-                                        viewModel.setFilterPrivacy(if (state.filterPrivacy == "FOLLOWERS") null else "FOLLOWERS")
-                                    }
-                                    FilterChip(stringResource(R.string.meetups_filter_women), state.filterPrivacy == "WOMEN") {
-                                        if (myGender == "WOMAN") viewModel.setFilterPrivacy(
-                                            if (state.filterPrivacy == "WOMEN") null else "WOMEN")
-                                        else showWomenGateDialog = true
-                                    }
-                                }
-                                FilterGroupLabel(stringResource(R.string.w_distance_caps))
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    val distances = listOf(null to stringResource(R.string.w_any), 25 to "< 25 km", 50 to "< 50 km",
-                                        100 to "< 100 km", 200 to "< 200 km", 500 to "< 500 km")
-                                    distances.forEach { (km, label) ->
-                                        FilterChip(label, state.maxDistanceKm == km) { viewModel.setMaxDistance(km) }
-                                    }
-                                }
-                                FilterGroupLabel(stringResource(R.string.w_discipline2_caps))
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    val disciplines = listOf(null to stringResource(R.string.w_any), "BOULDER" to stringResource(com.meteomontana.android.core.ui.R.string.w_boulder),
-                                        "ROUTE" to stringResource(com.meteomontana.android.core.ui.R.string.w_route), "BOTH" to stringResource(R.string.w_both))
-                                    disciplines.forEach { (key, label) ->
-                                        FilterChip(label, state.filterDiscipline == key) {
-                                            viewModel.setFilterDiscipline(key)
-                                        }
-                                    }
-                                }
-                                FilterGroupLabel(stringResource(R.string.meetups_screen_v4_dias))
-                                val next10 = remember { nextNDaysFilter(14) }
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    FilterChip(stringResource(R.string.meetups_screen_v4_cualquier_dia), state.filterDays.isEmpty()) { viewModel.clearFilterDays() }
-                                    next10.forEach { (iso, label) ->
-                                        FilterChip(label, state.filterDays.contains(iso)) { viewModel.toggleFilterDay(iso) }
-                                    }
-                                }
-                                FilterGroupLabel(stringResource(R.string.w_school_caps))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp))
-                                        .clickable { showSchoolFilter = true }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(Icons.Outlined.Search, null, Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(
-                                        text = state.filterSchoolName ?: stringResource(R.string.create_meetup_school_search),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (state.filterSchoolName != null) MaterialTheme.colorScheme.onSurface
-                                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    if (state.filterSchoolName != null) {
-                                        IconButton(onClick = { viewModel.setFilterSchool(null, null) },
-                                            modifier = Modifier.size(24.dp)) {
-                                            Icon(Icons.Outlined.Close, null, Modifier.size(14.dp))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    item(key = "divider") { HorizontalDivider() }
 
                     if (displayedMeetups.isEmpty()) {
                         item(key = "empty") {
@@ -428,6 +306,22 @@ fun MeetupsScreen(
                 }
             }
         }
+    }
+
+    if (filtersOpen) {
+        com.meteomontana.android.ui.screens.schools.FiltersSheet(
+            resultCount = null,
+            resultLabel = stringResource(R.string.meetups_sheet_see, displayedMeetups.size),
+            onClear = { viewModel.clearAllFilters() },
+            onDismiss = { filtersOpen = false },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            MeetupsFilterSections(
+                state = state, viewModel = viewModel, isWoman = myGender == "WOMAN",
+                onWomenGate = { showWomenGateDialog = true }, onPickSchool = { showSchoolFilter = true }
+            )
+        }
+    }
     }
 
     // Diálogos

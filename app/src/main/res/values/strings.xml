@@ -2305,4 +2305,5 @@
     <string name="propose_guide_draw_body">Pulsa «Dibujar líneas», debajo de la lista, y marca por dónde va sobre la foto.</string>
     <string name="propose_guide_send_title">ENVIAR</string>
     <string name="propose_guide_send_body">Ya está. Revísalo y pulsa Enviar, arriba. Un admin lo revisa antes de publicarlo.</string>
+    <string name="meetups_sheet_see">VER %1$d QUEDADAS</string>
 </resources>

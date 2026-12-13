@@ -16,8 +16,11 @@ struct MeetupsMapPanel: View {
     let onSchoolSelected: (String) -> Void
     /// Cambiar (o quitar) el radio desde el chip del mapa.
     var onRadiusChange: (Double?) -> Void = { _ in }
+    /// Mapa a la vista (lo enciende MAPA, en la fila de arriba).
+    var show = false
+    /// Alto del mapa dentro de la lista; baja mientras se filtra.
+    var inlineHeight: CGFloat = 240
 
-    @State private var show = false
     // Satélite por defecto, paridad con el mapa de Escuelas (Álvaro,
     // 2026-09-03: "debería funcionar igual que el de escuelas").
     @State private var mapStyle: MapStyleKind = .satellite
@@ -85,30 +88,8 @@ struct MeetupsMapPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Button { withAnimation { show.toggle() } } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "map").font(.system(size: 13)).foregroundColor(Cumbre.terra)
-                    Text(show ? L("OCULTAR MAPA") : L("VER MAPA DE QUEDADAS"))
-                        .font(Cumbre.mono(11, .bold)).tracking(0.8)
-                        .foregroundColor(Cumbre.terra)
-                    Spacer()
-                    if !groups.isEmpty {
-                        Text(L("%@ escuela%@", groups.count, groups.count == 1 ? "" : "s"))
-                            .font(.caption).foregroundColor(Cumbre.ink.opacity(0.5))
-                    }
-                    Image(systemName: show ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11)).foregroundColor(Cumbre.terra)
-                }
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(Cumbre.terra.opacity(0.08), in: RoundedRectangle(cornerRadius: Cumbre.pillRadius))
-                .overlay(RoundedRectangle(cornerRadius: Cumbre.pillRadius).stroke(Cumbre.terra, lineWidth: 1))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 16).padding(.vertical, 4)
-
             if show {
-                mapBox(height: 240)
+                mapBox(height: inlineHeight)
                 if groups.isEmpty {
                     Text("No hay quedadas con ubicacion para mostrar en el mapa")
                         .font(.caption).foregroundColor(Cumbre.ink.opacity(0.6))

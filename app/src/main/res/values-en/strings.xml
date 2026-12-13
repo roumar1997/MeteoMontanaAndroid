@@ -2246,4 +2246,5 @@
     <string name="propose_guide_draw_body">Tap “Draw lines”, below the list, and mark where it goes on the photo.</string>
     <string name="propose_guide_send_title">SEND</string>
     <string name="propose_guide_send_body">All set. Check it and tap Send at the top. An admin reviews it before it goes live.</string>
+    <string name="meetups_sheet_see">SEE %1$d MEETUPS</string>
 </resources>

@@ -439,3 +439,4 @@ topos (líneas sobre foto), tema visual Cumbre, autenticación Firebase.
 - 2026-12-13 (rama 7.4-visual, Android): fuera los consejos con X (quedan las guías «?»); guía paso a paso fija al proponer piedra y vías; X en el panel de filtros.
 - 2026-12-13 (rama 7.4-visual, iOS): paridad de lo anterior (barra única, filtros en panel, «?», guía al proponer, sin pistas con X, cabra 48). Sin compilar en local.
 - 2026-12-13 (rama 7.4-visual, Android): el nombre del perfil quedaba tapado por los botones de arriba; la cabecera empieza debajo, como en iOS.
+- 2026-12-13 (rama 7.4-visual): Quedadas usa la fila MAPA / FILTROS y el panel de filtros de Escuelas (Android e iOS); en iOS las etiquetas de seca saltan de línea en vez de cortarse.

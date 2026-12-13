@@ -220,7 +220,8 @@ final class MeetupsViewModel: ObservableObject {
 
 struct MeetupsView: View {
     @StateObject private var vm = MeetupsViewModel()
-    @State private var filtersExpanded = false
+    @State private var filtersOpen = false
+    @State private var showMap = false
     @State private var showWomenGateDialog = false
     @State private var activeSheet: MeetupSheet?
     /// «Todas | Roca | Rocódromo» (0, 1, 2).
@@ -262,6 +263,136 @@ struct MeetupsView: View {
         if vm.filterSchoolName != nil { c += 1 }
         c += vm.filterDays.count
         return c
+    }
+
+    private func clearFilters() {
+        vm.setFilter(nil)
+        vm.setFilterPrivacy(nil)
+        vm.setFilterMaxDistance(nil)
+        vm.setFilterDiscipline(nil)
+        vm.clearFilterDays()
+        vm.setFilterSchool(id: nil, name: nil)
+    }
+
+    private var toolbarRow: some View {
+        WeightedRow(spacing: 6) {
+            Button { withAnimation { showMap.toggle() } } label: {
+                toolbarPill(on: showMap) { toolbarText(L("MAPA")) }
+            }
+            .buttonStyle(.plain)
+
+            toolbarPill(on: filtersOpen || activeFilterCount > 0) {
+                toolbarText(activeFilterCount > 0 ? L("FILTROS · %@", activeFilterCount) : L("FILTROS"))
+                if activeFilterCount > 0 {
+                    Button { clearFilters() } label: {
+                        Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                            .frame(width: 24, height: 24)
+                            .background(Color.white.opacity(0.22), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("LIMPIAR"))
+                }
+            }
+            .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { filtersOpen.toggle() } }
+            .accessibilityAddTraits(.isButton)
+            .guideTarget("meetups.filters")
+            .layoutValue(key: RowWeight.self, value: 1.6)
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private func toolbarPill<C: View>(on: Bool, @ViewBuilder _ content: () -> C) -> some View {
+        HStack(spacing: 3) { content() }
+            .foregroundStyle(on ? Color.white : Cumbre.ink2)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(on ? Cumbre.terraFill : Cumbre.paper, in: Capsule())
+            .overlay(Capsule().stroke(on ? Cumbre.terraFill : Cumbre.rule, lineWidth: 1))
+            .contentShape(Capsule())
+    }
+
+    private func toolbarText(_ t: String) -> some View {
+        Text(t).font(Cumbre.mono(11, .bold)).tracking(0.8).lineLimit(1).minimumScaleFactor(0.7)
+    }
+
+    private var filterSections: some View {
+        VStack(alignment: .leading, spacing: 10) {
+                // TIPO DE GRUPO
+                FilterGroupLabel(text: L("TIPO DE GRUPO"))
+                FlowLayoutView {
+                    FilterPill(label: L("Todos"), selected: vm.filterRelation == nil && vm.filterPrivacy == nil) {
+                        vm.setFilter(nil); vm.setFilterPrivacy(nil)
+                    }
+                    FilterPill(label: L("Siguiendo"), selected: vm.filterRelation == "following") {
+                        vm.setFilter(vm.filterRelation == "following" ? nil : "following")
+                    }
+                    FilterPill(label: L("Seguidos/Seguidores"), selected: vm.filterPrivacy == "FOLLOWERS") {
+                        vm.setFilterPrivacy(vm.filterPrivacy == "FOLLOWERS" ? nil : "FOLLOWERS")
+                    }
+                    FilterPill(label: L("No mixto"), selected: vm.filterPrivacy == "WOMEN") {
+                        if vm.filterPrivacy == "WOMEN" {
+                            vm.setFilterPrivacy(nil)
+                        } else if vm.myGender == "WOMAN" {
+                            vm.setFilterPrivacy("WOMEN")
+                        } else {
+                            showWomenGateDialog = true
+                        }
+                    }
+                }
+
+                // DISTANCIA
+                FilterGroupLabel(text: L("DISTANCIA"))
+                FlowLayoutView {
+                    FilterPill(label: L("Cualquiera"), selected: vm.filterMaxDistanceKm == nil) { vm.setFilterMaxDistance(nil) }
+                    FilterPill(label: L("< 25 km"), selected: vm.filterMaxDistanceKm == 25) { vm.setFilterMaxDistance(25) }
+                    FilterPill(label: L("< 50 km"), selected: vm.filterMaxDistanceKm == 50) { vm.setFilterMaxDistance(50) }
+                    FilterPill(label: L("< 100 km"), selected: vm.filterMaxDistanceKm == 100) { vm.setFilterMaxDistance(100) }
+                    FilterPill(label: L("< 200 km"), selected: vm.filterMaxDistanceKm == 200) { vm.setFilterMaxDistance(200) }
+                    FilterPill(label: L("< 500 km"), selected: vm.filterMaxDistanceKm == 500) { vm.setFilterMaxDistance(500) }
+                }
+
+                // DISCIPLINA
+                FilterGroupLabel(text: L("DISCIPLINA"))
+                FlowLayoutView {
+                    FilterPill(label: L("Cualquiera"), selected: vm.filterDiscipline == nil) { vm.setFilterDiscipline(nil) }
+                    FilterPill(label: L("Bloque"), selected: vm.filterDiscipline == "BOULDER") { vm.setFilterDiscipline("BOULDER") }
+                    FilterPill(label: L("Via"), selected: vm.filterDiscipline == "ROUTE") { vm.setFilterDiscipline("ROUTE") }
+                    FilterPill(label: L("Ambas"), selected: vm.filterDiscipline == "BOTH") { vm.setFilterDiscipline("BOTH") }
+                }
+
+                // DIAS
+                FilterGroupLabel(text: L("DIAS"))
+                let nextDays = generateNextDays(14)
+                FlowLayoutView {
+                    FilterPill(label: L("Cualquier dia"), selected: vm.filterDays.isEmpty) {
+                        vm.clearFilterDays()
+                    }
+                    ForEach(nextDays, id: \.iso) { d in
+                        FilterPill(label: d.label, selected: vm.filterDays.contains(d.iso)) {
+                            vm.toggleFilterDay(d.iso)
+                        }
+                    }
+                }
+
+                // ESCUELA
+                FilterGroupLabel(text: L("ESCUELA"))
+                HStack(spacing: 8) {
+                    Text(vm.filterSchoolName ?? L("Buscar escuela..."))
+                        .font(.system(size: 13))
+                        .foregroundColor(vm.filterSchoolName != nil ? Cumbre.ink : Cumbre.ink.opacity(0.5))
+                        .onTapGesture { activeSheet = .schoolFilter }
+                    if vm.filterSchoolName != nil {
+                        Button {
+                            vm.setFilterSchool(id: nil, name: nil)
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.caption).foregroundColor(Cumbre.ink.opacity(0.4))
+                        }
+                    }
+                }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
     }
 
     var body: some View {
@@ -314,6 +445,11 @@ struct MeetupsView: View {
                 .background(Cumbre.bg)
                 .overlay(Divider(), alignment: .bottom)
 
+                // Una fila como en Escuelas: MAPA (sí o no) y FILTROS (n) con su ✕.
+                toolbarRow
+                    .padding(.vertical, 6)
+                Divider()
+
                 // ── TODO en un ScrollView: coach marks + mapa + filtros + lista
                 // (asi el mapa scrollea con el resto, como en la pantalla de escuelas).
                 ScrollView {
@@ -336,121 +472,10 @@ struct MeetupsView: View {
                         let name = displayedMeetups.first(where: { $0.schoolId == schoolId })?.schoolName
                         vm.setFilterSchool(id: schoolId, name: name)
                     },
-                    onRadiusChange: { vm.filterMaxDistanceKm = $0 }
+                    onRadiusChange: { vm.filterMaxDistanceKm = $0 },
+                    show: showMap,
+                    inlineHeight: filtersOpen ? max(130, UIScreen.main.bounds.height * 0.2) : 240
                 )
-
-                // ── Filters accordion ──
-                VStack(spacing: 0) {
-                    // Toggle bar — botón flotante con borde, como el "VER MAPA"
-                    // de Escuelas (antes era una barra pegada al borde con
-                    // divisor, el único sitio que aún se veía distinto).
-                    HStack(spacing: 6) {
-                        Image(systemName: "line.3.horizontal.decrease")
-                            .font(.system(size: 13)).foregroundColor(Cumbre.terra)
-                        Text(NSLocalizedString("common_filters", comment: ""))
-                            .font(.system(size: 11, weight: .bold, design: .monospaced))
-                            .tracking(1.5)
-                            .foregroundColor(Cumbre.terra)
-                        if activeFilterCount > 0 {
-                            Text("\(activeFilterCount)")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 6).padding(.vertical, 1)
-                                .background(Cumbre.terraFill)
-                                .clipShape(Capsule())
-                        }
-                        Spacer()
-                        Image(systemName: filtersExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Cumbre.terra)
-                    }
-                    .padding(.horizontal, 14).padding(.vertical, 11)
-                    .background(Cumbre.terra.opacity(0.08), in: RoundedRectangle(cornerRadius: Cumbre.pillRadius))
-                    .overlay(RoundedRectangle(cornerRadius: Cumbre.pillRadius).stroke(Cumbre.terra, lineWidth: 1))
-                    .padding(.horizontal, 16).padding(.vertical, 4)
-                    .contentShape(Rectangle())
-                    .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { filtersExpanded.toggle() } }
-                    .guideTarget("meetups.filters")
-
-                    if filtersExpanded {
-                        VStack(alignment: .leading, spacing: 10) {
-                            // TIPO DE GRUPO
-                            FilterGroupLabel(text: L("TIPO DE GRUPO"))
-                            FlowLayoutView {
-                                FilterPill(label: L("Todos"), selected: vm.filterRelation == nil && vm.filterPrivacy == nil) {
-                                    vm.setFilter(nil); vm.setFilterPrivacy(nil)
-                                }
-                                FilterPill(label: L("Siguiendo"), selected: vm.filterRelation == "following") {
-                                    vm.setFilter(vm.filterRelation == "following" ? nil : "following")
-                                }
-                                FilterPill(label: L("Seguidos/Seguidores"), selected: vm.filterPrivacy == "FOLLOWERS") {
-                                    vm.setFilterPrivacy(vm.filterPrivacy == "FOLLOWERS" ? nil : "FOLLOWERS")
-                                }
-                                FilterPill(label: L("No mixto"), selected: vm.filterPrivacy == "WOMEN") {
-                                    if vm.filterPrivacy == "WOMEN" {
-                                        vm.setFilterPrivacy(nil)
-                                    } else if vm.myGender == "WOMAN" {
-                                        vm.setFilterPrivacy("WOMEN")
-                                    } else {
-                                        showWomenGateDialog = true
-                                    }
-                                }
-                            }
-
-                            // DISTANCIA
-                            FilterGroupLabel(text: L("DISTANCIA"))
-                            FlowLayoutView {
-                                FilterPill(label: L("Cualquiera"), selected: vm.filterMaxDistanceKm == nil) { vm.setFilterMaxDistance(nil) }
-                                FilterPill(label: L("< 25 km"), selected: vm.filterMaxDistanceKm == 25) { vm.setFilterMaxDistance(25) }
-                                FilterPill(label: L("< 50 km"), selected: vm.filterMaxDistanceKm == 50) { vm.setFilterMaxDistance(50) }
-                                FilterPill(label: L("< 100 km"), selected: vm.filterMaxDistanceKm == 100) { vm.setFilterMaxDistance(100) }
-                                FilterPill(label: L("< 200 km"), selected: vm.filterMaxDistanceKm == 200) { vm.setFilterMaxDistance(200) }
-                                FilterPill(label: L("< 500 km"), selected: vm.filterMaxDistanceKm == 500) { vm.setFilterMaxDistance(500) }
-                            }
-
-                            // DISCIPLINA
-                            FilterGroupLabel(text: L("DISCIPLINA"))
-                            FlowLayoutView {
-                                FilterPill(label: L("Cualquiera"), selected: vm.filterDiscipline == nil) { vm.setFilterDiscipline(nil) }
-                                FilterPill(label: L("Bloque"), selected: vm.filterDiscipline == "BOULDER") { vm.setFilterDiscipline("BOULDER") }
-                                FilterPill(label: L("Via"), selected: vm.filterDiscipline == "ROUTE") { vm.setFilterDiscipline("ROUTE") }
-                                FilterPill(label: L("Ambas"), selected: vm.filterDiscipline == "BOTH") { vm.setFilterDiscipline("BOTH") }
-                            }
-
-                            // DIAS
-                            FilterGroupLabel(text: L("DIAS"))
-                            let nextDays = generateNextDays(14)
-                            FlowLayoutView {
-                                FilterPill(label: L("Cualquier dia"), selected: vm.filterDays.isEmpty) {
-                                    vm.clearFilterDays()
-                                }
-                                ForEach(nextDays, id: \.iso) { d in
-                                    FilterPill(label: d.label, selected: vm.filterDays.contains(d.iso)) {
-                                        vm.toggleFilterDay(d.iso)
-                                    }
-                                }
-                            }
-
-                            // ESCUELA
-                            FilterGroupLabel(text: L("ESCUELA"))
-                            HStack(spacing: 8) {
-                                Text(vm.filterSchoolName ?? L("Buscar escuela..."))
-                                    .font(.system(size: 13))
-                                    .foregroundColor(vm.filterSchoolName != nil ? Cumbre.ink : Cumbre.ink.opacity(0.5))
-                                    .onTapGesture { activeSheet = .schoolFilter }
-                                if vm.filterSchoolName != nil {
-                                    Button {
-                                        vm.setFilterSchool(id: nil, name: nil)
-                                    } label: {
-                                        Image(systemName: "xmark.circle.fill")
-                                            .font(.caption).foregroundColor(Cumbre.ink.opacity(0.4))
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 16).padding(.bottom, 10)
-                    }
-                    Divider()
-                }
 
                 // ── Content ──
                 if vm.loading && vm.meetups.isEmpty {
@@ -488,9 +513,22 @@ struct MeetupsView: View {
                     }
                 }
 
+                    if filtersOpen { Color.clear.frame(height: UIScreen.main.bounds.height * 0.5) }
                     } // LazyVStack
                 } // ScrollView
             }
+            .overlay(alignment: .bottom) {
+                if filtersOpen {
+                    FiltersPanel(resultLabel: L("VER %@ QUEDADAS", displayedMeetups.count),
+                                 onClear: { clearFilters() },
+                                 onDismiss: { withAnimation(.easeInOut(duration: 0.2)) { filtersOpen = false } }) {
+                        filterSections
+                    }
+                    .transition(.move(edge: .bottom))
+                }
+            }
+            .toolbar(filtersOpen ? .hidden : .visible, for: .tabBar)
+            .onChange(of: filtersOpen) { open in AppChrome.shared.hideAssistant = open }
             .guideHost("meetups")
             .navigationBarHidden(true)
             .sheet(item: $activeSheet) { sheet in

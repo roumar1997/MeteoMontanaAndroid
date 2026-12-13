@@ -237,7 +237,8 @@ fun MainScreen(
         sheetEntry?.destination?.route in setOf(Routes.CHAT, Routes.GROUP_CHAT)
     // Mientras se enseña la bienvenida no hay barra de pestañas ni burbuja: taparían "Ahora no" y el interruptor.
     var onboardingActive by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val showBottomBar = currentRoute == TABS_HOST && !sheetShowsChat && !onboardingActive
+    var meetupsFiltering by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val showBottomBar = currentRoute == TABS_HOST && !sheetShowsChat && !onboardingActive && !meetupsFiltering
 
     Scaffold(
         bottomBar = {
@@ -478,7 +479,8 @@ fun MainScreen(
                         onOpenAlert = { openSheet(Routes.MEETUP_ALERT) },
                         // Recarga el estado de la alerta al reaparecer la pestaña sin
                         // overlay (al cerrar la hoja de alerta) → icono siempre real.
-                        visible = selectedTab == Tab.Meetups.route && !sheetVisible
+                        visible = selectedTab == Tab.Meetups.route && !sheetVisible,
+                        onFiltersOpen = { meetupsFiltering = it }
                     )
                     }
                 }
@@ -547,7 +549,7 @@ fun MainScreen(
                         }
                         // Burbuja del asistente: abajo a la derecha, por encima de las pestañas y de lo que se abra
                         // encima (también se ve en la ficha de una escuela). Se esconde en los chats, donde estorba.
-                        if (!sheetShowsChat && !onboardingActive && hasAssistantAccess && assistantSwitchedOn) {
+                        if (!sheetShowsChat && !onboardingActive && !meetupsFiltering && hasAssistantAccess && assistantSwitchedOn) {
                             com.meteomontana.android.ui.assistant.AssistantBubble(
                                 viewModel = assistantVm,
                                 onOpenTarget = { schoolId, viaId -> openSheet(Routes.schoolDetail(schoolId, viaId = viaId)) },

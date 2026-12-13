@@ -93,7 +93,7 @@ data class SchoolMeetupGroup(
 fun MeetupsMapPanel(
     meetups: List<Meetup>,
     expanded: Boolean,
-    onToggle: () -> Unit,
+    mapHeight: androidx.compose.ui.unit.Dp = 240.dp,
     onSchoolSelected: (String) -> Unit,
     userLat: Double? = null,
     userLon: Double? = null,
@@ -144,43 +144,6 @@ fun MeetupsMapPanel(
     var fullscreenMap by remember { mutableStateOf(false) }
 
     Column {
-        // Toggle bar — botón flotante con borde, como el "VER MAPA" de Escuelas.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                .clip(com.meteomontana.android.ui.theme.CumbrePillShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                .border(1.dp, MaterialTheme.colorScheme.primary, com.meteomontana.android.ui.theme.CumbrePillShape)
-                .clickable(onClick = onToggle)
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
-            Icon(Icons.Outlined.Map, contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.primary)
-            Text(
-                if (expanded) stringResource(R.string.meetups_map_panel_v4_ocultar_mapa) else stringResource(R.string.meetups_map_panel_v4_ver_mapa_de_quedadas),
-                style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
-            )
-            if (groups.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.meetups_map_panel_v2_1_s_escuela_2_s, groups.size, if (groups.size != 1) "s" else ""),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-
         AnimatedVisibility(
             visible = expanded,
             enter = expandVertically(),
@@ -192,6 +155,7 @@ fun MeetupsMapPanel(
                     userLat = userLat,
                     userLon = userLon,
                     maxDistanceKm = maxDistanceKm,
+                    height = mapHeight,
                     onSchoolSelected = onSchoolSelected,
                     onRadiusChange = onRadiusChange,
                     onFullscreen = { fullscreenMap = true }
@@ -234,6 +198,7 @@ fun MeetupsMapPanel(
 
 @Composable
 internal fun MeetupsMapView(
+    height: androidx.compose.ui.unit.Dp = 240.dp,
     groups: List<SchoolMeetupGroup>,
     userLat: Double?,
     userLon: Double?,
@@ -401,7 +366,7 @@ internal fun MeetupsMapView(
             factory = { mapView },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(height)
         )
 
         // Pantalla completa (esquina superior izquierda) + capas (esquina

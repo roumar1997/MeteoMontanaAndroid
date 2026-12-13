@@ -64,9 +64,10 @@ internal fun SchoolsToolbar(
     /** null = sin estrella (pestaña Vías/Bloques). */
     favsOn: Boolean?,
     onToggleFavs: () -> Unit,
-    dayLabel: String,
-    daysOpen: Boolean,
-    onToggleDays: () -> Unit,
+    /** null = sin chip de días (Quedadas los elige dentro de los filtros). */
+    dayLabel: String?,
+    daysOpen: Boolean = false,
+    onToggleDays: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -106,7 +107,7 @@ internal fun SchoolsToolbar(
                 PillText(stringResource(R.string.favs_chip), fg)
             }
         }
-        ToolbarPill(true, onToggleDays, Modifier.weight(1f)) { fg ->
+        if (dayLabel != null) ToolbarPill(true, onToggleDays, Modifier.weight(1f)) { fg ->
             PillText(dayLabel, fg)
             Icon(if (daysOpen) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = fg, modifier = Modifier.size(14.dp))
         }
@@ -143,6 +144,8 @@ private fun PillText(text: String, color: Color) {
 @Composable
 internal fun FiltersSheet(
     resultCount: Int?,
+    /** Texto del botón principal si no son escuelas. */
+    resultLabel: String? = null,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -184,7 +187,7 @@ internal fun FiltersSheet(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SheetButton(
-                if (resultCount != null) stringResource(R.string.schools_sheet_see_schools, resultCount)
+                resultLabel ?: if (resultCount != null) stringResource(R.string.schools_sheet_see_schools, resultCount)
                 else stringResource(R.string.schools_sheet_see_results),
                 filled = true, onClick = onDismiss, modifier = Modifier.weight(1f)
             )
