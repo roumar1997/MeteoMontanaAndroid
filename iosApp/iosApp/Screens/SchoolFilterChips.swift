@@ -74,7 +74,7 @@ struct FilterChips: View {
             .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { filtersOpen.toggle() } }
             .accessibilityAddTraits(.isButton)
             .guideTarget("schools.filters")
-            .layoutValue(key: RowWeight.self, value: activeCount > 0 ? 1.9 : 1.4)
+            .rowWeight(activeCount > 0 ? 1.9 : 1.4)
 
             if explore.tab == .schools {
                 Button { withAnimation(.easeInOut(duration: 0.2)) { favoritesCompare.toggle() } } label: {

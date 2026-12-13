@@ -247,7 +247,7 @@ private struct FilterSections: View {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     Button { onPick(item) } label: { chip(label(item), active: isSel(item), fill: true) }
                         .buttonStyle(.plain)
-                        .layoutValue(key: RowWeight.self, value: CGFloat(max(label(item).count, 7)))
+                        .rowWeight(CGFloat(max(label(item).count, 7)))
                 }
             }
             .padding(.horizontal, 12)
@@ -275,37 +275,5 @@ private struct FilterSections: View {
             .background(active ? Cumbre.terra : Cumbre.paper,
                         in: RoundedRectangle(cornerRadius: Cumbre.pillRadius))
             .overlay(RoundedRectangle(cornerRadius: Cumbre.pillRadius).stroke(Cumbre.rule, lineWidth: 1))
-    }
-}
-
-/// Peso de cada elemento de una [WeightedRow].
-struct RowWeight: LayoutValueKey {
-    static let defaultValue: CGFloat = 1
-}
-
-/// Fila que reparte TODO el ancho entre sus elementos según su peso (el `weight` de Android).
-struct WeightedRow: Layout {
-    var spacing: CGFloat = 6
-
-    private func widths(_ total: CGFloat, _ subviews: Subviews) -> [CGFloat] {
-        let free = max(0, total - spacing * CGFloat(max(0, subviews.count - 1)))
-        let sum = subviews.reduce(CGFloat(0)) { $0 + $1[RowWeight.self] }
-        return subviews.map { free * $0[RowWeight.self] / max(sum, 1) }
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let total = proposal.replacingUnspecifiedDimensions().width
-        let heights = zip(subviews, widths(total, subviews)).map { view, w in
-            view.sizeThatFits(ProposedViewSize(width: w, height: nil)).height
-        }
-        return CGSize(width: total, height: heights.max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX
-        for (view, w) in zip(subviews, widths(bounds.width, subviews)) {
-            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: w, height: bounds.height))
-            x += w + spacing
-        }
     }
 }

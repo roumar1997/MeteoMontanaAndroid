@@ -251,7 +251,6 @@ struct MeetupsMapPanel: View {
                 onSchoolSelected(g.schoolId)
                 popup = nil
                 fullscreenMap = false
-                withAnimation { show = false }
             } label: {
                 Text("VER").font(Cumbre.mono(10, .bold)).tracking(1.2)
                     .foregroundStyle(.white)

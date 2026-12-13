@@ -296,7 +296,7 @@ struct MeetupsView: View {
             .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { filtersOpen.toggle() } }
             .accessibilityAddTraits(.isButton)
             .guideTarget("meetups.filters")
-            .layoutValue(key: RowWeight.self, value: 1.6)
+            .rowWeight(1.6)
         }
         .padding(.horizontal, 12)
     }
@@ -471,6 +471,7 @@ struct MeetupsView: View {
                     onSchoolSelected: { schoolId in
                         let name = displayedMeetups.first(where: { $0.schoolId == schoolId })?.schoolName
                         vm.setFilterSchool(id: schoolId, name: name)
+                        showMap = false
                     },
                     onRadiusChange: { vm.filterMaxDistanceKm = $0 },
                     show: showMap,
