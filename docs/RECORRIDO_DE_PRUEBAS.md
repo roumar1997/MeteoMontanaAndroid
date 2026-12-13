@@ -55,4 +55,5 @@ en un Android físico; en iPhone se miran a ojo.
   toque `developer core-device hid tap X Y`, deslizar `hid drag X1 Y1 X2 Y2` (coordenadas de 0 a 1), CPU y memoria
   `developer dvt sysmon process single`. Hace falta cable y desbloqueado.
 - Android: `adb` (capturas, toques, `dumpsys gfxinfo` y `meminfo`) y Maestro.
-- Antes de cada toque en el iPhone se mira la captura; no se toca a ciegas.
+- Antes de cada toque en el iPhone se mira la captura; no se toca a ciegas. No se encadenan varios gestos en un
+  mismo comando: un deslizamiento puede abrir algo y los toques siguientes caen en otra pantalla.
