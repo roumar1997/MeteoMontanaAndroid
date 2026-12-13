@@ -209,7 +209,7 @@ struct MeetupsMapPanel: View {
                 Text("MODALIDAD").font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink3)
                 filterPill(label: L("Ambas"), selected: disciplineFilter == nil) { disciplineFilter = nil }
                 filterPill(label: L("Bloque"), selected: disciplineFilter == "BOULDER") { disciplineFilter = "BOULDER" }
-                filterPill(label: L("Via"), selected: disciplineFilter == "ROUTE") { disciplineFilter = "ROUTE" }
+                filterPill(label: L("Vía"), selected: disciplineFilter == "ROUTE") { disciplineFilter = "ROUTE" }
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -354,7 +354,7 @@ struct MeetupAlertView: View {
                             HStack(spacing: 6) {
                                 FilterPill(label: L("Ambas"), selected: discipline == nil) { discipline = nil }
                                 FilterPill(label: L("Bloque"), selected: discipline == "BOULDER") { discipline = "BOULDER" }
-                                FilterPill(label: L("Via"), selected: discipline == "ROUTE") { discipline = "ROUTE" }
+                                FilterPill(label: L("Vía"), selected: discipline == "ROUTE") { discipline = "ROUTE" }
                             }
                         }
 
@@ -394,7 +394,7 @@ struct MeetupAlertView: View {
                         Divider()
                         // Días
                         VStack(alignment: .leading, spacing: 6) {
-                            FilterGroupLabel(text: L("DIAS"))
+                            FilterGroupLabel(text: L("DÍAS"))
                             Text("Avisame si la quedada incluye alguno de estos dias (vacio = cualquier dia)")
                                 .font(.caption).foregroundColor(Cumbre.ink.opacity(0.6))
                             FlowLayoutView(spacing: 6) {

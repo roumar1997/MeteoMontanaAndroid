@@ -27,7 +27,7 @@ func meetupShareText(_ meetup: Meetup, inviteLink: String?) -> String {
 }
 
 func detailFormatDayMonth(_ iso: String) -> String {
-    let weekdays = ["dom","lun","mar","mie","jue","vie","sab"]
+    let weekdays = ["dom","lun","mar","mié","jue","vie","sáb"]
     let months = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"]
     let parts = iso.split(separator: "-")
     guard parts.count == 3,

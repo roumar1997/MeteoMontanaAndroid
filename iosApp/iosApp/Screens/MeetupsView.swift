@@ -221,7 +221,7 @@ final class MeetupsViewModel: ObservableObject {
 struct MeetupsView: View {
     @StateObject private var vm = MeetupsViewModel()
     @State private var filtersOpen = false
-    @State private var showMap = false
+    @State private var showMap = true
     @State private var showWomenGateDialog = false
     @State private var activeSheet: MeetupSheet?
     /// «Todas | Roca | Rocódromo» (0, 1, 2).
@@ -323,7 +323,7 @@ struct MeetupsView: View {
                     FilterPill(label: L("Todos"), selected: vm.filterRelation == nil && vm.filterPrivacy == nil) {
                         vm.setFilter(nil); vm.setFilterPrivacy(nil)
                     }
-                    FilterPill(label: L("Siguiendo"), selected: vm.filterRelation == "following") {
+                    FilterPill(label: L("Seguidos"), selected: vm.filterRelation == "following") {
                         vm.setFilter(vm.filterRelation == "following" ? nil : "following")
                     }
                     FilterPill(label: L("Seguidos/Seguidores"), selected: vm.filterPrivacy == "FOLLOWERS") {
@@ -356,15 +356,15 @@ struct MeetupsView: View {
                 FlowLayoutView {
                     FilterPill(label: L("Cualquiera"), selected: vm.filterDiscipline == nil) { vm.setFilterDiscipline(nil) }
                     FilterPill(label: L("Bloque"), selected: vm.filterDiscipline == "BOULDER") { vm.setFilterDiscipline("BOULDER") }
-                    FilterPill(label: L("Via"), selected: vm.filterDiscipline == "ROUTE") { vm.setFilterDiscipline("ROUTE") }
+                    FilterPill(label: L("Vía"), selected: vm.filterDiscipline == "ROUTE") { vm.setFilterDiscipline("ROUTE") }
                     FilterPill(label: L("Ambas"), selected: vm.filterDiscipline == "BOTH") { vm.setFilterDiscipline("BOTH") }
                 }
 
                 // DIAS
-                FilterGroupLabel(text: L("DIAS"))
+                FilterGroupLabel(text: L("DÍAS"))
                 let nextDays = generateNextDays(14)
                 FlowLayoutView {
-                    FilterPill(label: L("Cualquier dia"), selected: vm.filterDays.isEmpty) {
+                    FilterPill(label: L("Cualquier día"), selected: vm.filterDays.isEmpty) {
                         vm.clearFilterDays()
                     }
                     ForEach(nextDays, id: \.iso) { d in
@@ -445,6 +445,11 @@ struct MeetupsView: View {
                 .background(Cumbre.bg)
                 .overlay(Divider(), alignment: .bottom)
 
+                PlaceSegmented(options: [L("meetups_place_all"), L("meetups_place_rock"), L("meetups_place_gym")], selected: placeFilter) {
+                    placeFilter = $0
+                }
+                .padding(.top, 6)
+
                 // Una fila como en Escuelas: MAPA (sí o no) y FILTROS (n) con su ✕.
                 toolbarRow
                     .padding(.vertical, 6)
@@ -456,11 +461,6 @@ struct MeetupsView: View {
                     LazyVStack(spacing: 0, pinnedViews: []) {
 
                 // ── Coach marks ──
-
-                GymSegmented(options: [L("meetups_place_all"), L("meetups_place_rock"), L("meetups_place_gym")], selected: placeFilter) {
-                    placeFilter = $0
-                }
-                .padding(.horizontal, 16).padding(.vertical, 8)
 
                 // ── Mapa desplegable (dentro del scroll) ──
                 MeetupsMapPanel(
@@ -578,5 +578,30 @@ struct MeetupsView: View {
                 }
             }
         }
+    }
+}
+
+/// Selector de tres con el mismo aspecto que el de «Escuelas | Vías/Bloques» (espejo de PlaceFilterBar de Android).
+private struct PlaceSegmented: View {
+    let options: [String]
+    let selected: Int
+    let onSelect: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(options.enumerated()), id: \.offset) { i, text in
+                Button { onSelect(i) } label: {
+                    Text(text.uppercased()).font(Cumbre.mono(12, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(i == selected ? .white : Cumbre.ink2)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(i == selected ? Cumbre.terra : Color.clear, in: RoundedRectangle(cornerRadius: Cumbre.pillRadius - 2))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(Cumbre.rule.opacity(0.18), in: RoundedRectangle(cornerRadius: Cumbre.pillRadius))
+        .padding(.horizontal, 12)
     }
 }

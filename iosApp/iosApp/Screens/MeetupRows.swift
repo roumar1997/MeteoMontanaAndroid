@@ -231,7 +231,7 @@ func privacyLabel(_ privacy: String) -> String {
 func disciplineLabel(_ discipline: String) -> String {
     switch discipline {
     case "BOULDER": return L("Bloque")
-    case "ROUTE":   return L("Via")
+    case "ROUTE":   return L("Vía")
     case "BOTH":    return L("Bloque + Via")
     default:        return discipline
     }
@@ -263,7 +263,7 @@ func generateNextDays(_ count: Int) -> [MeetupDayInfo] {
     formatter.locale = LanguageManager.shared.locale
     let isoFormatter = DateFormatter()
     isoFormatter.dateFormat = "yyyy-MM-dd"
-    let weekdays = ["dom","lun","mar","mie","jue","vie","sab"]
+    let weekdays = ["dom","lun","mar","mié","jue","vie","sáb"]
     let months = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"]
 
     var result: [MeetupDayInfo] = []
