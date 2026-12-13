@@ -1,9 +1,10 @@
 import SwiftUI
 import Shared
+import CoreLocation
 
 // Proponer escuela nueva — espejo de SubmitSchoolScreen.kt de Android.
 // Campos de texto + pegar coordenadas de Google Maps (parser tolerante).
-// El mapa para fijar posición a mano llegará con el bridge de MapLibre.
+// Las coordenadas se pegan, salen del GPS o se eligen en el mapa (MapPointPicker).
 
 @MainActor
 final class SubmitSchoolViewModel: ObservableObject {
@@ -19,7 +20,7 @@ final class SubmitSchoolViewModel: ObservableObject {
     @Published var rockType = ""
     @Published var lat = ""
     @Published var lon = ""
-    @Published var coordsPaste = ""
+    @Published var coordsError = false
     @Published var location = ""
     @Published var notes = ""
     @Published var saving = false
@@ -89,11 +90,23 @@ final class SubmitSchoolViewModel: ObservableObject {
     }
 
     /// Pega texto de Google Maps ("40.42, -3.70") y rellena lat/lon.
-    func applyPaste() {
-        if let (la, lo) = SubmitSchoolViewModel.parseCoords(coordsPaste) {
-            lat = String(format: "%.6f", la)
-            lon = String(format: "%.6f", lo)
+    func applyPaste(_ text: String) {
+        if let (la, lo) = SubmitSchoolViewModel.parseCoords(text) {
+            set(la, lo)
+        } else {
+            coordsError = true
         }
+    }
+
+    func set(_ la: Double, _ lo: Double) {
+        lat = String(format: "%.6f", la)
+        lon = String(format: "%.6f", lo)
+        coordsError = false
+    }
+
+    var point: CLLocationCoordinate2D? {
+        guard let la = parseDouble(lat), let lo = parseDouble(lon) else { return nil }
+        return CLLocationCoordinate2D(latitude: la, longitude: lo)
     }
 
     func submit() async {
@@ -138,6 +151,7 @@ final class SubmitSchoolViewModel: ObservableObject {
 struct SubmitSchoolView: View {
     @StateObject private var vm = SubmitSchoolViewModel()
     @Environment(\.dismiss) private var dismiss
+    @State private var showMap = false
 
     var body: some View {
         NavigationStack {
@@ -162,7 +176,7 @@ struct SubmitSchoolView: View {
 
     private var form: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 field(L("NOMBRE"), $vm.name, L("ej: La Pedriza"))
                 // PAÍS antes que REGIÓN: las regiones dependen del país.
                 if vm.countries.count > 1 {
@@ -179,22 +193,7 @@ struct SubmitSchoolView: View {
                 styleChips
                 pickerField(L("TIPO DE ROCA"), $vm.rockType, vm.rockOptions)
 
-                // Pegar coordenadas de Google Maps.
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("PEGAR COORDENADAS (GOOGLE MAPS)").eyebrow()
-                    HStack(spacing: 8) {
-                        TextField("40.4168, -3.7038", text: $vm.coordsPaste)
-                            .font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                            .autocorrectionDisabled()
-                            .padding(10).background(Cumbre.paper)
-                            .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
-                            .onChange(of: vm.coordsPaste) { _, _ in vm.applyPaste() }
-                    }
-                }
-                HStack(spacing: 10) {
-                    field(L("LATITUD"), $vm.lat, "40.42").frame(maxWidth: .infinity)
-                    field(L("LONGITUD"), $vm.lon, "-3.70").frame(maxWidth: .infinity)
-                }
+                coordinates
 
                 pickerField(L("UBICACIÓN"), $vm.location, vm.locationOptions(forRegion: vm.region))
                 field(L("NOTAS"), $vm.notes, L("Cualquier info útil"))
@@ -211,7 +210,7 @@ struct SubmitSchoolView: View {
                         Text(NSLocalizedString("propose_submit", comment: "")).font(Cumbre.mono(13, .bold)).tracking(0.8)
                     }
                     .foregroundStyle(.white).padding(.vertical, 14).frame(maxWidth: .infinity)
-                    .background(vm.canSubmit ? Cumbre.terra : Cumbre.ink3)
+                    .background(vm.canSubmit ? Cumbre.terra : Cumbre.ink3.opacity(0.5), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(!vm.canSubmit || vm.saving)
@@ -219,6 +218,55 @@ struct SubmitSchoolView: View {
             }
             .padding(16)
         }
+    }
+
+    private var coordinates: some View {
+        let done = vm.point != nil
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(L("COORDENADAS")).eyebrow()
+            HStack(spacing: 12) {
+                Image(systemName: done ? "checkmark" : "mappin.and.ellipse")
+                    .foregroundStyle(Cumbre.terra)
+                    .frame(width: 44, height: 44).background(Cumbre.terra.opacity(0.14), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(done ? "\(vm.lat), \(vm.lon)" : L("Aún sin coordenadas"))
+                        .font(.system(size: 16)).foregroundStyle(Cumbre.ink)
+                    Text(vm.coordsError ? L("No reconozco eso. Copia las coordenadas en Google Maps")
+                         : done ? L("Ubicación detectada")
+                         : L("Pégalas, usa tu ubicación o búscalas en el mapa"))
+                        .font(.system(size: 13)).foregroundStyle(vm.coordsError ? Cumbre.bad : Cumbre.ink3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(12).frame(maxWidth: .infinity)
+            .background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 16))
+            HStack(spacing: 8) {
+                coordsAction("doc.on.clipboard", L("Pegar")) { vm.applyPaste(UIPasteboard.general.string ?? "") }
+                coordsAction("location.fill", L("Estoy aquí")) {
+                    Task {
+                        if let here = await OneShotPosition.current() { vm.set(here.latitude, here.longitude) }
+                        else { vm.coordsError = true }
+                    }
+                }
+                coordsAction("map", L("En el mapa")) { showMap = true }
+            }
+        }
+        .fullScreenCover(isPresented: $showMap) {
+            MapPointPicker(start: vm.point) { vm.set($0.latitude, $0.longitude) }
+        }
+    }
+
+    private func coordsAction(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 18))
+                Text(label).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(Cumbre.terra)
+            .frame(maxWidth: .infinity).padding(.vertical, 12)
+            .background(Cumbre.terra.opacity(0.14), in: RoundedRectangle(cornerRadius: 16))
+        }.buttonStyle(.plain)
     }
 
     private var successView: some View {
@@ -231,7 +279,6 @@ struct SubmitSchoolView: View {
             Button(NSLocalizedString("common_close", comment: "")) { dismiss() }
                 .font(Cumbre.mono(12, .bold)).tracking(0.8).foregroundStyle(Cumbre.ink)
                 .padding(.vertical, 14).padding(.horizontal, 32)
-                .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity).padding(32)
@@ -248,11 +295,10 @@ struct SubmitSchoolView: View {
                     Button {
                         if selected { vm.selectedStyles.remove(opt) } else { vm.selectedStyles.insert(opt) }
                     } label: {
-                        Text(opt).font(Cumbre.mono(12, .bold)).tracking(0.5)
-                            .foregroundStyle(selected ? .white : Cumbre.ink)
-                            .padding(.horizontal, 14).padding(.vertical, 8)
-                            .background(selected ? Cumbre.terra : Cumbre.paper)
-                            .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                        Text(opt).font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(selected ? .white : Cumbre.terra)
+                            .padding(.horizontal, 22).padding(.vertical, 11)
+                            .background(selected ? Cumbre.terra : Cumbre.terra.opacity(0.14), in: Capsule())
                     }.buttonStyle(.plain)
                 }
                 Spacer()
@@ -264,8 +310,7 @@ struct SubmitSchoolView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).eyebrow()
             TextField(ph, text: text).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                .padding(10).background(Cumbre.paper)
-                .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                .padding(14).background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 16))
         }
     }
 
@@ -290,14 +335,12 @@ struct SubmitSchoolView: View {
                     Image(systemName: "chevron.down").font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
                 }
                 .font(.system(size: 15))
-                .padding(10).background(Cumbre.paper)
-                .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                .padding(14).background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 16))
             }
             if isOther {
                 TextField("Escribe el valor", text: value)
                     .font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                    .padding(10).background(Cumbre.paper)
-                    .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                    .padding(14).background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 16))
             }
         }
     }

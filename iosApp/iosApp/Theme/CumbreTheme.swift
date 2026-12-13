@@ -11,6 +11,8 @@ enum Cumbre {
     static let bg      = dyn(0xF5F3EE, 0x15140F)
     static let paper   = dyn(0xEBE7DD, 0x1D1C17)
     static let paper2  = dyn(0xF0EAD8, 0x211F19)
+    /// Fondo de tarjetas y campos sobre el fondo de la app (blanco en claro).
+    static let cardBg  = dyn(0xFFFFFF, 0x211F19)
     static let ink     = dyn(0x1C1C1A, 0xECE7D8)
     static let ink2    = dyn(0x5A574F, 0xA8A397)
     // ink3 (pistas, captions) subido en los DOS temas: daba 3.35:1 en claro y

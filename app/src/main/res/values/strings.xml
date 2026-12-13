@@ -340,7 +340,7 @@
     <string name="gear_cuerda">Cuerdas</string>
 
     <!-- Submit school -->
-    <string name="submit_school_title">Enviar escuela</string>
+    <string name="submit_school_title">Proponer escuela</string>
     <string name="submit_school_name">Nombre de la escuela</string>
     <string name="submit_school_location">Ubicación</string>
     <string name="submit_school_region">Región</string>
@@ -2300,4 +2300,17 @@
     <string name="photo_source_title">¿CÓMO QUIERES LA FOTO?</string>
     <string name="photo_source_camera">Hacer foto ahora</string>
     <string name="photo_source_gallery">Elegir de galería</string>
+    <string name="submit_school_paste">Coordenadas</string>
+    <string name="submit_school_paste_empty">Aún sin coordenadas</string>
+    <string name="submit_school_paste_hint">Pégalas, usa tu ubicación o búscalas en el mapa</string>
+    <string name="submit_school_paste_ok">Ubicación detectada</string>
+    <string name="submit_school_paste_bad">No reconozco eso. Copia las coordenadas en Google Maps</string>
+    <string name="submit_school_paste_paste">Pegar</string>
+    <string name="submit_school_paste_change">CAMBIAR</string>
+    <string name="map_pick_search">Busca un pueblo o un lugar</string>
+    <string name="map_pick_use">USAR ESTE PUNTO</string>
+    <string name="map_pick_here">Estoy aquí</string>
+    <string name="map_pick_map">En el mapa</string>
+    <string name="map_pick_none">No encuentro ese sitio</string>
+    <string name="map_pick_move">Mueve el mapa hasta poner el pin en la piedra</string>
 </resources>

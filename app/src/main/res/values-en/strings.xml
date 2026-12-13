@@ -2241,4 +2241,17 @@
     <string name="photo_source_title">HOW DO YOU WANT THE PHOTO?</string>
     <string name="photo_source_camera">Take photo now</string>
     <string name="photo_source_gallery">Pick from gallery</string>
+    <string name="submit_school_paste">Coordinates</string>
+    <string name="submit_school_paste_empty">No coordinates yet</string>
+    <string name="submit_school_paste_hint">Paste them, use your location or pick them on the map</string>
+    <string name="submit_school_paste_ok">Location detected</string>
+    <string name="submit_school_paste_bad">Not recognised. Copy the coordinates in Google Maps</string>
+    <string name="submit_school_paste_paste">Paste</string>
+    <string name="submit_school_paste_change">CHANGE</string>
+    <string name="map_pick_search">Search a town or a place</string>
+    <string name="map_pick_use">USE THIS POINT</string>
+    <string name="map_pick_here">I\'m here</string>
+    <string name="map_pick_map">On the map</string>
+    <string name="map_pick_none">I can\'t find that place</string>
+    <string name="map_pick_move">Move the map until the pin sits on the rock</string>
 </resources>

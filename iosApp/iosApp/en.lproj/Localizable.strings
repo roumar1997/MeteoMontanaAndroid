@@ -2627,3 +2627,13 @@
 "DÍAS" = "DAYS";
 "Cualquier día" = "Any day";
 "¿CÓMO QUIERES LA FOTO?" = "HOW DO YOU WANT THE PHOTO?";
+"No encuentro ese sitio" = "I can't find that place";
+"Mueve el mapa hasta poner el pin en la piedra" = "Move the map until the pin sits on the rock";
+"USAR ESTE PUNTO" = "USE THIS POINT";
+"Busca un pueblo o un lugar" = "Search a town or a place";
+"Aún sin coordenadas" = "No coordinates yet";
+"No reconozco eso. Copia las coordenadas en Google Maps" = "Not recognised. Copy the coordinates in Google Maps";
+"Ubicación detectada" = "Location detected";
+"Pégalas, usa tu ubicación o búscalas en el mapa" = "Paste them, use your location or pick them on the map";
+"Pegar" = "Paste";
+"En el mapa" = "On the map";

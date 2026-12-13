@@ -1,8 +1,30 @@
 package com.meteomontana.android.ui.screens.submissions
 
-import com.meteomontana.android.ui.theme.inkButtonColor
-
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import com.meteomontana.android.ui.screens.schools.currentLocation
+import com.meteomontana.android.ui.screens.schools.hasLocationPermission
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalClipboardManager
+import com.meteomontana.android.ui.theme.EyebrowTextStyle
+import com.meteomontana.android.ui.theme.Terra
+import com.meteomontana.android.ui.theme.TerraBg
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,17 +112,15 @@ fun SubmitSchoolScreen(
                 Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
-            Text(stringResource(R.string.submit_school_title), style = MaterialTheme.typography.headlineLarge,
+            Text(stringResource(R.string.submit_school_title), style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground)
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Field("NOMBRE", name, { name = it }, placeholder = stringResource(R.string.submit_school_screen_v2_ej_la_pedriza))
             // Desplegables con valores del catálogo (+ "Otro…") para evitar erratas.
@@ -127,13 +147,12 @@ fun SubmitSchoolScreen(
                     location = "" // resetea la localidad al cambiar de región
                 })
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.submit_school_screen_v2_estilo), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FieldLabel(stringResource(R.string.submit_school_screen_v2_estilo))
                 androidx.compose.foundation.lazy.LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(options.styles) { opt ->
-                        com.meteomontana.android.ui.components.CumbreChip(
+                        StyleChip(
                             label = opt,
                             selected = opt in selectedStyles,
                             onClick = {
@@ -146,33 +165,8 @@ fun SubmitSchoolScreen(
             }
             DropdownField(stringResource(R.string.school_filters_bar_v3_tipo_de_roca), rockType, options.rockTypes, onChange = { rockType = it })
 
-            // ── Pegar coordenadas de Google Maps (lat, lon) ──────────────────
-            // Acepta "40.4168, -3.7038" o "40.4168,-3.7038" o solo dos números
-            // separados por espacio. Detecta y rellena los dos campos automáticamente.
-            var pasted by remember { mutableStateOf("") }
-            Field(
-                stringResource(R.string.submit_school_screen_v4_pegar_coordenadas_google_maps),
-                pasted,
-                { value ->
-                    pasted = value
-                    val parsed = parseLatLonPaste(value)
-                    if (parsed != null) {
-                        lat = "%.6f".format(parsed.first).replace(",", ".")
-                        lon = "%.6f".format(parsed.second).replace(",", ".")
-                        pasted = "" // limpia para uso repetido
-                    }
-                },
-                placeholder = stringResource(R.string.submit_school_screen_pega_aqui_ej_40)
-            )
+            CoordinatesCard(lat, lon, onChange = { la, lo -> lat = la; lon = lo })
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Box(Modifier.weight(1f)) {
-                    Field("LATITUD", lat, { lat = it }, placeholder = "40.42")
-                }
-                Box(Modifier.weight(1f)) {
-                    Field("LONGITUD", lon, { lon = it }, placeholder = "-3.70")
-                }
-            }
             // Localidad filtrada por la región elegida (igual que iOS).
             DropdownField(stringResource(R.string.submit_school_screen_v3_ubicacion), location, viewModel.locationOptions(region),
                 onChange = { location = it })
@@ -207,12 +201,10 @@ fun SubmitSchoolScreen(
                             ))
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = inkButtonColor(),
-                        contentColor = Color.White
-                    ),
-                    shape = MaterialTheme.shapes.small
+                    enabled = name.isNotBlank() && lat.isNotBlank() && lon.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Terra, contentColor = Color.White),
+                    shape = CircleShape
                 ) {
                     Text(stringResource(R.string.propose_submit))
                 }
@@ -256,8 +248,7 @@ private fun DropdownField(
     // "Otro" = hay un valor que no está en la lista (lo escribió el usuario).
     val isOther = value.isNotBlank() && options.none { it.equals(value, ignoreCase = true) }
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FieldLabel(label)
         ExposedDropdownMenuBox(
             expanded = expanded,
             onExpandedChange = { expanded = !expanded }
@@ -268,7 +259,9 @@ private fun DropdownField(
                 readOnly = true,
                 placeholder = { Text(stringResource(R.string.submit_school_screen_v2_seleccionar)) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                modifier = Modifier.menuAnchor().fillMaxWidth()
+                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                shape = FieldShape,
+                colors = fieldColors()
             )
             com.meteomontana.android.ui.components.CumbreDropdownMenu(
                 expanded = expanded,
@@ -302,13 +295,122 @@ private fun DropdownField(
 private fun Field(label: String, value: String, onChange: (String) -> Unit,
                   placeholder: String = "", height: androidx.compose.ui.unit.Dp = 56.dp) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FieldLabel(label)
         OutlinedTextField(
             value = value, onValueChange = onChange,
             placeholder = { Text(placeholder) },
             singleLine = height == 56.dp,
-            modifier = Modifier.fillMaxWidth().height(height)
+            modifier = Modifier.fillMaxWidth().height(height),
+            shape = FieldShape,
+            colors = fieldColors()
         )
     }
 }
+
+private val FieldShape = RoundedCornerShape(16.dp)
+
+@Composable
+private fun FieldLabel(label: String) =
+    Text(label.uppercase(), style = EyebrowTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 6.dp))
+
+@Composable
+internal fun cardColor(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color.White else Color(0xFF211F19)
+
+@Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = cardColor(), unfocusedContainerColor = cardColor(),
+    focusedBorderColor = Terra, unfocusedBorderColor = Color.Transparent
+)
+
+/** Se pega lo que copia Google Maps y la app separa latitud y longitud. */
+@Composable
+private fun CoordinatesCard(lat: String, lon: String, onChange: (String, String) -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    var failed by remember { mutableStateOf(false) }
+    var showMap by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun set(la: Double, lo: Double) =
+        onChange("%.6f".format(la).replace(",", "."), "%.6f".format(lo).replace(",", "."))
+    fun here() {
+        scope.launch {
+            val at = currentLocation(context)
+            failed = at == null
+            if (at != null) set(at.lat, at.lon)
+        }
+    }
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { here() }
+    if (showMap) {
+        val start = lat.toDoubleOrNull()?.let { la -> lon.toDoubleOrNull()?.let { la to it } }
+        MapPointPicker(start, onDismiss = { showMap = false }) { la, lo ->
+            failed = false
+            set(la, lo)
+            showMap = false
+        }
+    }
+    fun use(text: String) {
+        val parsed = parseLatLonPaste(text)
+        failed = parsed == null
+        if (parsed != null) {
+            onChange("%.6f".format(parsed.first).replace(",", "."), "%.6f".format(parsed.second).replace(",", "."))
+        }
+    }
+    val done = lat.isNotBlank() && lon.isNotBlank()
+    Column {
+        FieldLabel(stringResource(R.string.submit_school_paste))
+        Row(
+            Modifier.fillMaxWidth().clip(FieldShape).background(cardColor()).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(Modifier.size(44.dp).clip(CircleShape).background(TerraBg), contentAlignment = Alignment.Center) {
+                Icon(if (done) Icons.Outlined.Check else Icons.Outlined.Place, null, tint = Terra,
+                    modifier = Modifier.size(22.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(if (done) "$lat, $lon" else stringResource(R.string.submit_school_paste_empty),
+                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(when {
+                    failed -> R.string.submit_school_paste_bad
+                    done -> R.string.submit_school_paste_ok
+                    else -> R.string.submit_school_paste_hint
+                }), style = MaterialTheme.typography.bodySmall,
+                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CoordsAction(Icons.Outlined.ContentPaste, stringResource(R.string.submit_school_paste_paste), Modifier.weight(1f)) {
+                use(clipboard.getText()?.text.orEmpty())
+            }
+            CoordsAction(Icons.Outlined.MyLocation, stringResource(R.string.map_pick_here), Modifier.weight(1f)) {
+                if (hasLocationPermission(context)) here()
+                else askLocation.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+            }
+            CoordsAction(Icons.Outlined.Map, stringResource(R.string.map_pick_map), Modifier.weight(1f)) { showMap = true }
+        }
+    }
+}
+
+@Composable
+private fun CoordsAction(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) =
+    Column(
+        modifier.clip(FieldShape).background(TerraBg).clickable(onClick = onClick).padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(icon, null, tint = Terra, modifier = Modifier.size(22.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, color = Terra)
+    }
+
+@Composable
+private fun StyleChip(label: String, selected: Boolean, onClick: () -> Unit) =
+    Text(
+        label, style = MaterialTheme.typography.titleMedium,
+        color = if (selected) Color.White else Terra,
+        modifier = Modifier.clip(CircleShape)
+            .background(if (selected) Terra else TerraBg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp)
+    )

@@ -63,12 +63,12 @@ internal fun rememberLocatedCamera(onPhoto: (Uri, PhotoLocation?) -> Unit, onCan
     }
 }
 
-private fun hasLocationPermission(context: Context): Boolean =
+internal fun hasLocationPermission(context: Context): Boolean =
     listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
 /** CON TOPE de 8 s: en interiores o con mala señal el GPS puede tardar tanto que parece que «no pasa nada». */
-private suspend fun currentLocation(context: Context): PhotoLocation? = runCatching {
+internal suspend fun currentLocation(context: Context): PhotoLocation? = runCatching {
     kotlinx.coroutines.withTimeoutOrNull(8000) {
         if (!hasLocationPermission(context)) return@withTimeoutOrNull null
         @Suppress("MissingPermission")
