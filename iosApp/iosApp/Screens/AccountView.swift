@@ -268,7 +268,7 @@ struct AccountView: View {
                     }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    GuideHelpButton(topicKey: "profile").foregroundStyle(Cumbre.terra)
+                    GuideHelpButton(topicKey: "profile", diameter: 30).foregroundStyle(Cumbre.terra)
                     if vm.profile != nil {
                         // Mi material: vivia enterrado en Editar perfil y es de
                         // lo que mas se cambia (dos crashpads un finde, tres el

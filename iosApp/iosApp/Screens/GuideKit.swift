@@ -267,10 +267,11 @@ extension View {
 /// "?" de una pantalla: abre su guía y, si esa pantalla aún no tiene, su ayuda de texto de siempre.
 struct GuideHelpButton: View {
     let topicKey: String
+    var diameter: CGFloat = 40
     @State private var showText = false
 
     var body: some View {
-        GuidePill(topicKey: topicKey) {
+        GuidePill(topicKey: topicKey, diameter: diameter) {
             if !GuideStore.shared.start(topicKey) { showText = true }
         }
         .sheet(isPresented: $showText) { HelpSheet(topicKey: topicKey) }
@@ -300,13 +301,15 @@ struct GuidesToggleRow: View {
 /// como guía de escalada. Parpadea las primeras visitas.
 struct GuidePill: View {
     let topicKey: String
+    /// En una barra de navegación va más pequeño: a 40 la cápsula del sistema lo recorta por arriba y por abajo.
+    var diameter: CGFloat = 40
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text("?").font(Cumbre.mono(17, .bold))
+            Text("?").font(Cumbre.mono(diameter * 0.425, .bold))
                 .foregroundStyle(Cumbre.terra)
-                .frame(width: 40, height: 40)
+                .frame(width: diameter, height: diameter)
                 .background(Cumbre.terra.opacity(0.10), in: Circle())
                 .overlay(Circle().stroke(Cumbre.terra, lineWidth: 1.2))
                 .guidePulse(topicKey)

@@ -444,3 +444,4 @@ topos (líneas sobre foto), tema visual Cumbre, autenticación Firebase.
 - 2026-12-13 (rama 7.4-visual): iconos nuevos en el mapa de escuela (Android e iOS; crashpad y mosquetón se quedan). Efecto «Cámara» (V124) en producción.
 - 2026-12-13 (rama 7.4-visual): hojas «Aportar» y «cámara o galería» con tarjetas (Android e iOS); dentro de una escuela Android ya deja hacer la foto. Build 371.
 - 2026-12-13 (rama 7.4-visual): iOS, cancelar la cámara dejaba «Piedra desde una foto» sin responder (la cámara no avisaba al cancelar). Build 372.
+- 2026-12-13 (rama 7.4-visual): iOS, la «?» del Perfil se cortaba dentro de la cápsula (30 pt en barra de navegación). Build 373.
