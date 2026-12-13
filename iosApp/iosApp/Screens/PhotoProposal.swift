@@ -253,7 +253,7 @@ struct SubmitBlockPhotoFlow: View {
     /// del móvil AHORA MISMO, que es justo lo que hace falta al fotografiar
     /// en la roca.
     private func presentaCamara() {
-        presentSystemCamera(context: "proponer-piedra") { image in
+        presentSystemCamera(context: "proponer-piedra", onCancel: { onDismiss() }) { image in
             let bridge = AppDependencies.shared.locationBridge
             // CON TOPE: sin él, en interiores o con mala señal el delegate de
             // CLLocationManager podía no llegar nunca y parecía que "no pasa

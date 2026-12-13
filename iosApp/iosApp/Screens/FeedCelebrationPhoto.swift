@@ -69,6 +69,8 @@ final class CapturedPhotoStore: ObservableObject {
 private final class CameraCoordinator: NSObject, UIImagePickerControllerDelegate,
                                        UINavigationControllerDelegate {
     let onCapture: (UIImage) -> Void
+    /// Quien abrió la cámara necesita saber que se cerró sin foto, o se queda esperándola.
+    var onCancel: () -> Void = {}
     /// Vía/bloque al que pertenece la captura (clave del búfer de rescate).
     let context: String
     init(context: String, onCapture: @escaping (UIImage) -> Void) {
@@ -115,7 +117,8 @@ private final class CameraCoordinator: NSObject, UIImagePickerControllerDelegate
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-        picker.dismiss(animated: true)
+        let cancel = onCancel
+        picker.dismiss(animated: true) { cancel() }
     }
 }
 
@@ -139,12 +142,14 @@ func topPresentedViewController() -> UIViewController? {
 /// fullScreenCover-dentro-de-sheet). El callback debe actualizar un
 /// ObservableObject (ver CapturedPhotoStore) para que la vista se refresque.
 @MainActor
-func presentSystemCamera(context: String, onCapture: @escaping (UIImage) -> Void) {
+func presentSystemCamera(context: String, onCancel: @escaping () -> Void = {},
+                         onCapture: @escaping (UIImage) -> Void) {
     guard UIImagePickerController.isSourceTypeAvailable(.camera),
           let presenter = topPresentedViewController() else { return }
     let picker = UIImagePickerController()
     picker.sourceType = .camera
     let coord = CameraCoordinator(context: context, onCapture: onCapture)
+    coord.onCancel = onCancel
     picker.delegate = coord
     objc_setAssociatedObject(picker, &cameraCoordinatorKey, coord, .OBJC_ASSOCIATION_RETAIN)
     presenter.present(picker, animated: true)

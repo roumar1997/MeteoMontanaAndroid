@@ -443,3 +443,4 @@ topos (líneas sobre foto), tema visual Cumbre, autenticación Firebase.
 - 2026-12-13 (rama 7.4-visual): proponer desde foto abre con zoom sobre el punto, pin amarillo, tarjeta flotante con SÍ / MOVERLA (Android e iOS; en iOS el encuadre de la escuela pisaba el foco).
 - 2026-12-13 (rama 7.4-visual): iconos nuevos en el mapa de escuela (Android e iOS; crashpad y mosquetón se quedan). Efecto «Cámara» (V124) en producción.
 - 2026-12-13 (rama 7.4-visual): hojas «Aportar» y «cámara o galería» con tarjetas (Android e iOS); dentro de una escuela Android ya deja hacer la foto. Build 371.
+- 2026-12-13 (rama 7.4-visual): iOS, cancelar la cámara dejaba «Piedra desde una foto» sin responder (la cámara no avisaba al cancelar). Build 372.
