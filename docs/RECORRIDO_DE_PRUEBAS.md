@@ -51,6 +51,8 @@ en un Android físico; en iPhone se miran a ojo.
 
 ## Cómo se maneja cada uno
 
+Atajo del iPhone: `bash /c/Users/rouma/ios-perf/ios.sh` (un gesto, medida y captura). Trucos en `ios-perf\MANEJO.md`.
+
 - iPhone: `C:\Users\rouma\ios-perf\venv\Scripts\pymobiledevice3.exe` con `--userspace`. Captura `developer dvt screenshot`,
   toque `developer core-device hid tap X Y`, deslizar `hid drag X1 Y1 X2 Y2` (coordenadas de 0 a 1), CPU y memoria
   `developer dvt sysmon process single`. Hace falta cable y desbloqueado.
