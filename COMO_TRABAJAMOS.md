@@ -70,6 +70,7 @@ documento**: los demás enlazan aquí, no la copian.
 - Álvaro contesta **por audio en el chat** citando números. Claude resume lo que dijo en cada tarjeta (bien / a medias / falla), arregla con ese resumen y, en la ronda siguiente, el punto vuelve con **«Antes falló: …»**.
 - Basta con decir lo que falla o va a medias; las capturas, en el chat con su número.
 - Android se prueba en el **Redmi Note 12 Pro**.
+- **iPhone desde el PC**: cuando haya algo que comprobar en iOS, Claude pide «conecta el iPhone» (cable y desbloqueado) y lo mira él. Con `pymobiledevice3` (`C:\Users\rouma\ios-perf`) puede abrir la app, hacer capturas y medir CPU y memoria; **no puede tocar ni deslizar**, así que pide a Álvaro que deje en pantalla lo que quiera ver.
 - Las capturas de referencia se guardan en `Escritorio\paridad absoluta`.
 
 ## 6. Paridad entre iOS y Android
