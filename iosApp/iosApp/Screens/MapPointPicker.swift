@@ -113,8 +113,8 @@ enum OneShotPosition {
             }
             guard bridge.hasPermission() else { return nil }
         }
-        let location: UserLocation? = await AsyncTimeout.run(8) {
-            await withCheckedContinuation { cont in
+        let location: Shared.UserLocation? = await AsyncTimeout.run(8) {
+            await withCheckedContinuation { (cont: CheckedContinuation<Shared.UserLocation?, Never>) in
                 bridge.current { cont.resume(returning: $0) }
             }
         }
