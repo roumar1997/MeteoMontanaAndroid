@@ -184,7 +184,7 @@ fun ProfileScreen(
         )
     } else {
         // Como iOS: el perfil pasa POR DEBAJO de las pastillas de arriba (que flotan), en vez de cortarse contra una
-        // cabecera fija. La foto empieza a la altura de las pastillas, entre las de la izquierda y las de la derecha.
+        // cabecera fija. La foto y el nombre empiezan debajo de las pastillas.
         Box(modifier = Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)) {
             Box(Modifier.fillMaxSize()) {
@@ -362,7 +362,8 @@ internal fun Content(
         modifier = Modifier.fillMaxSize(),
         // Sin esto no se llega al boton de anadir bloque/via.
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            top = 6.dp,
+            // La cabecera empieza DEBAJO de las pastillas flotantes (como iOS): a su altura, el nombre quedaba tapado.
+            top = 60.dp,
             bottom = com.meteomontana.android.ui.components.LocalTabBarInset.current)
     ) {
         // Sin franja propia de «sin conexión»: ya la pone la franja global de la app (NetworkBanner).
