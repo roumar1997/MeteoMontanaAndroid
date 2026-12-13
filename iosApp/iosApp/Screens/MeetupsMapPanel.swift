@@ -61,7 +61,7 @@ struct MeetupsMapPanel: View {
         if let lat = userLat, let lon = userLon {
             ms.append(CumbreMarker(
                 id: "__USER__", coordinate: .init(latitude: lat, longitude: lon),
-                title: L("Tu ubicacion"), kind: .user
+                title: L("Tu ubicación"), kind: .user
             ))
         }
         for g in groups {
@@ -91,7 +91,7 @@ struct MeetupsMapPanel: View {
             if show {
                 mapBox(height: inlineHeight)
                 if groups.isEmpty {
-                    Text("No hay quedadas con ubicacion para mostrar en el mapa")
+                    Text("No hay quedadas con ubicación para mostrar en el mapa")
                         .font(.caption).foregroundColor(Cumbre.ink.opacity(0.6))
                         .padding(.horizontal, 16).padding(.vertical, 8)
                 }

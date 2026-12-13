@@ -833,11 +833,11 @@
 "Seguidos" = "Following";
 "Via" = "Route";
 "Bloque + Via" = "Boulder + Route";
-"Tu ubicacion" = "Your location";
+"Tu ubicación" = "Your location";
 "OCULTAR MAPA" = "HIDE MAP";
 "VER MAPA DE QUEDADAS" = "VIEW MEETUPS MAP";
 "%@ escuela%@" = "%@ school%@";
-"No hay quedadas con ubicacion para mostrar en el mapa" = "There are no meetups with a location to show on the map";
+"No hay quedadas con ubicación para mostrar en el mapa" = "There are no meetups with a location to show on the map";
 "%@ quedada%@ activa%@" = "%@ active meetup%@%@";
 "Recibe una notificacion cuando se cree una quedada que te interese" = "Get a notification when a meetup you're interested in is created";
 "Avisame solo de una escuela en concreto, o de cualquiera" = "Alert me only about one specific school, or any";
