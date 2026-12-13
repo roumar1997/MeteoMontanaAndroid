@@ -12,7 +12,7 @@ antes de publicar, entera.
 | 🔴 | Lo ve otra gente o no se deshace | **Nunca** | Sí, borrando después la basura |
 
 🔴 incluye: publicar, comentar, dar «me gusta», seguir, escribir en chats, proponer o editar piedras, enviar avisos,
-apuntarse a quedadas, borrar cualquier cosa, cerrar sesión, borrar la cuenta y **todo el panel de admin**.
+apuntarse a quedadas, borrar cualquier cosa, cerrar sesión, borrar la cuenta y **todo el panel de admin**. Excepción (Álvaro, 2026-12-13): con la usuaria **Manuela** (su madre) se puede probar lo que sea entre dos personas (chat, seguir, avisos), con pocos mensajes y marcados «prueba». Nada visible para más gente.
 
 ## Pantallas
 
