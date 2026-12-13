@@ -83,6 +83,10 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import com.meteomontana.android.domain.util.Geo
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 /** Botonera lateral del mapa de una escuela (estilo Radar): centrar, satélite/topográfico, capas y «dónde estoy». */
 @Composable
@@ -103,20 +107,13 @@ internal fun SchoolMapSideButtons(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        var locating by remember { mutableStateOf(false) }
         // Re-centrar en la escuela (vuelta al encuadre inicial).
-        SideMapButton(active = true, onClick = onRecenter) {
-            androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Outlined.GpsFixed,
-                contentDescription = stringResource(R.string.school_map_view_v2_centrar_en_la_escuela),
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp))
+        SideMapButton(active = true, onClick = { locating = false; onRecenter() }) {
+            MapButtonIcon(R.drawable.ic_btn_center, stringResource(R.string.school_map_view_v2_centrar_en_la_escuela), size = 22.dp)
         }
         SideMapButton(active = true, onClick = onToggleStyle) {
-            androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Outlined.Layers,
-                contentDescription = stringResource(R.string.school_map_view_topografico_satelite),
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp))
+            MapButtonIcon(R.drawable.ic_btn_layers, stringResource(R.string.school_map_view_topografico_satelite))
         }
         SideMapButton(active = "PARKING" !in hiddenTypes,
             onClick = { onToggleLayer("PARKING") }) { ParkingShapeIcon() }
@@ -125,13 +122,10 @@ internal fun SchoolMapSideButtons(
         SideMapButton(active = "ZONE" !in hiddenTypes,
             onClick = { onToggleLayer("ZONE") }) { ZoneShapeIcon() }
         if (onGoToMe != null) {
-            SideMapButton(active = true, onClick = onGoToMe) {
-                // Flecha de navegación (como la de iOS) en vez del circulito «◎».
-                androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Outlined.NearMe,
-                    contentDescription = null,
-                    tint = Color(0xFF1A56DB),
-                    modifier = Modifier.size(20.dp))
+            SideMapButton(active = true, onClick = { locating = true; onGoToMe() }) {
+                // En azul cuando se pulsa (hasta volver a centrar en la escuela).
+                MapButtonIcon(R.drawable.ic_btn_me, null, size = 18.dp,
+                    tint = if (locating) Color(0xFF1A56DB) else MaterialTheme.colorScheme.onSurface)
             }
         }
     }

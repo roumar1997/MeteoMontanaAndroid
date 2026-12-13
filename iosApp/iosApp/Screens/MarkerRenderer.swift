@@ -16,6 +16,7 @@ enum MarkerRenderer {
         case .block:   return block(name: m.name ?? m.title, color: m.color, discipline: m.discipline)
         case .school:  return school()
         case .user:    return userDot(bearing: m.score)
+        case .pin:     return pickPin()
         case .score where m.glyph == "ring":
             return scoreRing(score: m.score, wet: m.badge == "wet", selected: m.selected, name: m.showName ? (m.name ?? m.title) : nil)
         case .score:   return scoreDiamond(score: m.score, color: m.color,
@@ -66,49 +67,33 @@ enum MarkerRenderer {
 
     // MARK: - Parking (cuadrado azul redondeado con "P")
 
-    private static func parking() -> UIImage {
-        let size: CGFloat = 50
-        return render(size) { ctx in
-            let rect = CGRect(x: 8, y: 8, width: size - 16, height: size - 16)
-            let path = UIBezierPath(roundedRect: rect, cornerRadius: 10)
-            UIColor(hex: 0x1A56DB).setFill(); path.fill()
-            UIColor.white.setStroke(); path.lineWidth = 3; path.stroke()
-            draw(text: "P", in: CGRect(x: 0, y: 0, width: size, height: size),
-                 size: 26, color: .white)
+    private static func parking() -> UIImage { assetPin("ic_map_parking", height: 38) }
+
+    /// Pin a partir de su dibujo. El mapa centra la imagen en la coordenada: va en la mitad de arriba de un lienzo
+    /// doble y la PUNTA cae justo en el sitio (espejo de `pinBitmap` de Android).
+    private static func assetPin(_ name: String, height: CGFloat) -> UIImage {
+        guard let img = UIImage(named: name), img.size.height > 0 else { return UIImage() }
+        let width = height * img.size.width / img.size.height
+        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height * 2)).image { _ in
+            img.draw(in: CGRect(x: 0, y: 0, width: width, height: height))
         }
     }
 
     // MARK: - Zona (círculo verde + triángulo, con "Z")
 
     private static func zone(name: String?) -> UIImage {
-        let pin: CGFloat = 48
+        let height: CGFloat = 40
         let label = name.map { truncate($0, 18) }?.uppercased()
-        let nameH: CGFloat = label != nil ? 26 : 0
-        // Ancho extra si el nombre del sector es largo (para que no se recorte).
         let textW: CGFloat = label.map { ($0 as NSString).size(
             withAttributes: [.font: UIFont.boldSystemFont(ofSize: 12)]).width } ?? 0
-        let w = max(pin, textW + 14)
-        let h = pin + nameH
-        let sz = CGSize(width: w, height: h)
-        return UIGraphicsImageRenderer(size: sz).image { _ in
-            let cx = w / 2, cy = pin / 2 - 6
-            let r: CGFloat = 17
-            let circle = UIBezierPath(arcCenter: CGPoint(x: cx, y: cy), radius: r,
-                                      startAngle: 0, endAngle: .pi * 2, clockwise: true)
-            // Triángulo inferior (punta del pin).
-            let tri = UIBezierPath()
-            tri.move(to: CGPoint(x: cx - 10, y: cy + r - 4))
-            tri.addLine(to: CGPoint(x: cx + 10, y: cy + r - 4))
-            tri.addLine(to: CGPoint(x: cx, y: cy + r + 14))
-            tri.close()
-            UIColor(hex: 0x3F6B4A).setFill()
-            tri.fill(); circle.fill()
-            UIColor.white.setStroke(); circle.lineWidth = 2; circle.stroke()
-            draw(text: "S", in: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2),
-                 size: 17, color: .white)
-            // Nombre del sector debajo (con halo blanco), visible al hacer zoom.
+        let img = UIImage(named: "ic_map_sector")
+        let imgW = img.map { height * $0.size.width / max($0.size.height, 1) } ?? height
+        // Lienzo doble: la punta del pin cae en el centro (el sitio del sector) y el nombre va debajo.
+        let w = max(imgW, textW + 14)
+        return UIGraphicsImageRenderer(size: CGSize(width: w, height: height * 2)).image { _ in
+            img?.draw(in: CGRect(x: (w - imgW) / 2, y: 0, width: imgW, height: height))
             if let label {
-                draw(text: label, in: CGRect(x: 0, y: pin - 2, width: w, height: nameH),
+                draw(text: label, in: CGRect(x: 0, y: height + 1, width: w, height: 26),
                      size: 12, color: UIColor(hex: 0x1A1A1A),
                      bold: true, haloColor: .white, haloWidth: 4)
             }
@@ -116,6 +101,8 @@ enum MarkerRenderer {
     }
 
     // MARK: - Piedra: crashpad (bloque) / mosquetón (vía) con el número en una chapa
+
+    private static func pickPin() -> UIImage { assetPin("ic_map_pin", height: 52) }
 
     /// Con discipline conocida pinta el icono de su modalidad (el mismo que en la
     /// lista de escuelas) y el nombre corto en una chapa blanca en la esquina; sin

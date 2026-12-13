@@ -63,25 +63,6 @@ fun Bitmap.fadedIf(faded: Boolean): Bitmap {
 }
 
 /** Marker fantasma terra con ★ para la posición candidata. */
-fun ghostBitmap(): Bitmap {
-    val size = 64
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.parseColor("#C2410C")
-    }
-    val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 4f; color = android.graphics.Color.WHITE
-    }
-    c.drawCircle(size / 2f, size / 2f, 24f, fill)
-    c.drawCircle(size / 2f, size / 2f, 24f, border)
-    val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE; textSize = 28f
-        textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
-    }
-    c.drawText("★", size / 2f, size / 2f + 10f, txt)
-    return bmp
-}
 
 /** Punto numerado de la polilínea del muro en construcción (preview del trazado). */
 fun wallPointBitmap(number: Int): Bitmap {

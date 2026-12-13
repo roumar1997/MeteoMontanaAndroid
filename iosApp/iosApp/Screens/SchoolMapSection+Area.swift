@@ -95,7 +95,7 @@ extension SchoolMapSection {
                                       confirmandoFoto = nil
                                       flow.boulderCoord = punto
                                   },
-                                  aceptarTexto: L("SÍ, SIGUE"),
+                                  aceptarTexto: L("SÍ"),
                                   cancelarTexto: L("MOVERLA"),
                                   cancel: {
                                       confirmandoFoto = nil
@@ -149,11 +149,7 @@ extension SchoolMapSection {
                                 // derecha desplazaba lo que ya estaba colocado.
                                 VStack(spacing: 8) {
                                 Button { fullscreenMap.toggle() } label: {
-                                    Image(systemName: fullscreenMap
-                                          ? "arrow.down.right.and.arrow.up.left"
-                                          : "arrow.up.left.and.arrow.down.right")
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundStyle(Cumbre.ink)
+                                    mapIcon(fullscreenMap ? "ic_btn_collapse" : "ic_btn_expand", size: 18)
                                         .frame(width: 34, height: 34)
                                         .background(Cumbre.bg)
                                         .clipShape(Circle())
@@ -177,16 +173,15 @@ extension SchoolMapSection {
                                 Spacer()
                                 VStack(spacing: 8) {
                                 sideButton(active: true) {
+                                    locating = false
                                     recenterOnSchool()
                                 } content: {
-                                    Image(systemName: "scope")
-                                        .font(.system(size: 16)).foregroundStyle(Cumbre.ink)
+                                    mapIcon("ic_btn_center", size: 22)
                                 }
                                 sideButton(active: true) {
                                     mapStyle = (mapStyle == .satellite) ? .topo : .satellite
                                 } content: {
-                                    Image(systemName: "square.3.layers.3d")
-                                        .font(.system(size: 16)).foregroundStyle(Cumbre.ink)
+                                    mapIcon("ic_btn_layers")
                                 }
                                 sideButton(active: !vm.hiddenTypes.contains("PARKING")) {
                                     vm.toggleLayer("PARKING")
@@ -202,10 +197,9 @@ extension SchoolMapSection {
                                         focusFit = []
                                         focusCoord = u
                                         focusToken += 1
+                                        locating = true
                                     } content: {
-                                        Image(systemName: "location.fill")
-                                            .font(.system(size: 14))
-                                            .foregroundStyle(Color(parkingColor))
+                                        mapIcon("ic_btn_me", size: 18, tint: locating ? Color(parkingColor) : Cumbre.ink)
                                     }
                                 }
                                 }

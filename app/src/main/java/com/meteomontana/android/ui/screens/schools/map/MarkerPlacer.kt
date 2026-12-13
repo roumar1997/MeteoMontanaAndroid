@@ -3,13 +3,10 @@ package com.meteomontana.android.ui.screens.schools.map
 import com.meteomontana.android.ui.components.fadedIf
 import com.meteomontana.android.ui.components.PIEDRA_COLOR
 import com.meteomontana.android.ui.components.cachedIcon
-import com.meteomontana.android.ui.components.ghostBitmap
 import com.meteomontana.android.ui.components.wallPointBitmap
 import com.meteomontana.android.ui.components.schoolBitmap
-import com.meteomontana.android.ui.components.parkingBitmap
 import com.meteomontana.android.ui.components.blockBitmap
 import com.meteomontana.android.ui.components.blockKindBitmap
-import com.meteomontana.android.ui.components.zoneBitmap
 import com.meteomontana.android.ui.components.userDotBitmap
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
@@ -175,9 +172,9 @@ internal class MarkerPlacer {
     
             val icon = when (b.type.uppercase()) {
                 "PARKING" -> cachedIcon(iconFactory, "parking:$isOriginalBeingMoved") {
-                    parkingBitmap().fadedIf(isOriginalBeingMoved) }
+                    pinBitmap(ctx, R.drawable.ic_map_parking, 38).fadedIf(isOriginalBeingMoved) }
                 "ZONE"    -> cachedIcon(iconFactory, "zone:$isOriginalBeingMoved") {
-                    zoneBitmap().fadedIf(isOriginalBeingMoved) }
+                    pinBitmap(ctx, R.drawable.ic_map_sector, 40).fadedIf(isOriginalBeingMoved) }
                 "SCHOOL"  -> cachedIcon(iconFactory, "school:${b.name}:$isOriginalBeingMoved") {
                     schoolBitmap(b.name).fadedIf(isOriginalBeingMoved) }
                 else      -> cachedIcon(iconFactory, "block:${b.name}:${b.discipline}:$faded") {
@@ -218,7 +215,7 @@ internal class MarkerPlacer {
             map.addMarker(
                 MarkerOptions()
                     .position(LatLng(ghost.newLat, ghost.newLon))
-                    .icon(cachedIcon(iconFactory, "ghost") { ghostBitmap() })
+                    .icon(cachedIcon(iconFactory, "ghost") { pinBitmap(ctx, R.drawable.ic_map_pin, 52) })
                     .title(AppText.get(R.string.marker_placer_v4_nueva_posicion))
             )
         }

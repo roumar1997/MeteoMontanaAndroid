@@ -4,6 +4,9 @@ import com.meteomontana.android.util.AppText
 import com.meteomontana.android.ui.theme.terraFillColor
 import com.meteomontana.android.data.map.MapStyles
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
@@ -98,7 +99,8 @@ internal fun ProposalFlowBanners(bridge: ProposalMapBridge, wallEdit: WallEditSt
                     stringResource(R.string.school_map_view_v3_posicion_fijada_para_pulsa_otra, bridge.correctionTargetName ?: "")
             }
             Column(
-                modifier = Modifier.fillMaxWidth().background(terraFillColor())
+                modifier = Modifier.fillMaxWidth().padding(Spacing.sm)
+                    .background(terraFillColor(), RoundedCornerShape(20.dp))
                     .padding(horizontal = Spacing.md, vertical = Spacing.sm)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +114,7 @@ internal fun ProposalFlowBanners(bridge: ProposalMapBridge, wallEdit: WallEditSt
                 if (ghost?.newLat != null && ghost.newLon != null) {
                     Spacer(Modifier.size(Spacing.sm))
                     Box(modifier = Modifier.fillMaxWidth()
-                        .background(Color.White)
+                        .clip(CircleShape).background(Color.White)
                         .clickable(onClick = bridge::acceptCorrection)
                         .padding(vertical = Spacing.sm),
                         contentAlignment = Alignment.Center
@@ -127,7 +129,8 @@ internal fun ProposalFlowBanners(bridge: ProposalMapBridge, wallEdit: WallEditSt
         // (marcador fantasma) y solo falta decir si el sitio vale.
         bridge.photoConfirm?.let { _ ->
             Column(
-                modifier = Modifier.fillMaxWidth().background(terraFillColor())
+                modifier = Modifier.fillMaxWidth().padding(Spacing.sm)
+                    .background(terraFillColor(), RoundedCornerShape(20.dp))
                     .padding(horizontal = Spacing.md, vertical = Spacing.sm)
             ) {
                 Text(stringResource(R.string.school_map_view_la_foto_se_hizo),
@@ -135,13 +138,13 @@ internal fun ProposalFlowBanners(bridge: ProposalMapBridge, wallEdit: WallEditSt
                 Spacer(Modifier.size(Spacing.sm))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Box(modifier = Modifier.weight(1f)
-                        .background(Color.White)
+                        .clip(CircleShape).background(Color.White)
                         .clickable { bridge.photoAccept?.invoke() }
                         .padding(vertical = Spacing.sm),
                         contentAlignment = Alignment.Center
                     ) { Text(stringResource(R.string.school_map_view_si_sigue), style = EyebrowTextStyle, color = Terra) }
                     Box(modifier = Modifier.weight(1f)
-                        .border(1.dp, Color.White)
+                        .border(1.dp, Color.White, CircleShape)
                         .clickable { bridge.photoMove?.invoke() }
                         .padding(vertical = Spacing.sm),
                         contentAlignment = Alignment.Center
@@ -158,7 +161,8 @@ internal fun ProposalFlowBanners(bridge: ProposalMapBridge, wallEdit: WallEditSt
             val onDone: () -> Unit = if (wallEdit.tracing) wallEdit::finishTracing else bridge::wallDone
             val onCancel: () -> Unit = if (wallEdit.tracing) wallEdit::cancelTracing else bridge::reset
             Column(
-                modifier = Modifier.fillMaxWidth().background(terraFillColor())
+                modifier = Modifier.fillMaxWidth().padding(Spacing.sm)
+                    .background(terraFillColor(), RoundedCornerShape(20.dp))
                     .padding(horizontal = Spacing.md, vertical = Spacing.sm)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -171,7 +175,7 @@ internal fun ProposalFlowBanners(bridge: ProposalMapBridge, wallEdit: WallEditSt
                 Spacer(Modifier.size(Spacing.sm))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Box(modifier = Modifier.weight(1f)
-                        .background(Color.White.copy(alpha = if (pv.isEmpty()) 0.4f else 1f))
+                        .clip(CircleShape).background(Color.White.copy(alpha = if (pv.isEmpty()) 0.4f else 1f))
                         .clickable(enabled = pv.isNotEmpty(), onClick = onUndo)
                         .padding(vertical = Spacing.sm),
                         contentAlignment = Alignment.Center
@@ -179,7 +183,7 @@ internal fun ProposalFlowBanners(bridge: ProposalMapBridge, wallEdit: WallEditSt
                         Text(stringResource(R.string.school_map_view_v2_deshacer), style = EyebrowTextStyle, color = Terra)
                     }
                     Box(modifier = Modifier.weight(1f)
-                        .background(Color.White.copy(alpha = if (pv.size >= 2) 1f else 0.4f))
+                        .clip(CircleShape).background(Color.White.copy(alpha = if (pv.size >= 2) 1f else 0.4f))
                         .clickable(enabled = pv.size >= 2, onClick = onDone)
                         .padding(vertical = Spacing.sm),
                         contentAlignment = Alignment.Center

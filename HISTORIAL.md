@@ -440,3 +440,5 @@ topos (líneas sobre foto), tema visual Cumbre, autenticación Firebase.
 - 2026-12-13 (rama 7.4-visual, iOS): paridad de lo anterior (barra única, filtros en panel, «?», guía al proponer, sin pistas con X, cabra 48). Sin compilar en local.
 - 2026-12-13 (rama 7.4-visual, Android): el nombre del perfil quedaba tapado por los botones de arriba; la cabecera empieza debajo, como en iOS.
 - 2026-12-13 (rama 7.4-visual): Quedadas usa la fila MAPA / FILTROS y el panel de filtros de Escuelas (Android e iOS); en iOS las etiquetas de seca saltan de línea en vez de cortarse.
+- 2026-12-13 (rama 7.4-visual): proponer desde foto abre con zoom sobre el punto, pin amarillo, tarjeta flotante con SÍ / MOVERLA (Android e iOS; en iOS el encuadre de la escuela pisaba el foco).
+- 2026-12-13 (rama 7.4-visual): iconos nuevos en el mapa de escuela (Android e iOS; crashpad y mosquetón se quedan). Efecto «Cámara» (V124) en producción.

@@ -96,7 +96,7 @@ extension SchoolMapSection {
             } label: {
                 // Terracota y con flecha: se lee como un botón (la brújula sola parecía un adorno).
                 HStack(spacing: 4) {
-                    Image(systemName: "safari").font(.system(size: 14, weight: .semibold))
+                    Image("ic_btn_orient").resizable().scaledToFit().frame(width: 18, height: 18)
                     if let sel = orientationFilter {
                         Text(aspectLabel(sel)).font(Cumbre.mono(10.5, .bold))
                     } else {
@@ -132,28 +132,16 @@ extension SchoolMapSection {
         .buttonStyle(.plain)
     }
 
-    /// P cuadrada azul — la forma real del marcador de parking.
-    var parkingShape: some View {
-        Text("P").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-            .frame(width: 22, height: 22)
-            .background(Color(parkingColor))
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+    /// Icono de un botón del mapa, teñido (espejo de `MapButtonIcon` de Android).
+    func mapIcon(_ name: String, size: CGFloat = 20, tint: Color = Cumbre.ink) -> some View {
+        Image(name).resizable().scaledToFit().frame(width: size, height: size).foregroundStyle(tint)
     }
 
-    /// Polígono irregular terra — la forma real del marcador de piedra.
-    var stoneShape: some View {
-        StonePolygon().fill(Color(blockColor))
-            .overlay(StonePolygon().stroke(.white, lineWidth: 1.2))
-            .frame(width: 24, height: 22)
-    }
+    var parkingShape: some View { Image("ic_map_parking").resizable().scaledToFit().frame(width: 26, height: 26) }
 
-    /// Círculo verde con Z — la forma real del marcador de zona.
-    var zoneShape: some View {
-        Text("S").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-            .frame(width: 22, height: 22)
-            .background(Color(zoneColor))
-            .clipShape(Circle())
-    }
+    var stoneShape: some View { mapIcon("ic_btn_rocks", size: 22) }
+
+    var zoneShape: some View { Image("ic_map_sector").resizable().scaledToFit().frame(width: 26, height: 26) }
 
     /// Abre la ficha de una piedra. Ya NO sale de pantalla completa: el sheet
     /// cuelga de mapArea, así que se presenta sobre el cover.
@@ -249,6 +237,11 @@ extension SchoolMapSection {
             // responder viendo el mapa con holgura.
             fullscreenMap = true
         }
+        // El encuadre de toda la escuela mandaba sobre este foco (focusFit gana a focusCoord) y la foto se veía
+        // desde muy lejos: se vacía, y el encuadre inicial se da por hecho para que no llegue después.
+        focusFit = []
+        didInitialFit = true
+        focusZoom = 17.5
         focusCoord = confirmandoFoto
         // Dos veces a proposito: al pasar a pantalla completa el mapa se RECREA
         // y la primera orden puede perderse con el mapa viejo.
@@ -279,16 +272,18 @@ extension SchoolMapSection {
                         Button(aceptarTexto, action: accept)
                             .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.terra)
                             .frame(maxWidth: .infinity).padding(.vertical, 8)
-                            .background(.white)
+                            .background(.white, in: Capsule())
                     }
                     Button(cancelarTexto, action: cancel)
                         .font(Cumbre.mono(11, .bold)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
-                        .overlay(Rectangle().stroke(.white, lineWidth: 1))
+                        .overlay(Capsule().stroke(.white, lineWidth: 1))
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            .frame(maxWidth: .infinity).background(Cumbre.terraFill)
+            .padding(.horizontal, 12).padding(.vertical, 12)
+            .frame(maxWidth: .infinity).background(Cumbre.terraFill, in: RoundedRectangle(cornerRadius: 20))
+            // Tarjeta separada del borde, por encima del indicador de inicio.
+            .padding(.horizontal, 12).padding(.bottom, fullscreenMap ? 34 : 10)
         }
     }
 

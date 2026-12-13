@@ -141,7 +141,7 @@ internal fun OrientationMenu(
         ) {
             val tint = if (active) Color.White else Terra
             androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Outlined.Explore, contentDescription = null,
+                androidx.compose.ui.res.painterResource(com.meteomontana.android.R.drawable.ic_btn_orient), contentDescription = null,
                 tint = tint, modifier = Modifier.size(16.dp)
             )
             Text(

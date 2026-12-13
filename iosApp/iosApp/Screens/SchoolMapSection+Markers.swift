@@ -171,19 +171,19 @@ extension SchoolMapSection {
         if let f = confirmandoFoto {
             ms.append(CumbreMarker(
                 id: "__FOTO__", coordinate: f, title: L("Aquí se hizo la foto"),
-                kind: .block, color: UIColor(hex: 0xF59E0B), name: "★"))
+                kind: .pin))
         }
         // Sitio nuevo elegido con «Mover» (admin), aún sin guardar.
         if let p = movePending {
             ms.append(CumbreMarker(
                 id: "__MOVE__", coordinate: p, title: L("Nueva posición"),
-                kind: .block, color: UIColor(hex: 0xF59E0B), name: "★"))
+                kind: .pin))
         }
         // Fantasma de la nueva posición al corregir.
         if let nw = flow.corrNew {
             ms.append(CumbreMarker(
                 id: "__GHOST__", coordinate: nw, title: L("Nueva posición"),
-                kind: .block, color: UIColor(hex: 0xF59E0B), name: "★"))
+                kind: .pin))
         }
         return ms
     }

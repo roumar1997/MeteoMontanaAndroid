@@ -540,8 +540,8 @@
     <string name="school_map_guardar_para_terminar_luego">¿Guardar para terminar luego?</string>
     <string name="school_map_se_queda_guardado_en">Se queda guardado en este móvil. No se envía a nadie hasta que lo termines.</string>
     <string name="school_map_view_aceptar">✓ ACEPTAR</string>
-    <string name="school_map_view_la_foto_se_hizo">ℹ LA FOTO SE HIZO AQUÍ · ¿ES DONDE ESTÁ LA PIEDRA?</string>
-    <string name="school_map_view_si_sigue">✓ SÍ, SIGUE</string>
+    <string name="school_map_view_la_foto_se_hizo">LA FOTO SE HIZO AQUÍ · ¿ES DONDE ESTÁ LA PIEDRA?</string>
+    <string name="school_map_view_si_sigue">SÍ</string>
     <string name="school_map_view_listo">✓ LISTO</string>
     <string name="school_map_view_topografico_satelite">Topográfico/Satélite</string>
     <string name="approach_follow_screen_verificada">✓ VERIFICADA</string>

@@ -105,6 +105,8 @@ struct SchoolMapSection: View {
     @State var focusToken = 0
     /// El encuadre de entrada (solo piedras) ya se hizo: al volver de pantalla completa no se repite.
     @State var didInitialFit = false
+    /// «Dónde estoy» pulsado: su flecha va en azul hasta volver a centrar en la escuela.
+    @State var locating = false
     // Encuadre de bounds (parking + su zona) — tiene prioridad sobre focusCoord.
     @State var focusFit: [CLLocationCoordinate2D] = []
     // Capas ocultas por el usuario (leyenda pulsable): PARKING/BLOCK/ZONE.

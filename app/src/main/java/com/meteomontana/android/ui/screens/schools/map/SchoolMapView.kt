@@ -286,7 +286,7 @@ internal fun SchoolMapView(
         val map = mapRef.value ?: return@LaunchedEffect
         runCatching {
             map.animateCamera(CameraUpdateFactory.newLatLngZoom(
-                LatLng(punto.first, punto.second), 16.5))
+                LatLng(punto.first, punto.second), 17.5))
         }
     }
 
@@ -496,12 +496,8 @@ internal fun SchoolMapView(
                     .clickable(onClick = toggleFullscreen),
                 contentAlignment = Alignment.Center
             ) {
-                androidx.compose.material3.Icon(
-                    if (fullscreenMap) androidx.compose.material.icons.Icons.Outlined.CloseFullscreen
-                    else androidx.compose.material.icons.Icons.Outlined.OpenInFull,
-                    contentDescription = androidx.compose.ui.res.stringResource(R.string.a11y_fullscreen_map),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp))
+                MapButtonIcon(if (fullscreenMap) R.drawable.ic_btn_collapse else R.drawable.ic_btn_expand,
+                    androidx.compose.ui.res.stringResource(R.string.a11y_fullscreen_map), size = 18.dp)
             }
 
             // Botonera lateral (SIEMPRE, estilo Radar — maqueta B aprobada):

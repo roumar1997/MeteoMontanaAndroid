@@ -236,50 +236,21 @@ internal fun SideMapButton(active: Boolean, onClick: () -> Unit, content: @Compo
 /** P cuadrada azul — la forma real del marcador de parking. */
 @Composable
 internal fun ParkingShapeIcon() {
-    Box(
-        modifier = Modifier.size(22.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF1A56DB)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("P", color = Color.White, style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold)
-    }
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(R.drawable.ic_map_parking), null, Modifier.size(26.dp))
 }
 
 /** Polígono irregular terra — la forma real del marcador de piedra. */
 @Composable
 internal fun StoneShapeIcon() {
-    androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
-        val w = size.width; val h = size.height
-        val path = androidx.compose.ui.graphics.Path().apply {
-            moveTo(0.16f * w, 0.78f * h)
-            lineTo(0.07f * w, 0.42f * h)
-            lineTo(0.30f * w, 0.13f * h)
-            lineTo(0.72f * w, 0.08f * h)
-            lineTo(0.94f * w, 0.38f * h)
-            lineTo(0.86f * w, 0.74f * h)
-            lineTo(0.54f * w, 0.92f * h)
-            close()
-        }
-        drawPath(path, Color(0xFFC2410C))
-        drawPath(path, Color.White,
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
-    }
+    MapButtonIcon(R.drawable.ic_btn_rocks, null, size = 22.dp)
 }
 
 /** Círculo verde con S — la forma real del marcador de zona/sector. */
 @Composable
 internal fun ZoneShapeIcon() {
-    Box(
-        modifier = Modifier.size(22.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(Color(0xFF3F6B4A)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("S", color = Color.White, style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold)
-    }
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(R.drawable.ic_map_sector), null, Modifier.size(26.dp))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

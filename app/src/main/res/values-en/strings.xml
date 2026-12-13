@@ -481,8 +481,8 @@
     <string name="school_map_guardar_para_terminar_luego">Save to finish later?</string>
     <string name="school_map_se_queda_guardado_en">It stays saved on this phone. It isn\'t sent to anyone until you finish it.</string>
     <string name="school_map_view_aceptar">✓ ACCEPT</string>
-    <string name="school_map_view_la_foto_se_hizo">ℹ THE PHOTO WAS TAKEN HERE · IS THIS WHERE THE BOULDER IS?</string>
-    <string name="school_map_view_si_sigue">✓ YES, CONTINUE</string>
+    <string name="school_map_view_la_foto_se_hizo">THE PHOTO WAS TAKEN HERE · IS THIS WHERE THE BOULDER IS?</string>
+    <string name="school_map_view_si_sigue">YES</string>
     <string name="school_map_view_listo">✓ DONE</string>
     <string name="school_map_view_topografico_satelite">Topographic/Satellite</string>
     <string name="approach_follow_screen_verificada">✓ VERIFIED</string>
