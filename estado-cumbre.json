@@ -1,11 +1,15 @@
 {
   "_ayuda": "Lo lee el panel Estado Cumbre. Estados: pendiente (no hecho), hecho (programado, sin probar), probado (validado por Álvaro), publicado (en la tienda). Claude lo actualiza al terminar cada cosa.",
   "builds": {
-    "ios": "7.3 (build 365) enviada a revisión de Apple 2026-11-23",
-    "android": "7.3 (vc131, screen.portrait opcional) enviada a revisión de Play 2026-11-23",
-    "note": "main 2d791e50 (2026-11-23, «sí, fusiona»): 7.3 rocódromos + boards. Backend prod 68ceb49 (V115–V123). Web privacidad 9760373."
+    "ios": "7.4 (build 374) enviada a revisión de Apple 2026-12-14",
+    "android": "7.4.0 (vc133) enviada a revisión de Play 2026-12-14",
+    "note": "7.4 fusionada en main el 2026-12-14 («fusiona si»). Probada en iPhone por Álvaro."
   },
   "steps": [
+    {
+      "name": "7.4 enviada a App Store y Play y fusionada en main (rediseño visual y «Proponer escuela» nueva)",
+      "done": true
+    },
     {
       "name": "Módulos Android paso 5: :core:map, :core:data, :feature:chat y más piezas en :core:ui (rama refactor/android-modulos-paso5; pendiente de probar en el móvil)",
       "done": false

@@ -446,3 +446,4 @@ topos (líneas sobre foto), tema visual Cumbre, autenticación Firebase.
 - 2026-12-13 (rama 7.4-visual): iOS, cancelar la cámara dejaba «Piedra desde una foto» sin responder (la cámara no avisaba al cancelar). Build 372.
 - 2026-12-13 (rama 7.4-visual): iOS, la «?» del Perfil se cortaba dentro de la cápsula (30 pt en barra de navegación). Build 373.
 - 2026-12-13 (rama 7.4-visual): «Proponer escuela» rehecha en las dos apps (campos redondeados, coordenadas pegando, con GPS o en un mapa con buscador). «?» del Perfil iOS como un icono más. vc133 / build 374.
+- 2026-12-14: 7.4 enviada a App Store (build 374) y Play (vc133).
