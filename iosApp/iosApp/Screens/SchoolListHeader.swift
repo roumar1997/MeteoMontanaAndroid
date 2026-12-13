@@ -104,12 +104,12 @@ struct HeaderEscuelas: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: accion)
     }
     var body: some View {
-        VStack(spacing: 8) {
         HStack(alignment: .center, spacing: 8) {
+            TopIconsRow(unreadCount: unreadCount, chatUnread: chatUnread,
+                        onNotificationsClosed: onNotificationsClosed)
             GuidePill(topicKey: "schools") {
                 if !GuideStore.shared.start("schools") { showHelp = true }
             }
-            Spacer(minLength: 8)
             // UN solo botón: corto, entra en cualquier pantalla. Las dos formas
             // de aportar viven en la hoja, donde cada una cabe con su
             // explicación — "enviar piedra" no se entiende a secas.
@@ -124,9 +124,6 @@ struct HeaderEscuelas: View {
                 .background(Cumbre.terraFill, in: Capsule())
             }
             .buttonStyle(.plain)
-        }
-        TopIconsRow(unreadCount: unreadCount, chatUnread: chatUnread,
-                    onNotificationsClosed: onNotificationsClosed)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)

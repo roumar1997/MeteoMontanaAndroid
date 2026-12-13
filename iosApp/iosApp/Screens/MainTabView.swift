@@ -24,6 +24,8 @@ struct MainTabView: View {
         )
     }
 
+    @ObservedObject private var chrome = AppChrome.shared
+
     init() {
         // Tab bar con estilo Cumbre: fondo papel, acento terracota.
         let appearance = UITabBarAppearance()
@@ -59,9 +61,11 @@ struct MainTabView: View {
         }
         // Burbuja del asistente: siempre visible, encima de la barra de pestañas.
         .overlay(alignment: .bottomTrailing) {
-            AssistantBubble()
-                .padding(.trailing, 14)
-                .padding(.bottom, 62)
+            if !chrome.hideAssistant {
+                AssistantBubble()
+                    .padding(.trailing, 14)
+                    .padding(.bottom, 62)
+            }
         }
     }
 }

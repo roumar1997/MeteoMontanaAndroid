@@ -205,11 +205,6 @@ struct ChatListView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
-                    FirstTimeHint(
-                        hintKey: "chat_swipe",
-                        text: L("Desliza una conversación: a la izquierda para borrarla, a la derecha para marcarla como no leída.")
-                    )
-                    .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
                     searchBar
                         .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
                     if shown.isEmpty {

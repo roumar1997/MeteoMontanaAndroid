@@ -70,7 +70,7 @@ struct HelpSheet: View {
                         }
                         // Botón "Volver a ver las pistas"
                         Button {
-                            FirstTimeHint.resetAll()
+                            Hints.resetAll()
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "info.circle").font(.system(size: 16))

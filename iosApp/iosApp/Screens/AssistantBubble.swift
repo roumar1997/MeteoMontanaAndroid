@@ -36,7 +36,7 @@ struct AssistantBubble: View {
     private var bubble: some View {
         Image(AssistantBubble.imageName)
             .resizable().scaledToFit()
-            .frame(width: 58, height: 58)
+            .frame(width: 48, height: 48)
             .shadow(color: .black.opacity(0.28), radius: 3, x: 0, y: 2)
             .contentShape(Circle())
             .offset(x: savedX + drag.width, y: savedY + drag.height)

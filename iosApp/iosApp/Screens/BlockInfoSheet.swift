@@ -214,14 +214,6 @@ struct BlockInfoSheet: View {
                     // marcables. Una piedra de una sola foto tiene una única cara.
                     if block.type.uppercased() == "BLOCK" {
                         if !block.lines.isEmpty {
-                            FirstTimeHint(
-                                hintKey: "via_tick",
-                                text: (block.discipline.uppercased() == "ROUTE" ? L("Toca el círculo de una vía para apuntarla como hecha en tu diario.") : L("Toca el círculo de un bloque para apuntarlo como hecho en tu diario."))
-                            )
-                            FirstTimeHint(
-                                hintKey: "via_project",
-                                text: (block.discipline.uppercased() == "ROUTE" ? L("Toca la P de una vía para marcarla como PROYECTO (la estás probando, aún no te ha salido).") : L("Toca la P de un bloque para marcarlo como PROYECTO (lo estás probando, aún no te ha salido)."))
-                            )
                         }
                         ForEach(Array(orderedFaces.enumerated()), id: \.offset) { faceIdx, face in
                           VStack(alignment: .leading, spacing: 12) {

@@ -44,7 +44,7 @@ struct AccountSettingsView: View {
                 GuidesToggleRow().padding(.vertical, 8)
                 rowDivider
                 Button {
-                    FirstTimeHint.resetAll()
+                    Hints.resetAll()
                     showHintsReset = true
                 } label: {
                     HStack(spacing: 12) {

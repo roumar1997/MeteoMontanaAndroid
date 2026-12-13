@@ -126,10 +126,6 @@ struct AccountBlocksList: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        FirstTimeHint(
-                            hintKey: "journal_tap_via",
-                            text: L("Toca un ascenso para ir directamente a su piedra en la escuela.")
-                        )
                         // Filtro por GRADO. Estaba escrito en JournalView, que
                         // es una pantalla a la que no se llega desde el perfil:
                         // el diario que se abre es ESTE.

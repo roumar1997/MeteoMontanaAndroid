@@ -320,14 +320,6 @@ struct MeetupsView: View {
                     LazyVStack(spacing: 0, pinnedViews: []) {
 
                 // ── Coach marks ──
-                FirstTimeHint(
-                    hintKey: "meetups_intro",
-                    text: L("Crea quedadas, filtra por dia o distancia, y toca una quedada para ver su detalle o entrar al chat si ya estas unido.")
-                )
-                FirstTimeHint(
-                    hintKey: "meetups_alert_v2",
-                    text: L("🔔 Toca la campana de arriba para crear ALERTAS: te avisamos cuando alguien cree una quedada en los dias, escuela o distancia que te interesan.")
-                )
 
                 GymSegmented(options: [L("meetups_place_all"), L("meetups_place_rock"), L("meetups_place_gym")], selected: placeFilter) {
                     placeFilter = $0

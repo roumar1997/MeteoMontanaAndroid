@@ -258,18 +258,6 @@ struct SchoolDetailView: View {
                 ContentUnavailableView(L("Sin previsión"), systemImage: "cloud.slash", description: Text(err))
                     .padding(.top, 60)
             } else if let f = vm.forecast {
-                FirstTimeHint(
-                    hintKey: "detail_offline",
-                    text: L("Toca ↓ (arriba) para guardar esta escuela y verla sin conexión, incluyendo el mapa y las piedras.")
-                )
-                FirstTimeHint(
-                    hintKey: "detail_propose",
-                    text: L("Despliega el mapa de abajo y usa + PROPONER para añadir piedras, parkings o sectores que falten. Un admin lo revisa.")
-                )
-                FirstTimeHint(
-                    hintKey: "detail_tick",
-                    text: L("Toca una piedra en el mapa para ver sus bloques o vías. El círculo ○ marca un ascenso como hecho y lo guarda en tu diario.")
-                )
                 if vm.offlineForecast {
                     HStack(spacing: 6) {
                         Image(systemName: "wifi.slash").font(.system(size: 11))

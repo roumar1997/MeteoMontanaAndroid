@@ -13,10 +13,6 @@ extension BoulderFormSheet {
                     Text(L("Rellena los datos de la piedra. Podrás añadir fotos y dibujar las líneas de cada ascenso sobre ellas."))
                         .font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
 
-                    FirstTimeHint(
-                        hintKey: "boulder_form_guide",
-                        text: L("Pasos: 1) Añade una foto de la piedra, 2) marca sus ascensos con grado, 3) dibuja las líneas sobre la foto, 4) envía.")
-                    )
 
                     // ── Modalidad: BLOQUE o VÍA ────────────────────────────────────
                     VStack(alignment: .leading, spacing: 6) {
@@ -254,6 +250,12 @@ extension BoulderFormSheet {
                 .padding(16)
             }
             .background(Cumbre.bg.ignoresSafeArea())
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ProposeGuideCard(
+                    hasPhoto: faces[faceIdx].photo != nil,
+                    hasData: faces[faceIdx].blocks.contains { !$0.name.isEmpty || $0.grade != nil },
+                    hasLines: faces[faceIdx].blocks.contains { !$0.line.isEmpty })
+            }
             .navigationTitle("Nueva piedra")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

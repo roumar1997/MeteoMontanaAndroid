@@ -20,7 +20,13 @@ final class SchoolListViewModel: ObservableObject {
     // Filtro rápido: todas / solo favoritas / solo guardadas offline.
     enum ShowMode: String, CaseIterable {
         case all = "Todas", favorites = "Favoritos", saved = "Guardados"
-        var label: String { L(rawValue) }
+        var label: String {
+            switch self {
+            case .all: return L("Todas")
+            case .favorites: return L("Favoritas")
+            case .saved: return L("Sin conexión")
+            }
+        }
     }
     static let distanceOptions: [Double?] = [nil, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500]
 

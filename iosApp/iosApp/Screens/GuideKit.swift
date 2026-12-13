@@ -304,15 +304,12 @@ struct GuidePill: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: "questionmark.circle.fill").font(.system(size: 13, weight: .semibold))
-                Text(L("AYUDA")).font(Cumbre.mono(11, .bold)).tracking(0.8)
-            }
-            .foregroundStyle(Cumbre.terra)
-            .padding(.horizontal, 11).padding(.vertical, 8)
-            .background(Cumbre.terra.opacity(0.10), in: Capsule())
-            .overlay(Capsule().stroke(Cumbre.terra, lineWidth: 1.2))
-            .guidePulse(topicKey)
+            Text("?").font(Cumbre.mono(17, .bold))
+                .foregroundStyle(Cumbre.terra)
+                .frame(width: 40, height: 40)
+                .background(Cumbre.terra.opacity(0.10), in: Circle())
+                .overlay(Circle().stroke(Cumbre.terra, lineWidth: 1.2))
+                .guidePulse(topicKey)
         }
         .buttonStyle(.plain)
         .fixedSize()

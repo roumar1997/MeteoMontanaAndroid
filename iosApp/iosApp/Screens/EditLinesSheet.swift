@@ -382,6 +382,7 @@ struct EditLinesSheet: View {
                 .padding(16)
             }
             .background(Cumbre.bg.ignoresSafeArea())
+            .safeAreaInset(edge: .top, spacing: 0) { guideCard }
             .navigationTitle(L("Editar ascensos"))
             .navigationBarTitleDisplayMode(.inline)
             // Cancelar y Enviar viven ARRIBA y no se mueven con el scroll: el

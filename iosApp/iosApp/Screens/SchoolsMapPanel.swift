@@ -11,6 +11,8 @@ struct MapToggleAndPanel: View {
     let onOpen: (School) -> Void
     /// «Corregir» de la tarjeta de cristal: la hoja «Aportar» de siempre (piedra / escuela).
     var onSubmitBlockPhoto: () -> Void = {}
+    /// Alto del mapa dentro de la lista; baja mientras se filtra para que se vea entero por encima del panel.
+    var inlineHeight: CGFloat = 300
     @State private var popup: School?
     // Satélite por defecto, paridad con el mapa de detalle de escuela
     // (Álvaro, 2026-09-01: "que se abra en satélite por defecto").
@@ -24,6 +26,7 @@ struct MapToggleAndPanel: View {
                          markers: markers, style: mapStyle,
                          autoFitToMarkers: true,
                          refitOnAnyChange: true,
+                         refitKey: height,
                          onZoomChange: { zoom = $0 },
                          onTapMarker: { id in
                              popup = vm.filtered.first { $0.id == id }
@@ -177,7 +180,7 @@ struct MapToggleAndPanel: View {
             // (Álvaro, 2026-09-30). Mismo guardado que ya usa mapArea en
             // SchoolMapSection.swift.
             if vm.showMap && !fullscreenMap {
-                mapBox(height: 300)
+                mapBox(height: inlineHeight)
                 Divider().overlay(Cumbre.rule)
             }
         }

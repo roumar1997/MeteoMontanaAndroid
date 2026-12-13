@@ -105,6 +105,8 @@ struct MapLibreView: UIViewRepresentable {
     /// ids nuevos), el mapa no encogía el zoom. Los mapas de DETALLE lo dejan en
     /// false: ahí ocultar una capa (subconjunto) NO debe pegar saltos de zoom.
     var refitOnAnyChange: Bool = false
+    /// Si cambia (p. ej. el alto del mapa), se vuelven a encuadrar los marcadores.
+    var refitKey: CGFloat = 0
     /// Notifica el nivel de zoom actual (para mostrar/ocultar etiquetas).
     var onZoomChange: ((Double) -> Void)? = nil
     /// Notifica centro+zoom al moverse (para restaurar la cámara si el view se recrea).
@@ -232,6 +234,13 @@ struct MapLibreView: UIViewRepresentable {
         }
 
         context.coordinator.applyRadar(to: map)
+
+        if let last = context.coordinator.lastRefitKey, last != refitKey {
+            let coordinator = context.coordinator
+            let current = markers
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { coordinator.refit(map, markers: current) }
+        }
+        context.coordinator.lastRefitKey = refitKey
     }
 
     /// Centro que deja `coord` `points` puntos POR DEBAJO del centro de la pantalla a ese zoom (MapLibre usa
@@ -252,6 +261,11 @@ struct MapLibreView: UIViewRepresentable {
         private var lastSignature: String = ""
         var lastUserSignature = ""
         private var lastFittedIds: Set<String> = []
+        var lastRefitKey: CGFloat?
+
+        func refit(_ map: MLNMapView, markers: [CumbreMarker]) {
+            fit(map, to: markers.filter { $0.id != "__USER__" })
+        }
         private var didLoadFit = false
         // autoFitToMarkers: el fit inicial se hace en mapViewDidFinishLoadingMap
         // (makeUIView no tiene layout aún). Esta bandera evita re-fit en cambio de estilo.

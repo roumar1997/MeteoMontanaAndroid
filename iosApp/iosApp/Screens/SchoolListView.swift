@@ -39,7 +39,24 @@ struct SchoolListView: View {
 
     var body: some View {
         NavigationStack {
-            listScroll
+            ScrollViewReader { proxy in
+                listScroll
+                    // Con el mapa y los filtros a la vez, en móviles bajos se sube hasta la barra para que quepa el mapa.
+                    .onChange(of: filtersOpen && vm.showMap) { _, both in
+                        guard both else { return }
+                        withAnimation { proxy.scrollTo(UIScreen.main.bounds.height < 760 ? "toolbar" : "top", anchor: .top) }
+                    }
+            }
+            .overlay(alignment: .bottom) {
+                if filtersOpen {
+                    SchoolFiltersSheet(vm: vm, explore: explore) {
+                        withAnimation(.easeInOut(duration: 0.2)) { filtersOpen = false }
+                    }
+                    .transition(.move(edge: .bottom))
+                }
+            }
+            .toolbar(filtersOpen ? .hidden : .visible, for: .tabBar)
+            .onChange(of: filtersOpen) { _, open in AppChrome.shared.hideAssistant = open }
             .background(Cumbre.bg.ignoresSafeArea())
             .guideHost("schools")
             .toolbar(.hidden, for: .navigationBar)
@@ -112,6 +129,7 @@ struct SchoolListView: View {
                 // de ms en Release y elimina esa maquinaria entera (mismo
                 // movimiento «piedras fluidas» que en Android).
                 VStack(spacing: 0) {
+                    Color.clear.frame(height: 0).id("top")
                     HeaderEscuelas(unreadCount: vm.unreadNotifications,
                                    chatUnread: vm.unreadChats,
                                    onNotificationsClosed: { Task { await vm.refreshUnread() } },
@@ -125,6 +143,7 @@ struct SchoolListView: View {
                     } else {
                         rockBody
                     }
+                    if filtersOpen { Color.clear.frame(height: UIScreen.main.bounds.height * 0.5) }
                 }
             }
     }
@@ -137,10 +156,11 @@ struct SchoolListView: View {
                         viaHitsSection
                     }
 
-                    MapToggleAndPanel(vm: vm, onOpen: { navTarget = SchoolNavTarget(school: $0, via: nil) },
-                                      onSubmitBlockPhoto: { eligiendoFoto = true })
-
-                    FilterChips(vm: vm, explore: explore)
+                    FilterChips(vm: vm, explore: explore, filtersOpen: $filtersOpen)
+                        .id("toolbar")
+                    MapToggleAndPanel(vm: vm, onOpen: { openFromMap($0) },
+                                      onSubmitBlockPhoto: { eligiendoFoto = true },
+                                      inlineHeight: filtersOpen ? max(130, UIScreen.main.bounds.height * 0.2) : 300)
                     Divider().overlay(Cumbre.rule)
 
                     // Hint de comparar — justo antes de la lista
@@ -158,10 +178,6 @@ struct SchoolListView: View {
                         WetRockBanner { gyms.setLayer(.rocodromos) }.padding(.horizontal, 12).padding(.top, 8)
                     }
 
-                    FirstTimeHint(
-                        hintKey: "schools_compare",
-                        text: L("Mantén pulsada una escuela para compararla con otras (hasta 3). También puedes abrir HOY para ver un tramo de varios días.")
-                    )
 
                     if vm.loading {
                         SkeletonList(count: 6) { SkeletonRow() }
@@ -213,12 +229,20 @@ struct SchoolListView: View {
                                                    : vm.scores.mapValues { Int($0.todayScore) })
     }
 
+    private func openFromMap(_ school: School) {
+        filtersOpen = false
+        navTarget = SchoolNavTarget(school: school, via: nil)
+    }
+
     private func openSchool(_ school: School) {
+        filtersOpen = false
         if vm.compareSelection.isEmpty { navTarget = SchoolNavTarget(school: school, via: nil) }
         else { vm.toggleCompare(school.id) }
     }
 
     @State private var showCompare = false
+    /// Panel de filtros abierto (tapa la barra de pestañas y la cabra mientras tanto).
+    @State private var filtersOpen = false
     /// Destino de navegación: escuela + vía EN EL MISMO valor. Antes eran dos
     /// @State sueltos y `navigationDestination(item:)` captura su closure ANTES
     /// de que el body se reevalúe: el primer toque construía el detalle con la
