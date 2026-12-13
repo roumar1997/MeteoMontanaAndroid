@@ -73,6 +73,14 @@ documento**: los demás enlazan aquí, no la copian.
 - **iPhone desde el PC**: cuando haya algo que comprobar en iOS, Claude pide «conecta el iPhone» (cable y desbloqueado) y lo mira él. Con `pymobiledevice3` (`C:\Users\rouma\ios-perf`) puede abrir la app, hacer capturas, tocar, deslizar y medir CPU y memoria. Sigue [el recorrido de pruebas](docs/RECORRIDO_DE_PRUEBAS.md): el iPhone usa datos reales, nada que vean otros usuarios.
 - Las capturas de referencia se guardan en `Escritorio\paridad absoluta`.
 
+### El ciclo, siempre (Álvaro, 2026-12-13)
+
+1. Claude prueba todo en el emulador Android ([recorrido](docs/RECORRIDO_DE_PRUEBAS.md)) y se lo dice.
+2. Lanza el TestFlight y avisa al terminar.
+3. «Conecta el iPhone»: Claude hace el recorrido, mide el rendimiento y avisa con el resultado.
+4. Si hay algo que mejorar o arreglar: se hace, nuevo TestFlight y se vuelve a probar.
+5. Solo cuando todo funciona se propone subir a App Store Connect (revisión) y a Play, y se sube con el sí de Álvaro.
+
 ## 6. Paridad entre iOS y Android
 
 - Las dos apps tienen las **mismas pantallas, textos, orden y colores**.
