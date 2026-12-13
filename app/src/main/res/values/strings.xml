@@ -2287,4 +2287,22 @@
     <string name="journal_boulder_n">Piedra %1$s</string>
     <string name="block_detail_dialog_v4_toca_la_p_de_una_boulder">Toca la P de un bloque para marcarlo como PROYECTO (lo estás probando, aún no te ha salido).</string>
     <string name="block_detail_dialog_v4_toca_el_circulo_de_una_boulder">Toca el círculo de un bloque para apuntarlo como hecho en tu diario.</string>
+    <string name="schools_toolbar_map">MAPA</string>
+    <string name="schools_toolbar_filters_count">FILTROS · %1$d</string>
+    <string name="schools_which_caps">QUÉ ESCUELAS</string>
+    <string name="schools_which_favs">Favoritas</string>
+    <string name="schools_which_offline">Sin conexión</string>
+    <string name="schools_sheet_see_schools">VER %1$d ESCUELAS</string>
+    <string name="schools_sheet_see_results">VER RESULTADOS</string>
+    <string name="schools_sheet_clear">LIMPIAR</string>
+    <string name="schools_sheet_close">Cerrar filtros</string>
+    <string name="propose_guide_step">PASO %1$d DE %2$d · %3$s</string>
+    <string name="propose_guide_photo_title">LA FOTO</string>
+    <string name="propose_guide_photo_body">Haz una foto de la piedra o elígela de la galería.</string>
+    <string name="propose_guide_data_title">NOMBRE Y GRADO</string>
+    <string name="propose_guide_data_body">Abre tu ascenso y ponle nombre y grado. Con «Añadir» puedes meter más.</string>
+    <string name="propose_guide_draw_title">DIBUJA LA LÍNEA</string>
+    <string name="propose_guide_draw_body">Pulsa «Dibujar líneas», debajo de la lista, y marca por dónde va sobre la foto.</string>
+    <string name="propose_guide_send_title">ENVIAR</string>
+    <string name="propose_guide_send_body">Ya está. Revísalo y pulsa Enviar, arriba. Un admin lo revisa antes de publicarlo.</string>
 </resources>

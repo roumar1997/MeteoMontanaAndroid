@@ -115,7 +115,7 @@ fun SchoolListScreen(
     // Filtros y días PLEGADOS por defecto ("demasiadas cosas a la vista", 2026-10-14): se abren al tocar su chip.
     var filtersOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var daysOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = filtersOpen || daysOpen) { filtersOpen = false; daysOpen = false }
+    androidx.activity.compose.BackHandler(enabled = daysOpen || filtersOpen) { daysOpen = false; filtersOpen = false }
 
     // ── Pestaña "Vías/Bloques" (docs/BLOCK_SEARCH_DESIGN.md §4.1b) ──
     val exploreTab by explore.tab.collectAsStateWithLifecycle()
@@ -189,7 +189,7 @@ fun SchoolListScreen(
     // el buscador conserva el foco y el teclado se queda encima de la ficha.
     // Todo lo que navegue desde aquí lo cierra primero.
     val closeKeyboard = com.meteomontana.android.ui.components.rememberKeyboardDismisser()
-    val openSchool: (String) -> Unit = { id -> closeKeyboard(); onSchoolClick(id) }
+    val openSchool: (String) -> Unit = { id -> closeKeyboard(); filtersOpen = false; onSchoolClick(id) }
     val openVia: (String, String?, String?) -> Unit = { schoolId, viaId, viaName ->
         closeKeyboard(); onViaHit(schoolId, viaId, viaName)
     }
@@ -248,7 +248,8 @@ fun SchoolListScreen(
         else viewModel.onLocationGranted()
     }
 
-    androidx.compose.runtime.LaunchedEffect(showOnboarding) { onOnboardingActive(showOnboarding) }
+    // Con los filtros abiertos se esconden la barra de pestañas y la burbuja: ahí va el panel.
+    androidx.compose.runtime.LaunchedEffect(showOnboarding, filtersOpen) { onOnboardingActive(showOnboarding || filtersOpen) }
     if (showOnboarding) {
         com.meteomontana.android.ui.onboarding.OnboardingOverlay(
             onFinish = {
@@ -278,12 +279,13 @@ fun SchoolListScreen(
         guides.start("schools")
     }
 
-    // M2: cámara del mapa de escuelas, recordada AQUÍ (fuera del LazyColumn) para
-    // que sobreviva al reciclado del item del mapa al scrollear.
     // M2/M3: estado del mapa (cámara + ids encuadrados) recordado AQUÍ, fuera del
     // LazyColumn, para que sobreviva al reciclado del item del mapa al scrollear.
     val mapState = rememberSchoolsMapState()
+    val screenHeightDp = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
 
+    // El panel de filtros va ENCIMA y sin ventana propia: MAPA y FILTROS siguen respondiendo con él abierto.
+    Box(Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Fila de iconos top + header ("Escuelas" · [+ Aportar]) FUERA del
         // PullToRefreshBox a propósito: dentro del área de arrastre, el gesto
@@ -319,6 +321,10 @@ fun SchoolListScreen(
         androidx.compose.runtime.LaunchedEffect(volverArribaSignal) {
             if (volverArribaSignal > 0) listState.animateScrollToItem(0)
         }
+        // En móviles bajos la hoja de filtros taparía el mapa: se sube la barra arriba del todo mientras se filtra.
+        androidx.compose.runtime.LaunchedEffect(filtersOpen, mapExpanded) {
+            if (filtersOpen && mapExpanded) listState.animateScrollToItem(if (screenHeightDp < 760) 3 else 0)
+        }
         LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().dismissKeyboardOnScroll(),
@@ -353,7 +359,42 @@ fun SchoolListScreen(
                 }
             }
 
-            // El mapa, cuando está abierto, va ENCIMA del selector Escuelas / Vías-Bloques (como en iOS).
+            item { Spacer(Modifier.height(Spacing.xs)) }
+            item { ExploreTabSwitcher(exploreTab, explore::setTab) }
+            // Filtros PLEGADOS: una fila con lo aplicado y el chip de días; se despliegan al tocarla.
+            item {
+                val schoolCount = (state as? SchoolListUiState.Success)?.schools?.size
+                val letters = remember { CalendarLabels.daysShortMonFirst().map { it.uppercase() } }
+                val dayLabel = dayRangeLabel(
+                    selected = selectedDays,
+                    todayIso = java.time.LocalDate.now().dayOfWeek.value,
+                    dayLetters = letters,
+                    todayLabel = stringResource(R.string.w_today_caps),
+                    nDaysLabel = { n -> context.getString(R.string.schools_n_days, n) }
+                )
+                val filterCount = activeFilterCount(filters, exploreTab, gradeMin, gradeMax, exploreOrientations, exploreSortBy) +
+                    (if (exploreTab == ExploreTab.Blocks && exploreHeight != null) 1 else 0)
+                Column(Modifier.padding(top = Spacing.sm)) {
+                    SchoolsToolbar(
+                        mapOn = mapExpanded,
+                        onToggleMap = { mapExpanded = !mapExpanded },
+                        filtersOpen = filtersOpen,
+                        filterCount = filterCount,
+                        onOpenFilters = { filtersOpen = !filtersOpen },
+                        onClearFilters = { viewModel.clearAllFilters(); explore.clearAll() },
+                        favsOn = if (exploreTab == ExploreTab.Schools) favoritesCompare else null,
+                        onToggleFavs = { favoritesCompare = !favoritesCompare; compareCtx.getSharedPreferences("schools", android.content.Context.MODE_PRIVATE).edit().putBoolean("favoritesCompare", favoritesCompare).apply() },
+                        dayLabel = dayLabel,
+                        daysOpen = daysOpen,
+                        onToggleDays = { daysOpen = !daysOpen },
+                        modifier = Modifier.guideTarget("schools.filters")
+                    )
+                    Spacer(Modifier.height(Spacing.sm))
+                    LocationWarning(hasLocation = permisoUbicacion, onRequestLocation = onRequestLocation)
+                }
+            }
+
+            // El mapa, cuando está puesto, va justo debajo de la barra: se ve a la vez que los filtros.
             if (mapExpanded) {
                 item {
                     val successState = state as? SchoolListUiState.Success
@@ -372,77 +413,8 @@ fun SchoolListScreen(
                         style = filters.style,
                         onStyleChange = viewModel::setStyle,
                         onRequestLocation = onRequestLocation,
-                        locationPermission = permisoUbicacion
-                    )
-                }
-            }
-
-            item { Spacer(Modifier.height(Spacing.xs)) }
-            item { ExploreTabSwitcher(exploreTab, explore::setTab) }
-            item {
-                Spacer(Modifier.height(Spacing.sm))
-                MapToggleBar(
-                    expanded = mapExpanded,
-                    onToggle = { mapExpanded = !mapExpanded },
-                    modifier = Modifier.guideTarget("schools.map")
-                )
-            }
-
-            // Filtros PLEGADOS: una fila con lo aplicado y el chip de días; se despliegan al tocarla.
-            item {
-                val schoolCount = (state as? SchoolListUiState.Success)?.schools?.size
-                val countText = schoolCount?.let { stringResource(R.string.schools_count, it) }
-                val letters = remember { CalendarLabels.daysShortMonFirst().map { it.uppercase() } }
-                val dayLabel = dayRangeLabel(
-                    selected = selectedDays,
-                    todayIso = java.time.LocalDate.now().dayOfWeek.value,
-                    dayLetters = letters,
-                    todayLabel = stringResource(R.string.w_today_caps),
-                    nDaysLabel = { n -> context.getString(R.string.schools_n_days, n) }
-                )
-                Column(Modifier.padding(top = Spacing.sm)) {
-                    FiltersToggleRow(
-                        open = filtersOpen,
-                        activeCount = activeFilterCount(filters, exploreTab, gradeMin, gradeMax, exploreOrientations, exploreSortBy) +
-                            (if (exploreTab == ExploreTab.Blocks && exploreHeight != null) 1 else 0),
-                        countText = countText,
-                        dayLabel = dayLabel,
-                        daysOpen = daysOpen,
-                        onToggleOpen = { filtersOpen = !filtersOpen },
-                        onToggleDays = { daysOpen = !daysOpen },
-                        onClear = { viewModel.clearAllFilters(); explore.clearAll() },
-                        favsOn = if (exploreTab == ExploreTab.Schools) favoritesCompare else null,
-                        onToggleFavs = { favoritesCompare = !favoritesCompare; compareCtx.getSharedPreferences("schools", android.content.Context.MODE_PRIVATE).edit().putBoolean("favoritesCompare", favoritesCompare).apply() },
-                        modifier = Modifier.guideTarget("schools.filters")
-                    )
-                    Spacer(Modifier.height(Spacing.sm))
-                    LocationWarning(hasLocation = permisoUbicacion, onRequestLocation = onRequestLocation)
-                }
-            }
-            if (filtersOpen) {
-                item {
-                    SchoolFiltersBar(
-                        filters = filters,
-                        onDistance      = viewModel::setDistance,
-                        onStyle         = viewModel::setStyle,
-                        onRockToggle    = viewModel::toggleRock,
-                        onOnlyFavorites = viewModel::setOnlyFavorites,
-                        onOnlySavedOffline = viewModel::setOnlySavedOffline,
-                        onSort          = viewModel::setSort,
-                        onClearRocks    = viewModel::clearRocks,
-                        exploreTab = exploreTab,
-                        gradeMin = gradeMin,
-                        gradeMax = gradeMax,
-                        onGradeMin = explore::setGradeMin,
-                        onGradeMax = explore::setGradeMax,
-                        orientations = exploreOrientations,
-                        onToggleOrientation = explore::toggleOrientation,
-                        exploreSortBy = exploreSortBy,
-                        onExploreSort = explore::setSortBy,
-                        exploreHeight = exploreHeight,
-                        onExploreHeight = explore::setHeight,
-                        exploreHeightSource = exploreHeightSource,
-                        onExploreHeightSource = explore::setHeightSource
+                        locationPermission = permisoUbicacion,
+                        height = if (filtersOpen) (screenHeightDp * 0.2f).coerceAtLeast(130f).dp else 320.dp
                     )
                 }
             }
@@ -475,12 +447,7 @@ fun SchoolListScreen(
             }
 
             // Hint de comparar — justo antes de la lista de escuelas
-            item {
-                com.meteomontana.android.ui.components.FirstTimeHint(
-                    hintKey = "schools_compare",
-                    text = stringResource(R.string.school_list_screen_v3_manten_pulsada_una_escuela_para),
-                    modifier = Modifier.padding(top = Spacing.sm)
-                )
+            if (exploreTab == ExploreTab.Schools) item {
             }
 
             if (exploreTab == ExploreTab.Blocks) {
@@ -595,6 +562,15 @@ fun SchoolListScreen(
         if (compareSelection.isNotEmpty()) {
             CompareBar(compareSelection, viewModel::clearCompare, onCompare, Modifier.align(Alignment.BottomCenter))
         }
+    }
+    }
+    if (filtersOpen) {
+        SchoolFiltersPanel(
+            viewModel = viewModel,
+            explore = explore,
+            onDismiss = { filtersOpen = false },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
     }
 }

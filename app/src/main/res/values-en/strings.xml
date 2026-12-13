@@ -2228,4 +2228,22 @@
     <string name="journal_boulder_n">Boulder %1$s</string>
     <string name="block_detail_dialog_v4_toca_la_p_de_una_boulder">Tap the P of a boulder to mark it as a PROJECT (you\'re working on it, haven\'t sent it yet).</string>
     <string name="block_detail_dialog_v4_toca_el_circulo_de_una_boulder">Tap the circle of a boulder to log it as done in your logbook.</string>
+    <string name="schools_toolbar_map">MAP</string>
+    <string name="schools_toolbar_filters_count">FILTERS · %1$d</string>
+    <string name="schools_which_caps">WHICH CRAGS</string>
+    <string name="schools_which_favs">Favourites</string>
+    <string name="schools_which_offline">Offline</string>
+    <string name="schools_sheet_see_schools">SEE %1$d CRAGS</string>
+    <string name="schools_sheet_see_results">SEE RESULTS</string>
+    <string name="schools_sheet_clear">CLEAR</string>
+    <string name="schools_sheet_close">Close filters</string>
+    <string name="propose_guide_step">STEP %1$d OF %2$d · %3$s</string>
+    <string name="propose_guide_photo_title">THE PHOTO</string>
+    <string name="propose_guide_photo_body">Take a photo of the boulder or pick one from your gallery.</string>
+    <string name="propose_guide_data_title">NAME AND GRADE</string>
+    <string name="propose_guide_data_body">Open your climb and give it a name and a grade. Use “Add” for more.</string>
+    <string name="propose_guide_draw_title">DRAW THE LINE</string>
+    <string name="propose_guide_draw_body">Tap “Draw lines”, below the list, and mark where it goes on the photo.</string>
+    <string name="propose_guide_send_title">SEND</string>
+    <string name="propose_guide_send_body">All set. Check it and tap Send at the top. An admin reviews it before it goes live.</string>
 </resources>

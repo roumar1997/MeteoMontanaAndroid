@@ -172,20 +172,23 @@ internal fun BoulderFormDialog(
     CumbreDialog(
         onDismiss = onCancel, scrollable = true, fullHeight = true,
         header = {
-            SubmitHeader(
-                title = stringResource(R.string.boulder_form_dialog_v2_nueva_piedra), sending = sending, error = error,
-                onCancel = onCancel, onSubmit = { enviar() }
-            )
+            Column {
+                SubmitHeader(
+                    title = stringResource(R.string.boulder_form_dialog_v2_nueva_piedra), sending = sending, error = error,
+                    onCancel = onCancel, onSubmit = { enviar() }
+                )
+                ProposeGuideCard(
+                    hasPhoto = face.photoUri != null,
+                    hasData = face.bloques.any { it.name.isNotBlank() || it.grade != null },
+                    hasLines = face.bloques.any { it.linePath.isNotEmpty() }
+                )
+            }
         }
     ) {
         Text(stringResource(R.string.boulder_form_dialog_rellena_los_datos_de),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(Spacing.sm))
-        com.meteomontana.android.ui.components.FirstTimeHint(
-            hintKey = "boulder_form_guide",
-            text = stringResource(R.string.boulder_form_dialog_v4_pasos_1_anade_una_foto)
-        )
         Spacer(Modifier.height(Spacing.md))
 
         // ── Modalidad: BLOQUE o VÍA ───────────────────────────────────────────────

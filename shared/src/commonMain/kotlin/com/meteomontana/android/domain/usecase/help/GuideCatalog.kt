@@ -52,7 +52,7 @@ object GuideCatalog {
             GuideStep("schools.filters", "Afina la lista",
                 "FILTROS elige distancia, roca y estilo. El chip HOY abre los días: marca hasta 5 para comparar un tramo y ver dónde llueve."),
             GuideStep("schools.map", "Todo en un mapa",
-                "Este icono enseña todas las escuelas en el mapa, coloreadas por su nota de hoy.")
+                "MAPA enseña todas las escuelas en el mapa, coloreadas por su nota de hoy.")
         ),
         "detail" to listOf(
             GuideStep("detail.hoy", "Hoy, de un vistazo",
@@ -137,7 +137,7 @@ object GuideCatalog {
             GuideStep("schools.filters", "Narrow the list",
                 "FILTERS picks distance, rock and style. The TODAY chip opens the days: pick up to 5 to compare a range and see where it rains."),
             GuideStep("schools.map", "Everything on a map",
-                "This icon shows all crags on the map, coloured by today's score.")
+                "MAP shows all crags on the map, coloured by today's score.")
         ),
         "detail" to listOf(
             GuideStep("detail.hoy", "Today at a glance",

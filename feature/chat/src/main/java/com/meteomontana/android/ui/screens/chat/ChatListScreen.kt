@@ -128,10 +128,6 @@ fun ChatListScreen(
             }
             LazyColumn {
                 item {
-                    com.meteomontana.android.ui.components.FirstTimeHint(
-                        hintKey = "chat_swipe",
-                        text = stringResource(R.string.chat_list_screen_v3_desliza_una_conversacion_a_la)
-                    )
                 }
                 item {
                     ChatSearchBar(

@@ -381,16 +381,8 @@ fun BlockDetailDialog(
             // foto tiene una única cara (idéntico a antes).
             if (block.type == "BLOCK") {
                 if (onTickLine != null && !isProposal && block.lines.isNotEmpty()) {
-                    com.meteomontana.android.ui.components.FirstTimeHint(
-                        hintKey = "via_tick",
-                        text = stringResource(if (block.discipline.equals("ROUTE", true)) R.string.block_detail_dialog_v4_toca_el_circulo_de_una else R.string.block_detail_dialog_v4_toca_el_circulo_de_una_boulder)
-                    )
                 }
                 if (onToggleProject != null && !isProposal && block.lines.isNotEmpty()) {
-                    com.meteomontana.android.ui.components.FirstTimeHint(
-                        hintKey = "via_project",
-                        text = stringResource(if (block.discipline.equals("ROUTE", true)) R.string.block_detail_dialog_v4_toca_la_p_de_una else R.string.block_detail_dialog_v4_toca_la_p_de_una_boulder)
-                    )
                 }
                 // Las caras, en su orden (el mismo de las pestañas de salto de arriba).
                 val orderedFaces = carasOrdenadas

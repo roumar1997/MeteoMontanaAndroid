@@ -138,10 +138,6 @@ fun JournalEntriesScreen(
                 } else {
                     LazyColumn {
                         item {
-                            com.meteomontana.android.ui.components.FirstTimeHint(
-                                hintKey = "journal_tap_via",
-                                text = stringResource(R.string.journal_entries_screen_v3_toca_una_via_para_ir)
-                            )
                         }
                         // Si estamos viendo una escuela concreta, fila para abrir
                         // la escuela (sin piedra).

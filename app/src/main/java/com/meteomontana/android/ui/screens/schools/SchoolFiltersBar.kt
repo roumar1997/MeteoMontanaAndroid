@@ -82,8 +82,8 @@ fun SchoolFiltersBar(
     onExploreHeightSource: (String) -> Unit = {}
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Section(stringResource(R.string.w_distance_caps)) {
             ChipRow(
@@ -111,7 +111,8 @@ fun SchoolFiltersBar(
                 items = StyleFilter.entries,
                 isSelected = { it == filters.style },
                 label = { AppText.get(it.labelRes) },
-                onClick = onStyle
+                onClick = onStyle,
+                fill = true
             )
         }
         // TIPO DE ROCA con chip "Todas" al principio (limpia la selección), como iOS.
@@ -138,13 +139,14 @@ fun SchoolFiltersBar(
         }
         // MOSTRAR: solo tiene sentido en la pestaña Escuelas (favoritas/guardadas).
         if (exploreTab == ExploreTab.Schools) {
-            Section(stringResource(R.string.w_show_caps_tristate)) {
+            Section(stringResource(R.string.schools_which_caps)) {
                 val current = when {
                     filters.onlyFavorites -> ShowMode.Favorites
                     filters.onlySavedOffline -> ShowMode.Saved
                     else -> ShowMode.All
                 }
                 ChipRow(
+                    fill = true,
                     items = ShowMode.entries,
                     isSelected = { it == current },
                     label = { AppText.get(it.labelRes) },
@@ -198,6 +200,7 @@ fun SchoolFiltersBar(
                 )
             } else {
                 ChipRow(
+                    fill = true,
                     items = SortBy.entries,
                     isSelected = { it == filters.sortBy },
                     label = { AppText.get(it.labelRes) },
@@ -432,12 +435,12 @@ private fun GradeDropdown(
 
 /** Los tres estados de la fila MOSTRAR (excluyentes entre sí). */
 private enum class ShowMode(@androidx.annotation.StringRes val labelRes: Int) {
-    All(R.string.w_all), Favorites(R.string.w_favourites), Saved(R.string.w_saved)
+    All(R.string.w_all), Favorites(R.string.schools_which_favs), Saved(R.string.schools_which_offline)
 }
 
 @Composable
 internal fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
             title,
             style = EyebrowTextStyle,
@@ -453,8 +456,27 @@ internal fun <T> ChipRow(
     items: List<T>,
     isSelected: (T) -> Boolean,
     label: (T) -> String,
-    onClick: (T) -> Unit
+    onClick: (T) -> Unit,
+    /** Pocas opciones: repartidas a lo ancho en vez de una fila deslizable. */
+    fill: Boolean = false
 ) {
+    if (fill) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items.forEach { item ->
+                CumbreChip(
+                    label = label(item),
+                    selected = isSelected(item),
+                    onClick = { onClick(item) },
+                    // El hueco se reparte según lo largo del texto: «Sin conexión» no cabe en un tercio en móviles estrechos.
+                    modifier = Modifier.weight(label(item).length.coerceAtLeast(7).toFloat())
+                )
+            }
+        }
+        return
+    }
     LazyRow(
         contentPadding = PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -469,7 +491,7 @@ internal fun <T> ChipRow(
     }
 }
 
-/** «★ FAVS»: enciende/apaga la comparación de tus favoritas. No filtra la lista (para eso, Mostrar → Favoritos). */
+/** «★ FAVS»: enciende/apaga la comparación de tus favoritas. No filtra la lista (para eso, Qué escuelas → Favoritas). */
 @Composable
 internal fun FavsChip(
     on: Boolean,

@@ -158,7 +158,9 @@ fun SchoolsMapPanel(
     style: StyleFilter,
     onStyleChange: (StyleFilter) -> Unit,
     onRequestLocation: () -> Unit = {},
-    locationPermission: Boolean = true
+    locationPermission: Boolean = true,
+    /** Alto del mapa. Con la hoja de filtros abierta se reduce a la parte que queda a la vista. */
+    height: androidx.compose.ui.unit.Dp = 320.dp
 ) {
     // Solo el cuerpo: la barra "VER MAPA / OCULTAR MAPA" va aparte ([MapToggleBar]), debajo del selector Escuelas /
     // Vías-Bloques, y el mapa se abre ENCIMA de él (como en iOS).
@@ -181,7 +183,8 @@ fun SchoolsMapPanel(
                 style = style,
                 onStyleChange = onStyleChange,
                 onRequestLocation = onRequestLocation,
-                locationPermission = locationPermission
+                locationPermission = locationPermission,
+                height = height
             )
     }
 }
@@ -235,7 +238,8 @@ internal fun MapBody(
     style: StyleFilter,
     onStyleChange: (StyleFilter) -> Unit,
     onRequestLocation: () -> Unit,
-    locationPermission: Boolean
+    locationPermission: Boolean,
+    height: androidx.compose.ui.unit.Dp
 ) {
     val savedCamera = mapState.savedCamera
     val lastFittedIds = mapState.fittedIds
@@ -285,6 +289,22 @@ internal fun MapBody(
             ctx, map, schools, scoresById,
             showLabels = labelsVisible.value,
             fitBounds = listChanged,
+            userLat = userLat, userLon = userLon,
+            wetIds = wetIds, selectedId = selectedSchool?.id
+        ) { tappedSchool -> selectedSchool = tappedSchool }
+    }
+
+    // Al cambiar de alto hay que volver a encuadrar, o quedan puntos fuera (o tapados por la hoja de filtros).
+    val fittedHeight = remember { mutableStateOf(height) }
+    LaunchedEffect(height, mapRef.value) {
+        val map = mapRef.value ?: return@LaunchedEffect
+        if (fittedHeight.value == height) return@LaunchedEffect
+        kotlinx.coroutines.delay(200) // que el MapView tenga ya su tamaño nuevo
+        fittedHeight.value = height
+        syncMarkers(
+            ctx, map, schools, scoresById,
+            showLabels = labelsVisible.value,
+            fitBounds = true,
             userLat = userLat, userLon = userLon,
             wetIds = wetIds, selectedId = selectedSchool?.id
         ) { tappedSchool -> selectedSchool = tappedSchool }
@@ -522,7 +542,7 @@ internal fun MapBody(
         mapBox(
             Modifier
                 .fillMaxWidth()
-                .height(320.dp)
+                .height(height)
                 .padding(top = Spacing.xs)
         )
     }

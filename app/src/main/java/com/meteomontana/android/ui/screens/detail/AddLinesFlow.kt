@@ -315,6 +315,13 @@ internal fun AddLinesFlow(
                     onCancel = onDismiss, onSubmit = { enviar() }
                 )
             }
+            val nuevas = face.bloques.filter { it.existingLineId == null }
+            ProposeGuideCard(
+                hasPhoto = face.hasPhoto,
+                hasData = nuevas.any { it.name.isNotBlank() || it.grade != null },
+                hasLines = nuevas.any { it.linePath.isNotEmpty() },
+                modifier = Modifier.padding(horizontal = Spacing.md)
+            )
         Column(
             modifier = Modifier
                 .fillMaxWidth()

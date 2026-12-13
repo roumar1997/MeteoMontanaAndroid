@@ -113,24 +113,29 @@ internal fun SchoolsHeader(
             onEscuela = { aportando = false; onSubmitSchool() }
         )
     }
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    // UNA fila: gente · chats · noche · avisos, el «?» y «Aportar». La lista empieza mucho más arriba.
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // «? AYUDA» a la izquierda (el mismo botón de siempre) y «Aportar» a la derecha.
+        Box(Modifier.weight(1f)) {
+            IconActionRow(count = 4) { item ->
+                IconAction(onClick = onSearchUsers, modifier = item,
+                    icon = Icons.Outlined.People, description = stringResource(R.string.search_users_title))
+                IconAction(onClick = onChats, modifier = item,
+                    icon = Icons.Outlined.Forum, badge = chatUnread, description = stringResource(R.string.chat_title))
+                ThemeToggleButton(item)
+                IconAction(onClick = onNotifications, modifier = item,
+                    icon = Icons.Outlined.Notifications, badge = unread, description = stringResource(R.string.notifications_title))
+            }
+        }
         com.meteomontana.android.ui.guide.GuidePill("schools") {
             if (!guides.start("schools")) { guides.markUsed("schools"); helpOpen = true }
         }
-        // UN solo botón, con la palabra y relleno: es la acción principal de la cabecera. Las dos formas de aportar
-        // viven en la hoja, donde cada una cabe con su explicación.
+        // UN solo botón, con la palabra y relleno: es la acción principal de la cabecera.
         Row(
             Modifier
-                .padding(top = 2.dp)
                 .clip(androidx.compose.foundation.shape.CircleShape)
                 .background(terraFillColor())
                 .clickable { aportando = true }
@@ -146,17 +151,6 @@ internal fun SchoolsHeader(
                 maxLines = 1
             )
         }
-    }
-    // Gente · Chats · Noche · Avisos: cuatro baldosas iguales repartidas por todo el ancho.
-    IconActionRow(count = 4) { item ->
-        IconAction(onClick = onSearchUsers, modifier = item,
-            icon = Icons.Outlined.People, description = stringResource(R.string.search_users_title))
-        IconAction(onClick = onChats, modifier = item,
-            icon = Icons.Outlined.Forum, badge = chatUnread, description = stringResource(R.string.chat_title))
-        ThemeToggleButton(item)
-        IconAction(onClick = onNotifications, modifier = item,
-            icon = Icons.Outlined.Notifications, badge = unread, description = stringResource(R.string.notifications_title))
-    }
     }
     if (helpOpen) com.meteomontana.android.ui.components.HelpSheet(topicKey = "schools", onDismiss = { helpOpen = false })
 }

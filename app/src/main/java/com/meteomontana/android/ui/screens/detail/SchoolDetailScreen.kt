@@ -354,18 +354,7 @@ internal fun Content(
             .onGloballyPositioned { viewportTop = it.positionInWindow().y }
             .verticalScroll(scroll)
     ) {
-        com.meteomontana.android.ui.components.FirstTimeHint(
-            hintKey = "detail_offline",
-            text = stringResource(R.string.school_detail_screen_v3_toca_arriba_para_guardar_esta)
-        )
-        com.meteomontana.android.ui.components.FirstTimeHint(
-            hintKey = "detail_propose",
-            text = stringResource(R.string.school_detail_screen_v3_despliega_el_mapa_de_abajo)
-        )
-        com.meteomontana.android.ui.components.FirstTimeHint(
-            hintKey = "detail_tick",
-            text = stringResource(R.string.school_detail_screen_v3_toca_una_piedra_en_el)
-        )
+        // De uno en uno: apilados empujaban el mapa fuera de la pantalla.
         // Sección de piedras/mapa: UNA sola definición (lambda) — se pinta en
         // su sitio de siempre cuando hay forecast, y SIN esperar al forecast
         // mientras carga o si falla (antes las piedras no existían hasta que

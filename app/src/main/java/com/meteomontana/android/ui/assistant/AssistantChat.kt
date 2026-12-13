@@ -219,7 +219,7 @@ fun AssistantBubble(
                     dy = (dy + drag.y).coerceIn(-maxUp, 0f)
                 }
             }
-            .size(58.dp)
+            .size(48.dp)
             .semantics { contentDescription = words.bubbleCd }
             .combinedClickable(
                 onClick = { open = true },
@@ -231,7 +231,7 @@ fun AssistantBubble(
             )
     ) {
         // El círculo del dibujo ocupa ~89 % del cuadrado, pegado arriba a la izquierda: la sombra va con ESE círculo.
-        Box(Modifier.size(52.dp).offset(0.5.dp, 0.5.dp).shadow(3.dp, CircleShape))
+        Box(Modifier.size(43.dp).offset(0.5.dp, 0.5.dp).shadow(3.dp, CircleShape))
         Image(painterResource(R.drawable.assistant_bubble), contentDescription = null, modifier = Modifier.fillMaxSize())
     }
 

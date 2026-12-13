@@ -243,14 +243,6 @@ fun MeetupsScreen(
                     // Coach marks
                     item(key = "hints") {
                         Column {
-                            com.meteomontana.android.ui.components.FirstTimeHint(
-                                hintKey = "meetups_intro",
-                                text = stringResource(R.string.meetups_screen_v4_crea_quedadas_filtra_por_dia)
-                            )
-                            com.meteomontana.android.ui.components.FirstTimeHint(
-                                hintKey = "meetups_alert_v2",
-                                text = stringResource(R.string.meetups_screen_v4_toca_la_campana_de_arriba)
-                            )
                         }
                     }
 

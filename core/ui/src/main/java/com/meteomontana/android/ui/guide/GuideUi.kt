@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.guide
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -254,20 +256,18 @@ fun GuidePill(topicKey: String, modifier: Modifier = Modifier, onClick: () -> Un
     LaunchedEffect(used) { if (controller.isUsed(topicKey)) pulsing = false }
 
     val help = stringResource(R.string.guide_help)
-    Row(
+    Box(
         modifier
             .then(if (pulsing) Modifier.pulseRing() else Modifier)
-            .defaultMinSize(minHeight = 40.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .background(Terra.copy(alpha = 0.10f))
             .border(1.2.dp, Terra, CircleShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+            .semantics { contentDescription = help },
+        contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.AutoMirrored.Filled.Help, contentDescription = null, tint = Terra, modifier = Modifier.size(15.dp))
-        Text(help, color = Terra, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.8.sp)
+        Text("?", color = Terra, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     }
 }
 
