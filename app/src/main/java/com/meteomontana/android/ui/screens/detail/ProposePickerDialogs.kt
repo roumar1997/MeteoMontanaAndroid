@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,12 +50,21 @@ internal fun TypePickerDialog(
     onCorrectSchoolStyle: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    CumbreDialog(onDismiss = onDismiss) {
-        Text(
-            stringResource(R.string.propose_picker_dialogs_v2_proponer_mejora),
-            style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Serif),
-            color = MaterialTheme.colorScheme.onSurface
-        )
+    CumbreDialog(onDismiss = onDismiss, scrollable = true) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.propose_picker_dialogs_v2_proponer_mejora),
+                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Serif),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            androidx.compose.material3.IconButton(onClick = onDismiss) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Outlined.Close,
+                    contentDescription = stringResource(com.meteomontana.android.core.ui.R.string.common_close),
+                    tint = MaterialTheme.colorScheme.onSurface)
+            }
+        }
         Spacer(Modifier.height(Spacing.xs))
         Text(
             stringResource(R.string.propose_picker_dialogs_v2_falta_algo_en_esta_escuela),
@@ -154,19 +164,6 @@ internal fun TypePickerDialog(
             enabled = true,
             onClick = onCorrectSchoolStyle
         )
-
-        Spacer(Modifier.height(Spacing.lg))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.small)
-                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
-                .clickable(onClick = onDismiss)
-                .padding(vertical = Spacing.md),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(stringResource(com.meteomontana.android.core.ui.R.string.common_close).uppercase(), style = EyebrowTextStyle, color = MaterialTheme.colorScheme.onSurface)
-        }
     }
 }
 
