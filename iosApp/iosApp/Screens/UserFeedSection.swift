@@ -15,9 +15,10 @@ final class UserFeedViewModel: ObservableObject {
 
     private let container = AppDependencies.shared.container
     private let pageSize = 10
-    /// nil = perfil propio → scope "mine" (sin uid).
+    /// nil = perfil propio. Siempre scope "user": el servidor solo pagina lo publicado (con "mine" venían
+    /// mezcladas las piedras y vías nuevas y la página podía quedarse vacía al filtrarlas).
     let uid: String?
-    private var scope: String { uid != nil ? "user" : "mine" }
+    private let scope = "user"
 
     init(uid: String?) { self.uid = uid }
 

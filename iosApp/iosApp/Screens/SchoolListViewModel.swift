@@ -140,6 +140,8 @@ final class SchoolListViewModel: ObservableObject {
         let first = priority.compactMap { p in all.first { $0.caseInsensitiveCompare(p) == .orderedSame } }
         return first + all.filter { r in !first.contains(r) }
     }
+    /// Al cambiar cualquier filtro la lista vuelve a la primera tanda.
+    var pageKey: String { "\(query)|\(style ?? "")|\(rock ?? "")|\(maxDistanceKm ?? -1)|\(showMode)|\(sortBy)" }
     var activeFilters: Bool { style != nil || rock != nil || maxDistanceKm != nil || showMode != .all }
     func clearFilters() { style = nil; rock = nil; query = ""; maxDistanceKm = nil; showMode = .all }
 

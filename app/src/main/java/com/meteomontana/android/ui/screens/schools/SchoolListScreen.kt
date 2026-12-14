@@ -321,9 +321,9 @@ fun SchoolListScreen(
         androidx.compose.runtime.LaunchedEffect(volverArribaSignal) {
             if (volverArribaSignal > 0) listState.animateScrollToItem(0)
         }
-        // En móviles bajos la hoja de filtros taparía el mapa: se sube la barra arriba del todo mientras se filtra.
+        // La hoja de filtros taparía el mapa: se sube la barra arriba del todo mientras se filtra.
         androidx.compose.runtime.LaunchedEffect(filtersOpen, mapExpanded) {
-            if (filtersOpen && mapExpanded) listState.animateScrollToItem(if (screenHeightDp < 760) 3 else 0)
+            if (filtersOpen && mapExpanded) listState.animateScrollToItem(3)
         }
         LazyColumn(
         state = listState,

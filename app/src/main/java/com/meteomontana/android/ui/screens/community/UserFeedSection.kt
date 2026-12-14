@@ -75,9 +75,10 @@ class UserFeedViewModel @Inject constructor(
     private val deletePostUseCase: com.meteomontana.android.domain.usecase.feed.DeleteFeedPostUseCase
 ) : ViewModel() {
 
-    // null = perfil propio → scope "mine" (sin uid).
+    // null = perfil propio. Siempre scope "user": el servidor solo pagina lo publicado (con "mine" venían
+    // mezcladas las piedras y vías nuevas y la página podía quedarse vacía al filtrarlas).
     private val uid: String? = savedStateHandle.get<String>("uid")
-    private val scope: String = if (uid != null) FeedScope.USER else FeedScope.MINE
+    private val scope: String = FeedScope.USER
 
     private val _state = MutableStateFlow(UserFeedUiState())
     val state: StateFlow<UserFeedUiState> = _state.asStateFlow()

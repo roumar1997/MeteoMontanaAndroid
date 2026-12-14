@@ -109,6 +109,8 @@ struct MapLibreView: UIViewRepresentable {
     var refitOnAnyChange: Bool = false
     /// Si cambia (p. ej. el alto del mapa), se vuelven a encuadrar los marcadores.
     var refitKey: CGFloat = 0
+    /// Encuadre propio (Escuelas lo calcula en shared). nil = el de todos los marcadores.
+    var frameFor: (([CumbreMarker]) -> MLNCoordinateBounds?)? = nil
     /// Notifica el nivel de zoom actual (para mostrar/ocultar etiquetas).
     var onZoomChange: ((Double) -> Void)? = nil
     /// Notifica centro+zoom al moverse (para restaurar la cámara si el view se recrea).
@@ -442,6 +444,21 @@ struct MapLibreView: UIViewRepresentable {
 
         private func fit(_ map: MLNMapView, to markers: [CumbreMarker]) {
             guard !markers.isEmpty else { return }
+            // Sin tamaño todavía, MapLibre encuadra el mundo entero: se reintenta cuando lo tenga.
+            if map.bounds.height < 1 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self, weak map] in
+                    if let self, let map, map.bounds.height >= 1 { self.fit(map, to: markers) }
+                }
+                return
+            }
+            // El margen nunca puede comerse el mapa: en uno bajito (filtrando) 90 pt arriba y abajo no caben.
+            let margin = min(90, map.bounds.height * 0.15)
+            if let frame = parent.frameFor?(markers) {
+                let pad = min(28, margin)
+                map.setVisibleCoordinateBounds(frame,
+                    edgePadding: UIEdgeInsets(top: pad, left: pad, bottom: pad, right: pad), animated: true)
+                return
+            }
             let lats = markers.map { $0.coordinate.latitude }
             let lons = markers.map { $0.coordinate.longitude }
             let minLat = lats.min()!, maxLat = lats.max()!
@@ -457,7 +474,7 @@ struct MapLibreView: UIViewRepresentable {
             // sectores/piedras y contexto), a la par que Android, en vez de tan pegado.
             map.setVisibleCoordinateBounds(
                 inflated(minLat: minLat, maxLat: maxLat, minLon: minLon, maxLon: maxLon),
-                edgePadding: UIEdgeInsets(top: 90, left: 90, bottom: 90, right: 90),
+                edgePadding: UIEdgeInsets(top: margin, left: margin, bottom: margin, right: margin),
                 animated: true)
         }
 

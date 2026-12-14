@@ -270,8 +270,8 @@ private struct FilterSections: View {
             .tracking(0.8)
             .lineLimit(1).minimumScaleFactor(0.7)
             .foregroundStyle(active ? .white : Cumbre.ink2)
-            .padding(.horizontal, fill ? 4 : 12).padding(.vertical, 7)
-            .frame(maxWidth: fill ? .infinity : nil)
+            .padding(.horizontal, fill ? 4 : 12)
+            .frame(maxWidth: fill ? .infinity : nil, minHeight: 40)
             .background(active ? Cumbre.terra : Cumbre.paper,
                         in: RoundedRectangle(cornerRadius: Cumbre.pillRadius))
             .overlay(RoundedRectangle(cornerRadius: Cumbre.pillRadius).stroke(Cumbre.rule, lineWidth: 1))

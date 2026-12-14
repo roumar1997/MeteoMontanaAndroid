@@ -280,9 +280,9 @@ internal fun MapBody(
     // Re-sincronizar markers cuando cambian los filtros (= cambia `schools`)
     // o cuando el mapa ya está listo. Fit-bounds SOLO si cambió la lista de
     // escuelas; si solo llegaron scores nuevos, la cámara no se mueve.
-    LaunchedEffect(schools, scoresById, wetIds, selectedSchool?.id, mapRef.value, labelsVisible.value) {
+    LaunchedEffect(schools, scoresById, wetIds, selectedSchool?.id, mapRef.value, labelsVisible.value, distanceKm, userLat == null) {
         val map = mapRef.value ?: return@LaunchedEffect
-        val ids = schools.map { it.id }.toSet()
+        val ids = frameKey(schools, distanceKm, userLat)
         val listChanged = ids != lastFittedIds.value
         lastFittedIds.value = ids
         syncMarkers(
@@ -290,7 +290,7 @@ internal fun MapBody(
             showLabels = labelsVisible.value,
             fitBounds = listChanged,
             userLat = userLat, userLon = userLon,
-            wetIds = wetIds, selectedId = selectedSchool?.id
+            wetIds = wetIds, selectedId = selectedSchool?.id, radiusKm = distanceKm
         ) { tappedSchool -> selectedSchool = tappedSchool }
     }
 
@@ -306,7 +306,7 @@ internal fun MapBody(
             showLabels = labelsVisible.value,
             fitBounds = true,
             userLat = userLat, userLon = userLon,
-            wetIds = wetIds, selectedId = selectedSchool?.id
+            wetIds = wetIds, selectedId = selectedSchool?.id, radiusKm = distanceKm
         ) { tappedSchool -> selectedSchool = tappedSchool }
     }
 
@@ -336,7 +336,7 @@ internal fun MapBody(
                         // M2: fijar lastFittedIds SÍNCRONAMENTE al recrear el mapa, para
                         // que el LaunchedEffect no crea que "cambió la lista" y re-encuadre
                         // pisando la cámara restaurada (carrera del reciclado del LazyColumn).
-                        lastFittedIds.value = schools.map { it.id }.toSet()
+                        lastFittedIds.value = frameKey(schools, distanceKm, userLat)
                         val styleJson = when {
                             isSatellite -> SATELLITE_RASTER_STYLE
                             isDarkTheme -> DARK_RASTER_STYLE
@@ -366,13 +366,13 @@ internal fun MapBody(
                                         .target(LatLng(plan.lat, plan.lon)).zoom(plan.zoom).build()
                                 }
                             }
-                            lastFittedIds.value = schools.map { it.id }.toSet()
+                            lastFittedIds.value = frameKey(schools, distanceKm, userLat)
                             syncMarkers(
                                 context, map, schools, scoresById,
                                 showLabels = labelsVisible.value,
                                 fitBounds = doFit,
                                 userLat = userLat, userLon = userLon,
-                                wetIds = wetIds, selectedId = selectedSchool?.id
+                                wetIds = wetIds, selectedId = selectedSchool?.id, radiusKm = distanceKm
                             ) { tappedSchool -> selectedSchool = tappedSchool }
                         }
                         map.uiSettings.apply {
@@ -547,6 +547,10 @@ internal fun MapBody(
         )
     }
 }
+
+/** Lo que obliga a volver a encuadrar: qué escuelas hay, el radio y si ya se sabe dónde estás. */
+private fun frameKey(schools: List<School>, radiusKm: Double?, userLat: Double?): Set<String> =
+    schools.map { it.id }.toSet() + "frame:$radiusKm:${userLat == null}"
 
 @Composable
 internal fun MapFilterPill(label: String, selected: Boolean, onClick: () -> Unit) {

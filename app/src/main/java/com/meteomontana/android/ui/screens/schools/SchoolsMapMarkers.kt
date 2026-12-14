@@ -2,6 +2,8 @@ package com.meteomontana.android.ui.screens.schools
 
 import com.meteomontana.android.util.CatalogLabels
 import com.meteomontana.android.data.map.MapStyles
+import com.meteomontana.android.domain.util.GeoSpot
+import com.meteomontana.android.domain.util.SchoolMapFrame
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -93,6 +95,7 @@ internal fun syncMarkers(
     tiny: Boolean = false,   // zoom lejano: puntito en vez del anillo
     wetIds: Set<String> = emptySet(),
     selectedId: String? = null,
+    radiusKm: Double? = null,
     onMarkerTap: (School) -> Unit
 ) {
     // Limpia los anteriores
@@ -113,7 +116,6 @@ internal fun syncMarkers(
 
     if (schools.isEmpty()) return
 
-    val boundsBuilder = LatLngBounds.Builder()
     schools.forEach { s ->
         val score = scoresById[s.id]
         // Escalar por densidad: en px fijos el pin salía diminuto en pantallas
@@ -138,7 +140,6 @@ internal fun syncMarkers(
         )
         activeMarkers += marker
         markerSchoolBySnippet[s.id] = s.id
-        boundsBuilder.include(LatLng(s.lat, s.lon))
     }
 
     // Recupera la escuela a partir del marker pulsado
@@ -150,14 +151,15 @@ internal fun syncMarkers(
     }
 
     if (fitBounds) runCatching {
-        if (schools.size == 1) {
-            // Una sola escuela (p.ej. buscador): encuadrar "bounds" de un único
-            // punto hace que MapLibre se vaya al mundo entero. Zoom directo a ella
-            // (como iOS), en vez de bounds degenerados.
+        if (schools.size == 1 && radiusKm == null) {
+            // Una sola escuela (p.ej. buscador): zoom directo a ella, como iOS.
             val s = schools.first()
             map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(s.lat, s.lon), 13.5), 400)
         } else {
-            map.animateCamera(CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), 48), 400)
+            val frame = SchoolMapFrame.of(schools.map { GeoSpot(it.lat, it.lon) }, userLat, userLon, radiusKm)
+                ?: return@runCatching
+            val bounds = LatLngBounds.from(frame.north, frame.east, frame.south, frame.west)
+            map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 48), 400)
         }
     }
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 import Shared
 import CoreLocation
+import MapLibre
 
 // Mapa de Escuelas: el panel desplegable y la tarjeta de la escuela tocada.
 
@@ -26,7 +27,9 @@ struct MapToggleAndPanel: View {
                          markers: markers, style: mapStyle,
                          autoFitToMarkers: true,
                          refitOnAnyChange: true,
-                         refitKey: height,
+                         // Alto, radio y si ya se sabe dónde estás: cualquiera obliga a encuadrar otra vez.
+                         refitKey: height + CGFloat(vm.maxDistanceKm ?? 0) * 1000 + (vm.userLat == nil ? 0 : 0.5),
+                         frameFor: { frame($0) },
                          onZoomChange: { zoom = $0 },
                          onTapMarker: { id in
                              popup = vm.filtered.first { $0.id == id }
@@ -221,6 +224,17 @@ struct MapToggleAndPanel: View {
                 badge: vm.scores[s.id]?.dryRock == false ? "wet" : nil))
         }
         return ms
+    }
+
+    private func frame(_ markers: [CumbreMarker]) -> MLNCoordinateBounds? {
+        let spots = markers.map { GeoSpot(lat: $0.coordinate.latitude, lon: $0.coordinate.longitude) }
+        guard let f = SchoolMapFrame.shared.of(
+            spots: spots,
+            userLat: vm.userLat.map { KotlinDouble(value: $0) },
+            userLon: vm.userLon.map { KotlinDouble(value: $0) },
+            radiusKm: vm.maxDistanceKm.map { KotlinDouble(value: $0) }) else { return nil }
+        return MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: f.south, longitude: f.west),
+                                   ne: CLLocationCoordinate2D(latitude: f.north, longitude: f.east))
     }
 
     private var center: CLLocationCoordinate2D {
