@@ -108,7 +108,9 @@ class PublicProfileViewModel @Inject constructor(
     init { load() }
 
     fun load() {
-        _state.value = PublicProfileUiState.Loading
+        // Si ya había un perfil en pantalla y la recarga falla, se conserva lo que había (estadísticas, seguidores) en vez de enseñarlo a medias.
+        val prev = _state.value as? PublicProfileUiState.Success
+        if (prev == null) _state.value = PublicProfileUiState.Loading
         viewModelScope.launch {
             _state.value = try {
                 // Perfil y follow status en paralelo (ambos solo necesitan uid).
@@ -116,11 +118,11 @@ class PublicProfileViewModel @Inject constructor(
                     val profileD = async { getPublicProfile(uid) }
                     val statusD = async {
                         runCatching { getFollowStatus(uid) }
-                            .getOrDefault(FollowStatus(0, 0, false, false, false))
+                            .getOrDefault(prev?.status ?: FollowStatus(0, 0, false, false, false))
                     }
                     val profile = profileD.await()
                     val stats = if (profile.locked) null
-                                else runCatching { getUserStats(uid) }.getOrNull()
+                                else runCatching { getUserStats(uid) }.getOrNull() ?: prev?.stats
                     PublicProfileUiState.Success(profile, statusD.await(), stats)
                 }
             } catch (t: Throwable) {
