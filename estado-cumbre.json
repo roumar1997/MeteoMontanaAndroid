@@ -2,7 +2,7 @@
   "_ayuda": "Lo lee el panel Estado Cumbre. Estados: pendiente (no hecho), hecho (programado, sin probar), probado (validado por Álvaro), publicado (en la tienda). Claude lo actualiza al terminar cada cosa.",
   "builds": {
     "ios": "2.28.0 (build 377) enviada a revisión de Apple 2026-12-15 (arreglos de Escuelas y Mis publicaciones; probada en iPhone)",
-    "android": "7.4.0 (vc133) publicada; los arreglos de Escuelas y publicaciones esperan a la vc134 (AAB sin subir)",
+    "android": "7.4.0 (vc133) publicada; los arreglos de Escuelas y publicaciones esperan a la vc134 (AAB listo para firmar)",
     "note": "7.4 fusionada en main el 2026-12-14. Los arreglos de la 2.28.0 están en feature/7.4-visual, sin fusionar a main (falta «sí, fusiona»). Backend con el arreglo de publicaciones en producción desde 2026-12-15."
   },
   "steps": [

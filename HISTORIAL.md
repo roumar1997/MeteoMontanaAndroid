@@ -451,3 +451,4 @@ topos (líneas sobre foto), tema visual Cumbre, autenticación Firebase.
 - 2026-12-15: «Todas» en el mapa de Escuelas encuadra TODAS las escuelas, Canarias incluida (antes las dejaba fuera del encuadre).
 - 2026-12-15: rendimiento de Escuelas: notas de hoy guardadas 30 min en el movil (TodayScoresCache, shared), lotes en paralelo y una sola actualizacion/repintado por cambio de filtro, margen del 8% en el encuadre de «Todas» (Canarias). iOS build 377.
 - 2026-12-15: iOS 2.28.0 (build 377) enviada a revision de Apple. Android vc134 pendiente (falta probar en un movil real).
+- 2026-12-15: Android versionCode 134 preparado (arreglos de Escuelas y Mis publicaciones; medido en Xiaomi real: 11 ms/cuadro). AAB lo firma Alvaro con su script.
