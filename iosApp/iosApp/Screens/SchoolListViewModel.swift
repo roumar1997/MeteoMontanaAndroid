@@ -322,10 +322,13 @@ final class SchoolListViewModel: ObservableObject {
         await loadLocation()
         await loadFavorites()
         await loadUnread()
-        await loadScores()
+        await loadScores(force: forceScoresNext)
+        forceScoresNext = false
     }
 
-    func refresh() async { await load() }
+    /// Pull-to-refresh: también descarta las notas guardadas (30 min) y las pide de nuevo.
+    private var forceScoresNext = false
+    func refresh() async { forceScoresNext = true; await load() }
 
     /// Observa las escuelas guardadas offline (Flow de SQLDelight) para el filtro
     /// GUARDADOS. Idempotente: solo arranca un task.
@@ -419,8 +422,9 @@ final class SchoolListViewModel: ObservableObject {
         }
     }
 
-    private func loadScores() async {
+    private func loadScores(force: Bool = false) async {
         let ids = schools.map { $0.id }
+        if force { getTodayScores.invalidate() }
         // Solo pide lo que falta (el resto sale de la caché de 30 min del repositorio) y publica UNA vez
         // al final: cada escritura de un @Published reordena y re-difea la lista ENTERA y repinta el mapa
         // (~200 seguidas atascaban el hilo principal >5s → watchdog 0x8BADF00D, cierres de jul-2026).
@@ -435,11 +439,10 @@ final class SchoolListViewModel: ObservableObject {
         // cacheado de cada escuela guardada/visitada, para que la lista pinte el
         // score guardado en vez de "—". El detalle ya lo mostraba (imagen 2).
         let container = AppDependencies.shared.container
-        var acc = scores
         for id in ids where acc[id] == nil {
             if let s = try? await container.cachedTodayScore(schoolId: id) { acc[id] = s }
         }
-        if acc.count != scores.count { scores = acc }
+        if force || acc.count != scores.count { scores = acc }
     }
 
     private func uniqueValues(_ raw: [String?]) -> [String] {
