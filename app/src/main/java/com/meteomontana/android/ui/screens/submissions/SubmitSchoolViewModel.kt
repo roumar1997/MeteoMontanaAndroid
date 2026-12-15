@@ -48,7 +48,10 @@ class SubmitSchoolViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            schools = runCatching { getSchools() }.getOrDefault(emptyList())
+            // Si la red falla, se reintenta (antes el selector de escuela quedaba vacío sin avisar).
+            var got: List<School>? = null
+            repeat(3) { if (got == null) { got = runCatching { getSchools() }.getOrNull(); if (got == null) kotlinx.coroutines.delay(2000) } }
+            schools = got ?: emptyList()
             _options.value = CatalogOptions(
                 regions = unique(schools.map { it.region }),
                 // Split por coma ANTES de deduplicar: si no, una escuela con

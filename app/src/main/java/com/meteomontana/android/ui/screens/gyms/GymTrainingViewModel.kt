@@ -80,6 +80,8 @@ class GymTrainingViewModel @Inject constructor(
             val result = topGyms.mapNotNull { id ->
                 runCatching { training.ascentStats(uid, period, today, id) }.getOrNull()?.takeIf { it.items.isNotEmpty() }?.let { id to it }
             }
+            // Si no ha llegado ninguna (sin red), se conserva lo que ya se veía en vez de vaciarlo.
+            if (result.isEmpty() && topGyms.isNotEmpty()) return@launch
             _state.update { if (it.period == period) it.copy(perGym = result) else it }
         }
     }

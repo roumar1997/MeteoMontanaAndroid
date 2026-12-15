@@ -204,7 +204,9 @@ class SchoolDetailViewModel @Inject constructor(
         // Solo en el arranque: los reload posteriores (aprobar/borrar/editar)
         // NO deben degradar el estado fresco a la caché vieja.
         val wasLoading = _uiState.value is SchoolDetailUiState.Loading
-        if (!wasLoading) _uiState.value = SchoolDetailUiState.Loading
+        // Recarga con la ficha ya en pantalla (aprobar/borrar/editar): no se tira a «cargando»; se sustituye al llegar.
+        val before = _uiState.value as? SchoolDetailUiState.Success
+        if (!wasLoading && before == null) _uiState.value = SchoolDetailUiState.Loading
         viewModelScope.launch {
             if (wasLoading) {
                 val preview = runCatching { loader.loadCachedPreview(schoolId) }.getOrNull()
@@ -213,7 +215,8 @@ class SchoolDetailViewModel @Inject constructor(
                 }
             }
             val result = loader.load(schoolId)
-            _uiState.value = result.state
+            // Si la recarga falla y ya había ficha, se conserva en vez de sustituirla por el error.
+            _uiState.value = if (before != null && result.state !is SchoolDetailUiState.Success) before else result.state
             val success = result.state as? SchoolDetailUiState.Success ?: return@launch
             if (!result.fromNetwork) return@launch  // snapshot offline: sin cargas extra
             viewModelScope.launch { loadMonthlyStats(success.school) }
@@ -242,7 +245,7 @@ class SchoolDetailViewModel @Inject constructor(
             monthlyStatsRepo.get(school.id, school.lat, school.lon, school.rockType)
         }.getOrNull()
         val cur = _uiState.value as? SchoolDetailUiState.Success ?: return
-        _uiState.value = cur.copy(monthlyStats = stats, monthlyLoading = false)
+        _uiState.value = cur.copy(monthlyStats = stats ?: cur.monthlyStats, monthlyLoading = false)
     }
 
     // ── Notas ──────────────────────────────────────────────────────────────

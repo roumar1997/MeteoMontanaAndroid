@@ -520,10 +520,10 @@ fun SchoolListScreen(
                 is SchoolListUiState.Success -> {
                     itemsIndexed(s.schools, key = { _, it -> it.id }) { index, school ->
                         val score = scores[school.id]
-                        // animateItem(): al llegar los scores y re-ordenar, las cards se deslizan a su sitio.
+                        // Sin animateItem(): con tarjetas de alturas distintas, al re-ordenar (llegan las notas) se solapaban a mitad de camino.
                         // Tarjetas separadas (propuesta A, Álvaro 2026-10-19): sin divisor, con hueco entre ellas.
                         Column(
-                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                            modifier = Modifier
                                 .padding(horizontal = 12.dp)
                                 .padding(top = if (index == 0) 12.dp else 0.dp, bottom = 10.dp)
                                 .guideTarget("schools.score", enabled = index == 0)

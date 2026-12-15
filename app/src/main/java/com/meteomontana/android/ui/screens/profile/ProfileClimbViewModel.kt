@@ -117,11 +117,13 @@ class ProfileClimbViewModel @Inject constructor(
             val js = jstats.await() ?: if (own) runCatching { profileCache.load()?.stats }.getOrNull() else null
             val rockDays = rock.await()?.also { if (own) runCatching { profileCache.saveRockDays(it) } }
                 ?: if (own) runCatching { profileCache.loadRockDays() }.getOrNull() else null
-            val known = remote != null || !own || summary.sessions > 0 || (target != null && getSummary.hasOfflineCopy(target))
+            // Perfil ajeno sin respuesta del servidor: no se pinta «0 sesiones» como si fuera real ni se pisa lo que ya había.
+            if (!own && remote == null && _state.value.summaryKnown) return@launch
+            val known = remote != null || summary.sessions > 0 || (target != null && getSummary.hasOfflineCopy(target))
             _state.update { build(summary, rockDays ?: it.rockDays, gyms, own, favs).copy(
                 summaryKnown = known,
-                rockMax = js?.maxGrade, schools = js?.schoolCount ?: it.schools, rockBoulders = js?.boulderCount ?: it.rockBoulders,
-                rockRoutes = js?.routeCount ?: it.rockRoutes, rockMaxBoulder = js?.maxBoulderGrade, rockMaxRoute = js?.maxRouteGrade
+                rockMax = js?.maxGrade ?: it.rockMax, schools = js?.schoolCount ?: it.schools, rockBoulders = js?.boulderCount ?: it.rockBoulders,
+                rockRoutes = js?.routeCount ?: it.rockRoutes, rockMaxBoulder = js?.maxBoulderGrade ?: it.rockMaxBoulder, rockMaxRoute = js?.maxRouteGrade ?: it.rockMaxRoute
             ) }
         }
     }

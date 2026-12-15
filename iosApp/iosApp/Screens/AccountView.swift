@@ -51,7 +51,7 @@ final class AccountViewModel: ObservableObject {
 
     /// Resuelve nº de piedra + sector de las vías actuales (catálogo en vivo).
     private func refreshViaInfo() async {
-        viaInfo = (try? await getJournalViaInfo.invoke(entries: entries)) ?? [:]
+        if let vi = try? await getJournalViaInfo.invoke(entries: entries) { viaInfo = vi }
     }
 
     /// Recarga solo el diario (tras añadir/borrar un bloque). Si no hay red,

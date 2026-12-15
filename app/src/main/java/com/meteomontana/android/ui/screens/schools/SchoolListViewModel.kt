@@ -158,7 +158,7 @@ class SchoolListViewModel @Inject constructor(
             if (allSchools.isNotEmpty()) load()
 
             // 2) Ubicación real (no bloquea: si no hay permiso, sigue con Madrid).
-            locationProvider.current()?.let { loc ->
+            runCatching { locationProvider.current() }.getOrNull()?.let { loc ->
                 userLat = loc.lat
                 userLon = loc.lon
                 _userLocation.value = loc

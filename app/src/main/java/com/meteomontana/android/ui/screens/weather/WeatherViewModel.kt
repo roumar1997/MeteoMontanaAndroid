@@ -50,21 +50,22 @@ class WeatherViewModel @Inject constructor(
     init { tryLoad() }
 
     fun tryLoad() {
-        _state.value = WeatherUiState.Loading
+        // Si ya hay una previsión en pantalla, no se tira: la recarga la sustituye solo cuando llega.
+        if (_state.value !is WeatherUiState.Success) _state.value = WeatherUiState.Loading
         viewModelScope.launch {
             // Favoritas y grid se cargan ANTES del gate de permiso: sin ellas,
             // rechazar la ubicación dejaba sin ver el tiempo de NINGUNA
             // escuela, ni siquiera las favoritas guardadas (Álvaro,
             // 2026-08-24: paridad con iOS, que carga favoritas primero).
-            favorites = runCatching { getMyFavorites() }.getOrDefault(emptyList())
-            grid = runCatching { getFavoritesGrid() }.getOrNull()
+            favorites = runCatching { getMyFavorites() }.getOrDefault(favorites)
+            grid = runCatching { getFavoritesGrid() }.getOrNull() ?: grid
 
             if (!locationProvider.hasPermission()) {
                 _state.value = WeatherUiState.NeedPermission(favorites)
                 return@launch
             }
 
-            val loc = locationProvider.current() ?: return@launch run {
+            val loc = runCatching { locationProvider.current() }.getOrNull() ?: return@launch run {
                 _state.value = loadForecastByLatLon(40.4168, -3.7038)
             }
             _state.value = loadForecastByLatLon(loc.lat, loc.lon)
@@ -74,7 +75,7 @@ class WeatherViewModel @Inject constructor(
     fun selectFavorite(schoolId: String?) {
         viewModelScope.launch {
             _state.value = if (schoolId == null) {
-                val loc = locationProvider.current()
+                val loc = runCatching { locationProvider.current() }.getOrNull()
                 if (loc != null) loadForecastByLatLon(loc.lat, loc.lon)
                 else loadForecastByLatLon(40.4168, -3.7038)
             } else {

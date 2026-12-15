@@ -142,7 +142,14 @@ class ExploreLinesViewModel @Inject constructor(
                 withRepetitions = true,
                 beta = _height.value?.let { it + _heightSource.value }
             )
-            _hits.value = runCatching { exploreLines(criteria) }.getOrDefault(emptyList())
+            // Una búsqueda cancelada por otra más nueva NO escribe nada (antes vaciaba la lista y apagaba el spinner de la nueva).
+            _hits.value = try {
+                exploreLines(criteria)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _hits.value
+            }
             _loading.value = false
         }
     }

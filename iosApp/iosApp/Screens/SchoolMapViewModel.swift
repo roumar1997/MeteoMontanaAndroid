@@ -68,7 +68,9 @@ final class SchoolMapViewModel: ObservableObject {
         if blocks.isEmpty, let cached = container.getBlocks.cached(schoolId: school.id), !cached.isEmpty {
             blocks = cached
         }
-        blocks = await loadBlocksOnlineOrOffline(school: school)
+        // Si la red falla y no hay copia guardada llega [] : no se borran las piedras que ya se veían.
+        let loaded = await loadBlocksOnlineOrOffline(school: school)
+        if !loaded.isEmpty || blocks.isEmpty { blocks = loaded }
         guard let selectedId else { return nil }
         return blocks.first(where: { $0.id == selectedId })
     }

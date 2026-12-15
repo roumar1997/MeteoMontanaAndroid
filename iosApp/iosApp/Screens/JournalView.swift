@@ -35,8 +35,8 @@ final class JournalViewModel: ObservableObject {
 
     func load() async {
         loading = true
-        entries = (try? await getMyJournal.invoke()) ?? []
-        stats = try? await getMyStats.invoke()
+        if let e = try? await getMyJournal.invoke() { entries = e }   // un fallo no vacía el diario
+        if let st = try? await getMyStats.invoke() { stats = st }
         let calc = JournalStatsCalculator.shared
         // Un grado doble ("6b+/6c") cuenta para los DOS chips.
         availableGrades = Set(entries.flatMap { gradeParts($0.grade) })

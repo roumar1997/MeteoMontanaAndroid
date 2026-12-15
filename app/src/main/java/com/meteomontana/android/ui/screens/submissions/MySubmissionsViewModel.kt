@@ -34,14 +34,19 @@ class MySubmissionsViewModel @Inject constructor(
     init { load() }
 
     fun load() {
-        _state.value = MySubmissionsUiState.Loading
+        val prev = _state.value as? MySubmissionsUiState.Success
+        if (prev == null) _state.value = MySubmissionsUiState.Loading
         viewModelScope.launch {
-            _state.value = try {
-                val subs = runCatching { getMySubmissions() }.getOrDefault(emptyList())
-                val contribs = runCatching { getMyContributions() }.getOrDefault(emptyList())
-                MySubmissionsUiState.Success(subs, contribs)
-            } catch (t: Throwable) {
-                MySubmissionsUiState.Error(t.toUserMessage())
+            val subs = runCatching { getMySubmissions() }
+            val contribs = runCatching { getMyContributions() }
+            // Sin red no debe verse «no tienes envíos»: si fallan las dos, se queda lo anterior o sale el error.
+            _state.value = if (subs.isFailure && contribs.isFailure) {
+                prev ?: MySubmissionsUiState.Error((subs.exceptionOrNull() ?: Exception()).toUserMessage())
+            } else {
+                MySubmissionsUiState.Success(
+                    subs.getOrNull() ?: prev?.submissions ?: emptyList(),
+                    contribs.getOrNull() ?: prev?.contributions ?: emptyList()
+                )
             }
         }
     }
