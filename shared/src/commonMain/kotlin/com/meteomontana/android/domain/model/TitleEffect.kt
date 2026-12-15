@@ -66,6 +66,11 @@ data class TitleEffectCatalog(val effects: List<TitleEffectSpec> = emptyList()) 
                 listOf(TitleEffectSprite(null, "effect_van1", true), TitleEffectSprite(null, "effect_van2", false)),
                 listOf("#7CCBF5", "#1E9BE0", "#0E6FB0", "#1E9BE0"), "#1E9BE0", "#7CCBF5", "#CFEFFF",
                 TitleEffectSpec.SPARKLE, TitleEffectMotion(1.5f, 0.62f, 0.45f, listOf(-2.2f), 0.45f)),
+            // Cámara: sus dibujos van dentro de la app (antes solo estaban en el CDN y tardaban o no salían).
+            TitleEffectSpec("CAMERA", "Cámara", TitleEffectSpec.FACE_PHOTO, 2,
+                listOf(TitleEffectSprite(null, "effect_camera1", true), TitleEffectSprite(null, "effect_camera2", true)),
+                listOf("#1A1A1A", "#4B4B4B", "#8A8A8A", "#D6D6D6"), "#FFD700", "#FFFFFF", "#FFE8B3",
+                TitleEffectSpec.SPARKLE, TitleEffectMotion(1.6f, 0.85f, 0.38f, listOf(-2.2f), 0.55f)),
         ))
     }
 }

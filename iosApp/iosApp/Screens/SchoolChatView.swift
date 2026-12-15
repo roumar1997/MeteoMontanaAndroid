@@ -129,7 +129,7 @@ struct SchoolChatView: View {
                         withAnimation { proxy.scrollTo(last, anchor: .bottom) }
                     }
                 }
-                .refreshable { await vm.refreshPresence() }
+                .refreshable { await Task { await vm.refreshPresence() }.value }
             }
             // Sin marcar «Aquí» no se escribe: la caja se sustituye por el botón grande que te marca.
             if notMarkedHere { markBar } else { inputBar }

@@ -102,7 +102,7 @@ final class MySubmissionsViewModel: ObservableObject {
     }
     func load() async {
         loading = true
-        items = (try? await getMySubmissions.invoke()) ?? []
+        if let l = try? await getMySubmissions.invoke() { items = l }
         loading = false
     }
 }
@@ -159,7 +159,7 @@ final class MyContributionsViewModel: ObservableObject {
     }
     func load() async {
         loading = true
-        items = (try? await getMyContributions.invoke()) ?? []
+        if let l = try? await getMyContributions.invoke() { items = l }
         loading = false
     }
 }
@@ -225,7 +225,7 @@ final class FollowRequestsViewModel: ObservableObject {
     }
     func load() async {
         loading = true
-        items = (try? await getRequests.invoke()) ?? []
+        if let l = try? await getRequests.invoke() { items = l }
         loading = false
     }
     func respond(_ uid: String, accept doAccept: Bool) {

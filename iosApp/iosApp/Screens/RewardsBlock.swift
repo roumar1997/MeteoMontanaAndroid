@@ -14,9 +14,10 @@ final class RewardsModel: ObservableObject {
     private let c = AppDependencies.shared.container
 
     func load(uid: String?) async {
-        if let uid { rewards = try? await c.getUserRewards.invoke(uid: uid) }
-        else { rewards = try? await c.getMyRewards.invoke() }
-        rarity = try? await c.getAchievementRarity.invoke()
+        // Solo se sustituye si la peticion sale bien: un fallo o cancelacion no borra el titulo ni las insignias que ya se veian.
+        if let uid { if let r = try? await c.getUserRewards.invoke(uid: uid) { rewards = r } }
+        else if let r = try? await c.getMyRewards.invoke() { rewards = r }
+        if let ra = try? await c.getAchievementRarity.invoke() { rarity = ra }
     }
 
     func loadMineIds() async {

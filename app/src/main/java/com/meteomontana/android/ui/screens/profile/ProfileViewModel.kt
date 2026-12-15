@@ -86,10 +86,13 @@ class ProfileViewModel @Inject constructor(
                     val profile = profileDeferred.await()
                     val stats = statsDeferred.await()
                     val projectCount = stats.projectCount
-                    val follow = runCatching { getFollowStatus(profile.uid) }
-                        .getOrDefault(com.meteomontana.android.domain.model.FollowStatus(0, 0, false, false))
+                    // Si los seguidores no llegan, se conservan los de antes y NO se cachean ceros inventados.
+                    val followOk = runCatching { getFollowStatus(profile.uid) }.getOrNull()
+                    val prevOk = _uiState.value as? ProfileUiState.Success
+                    val follow = followOk ?: com.meteomontana.android.domain.model.FollowStatus(
+                        prevOk?.followers ?: 0, prevOk?.following ?: 0, false, false)
                     // Cachea para poder ver el perfil SIN conexión la próxima vez.
-                    runCatching { profileCache.save(profile, stats, follow.followers, follow.following) }
+                    if (followOk != null) runCatching { profileCache.save(profile, stats, follow.followers, follow.following) }
                     ProfileUiState.Success(
                         withPhotoFallback(profile), stats, follow.followers, follow.following,
                         projectCount = projectCount

@@ -29,7 +29,7 @@ final class UserFeedViewModel: ObservableObject {
             posts = page
             endReached = page.count < pageSize
         } catch {
-            endReached = true
+            // Fallo de red: no se da el feed por terminado, para que se pueda reintentar al seguir bajando.
         }
         loading = false
     }

@@ -67,7 +67,7 @@ final class MeetupDetailViewModel: ObservableObject {
                 // "MI MATERIAL" en la quedada). Si falla, no bloquea el join.
                 if let myGear = try? await getMyProfileUC.invoke().gearJson,
                    !myGear.isEmpty, !parseGear(myGear).isEmpty {
-                    meetup = try? await updateMyGearUC.execute(meetupId: id, gearJson: myGear)
+                    if let m = try? await updateMyGearUC.execute(meetupId: id, gearJson: myGear) { meetup = m }
                 }
             }
         } catch { self.error = error.localizedDescription }

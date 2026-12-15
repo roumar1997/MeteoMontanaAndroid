@@ -192,7 +192,7 @@ final class SchoolDetailViewModel: ObservableObject {
     }
 
     func loadNotes(schoolId: String) async {
-        notes = (try? await getNotes.invoke(schoolId: schoolId)) ?? []
+        if let n = try? await getNotes.invoke(schoolId: schoolId) { notes = n }   // sin red no se borran las notas que ya estaban
     }
 
     /** Voto de utilidad (1/-1; repetir retira) y recarga: vuelve ordenado por utilidad. */

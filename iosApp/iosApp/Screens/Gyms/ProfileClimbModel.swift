@@ -98,11 +98,11 @@ final class ProfileClimbModel: ObservableObject {
         }
         if let ids = try? await c.gyms.getGymFavorites.execute() { favorites = Set(ids.map { $0.int64Value }) }
         if own {
-            stats = try? await c.getMyJournalStats.invoke()
+            if let st = try? await c.getMyJournalStats.invoke() { stats = st }
             if let entries = try? await c.getMyJournal.invoke() { rockDays = Int(JournalStatsCalculator.shared.rockDays(entries: entries)) }
             try? await c.gyms.getGymSummary.refresh()
         } else if let uid {
-            stats = try? await c.getUserStats.invoke(uid: uid)
+            if let st = try? await c.getUserStats.invoke(uid: uid) { stats = st }
             if let entries = try? await c.getUserJournal.invoke(uid: uid) {
                 rockDays = Int(JournalStatsCalculator.shared.rockDays(entries: entries))
             }

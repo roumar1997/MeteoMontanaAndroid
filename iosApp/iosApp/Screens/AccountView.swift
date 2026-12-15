@@ -166,12 +166,12 @@ final class AccountViewModel: ObservableObject {
         loading = true
         if let p = try? await getMyProfile.invoke() {   // JIT provisioning en el backend
             profile = p
-            stats = try? await getMyStats.invoke()
-            entries = (await loadEntries()) ?? []
+            if let st = try? await getMyStats.invoke() { stats = st }   // un fallo no borra lo que ya se veia
+            if let e = await loadEntries() { entries = e }
             await refreshViaInfo()
             // Contadores de seguidores/seguidos: igual que Android (getFollowStatus
             // del propio uid devuelve followers/following).
-            follow = try? await getFollowStatus.invoke(uid: p.uid)
+            if let fo = try? await getFollowStatus.invoke(uid: p.uid) { follow = fo }
             // Si soy admin, cuento propuestas/contribuciones pendientes para
             // marcar el acceso al panel con un aviso.
             if p.isAdmin {

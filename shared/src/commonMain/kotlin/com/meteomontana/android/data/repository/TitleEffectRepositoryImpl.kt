@@ -79,7 +79,10 @@ class TitleEffectRepositoryImpl(
 
         private fun TitleEffectDto.toDomain() = TitleEffectSpec(
             key = key.uppercase(), name = name, orientation = orientation, figureCount = figureCount.coerceIn(1, 8),
-            sprites = sprites.map { TitleEffectSprite(it.url, it.asset, it.facesRight) },
+            // Si el servidor no dice qué dibujo va empaquetado, se usa el de la app para esa clave y posición (sin red, al instante).
+            sprites = sprites.mapIndexed { i, sp ->
+                TitleEffectSprite(sp.url, sp.asset ?: TitleEffectCatalog.BUILT_IN.find(key)?.sprites?.getOrNull(i)?.asset, sp.facesRight)
+            },
             ringColors = ringColors.ifEmpty { listOf(glowColor) }, glowColor = glowColor,
             highlightColor = highlightColor, particleColor = particleColor, particleStyle = particleStyle,
             motion = TitleEffectMotion(motion.orbit, motion.size, motion.speed, motion.staticAngles, motion.staticSize),

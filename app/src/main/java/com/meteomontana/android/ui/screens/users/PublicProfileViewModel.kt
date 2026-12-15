@@ -126,7 +126,8 @@ class PublicProfileViewModel @Inject constructor(
                     PublicProfileUiState.Success(profile, statusD.await(), stats)
                 }
             } catch (t: Throwable) {
-                PublicProfileUiState.Error(t.toUserMessage())
+                // Si ya había un perfil en pantalla, un fallo de la recarga no lo tira: se queda lo que había.
+                prev ?: PublicProfileUiState.Error(t.toUserMessage())
             }
         }
     }
@@ -139,7 +140,7 @@ class PublicProfileViewModel @Inject constructor(
                 val newStatus = getFollowStatus(uid)
                 val newProfile = runCatching { getPublicProfile(uid) }.getOrDefault(cur.profile)
                 val newStats = if (newProfile.locked) null
-                               else runCatching { getUserStats(uid) }.getOrNull()
+                               else runCatching { getUserStats(uid) }.getOrNull() ?: cur.stats
                 _state.value = PublicProfileUiState.Success(newProfile, newStatus, newStats)
             } catch (_: Throwable) {}
         }

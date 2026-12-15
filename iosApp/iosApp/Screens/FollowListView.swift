@@ -39,8 +39,8 @@ final class FollowListViewModel: ObservableObject {
         loading = true
         let myUid = AppDependencies.shared.authBridge.currentUid()
         switch mode {
-        case .followers: items = (try? await getFollowers.invoke(uid: uid)) ?? []
-        case .following: items = (try? await getFollowing.invoke(uid: uid)) ?? []
+        case .followers: if let l = try? await getFollowers.invoke(uid: uid) { items = l }
+        case .following: if let l = try? await getFollowing.invoke(uid: uid) { items = l }
         }
         // Conjunto de a quién sigo YO (para los botones). Mi propia lista de
         // "Siguiendo" ya ES ese conjunto; si no, lo pido aparte.

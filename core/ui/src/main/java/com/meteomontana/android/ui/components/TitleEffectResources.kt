@@ -40,6 +40,7 @@ private val BUILT_IN_SPRITES = mapOf(
     "effect_fairy3" to R.drawable.effect_fairy3, "effect_fairy4" to R.drawable.effect_fairy4,
     "effect_dragon1" to R.drawable.effect_dragon1, "effect_dragon2" to R.drawable.effect_dragon2,
     "effect_van1" to R.drawable.effect_van1, "effect_van2" to R.drawable.effect_van2,
+    "effect_camera1" to R.drawable.effect_camera1, "effect_camera2" to R.drawable.effect_camera2,
 )
 
 /** 30 fps como mucho: es un adorno, no merece el doble de batería. */

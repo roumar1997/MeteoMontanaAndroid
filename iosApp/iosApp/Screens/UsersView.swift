@@ -132,8 +132,8 @@ final class PublicProfileViewModel: ObservableObject {
             do {
                 if wasFollowing { try await unfollowUser.invoke(uid: uid) }
                 else { try await followUser.invoke(uid: uid) }
-                status = try? await getFollowStatus.invoke(uid: uid)
-                profile = try? await getPublicProfile.invoke(uid: uid)
+                if let st = try? await getFollowStatus.invoke(uid: uid) { status = st }
+                if let p = try? await getPublicProfile.invoke(uid: uid) { profile = p }
                 await loadJournal(uid: uid)   // tras aceptar/seguir puede desbloquearse
             } catch {}
         }
