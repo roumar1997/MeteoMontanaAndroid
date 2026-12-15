@@ -19,9 +19,9 @@ class SchoolMapFrameTest {
         assertTrue(height(hundred) > height(fifty) * 1.9)
     }
 
-    @Test fun allSchoolsLeavesTheCanaryIslandsOut() {
+    @Test fun allSchoolsIncludesTheCanaryIslands() {
         val f = assertNotNull(SchoolMapFrame.of(listOf(madrid, near, barcelona, tenerife), madrid.lat, madrid.lon, null))
-        assertTrue(f.south > 40.0 && f.west > -5.0)
+        assertTrue(f.south < 29.0 && f.north > 41.0)
     }
 
     @Test fun resultsOutsideTheRadiusAreFramedByThemselves() {

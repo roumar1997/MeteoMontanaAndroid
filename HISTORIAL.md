@@ -448,3 +448,4 @@ topos (líneas sobre foto), tema visual Cumbre, autenticación Firebase.
 - 2026-12-13 (rama 7.4-visual): «Proponer escuela» rehecha en las dos apps (campos redondeados, coordenadas pegando, con GPS o en un mapa con buscador). «?» del Perfil iOS como un icono más. vc133 / build 374.
 - 2026-12-14: 7.4 enviada a App Store (build 374) y Play (vc133).
 - 2026-12-14: fallos tras la 7.4. Escuelas: el encuadre del mapa sale de shared (SchoolMapFrame), lista iOS por tandas y el panel ya no tapa el mapa. «Mis publicaciones» salia vacia porque las piedras/vias nuevas llenaban la pagina antes de filtrarlas (arreglo en servidor + apps). iOS 2.28.0 build 375.
+- 2026-12-15: «Todas» en el mapa de Escuelas encuadra TODAS las escuelas, Canarias incluida (antes las dejaba fuera del encuadre).
