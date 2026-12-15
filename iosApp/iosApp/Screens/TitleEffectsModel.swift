@@ -19,6 +19,9 @@ final class TitleEffectsModel: ObservableObject {
     func refresh() async {
         try? await container.refreshTitleEffects.invoke()
         catalog = container.observeTitleEffects.current()
+        // Los dibujos de los efectos que solo viven en el CDN se bajan ya, para que el perfil no los espere (15 s la primera vez).
+        let urls = catalog.effects.flatMap { $0.sprites.compactMap { $0.url } }.filter { !$0.isEmpty }
+        Task.detached(priority: .utility) { await ImageCache.prefetch(urls) }
     }
 
     /// El efecto de esa clave, o nil (sin efecto, o una clave que esta versión aún no conoce).

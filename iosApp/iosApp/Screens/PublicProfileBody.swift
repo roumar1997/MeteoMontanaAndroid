@@ -3,7 +3,7 @@ import Shared
 
 /// Destinos del perfil ajeno.
 enum OtherProfileRoute: Hashable {
-    case blocks, routes, schools, posts, boards, followers, following
+    case blocks, routes, schools, posts, boards, followers, following, projects
     case stats(Int)
     case gym(Int64)
 }
@@ -34,7 +34,7 @@ struct PublicProfileBody: View {
                              maxRoute: st.maxRouteGrade, onBoulders: { route = .blocks }, onRoutes: { route = .routes },
                              onMax: { route = .stats(1) })
                 ProfileMiniTiles(posts: postCount, onPosts: { route = .posts }, schools: Int(st.schoolCount),
-                                 onSchools: { route = .schools }, projects: 0, onProjects: nil,
+                                 onSchools: { route = .schools }, projects: Int(st.projectCount), onProjects: { route = .projects },
                                  boards: gymsOn && climb.summaryKnown ? Int(GymBreakdown.shared.boardCount(items: climb.summary.items)) : nil,
                                  onBoards: gymsOn ? { route = .boards } : nil, boardsUnknown: gymsOn && !climb.summaryKnown)
             }
@@ -85,6 +85,7 @@ struct PublicProfileBody: View {
         case .schools: JournalSchoolsView(schools: stats?.bySchool ?? [], entries: entries, viaInfo: viaInfo)
         case .posts: MyPostsView(uid: realUid)
         case .boards: GymBoardsView(uid: realUid)
+        case .projects: ProjectsView(uid: realUid)
         case .followers: FollowListView(uid: realUid, mode: .followers)
         case .following: FollowListView(uid: realUid, mode: .following)
         case .stats(let tab):

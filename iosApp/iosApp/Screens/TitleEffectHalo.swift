@@ -59,7 +59,14 @@ struct TitleEffectHalo: View {
     private func loadSprites() async {
         images = TitleEffectHalo.bundled(style)
         for (i, url) in style.urls.enumerated() {
-            guard let url, !url.isEmpty, let img = await ImageCache.image(url) else { continue }
+            guard let url, !url.isEmpty else { continue }
+            // Si la descarga falla (red, o se cancela), se reintenta un par de veces en vez de quedarse sin dibujo.
+            var loaded: UIImage?
+            for attempt in 0..<3 where loaded == nil {
+                if attempt > 0 { try? await Task.sleep(nanoseconds: 2_000_000_000) }
+                loaded = await ImageCache.image(url)
+            }
+            guard let img = loaded else { continue }
             if i < images.count { images[i] = img }
         }
     }
