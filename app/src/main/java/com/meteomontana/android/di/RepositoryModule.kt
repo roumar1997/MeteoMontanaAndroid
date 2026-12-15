@@ -91,8 +91,13 @@ object RepositoryModule {
         KtorSchoolRepository(api)
 
     @Provides @Singleton
-    fun provideForecastRepository(api: KtorForecastApi): ForecastRepository =
-        KtorForecastRepository(api)
+    fun provideForecastRepository(api: KtorForecastApi, @ApplicationContext context: Context): ForecastRepository =
+        KtorForecastRepository(
+            api,
+            com.meteomontana.android.data.cache.TodayScoresCache(
+                com.meteomontana.android.data.local.SharedPrefsKeyValueStore(context, "cumbre_scores")
+            )
+        )
 
     @Provides @Singleton
     fun provideBlockRepository(

@@ -121,7 +121,7 @@ class IosDependencyContainer(
     val chatPushApi = KtorChatPushApi(httpClient)
 
     private val schoolRepository = KtorSchoolRepository(schoolApi)
-    private val forecastRepository = KtorForecastRepository(forecastApi)
+    private val forecastRepository = KtorForecastRepository(forecastApi, com.meteomontana.android.data.cache.TodayScoresCache(keyValueStore))
     private val favoritesRepository = KtorFavoritesRepository(favoritesApi)
     private val noteRepository = KtorNoteRepository(noteApi)
     private val profileRepository = KtorProfileRepository(profileApi)

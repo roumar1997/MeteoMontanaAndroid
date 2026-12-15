@@ -16,6 +16,7 @@ data class GeoFrame(val south: Double, val west: Double, val north: Double, val 
 object SchoolMapFrame {
     private const val KM_PER_DEGREE = 111.32
     private const val SINGLE_POINT_DEGREES = 0.03
+    private const val EDGE_MARGIN = 0.08
 
     fun of(spots: List<GeoSpot>, userLat: Double?, userLon: Double?, radiusKm: Double?): GeoFrame? {
         if (spots.isEmpty()) return null
@@ -31,7 +32,9 @@ object SchoolMapFrame {
         val north = core.maxOf { it.lat }
         val west = core.minOf { it.lon }
         val east = core.maxOf { it.lon }
-        val pad = if (south == north && west == east) SINGLE_POINT_DEGREES else 0.0
+        // Un marcador mide más que un punto: sin aire, los de los bordes (Canarias) quedaban pegados o cortados.
+        val pad = if (south == north && west == east) SINGLE_POINT_DEGREES
+        else maxOf(north - south, east - west) * EDGE_MARGIN
         return GeoFrame(south - pad, west - pad, north + pad, east + pad)
     }
 }

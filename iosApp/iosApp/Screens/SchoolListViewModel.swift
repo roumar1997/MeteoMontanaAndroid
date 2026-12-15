@@ -421,16 +421,15 @@ final class SchoolListViewModel: ObservableObject {
 
     private func loadScores() async {
         let ids = schools.map { $0.id }
-        for chunk in stride(from: 0, to: ids.count, by: 50) {
-            let slice = Array(ids[chunk..<min(chunk + 50, ids.count)])
+        // Solo pide lo que falta (el resto sale de la caché de 30 min del repositorio) y publica UNA vez
+        // al final: cada escritura de un @Published reordena y re-difea la lista ENTERA y repinta el mapa
+        // (~200 seguidas atascaban el hilo principal >5s → watchdog 0x8BADF00D, cierres de jul-2026).
+        var acc = scores
+        let missing = force ? ids : ids.filter { acc[$0] == nil }
+        for chunk in stride(from: 0, to: missing.count, by: 50) {
+            let slice = Array(missing[chunk..<min(chunk + 50, missing.count)])
             guard let batch = try? await getTodayScores.invoke(ids: slice) else { continue }
-            // UNA publicación por lote (no por escuela): cada escritura de un
-            // @Published reordena y re-difea la lista ENTERA de 191 filas —
-            // ~200 seguidas atascaban el hilo principal >5s → watchdog
-            // 0x8BADF00D (los cierres de jul-2026).
-            var acc = scores
             for s in batch { acc[s.id] = s }
-            scores = acc
         }
         // Offline (o ids que la red no devolvió): rellenar con el forecast
         // cacheado de cada escuela guardada/visitada, para que la lista pinte el

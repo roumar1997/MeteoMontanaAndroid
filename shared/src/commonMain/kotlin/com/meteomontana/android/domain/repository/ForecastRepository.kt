@@ -9,6 +9,9 @@ interface ForecastRepository {
     suspend fun getForecast(schoolId: String): Forecast
     suspend fun getForecastByLocation(lat: Double, lon: Double, schoolId: String? = null): Forecast
     suspend fun getTodayScores(ids: List<String>): List<SchoolScore>
+
+    /** Olvida las notas guardadas (pull-to-refresh): la próxima petición va a la red. */
+    fun invalidateTodayScores() {}
     suspend fun getRainOutlook(ids: List<String>): List<SchoolRainOutlook>
     suspend fun getRangeScores(ids: List<String>, dates: List<String>): List<RangeScore>
 }

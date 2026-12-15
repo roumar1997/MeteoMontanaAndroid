@@ -15,6 +15,8 @@ import com.meteomontana.android.domain.usecase.schools.SchoolFilterEngine
 import com.meteomontana.android.domain.usecase.schools.GetSchoolCatalogUseCase
 import com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -218,6 +220,7 @@ class SchoolListViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
+            runCatching { getTodayScores.invalidate() }   // las notas guardadas (30 min) también
             _scores.value = emptyMap()   // fuerza scores frescos
             reconcileFavorites(fallback = _favoriteIds.value)
             refreshFromNetwork()
@@ -372,13 +375,16 @@ class SchoolListViewModel @Inject constructor(
         val missing = ids.filter { it !in _scores.value }
         if (missing.isEmpty()) { onDone(); return }
         viewModelScope.launch {
-            // El backend acepta máximo 50 ids por petición → lotes encadenados.
-            // Los scores van llegando y la lista se re-ordena progresivamente.
-            missing.chunked(50).forEach { batch ->
-                runCatching { getTodayScores(batch) }.onSuccess { results ->
-                    _scores.update { it + results.associateBy { r -> r.id } }
-                    onDone()
-                }
+            // El backend acepta máximo 50 ids por petición → lotes EN PARALELO, y UNA sola
+            // actualización (y un solo reorden/repintado del mapa) cuando han llegado todos.
+            val fetched = kotlinx.coroutines.coroutineScope {
+                missing.chunked(50).map { batch ->
+                    async { runCatching { getTodayScores(batch) }.getOrDefault(emptyList()) }
+                }.awaitAll().flatten()
+            }
+            if (fetched.isNotEmpty()) {
+                _scores.update { it + fetched.associateBy { r -> r.id } }
+                onDone()
             }
             // Offline (o ids que la red no devolvió): rellenar con el forecast
             // cacheado de cada escuela visitada/guardada, para que la lista pinte
