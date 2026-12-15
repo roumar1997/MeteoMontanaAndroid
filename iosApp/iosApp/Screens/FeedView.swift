@@ -506,7 +506,7 @@ struct FeedView: View {
                 .padding(.horizontal, 32).padding(.vertical, 80)
                 .frame(maxWidth: .infinity)
             }
-            .refreshable { await vm.refreshSilent() }
+            .refreshable { await Task { await vm.refreshSilent() }.value }
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
@@ -548,7 +548,7 @@ struct FeedView: View {
                     }
                     .padding(.horizontal, 12).padding(.vertical, 12)
                 }
-                .refreshable { await vm.refreshSilent() }
+                .refreshable { await Task { await vm.refreshSilent() }.value }
                 .onChange(of: scrollToTopSignal) { _, _ in
                     withAnimation { proxy.scrollTo("feedTop", anchor: .top) }
                 }

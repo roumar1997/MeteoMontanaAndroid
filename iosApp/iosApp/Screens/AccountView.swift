@@ -244,8 +244,10 @@ struct AccountView: View {
                 .padding(.bottom, 24)
             }
             .refreshable {
-                await vm.load()
-                if featureFlags.flags.isGymsEnabled { await climb.load(uid: nil) }
+                await Task {
+                    await vm.load()
+                    if featureFlags.flags.isGymsEnabled { await climb.load(uid: nil) }
+                }.value   // Task suelta: el gesto no la cancela a medias
             }
             .background(Cumbre.bg.ignoresSafeArea())
             .guideHost("profile")

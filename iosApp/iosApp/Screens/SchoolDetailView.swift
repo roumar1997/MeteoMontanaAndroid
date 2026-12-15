@@ -287,7 +287,7 @@ struct SchoolDetailView: View {
         // Deslizar hacia abajo recarga el tiempo Y pide otra vez quién hay en
         // "Estoy aquí" (Álvaro, 2026-09-04: mejor a demanda que sondear sola).
         .refreshable {
-            await vm.load(school: school)
+            await Task { await vm.load(school: school) }.value
             presenceRefreshTrigger += 1
             // La guía también: si has cambiado el sector de una piedra, al recargar tiene que verse.
             await blocksModel.loadIfNeeded(schoolId: school.id, schoolName: school.name, force: true)

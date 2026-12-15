@@ -113,7 +113,7 @@ struct SchoolListView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await vm.refreshLocationIfNeeded() } }
             }
-            .refreshable { await vm.refresh() }
+            .refreshable { await Task { await vm.refresh() }.value }
             .scrollDismissesKeyboard(.interactively)
             .dismissKeyboardOnTap()
         }

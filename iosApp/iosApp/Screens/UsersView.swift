@@ -219,7 +219,7 @@ struct PublicProfileView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 8).padding(.horizontal, 16).padding(.bottom, 24)
         }
-        .refreshable { await vm.load(uid: uid) }
+        .refreshable { await Task { await vm.load(uid: uid) }.value }   // Task suelta: el gesto no la cancela a medias
         .background(Cumbre.bg.ignoresSafeArea())
         .navigationTitle("Perfil")
         .navigationBarTitleDisplayMode(.inline)
