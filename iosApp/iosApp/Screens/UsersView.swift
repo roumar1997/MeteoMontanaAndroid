@@ -57,8 +57,9 @@ final class PublicProfileViewModel: ObservableObject {
 
     func load(uid: String) async {
         loading = true
-        profile = try? await getPublicProfile.invoke(uid: uid)
-        status = try? await getFollowStatus.invoke(uid: uid)
+        // Si una recarga falla (red, o SwiftUI cancela el tirón), se queda lo que ya había: antes se borraba todo y salía «Usuario» vacío.
+        if let p = try? await getPublicProfile.invoke(uid: uid) { profile = p }
+        if let st = try? await getFollowStatus.invoke(uid: uid) { status = st }
         loading = false
         // Diario y stats del usuario (solo si su perfil no está bloqueado).
         await loadJournal(uid: uid)
@@ -117,11 +118,11 @@ final class PublicProfileViewModel: ObservableObject {
     /// el backend devuelve 403 → quedan vacíos (y la UI no muestra la sección).
     func loadJournal(uid: String) async {
         if profile?.locked == true { stats = nil; entries = []; viaInfo = [:]; return }
-        stats = try? await getUserStats.invoke(uid: uid)
+        if let st = try? await getUserStats.invoke(uid: uid) { stats = st }
         // Solo HECHO: los PROYECTOS tienen su propia pantalla (ProjectsView).
-        entries = ((try? await getUserJournal.invoke(uid: uid)) ?? []).filter { $0.status != "PROJECT" }
+        if let list = try? await getUserJournal.invoke(uid: uid) { entries = list.filter { $0.status != "PROJECT" } }
         // Nº de piedra + sector de cada vía, resueltos en vivo del catálogo.
-        viaInfo = (try? await getJournalViaInfo.invoke(entries: entries)) ?? [:]
+        if let info = try? await getJournalViaInfo.invoke(entries: entries) { viaInfo = info }
     }
 
     func toggleFollow(uid: String) {
