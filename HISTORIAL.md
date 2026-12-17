@@ -457,3 +457,4 @@ topos (líneas sobre foto), tema visual Cumbre, autenticación Firebase.
 - 2026-12-15: ronda final antes de 378/vc135: Android (pestanas Tiempo, Envios, Rocodromos ajeno, detalle de escuela, ExploreLines, Gym, SubmitSchool, lista sin solapes) e iOS (mapa de escuela, diario, vias) no vacian lo que ya se veia si falla la red.
 - 2026-12-15: iOS 2.29.0 (build 378) enviada a revision por Alvaro. Android 7.4.1 vc135 listo para firmar (firmar-7.4.1-vc135.ps1).
 - 2026-12-16: iOS 2.29.0 (378) publicada; Android 7.4.1 vc135 enviada a revision en Play (aviso de simbolos nativos: solo informativo).
+- 2026-12-17: 7.4.1 (vc135) y 2.29.0 (378) en tiendas; Railway MIN_ANDROID_VC=135 y MIN_IOS_BUILD=378 verificados.

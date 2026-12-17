@@ -1,9 +1,9 @@
 {
   "_ayuda": "Lo lee el panel Estado Cumbre. Estados: pendiente (no hecho), hecho (programado, sin probar), probado (validado por Álvaro), publicado (en la tienda). Claude lo actualiza al terminar cada cosa.",
   "builds": {
-    "ios": "2.29.0 (build 378) publicada en App Store 2026-12-16 (perfiles y listas no se vacían sin red, cámara incluida; probada en iPhone)",
-    "android": "7.4.0 (vc133) publicada; 7.4.1 (vc135, con la cámara dentro y los arreglos de recarga) enviada a revisión en Play 2026-12-16",
-    "note": "7.4 fusionada en main el 2026-12-14. Los arreglos de la 2.28.0 están en feature/7.4-visual, sin fusionar a main (falta «sí, fusiona»). Backend con el arreglo de publicaciones en producción desde 2026-12-15."
+    "ios": "2.29.0 (build 378) publicada en App Store; mínima obligatoria en producción: build 378",
+    "android": "7.4.1 (vc135) publicada en Play 2026-12-17; mínima obligatoria en producción: vc135",
+    "note": "7.4.1 y 2.29.0 fusionadas en main (b3b3ae8f). Railway: MIN_ANDROID_VC=135, MIN_IOS_BUILD=378, verificado con curl 2026-12-17."
   },
   "steps": [
     {
