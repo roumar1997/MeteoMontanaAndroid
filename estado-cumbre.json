@@ -11,24 +11,24 @@
       "done": true
     },
     {
-      "name": "Módulos Android paso 5: :core:map, :core:data, :feature:chat y más piezas en :core:ui (rama refactor/android-modulos-paso5; pendiente de probar en el móvil)",
-      "done": false
+      "name": "Módulos Android paso 5: :core:map, :core:data, :feature:chat y más piezas en :core:ui (rama refactor/android-modulos-paso5; fusionado en main)",
+      "done": true
     },
     {
-      "name": "Módulos Android paso 4: AppBuild, share/LinePath/StartTypeLabel a :core:ui, logo a designsystem (rama refactor/android-modulos-paso4; pendiente de probar en el móvil)",
-      "done": false
+      "name": "Módulos Android paso 4: AppBuild, share/LinePath/StartTypeLabel a :core:ui, logo a designsystem (rama refactor/android-modulos-paso4; fusionado en main)",
+      "done": true
     },
     {
-      "name": "Módulos Android paso 3: :core:ui (util) y remember en SchoolListItem (rama refactor/android-modulos-paso3; pendiente de probar en el móvil)",
-      "done": false
+      "name": "Módulos Android paso 3: :core:ui (util) y remember en SchoolListItem (rama refactor/android-modulos-paso3; fusionado en main)",
+      "done": true
     },
     {
-      "name": "Módulos Android paso 2: build-logic, :core:navigation y :core:designsystem (rama refactor/android-modulos-paso2; pendiente de probar en el móvil)",
-      "done": false
+      "name": "Módulos Android paso 2: build-logic, :core:navigation y :core:designsystem (rama refactor/android-modulos-paso2; fusionado en main)",
+      "done": true
     },
     {
-      "name": "Módulos Android paso 1: contrato de navegación (Destination/Navigator), grafo del overlay por función y ui/components sin depender de pantallas (rama refactor/android-modulos-paso1, vc132; pendiente de probar en el móvil)",
-      "done": false
+      "name": "Módulos Android paso 1: contrato de navegación (Destination/Navigator), grafo del overlay por función y ui/components sin depender de pantallas (rama refactor/android-modulos-paso1, vc132; fusionado en main)",
+      "done": true
     },
     {
       "name": "Ronda 19 rocódromos: fila «GRADOS» plegable que filtra la lista de cada board y comentarios del feed con el estilo del chat (Android probado en emulador, iOS probado)",

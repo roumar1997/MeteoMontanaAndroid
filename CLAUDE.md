@@ -63,8 +63,8 @@ los dos entornos. `climbingteams.com` lo sirve **Cloudflare Pages** (push a `mai
 
 ## Estado actual
 
-- **Enviada (2026-12-14)**: 7.4 a las dos tiendas: iOS build 374 y Android `cumbre-7.4.0-vc133.aab`, probadas en iPhone. Fusionada en `main`.
-- **Plan de la 7.2** (orden acordado el 2026-11-06; hecho salvo el 6, publicación por fases y alertas de Crashlytics):
+- **Publicadas (2026-12-17)**: Android 7.4.1 (vc135) e iOS 2.29.0 (build 378), con la cámara dentro de las apps y las recargas sin vaciar datos. Mínimas en Railway: vc135 / build 378. Fusionadas en `main`.
+- **Plan de la 7.2** (orden acordado el 2026-11-06; hecho salvo el 6: alertas de Crashlytics en la consola de Firebase):
   1. normas y memorias;
   2. mods «Taller» y «Pruebas»;
   3. reglas automáticas: detekt + SwiftLint, deuda del servidor (aportaciones sin puerto), tests de contrato servidor↔apps;
@@ -74,7 +74,7 @@ los dos entornos. `climbingteams.com` lo sirve **Cloudflare Pages** (push a `mai
   7. interruptor remoto;
   8. pruebas y publicar.
 - **Siempre que se toque algo**: pasar a `shared` la lógica de negocio que esté copiada en Swift.
-- **Después de la 7.2**: partir Android en módulos por funcionalidad y medir la fluidez (Álvaro nota Android algo más lento que iOS).
+- **Android por módulos**: hecho (`core:navigation`, `designsystem`, `ui`, `map`, `data`, `feature:chat`). Falta partir más funciones y medir fluidez en el Xiaomi (hoy: mediana 11–12 ms).
 - Backend en PRODUCCIÓN (main a639f6d, V99): interruptor remoto + catálogo de efectos (`/api/title-effects`). Efectos nuevos se añaden sin release (ver `docs/efectos/README.md`).
 
 ## Trampas vigentes
