@@ -97,65 +97,143 @@ struct HourWindRows: View {
 }
 
 /// Estelas con punta que corren HACIA donde sopla, girando con el mapa. No capturan toques.
-struct WindStreaks: View {
+/// La gráfica se pinta UNA vez y la mueve Core Animation: redibujarla en cada fotograma frenaba el mapa al abrir
+/// una piedra (Álvaro, 2026-12-20).
+struct WindStreaks: UIViewRepresentable {
     let fromDegrees: Int
     let speedKmh: Double
     let mapBearing: Double
 
-    var body: some View {
-        // Más viento, estelas más rápidas: de 6 s por pasada (flojo) a 1,5 s (vendaval).
-        let seconds = 90 / min(60, max(15, speedKmh))
-        let angle = Double(WindGuide.shared.headingDegrees(fromDegrees: Int32(fromDegrees))) - 90 - mapBearing
-        TimelineView(.animation) { timeline in
-            Canvas { context, size in
-                let progress = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: seconds) / seconds
-                context.fill(Path(CGRect(origin: .zero, size: size)),
-                             with: .color(Color(red: 0.02, green: 0.13, blue: 0.24).opacity(0.22)))
-                // Cuadrado que cubre la pantalla en cualquier giro.
-                let span = hypot(size.width, size.height)
-                context.translateBy(x: size.width / 2, y: size.height / 2)
-                context.rotate(by: .degrees(angle))
-                let lane: CGFloat = 58, length: CGFloat = 46, head: CGFloat = 6
-                let stroke = StrokeStyle(lineWidth: 2.5, lineCap: .round)
-                var row = 0
-                while CGFloat(row) * lane < span {
-                    for k in 0..<4 {
-                        let phase = (progress + Double(k) / 4 + Double(row) * 0.37).truncatingRemainder(dividingBy: 1)
-                        let x = -span / 2 - length + CGFloat(phase) * (span + length)
-                        let y = -span / 2 + CGFloat(row) * lane + CGFloat(k * 17 % 3) * 6
-                        let tip = CGPoint(x: x + length, y: y)
-                        var tail = Path()
-                        tail.move(to: CGPoint(x: x, y: y)); tail.addLine(to: tip)
-                        context.stroke(tail, with: .linearGradient(Gradient(colors: [.clear, .white]),
-                                                                   startPoint: CGPoint(x: x, y: y), endPoint: tip),
-                                       style: stroke)
-                        var arrow = Path()
-                        arrow.move(to: CGPoint(x: tip.x - head, y: y - head)); arrow.addLine(to: tip)
-                        arrow.addLine(to: CGPoint(x: tip.x - head, y: y + head))
-                        context.stroke(arrow, with: .color(.white), style: stroke)
-                    }
-                    row += 1
-                }
-            }
-        }
-        .allowsHitTesting(false)
+    func makeUIView(context: Context) -> WindStreaksView { WindStreaksView() }
+
+    func updateUIView(_ view: WindStreaksView, context: Context) {
+        let heading = Double(WindGuide.shared.headingDegrees(fromDegrees: Int32(fromDegrees)))
+        view.apply(angle: CGFloat((heading - 90 - mapBearing) * .pi / 180), speedKmh: speedKmh)
     }
 }
 
-/// El botón de viento del mapa: redondo, a la izquierda bajo la brújula; encendido, en el color principal.
+final class WindStreaksView: UIView {
+    private static let period: CGFloat = 240
+    private let rotator = CALayer()
+    private let strip = CALayer()
+    private var span: CGFloat = 0
+    private var angle: CGFloat = 0
+    private var seconds: Double = 4
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        backgroundColor = UIColor(red: 0.02, green: 0.13, blue: 0.24, alpha: 0.22)
+        layer.addSublayer(rotator)
+        rotator.addSublayer(strip)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func apply(angle: CGFloat, speedKmh: Double) {
+        // Más viento, estelas más rápidas: de 6 s por pasada (flojo) a 1,5 s (vendaval).
+        let pass = 90 / min(60, max(15, speedKmh))
+        let newSeconds = pass * Double(Self.period) / Double(max(span, 400) + 46)
+        let changed = abs(newSeconds - seconds) > 0.01
+        self.angle = angle
+        seconds = newSeconds
+        rotate()
+        if changed { animate() }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // Cuadrado que cubre la vista en cualquier giro.
+        let needed = ceil(hypot(bounds.width, bounds.height))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        rotator.bounds = CGRect(x: 0, y: 0, width: needed, height: needed)
+        rotator.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        if needed != span, needed > 0 {
+            span = needed
+            let image = Self.streaks(width: needed + Self.period, height: needed)
+            strip.contents = image.cgImage
+            strip.contentsScale = image.scale
+            strip.frame = CGRect(x: -Self.period, y: 0, width: needed + Self.period, height: needed)
+            animate()
+        }
+        CATransaction.commit()
+        rotate()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { animate() }
+    }
+
+    private func rotate() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        rotator.setAffineTransform(CGAffineTransform(rotationAngle: angle))
+        CATransaction.commit()
+    }
+
+    private func animate() {
+        guard span > 0 else { return }
+        let move = CABasicAnimation(keyPath: "transform.translation.x")
+        move.fromValue = 0
+        move.toValue = Self.period
+        move.duration = seconds
+        move.repeatCount = .infinity
+        move.isRemovedOnCompletion = false
+        strip.add(move, forKey: "wind")
+    }
+
+    /// El dibujo se repite cada `period` puntos, así que al desplazarlo esa distancia el bucle no se nota.
+    private static func streaks(width: CGFloat, height: CGFloat) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { renderer in
+            let context = renderer.cgContext
+            context.setLineWidth(2.5)
+            context.setLineCap(.round)
+            let lane: CGFloat = 58, length: CGFloat = 46, head: CGFloat = 6
+            let colors = [UIColor.white.withAlphaComponent(0).cgColor, UIColor.white.cgColor] as CFArray
+            guard let fade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: nil)
+            else { return }
+            var row = 0
+            while CGFloat(row) * lane < height {
+                let y = CGFloat(row) * lane + CGFloat(row * 7 % 3) * 6 + head
+                var x = (CGFloat(row) * 0.37).truncatingRemainder(dividingBy: 1) * period - period
+                while x < width {
+                    context.saveGState()
+                    context.clip(to: CGRect(x: x, y: y - 1.25, width: length, height: 2.5))
+                    context.drawLinearGradient(fade, start: CGPoint(x: x, y: y),
+                                               end: CGPoint(x: x + length, y: y), options: [])
+                    context.restoreGState()
+                    context.setStrokeColor(UIColor.white.cgColor)
+                    context.move(to: CGPoint(x: x + length - head, y: y - head))
+                    context.addLine(to: CGPoint(x: x + length, y: y))
+                    context.addLine(to: CGPoint(x: x + length - head, y: y + head))
+                    context.strokePath()
+                    x += period
+                }
+                row += 1
+            }
+        }
+    }
+}
+
+/// El botón «VIENTO» de arriba del mapa, junto a ORIENT.; encendido, en el color principal.
 struct WindMapButton: View {
     @Binding var on: Bool
     var body: some View {
         Button { on.toggle() } label: {
-            Image(systemName: "wind")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(on ? .white : Cumbre.ink)
-                .frame(width: 34, height: 34)
-                .background(on ? Cumbre.terraFill : Cumbre.bg, in: Circle())
-                .overlay(Circle().stroke(Cumbre.rule, lineWidth: 1))
+            Text(L("Viento").uppercased())
+                .font(Cumbre.mono(12, .bold)).tracking(0.6)
+                .lineLimit(1).fixedSize()
+                .foregroundStyle(on ? .white : Cumbre.terra)
+                .padding(.horizontal, 11).padding(.vertical, 9)
+                .background(on ? Cumbre.terraFill : Cumbre.bg, in: Capsule())
+                .overlay(Capsule().stroke(Cumbre.terra, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L("Viento"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

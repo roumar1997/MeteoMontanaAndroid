@@ -1,3 +1,4 @@
+- **2026-12-20** — Viento en el mapa (TestFlight 380): encendido de serie, botón «VIENTO» junto a ORIENT.; en iOS las estelas ya no se redibujan por fotograma (tirón al abrir una piedra): se pintan una vez y las mueve Core Animation.
 - **2026-12-20** — Viento (rama `feature/viento`, sin fusionar; API en producción, main 33d8e27; TestFlight 2.30.0 (379) subido): lluvia, flecha, viento y rachas por hora en ficha y lista, pastilla «Mucho viento» desde 25 km/h, línea de ahora con rumbo y rachas, y botón de estelas en el mapa de escuela. Reglas en `WindGuide` (shared); campos aditivos. El dato es por escuela, no por sector.
 - **2026-12-13** — Escuelas (Android, rama `feature/7.4-visual`, sin fusionar): cabecera en una fila, barra MAPA·FILTROS·FAVS·DÍA, filtros en hoja inferior sin oscurecer el mapa (el mapa se encoge y reencuadra), «?» redondo, consejos de la ficha de uno en uno y burbuja IA más pequeña. Falta iOS.
 

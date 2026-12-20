@@ -1,5 +1,11 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.theme.terraFillColor
+import com.meteomontana.android.ui.theme.EyebrowTextStyle
+import com.meteomontana.android.domain.model.Current
+import androidx.compose.material3.Text
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,16 +15,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Air
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -39,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.util.WindGuide
@@ -48,31 +47,40 @@ import org.maplibre.android.maps.MapLibreMap
 import kotlin.math.hypot
 
 /**
- * El viento sobre el mapa de la escuela: un botón a la izquierda (bajo la brújula) y, encendido, estelas con punta
- * que corren HACIA donde sopla, girando con el mapa. Las estelas no capturan toques. Sin dirección no sale nada.
+ * El viento sobre el mapa de la escuela, encendido de serie: estelas con punta que corren HACIA donde sopla, girando
+ * con el mapa, y el botón «VIENTO» de arriba para quitarlas. Las estelas no capturan toques. Sin dirección no sale nada.
  */
 @Composable
-internal fun BoxScope.MapWindControl(map: MapLibreMap?, viewModel: SchoolDetailViewModel, windOn: MutableState<Boolean>) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val current = (state as? SchoolDetailUiState.Success)?.forecast?.current ?: return
+internal fun MapWindStreaks(map: MapLibreMap?, viewModel: SchoolDetailViewModel, on: Boolean) {
+    val current = currentWind(viewModel) ?: return
     val from = current.windDirection ?: return
-    var on by windOn
-
     if (on) WindStreaks(map, from, current.windSpeed.toFloat())
+}
 
-    val tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+@Composable
+internal fun MapWindButton(viewModel: SchoolDetailViewModel, windOn: MutableState<Boolean>) {
+    if (currentWind(viewModel)?.windDirection == null) return
+    var on by windOn
+    val shape = RoundedCornerShape(50)
     Box(
-        Modifier.align(Alignment.TopStart)
-            .padding(start = 8.dp, top = 112.dp)
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background)
-            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-            .clickable(role = Role.Switch) { on = !on },
-        contentAlignment = Alignment.Center
+        Modifier.clip(shape)
+            .background(if (on) terraFillColor() else MaterialTheme.colorScheme.background)
+            .border(1.dp, MaterialTheme.colorScheme.primary, shape)
+            .toggleable(value = on, role = Role.Switch) { on = it }
+            .padding(horizontal = 6.dp, vertical = 8.dp)
     ) {
-        Icon(Icons.Outlined.Air, stringResource(R.string.wind_map_toggle), tint = tint, modifier = Modifier.size(22.dp))
+        Text(
+            stringResource(R.string.wind_map_toggle).uppercase(),
+            style = EyebrowTextStyle.copy(letterSpacing = 0.sp), maxLines = 1, softWrap = false,
+            color = if (on) Color.White else MaterialTheme.colorScheme.primary
+        )
     }
+}
+
+@Composable
+private fun currentWind(viewModel: SchoolDetailViewModel): Current? {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    return (state as? SchoolDetailUiState.Success)?.forecast?.current
 }
 
 @Composable

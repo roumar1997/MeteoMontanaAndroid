@@ -120,10 +120,11 @@ extension SchoolMapSection {
                         // abajo lo tapaba la mini-ficha de parking/sector.
                         VStack {
                             if fullscreenMap { Spacer().frame(height: 54) }
-                            HStack(spacing: 8) {
+                            HStack(spacing: 6) {
                                 Spacer()
                                 // Filtro de orientación: sobre el mapa, a la izquierda de PROPONER (así la fila de
                                 // sectores de arriba tiene todo el ancho para ella).
+                                if current?.windDirection != nil { WindMapButton(on: $windOn) }
                                 orientationMenu
                                 Button {
                                     // Ya no salimos de pantalla completa: el selector
@@ -170,13 +171,6 @@ extension SchoolMapSection {
                         }
                         .padding(10)
                         .frame(height: height)
-                    }
-                    // Viento: a la izquierda, debajo de la brújula del mapa.
-                    if current?.windDirection != nil, movingBlock == nil, !flow.waitingTap, !flow.correctionMode {
-                        VStack { HStack { WindMapButton(on: $windOn); Spacer() }; Spacer() }
-                            .padding(.top, fullscreenMap ? 164 : 104)
-                            .padding(.leading, 10)
-                            .frame(height: height)
                     }
                     if !flow.waitingTap && !flow.correctionMode {
                         // Botonera lateral (maqueta B): topo↔satélite de un toque
