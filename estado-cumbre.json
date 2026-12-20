@@ -7,7 +7,7 @@
   },
   "steps": [
     {
-      "name": "Viento en lista, ficha y mapa (Android probado en emulador contra staging; iOS escrito; rama feature/viento, API en develop)",
+      "name": "Viento en lista, ficha y mapa (Android probado en emulador contra staging; iOS en TestFlight 379 sin probar; rama feature/viento; API en producción)",
       "done": false
     },
     {
