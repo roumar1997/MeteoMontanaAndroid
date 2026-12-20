@@ -283,3 +283,33 @@ struct SkeletonForm: View {
         }
     }
 }
+
+/// La hoja sube primero con el esqueleto y monta su contenido cuando ya está arriba: montarlo mientras subía la hacía
+/// dar un trompicón (Álvaro, 2026-12-20). Espejo de OpenThenLoad.kt.
+struct OpenThenLoad<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    @State private var ready = false
+
+    var body: some View {
+        Group {
+            if ready {
+                content().loadedEntrance()
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    Bone(width: 70, height: 12)
+                    Bone(width: 190, height: 24)
+                    HStack(spacing: 8) { Bone(width: 130, height: 30, shape: .pill); Bone(width: 70, height: 30, shape: .pill) }
+                    Bone(height: 300)
+                    ForEach(0..<3, id: \.self) { _ in Bone(height: 44) }
+                }
+                .padding(16)
+                .shimmer()
+            }
+        }
+        .animatesLoading(ready)
+        .task {
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            ready = true
+        }
+    }
+}

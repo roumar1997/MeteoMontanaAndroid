@@ -54,7 +54,9 @@ import kotlin.math.hypot
 internal fun MapWindStreaks(map: MapLibreMap?, viewModel: SchoolDetailViewModel, on: Boolean) {
     val current = currentWind(viewModel) ?: return
     val from = current.windDirection ?: return
-    if (on) WindStreaks(map, from, current.windSpeed.toFloat())
+    // Con una ficha abierta no se ven: se paran y no le quitan tiempo a la hoja.
+    val sheetOpen by viewModel.blockSheetOpen.collectAsStateWithLifecycle()
+    if (on && !sheetOpen) WindStreaks(map, from, current.windSpeed.toFloat())
 }
 
 @Composable

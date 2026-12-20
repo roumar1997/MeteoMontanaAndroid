@@ -318,6 +318,7 @@ fun BlockDetailDialog(
                     // el contenido.
                     .padding(bottom = 100.dp)
             ) {
+            OpenThenLoad(block.id) {
             Spacer(Modifier.height(Spacing.sm))
             Text(badgeLabel, style = EyebrowTextStyle, color = badgeColor)
             Spacer(Modifier.height(2.dp))
@@ -486,6 +487,7 @@ fun BlockDetailDialog(
             // Cómo llegar, Compartir y Opciones viven ARRIBA, en la barra fija
             // junto a Cerrar (ver accionesFicha) — paridad con BlockInfoSheet de
             // iOS. Antes estaban aquí abajo, al final de una ficha larga.
+            }
             }
         }
     }

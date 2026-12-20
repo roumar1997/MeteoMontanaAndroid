@@ -181,6 +181,7 @@ struct BlockInfoSheet: View {
                 }
             }
             ScrollView {
+                OpenThenLoad {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(typeLabel).font(Cumbre.mono(11, .bold)).tracking(0.8).foregroundStyle(Cumbre.terra)
                     Text(block.name.isEmpty ? typeLabel : block.name)
@@ -399,6 +400,7 @@ struct BlockInfoSheet: View {
                     // siempre visibles, sin bajar a buscarlos (Álvaro, 2026-08-24).
                 }
                 .padding(16)
+                }
             }
             .background(Cumbre.bg.ignoresSafeArea())
             .task { await commentsStore.load(blockId: block.id) }
