@@ -78,11 +78,22 @@ extension SchoolMapSection {
                         focusMargenMinimo: focusMargenMinimo,
                         // La tarjeta de sector/parking flota ARRIBA del mapa: lo enfocado se coloca debajo de ella.
                         focusTopInset: miniBlock == nil ? 0 : (vm.isAdmin ? 176 : 124),
-                        onBearingChange: { if mapBearing != $0 { mapBearing = $0 } }
+                        onBearingChange: { if mapBearing != $0 { mapBearing = $0 } },
+                        onPainted: { if !mapPainted { mapPainted = true } }
                     )
                     .frame(height: height)
 
-                    if windOn, let now = current, let from = now.windDirection?.intValue {
+                    // Hasta que el mapa está pintado, esqueleto como en el resto de la app; el viento sale después.
+                    if !mapPainted {
+                        Rectangle().fill(Cumbre.paper).shimmer()
+                            .frame(height: height)
+                            .allowsHitTesting(false)
+                            // Sin conexión las teselas pueden no acabar: se quita igual a los pocos segundos.
+                            .task {
+                                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                                mapPainted = true
+                            }
+                    } else if windOn, let now = current, let from = now.windDirection?.intValue {
                         WindStreaks(fromDegrees: from, speedKmh: now.windSpeed, mapBearing: mapBearing)
                             .frame(height: height)
                     }

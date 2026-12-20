@@ -465,7 +465,7 @@ internal fun SchoolMapView(
                 }
             )
 
-            MapWindStreaks(mapRef.value, viewModel, windOn.value)
+            MapOverlays(mapViewRef.value, mapRef.value, viewModel, windOn.value)
 
             // Botón "+ PROPONER": pill flotante ARRIBA a la derecha —
             // abajo lo tapaba la mini-ficha de parking/sector.

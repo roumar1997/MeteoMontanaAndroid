@@ -161,6 +161,7 @@ struct MapLibreView: UIViewRepresentable {
     var compassTopMargin: CGFloat = 56
     /// Rumbo del mapa mientras se gira (las estelas del viento giran con él).
     var onBearingChange: ((Double) -> Void)? = nil
+    var onPainted: (() -> Void)? = nil   // el mapa ya está pintado entero
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -507,6 +508,7 @@ struct MapLibreView: UIViewRepresentable {
             polylineStyle[ObjectIdentifier(annotation)]?.alpha ?? 1
         }
 
+        func mapViewDidFinishRenderingMap(_ mapView: MLNMapView, fullyRendered: Bool) { if fullyRendered { parent.onPainted?() } }
         func mapViewRegionIsChanging(_ mapView: MLNMapView) { parent.onBearingChange?(mapView.direction) }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {

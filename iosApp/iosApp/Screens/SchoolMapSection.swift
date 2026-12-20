@@ -30,6 +30,7 @@ struct SchoolMapSection: View {
     /// El tiempo de ahora, para el botón de viento. Sin dirección no sale el botón.
     var current: Current? = nil
     @State var windOn = true
+    @State var mapPainted = false
     @State var mapBearing: Double = 0
 
     // Filtro por ORIENTACIÓN (consenso comunitario): filtra los marcadores
