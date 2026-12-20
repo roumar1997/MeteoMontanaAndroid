@@ -56,7 +56,8 @@ class TodayScoresCache(
         runCatching { JSON.decodeFromString<Stored>(raw) }.getOrNull()?.let { entries.putAll(it.entries) }
     }
 
-    private fun SchoolScore.toDto() = SchoolScoreDto(id, todayScore, hourlyScores, dryRock, rainMm, rainProb)
+    private fun SchoolScore.toDto() = SchoolScoreDto(id, todayScore, hourlyScores, dryRock, rainMm, rainProb,
+        hourlyRain, hourlyWind, hourlyGusts, hourlyWindDirection)
 
     companion object {
         const val TTL_MILLIS = 30 * 60 * 1000L

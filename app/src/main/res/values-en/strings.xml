@@ -2254,4 +2254,8 @@
     <string name="map_pick_map">On the map</string>
     <string name="map_pick_none">I can\'t find that place</string>
     <string name="map_pick_move">Move the map until the pin sits on the rock</string>
+    <string name="wind_card_strong">Very windy · %1$d km/h</string>
+    <string name="wind_card_calm">Wind %1$d km/h</string>
+    <string name="wind_now_line">WIND %1$d km/h %2$s · GUSTS %3$d km/h · HUMIDITY %4$d%%</string>
+    <string name="wind_map_toggle">Wind</string>
 </resources>

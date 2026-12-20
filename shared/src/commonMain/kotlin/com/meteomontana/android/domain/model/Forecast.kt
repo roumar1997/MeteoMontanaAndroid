@@ -28,7 +28,9 @@ data class Current(
     val scoreLabel: String,
     val factors: List<ScoreFactor>,
     /** Estimación de secado tras lluvia según tipo de roca. Null si no aplica. */
-    val drying: RockDrying? = null
+    val drying: RockDrying? = null,
+    val windGust: Double? = null,
+    val windDirection: Int? = null
 )
 
 data class RockDrying(val wet: Boolean, val dryingHours: Int?, val message: String?)
@@ -44,7 +46,10 @@ data class HourForecast(
     val dewPoint: Double?,
     val score: Int,
     val scoreLabel: String,
-    val weatherCode: Int = 0
+    val weatherCode: Int = 0,
+    val windGust: Double? = null,
+    /** Grados desde los que sopla (0 = norte). */
+    val windDirection: Int? = null
 )
 
 data class DayForecast(

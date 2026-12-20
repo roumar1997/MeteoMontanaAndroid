@@ -56,12 +56,13 @@ fun CurrentDto.toDomain() = Current(
     time, temperature, humidity, windSpeed, precipitation,
     precipitationProbability, cloudCover, dewPoint, precip24h, precip72h,
     dryRock, score, scoreLabel, factors.map { it.toDomain() },
-    drying?.let { RockDrying(it.wet, it.dryingHours, it.message) }
+    drying?.let { RockDrying(it.wet, it.dryingHours, it.message) },
+    windGust, windDirection
 )
 
 fun HourForecastDto.toDomain() = HourForecast(
     time, temperature, humidity, windSpeed, precipitation,
-    precipitationProbability, cloudCover, dewPoint, score, scoreLabel, weatherCode
+    precipitationProbability, cloudCover, dewPoint, score, scoreLabel, weatherCode, windGust, windDirection
 )
 
 fun DayForecastDto.toDomain() = DayForecast(date, tempMax, tempMin, precipitationTotal, avgScore, scoreLabel)
@@ -80,18 +81,20 @@ fun Current.toDto() = CurrentDto(
     time, temperature, humidity, windSpeed, precipitation,
     precipitationProbability, cloudCover, dewPoint, precip24h, precip72h,
     dryRock, score, scoreLabel, factors.map { it.toDto() },
-    drying?.let { RockDryingDto(it.wet, it.dryingHours, it.message) }
+    drying?.let { RockDryingDto(it.wet, it.dryingHours, it.message) },
+    windGust, windDirection
 )
 fun HourForecast.toDto() = HourForecastDto(
     time, temperature, humidity, windSpeed, precipitation,
-    precipitationProbability, cloudCover, dewPoint, score, scoreLabel, weatherCode
+    precipitationProbability, cloudCover, dewPoint, score, scoreLabel, weatherCode, windGust, windDirection
 )
 fun DayForecast.toDto() = DayForecastDto(date, tempMax, tempMin, precipitationTotal, avgScore, scoreLabel)
 fun BestDay.toDto() = BestDayDto(date, score, label, daysFromToday)
 fun OptimalWindow.toDto() = OptimalWindowDto(start, end, avgScore)
 fun ScoreFactor.toDto() = ScoreFactorDto(name, display, passes)
 
-fun SchoolScoreDto.toDomain() = SchoolScore(id, todayScore, hourlyScores, dryRock, rainMm, rainProb)
+fun SchoolScoreDto.toDomain() = SchoolScore(id, todayScore, hourlyScores, dryRock, rainMm, rainProb,
+    hourlyRain, hourlyWind, hourlyGusts, hourlyWindDirection)
 
 fun SchoolRainOutlookDto.toDomain() = com.meteomontana.android.domain.model.SchoolRainOutlook(
     id = id, startTime = startTime, rainMm = rainMm, rainProb = rainProb, scores = scores

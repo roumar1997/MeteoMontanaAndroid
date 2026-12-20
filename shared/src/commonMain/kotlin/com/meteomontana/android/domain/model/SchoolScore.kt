@@ -1,13 +1,35 @@
 package com.meteomontana.android.domain.model
 
+import kotlin.math.roundToInt
+
 data class SchoolScore(
     val id: String,
     val todayScore: Int,
     val hourlyScores: List<Int>,
     val dryRock: Boolean,
     val rainMm: Double = 0.0,
-    val rainProb: Int = 0
-)
+    val rainProb: Int = 0,
+    val hourlyRain: List<Double> = emptyList(),
+    val hourlyWind: List<Int> = emptyList(),
+    val hourlyGusts: List<Int?> = emptyList(),
+    val hourlyWindDirection: List<Int?> = emptyList()
+) {
+    companion object {
+        /** La nota de la lista a partir del pronóstico guardado (sin red). */
+        fun fromForecast(id: String, forecast: Forecast) = SchoolScore(
+            id = id,
+            todayScore = forecast.current.score,
+            hourlyScores = forecast.hours.map { it.score },
+            dryRock = forecast.current.dryRock,
+            rainMm = forecast.current.precip24h,
+            rainProb = forecast.current.precipitationProbability,
+            hourlyRain = forecast.hours.map { it.precipitation },
+            hourlyWind = forecast.hours.map { it.windSpeed.roundToInt() },
+            hourlyGusts = forecast.hours.map { it.windGust?.roundToInt() },
+            hourlyWindDirection = forecast.hours.map { it.windDirection }
+        )
+    }
+}
 
 /**
  * Lluvia y nota hora a hora de una escuela para las próximas 48 h (modo «Previsión» del Radar). [startTime] es la hora

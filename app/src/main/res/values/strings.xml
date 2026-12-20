@@ -2313,4 +2313,8 @@
     <string name="map_pick_map">En el mapa</string>
     <string name="map_pick_none">No encuentro ese sitio</string>
     <string name="map_pick_move">Mueve el mapa hasta poner el pin en la piedra</string>
+    <string name="wind_card_strong">Mucho viento · %1$d km/h</string>
+    <string name="wind_card_calm">Viento %1$d km/h</string>
+    <string name="wind_now_line">VIENTO %1$d km/h %2$s · RACHAS %3$d km/h · HUM %4$d%%</string>
+    <string name="wind_map_toggle">Viento</string>
 </resources>

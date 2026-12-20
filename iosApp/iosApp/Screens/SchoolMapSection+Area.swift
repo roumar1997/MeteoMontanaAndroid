@@ -77,9 +77,15 @@ extension SchoolMapSection {
                         focusFitCoordinates: focusFit,
                         focusMargenMinimo: focusMargenMinimo,
                         // La tarjeta de sector/parking flota ARRIBA del mapa: lo enfocado se coloca debajo de ella.
-                        focusTopInset: miniBlock == nil ? 0 : (vm.isAdmin ? 176 : 124)
+                        focusTopInset: miniBlock == nil ? 0 : (vm.isAdmin ? 176 : 124),
+                        onBearingChange: { if mapBearing != $0 { mapBearing = $0 } }
                     )
                     .frame(height: height)
+
+                    if windOn, let now = current, let from = now.windDirection?.intValue {
+                        WindStreaks(fromDegrees: from, speedKmh: now.windSpeed, mapBearing: mapBearing)
+                            .frame(height: height)
+                    }
 
                     if let mb = movingBlock {
                         VStack { moveBanner(mb); Spacer() }.padding(.top, fullscreenMap ? 54 : 0)
@@ -164,6 +170,13 @@ extension SchoolMapSection {
                         }
                         .padding(10)
                         .frame(height: height)
+                    }
+                    // Viento: a la izquierda, debajo de la brújula del mapa.
+                    if current?.windDirection != nil, movingBlock == nil, !flow.waitingTap, !flow.correctionMode {
+                        VStack { HStack { WindMapButton(on: $windOn); Spacer() }; Spacer() }
+                            .padding(.top, fullscreenMap ? 164 : 104)
+                            .padding(.leading, 10)
+                            .frame(height: height)
                     }
                     if !flow.waitingTap && !flow.correctionMode {
                         // Botonera lateral (maqueta B): topo↔satélite de un toque

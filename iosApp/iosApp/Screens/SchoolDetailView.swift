@@ -179,7 +179,8 @@ struct SchoolDetailView: View {
                                          blocksModel.scrollToBlock = blocksModel.openBookmarkedSector()
                                      }
                                  },
-                                 refreshTrigger: presenceRefreshTrigger)
+                                 refreshTrigger: presenceRefreshTrigger,
+                                 current: f?.current)
                     .id(mapOpenVia ?? mapFocusBlock ?? "")
             case .blocks:
                 SchoolBlocksExplorerView(school: school, model: blocksModel, onShowOnMap: { blockId in

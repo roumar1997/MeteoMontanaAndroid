@@ -57,7 +57,7 @@ struct SchoolCardView: View {
                     RainSummaryTag(range: range)
                 }
             } else if let h = score?.hourlyScores.prefix(10).map({ $0.intValue }), !h.isEmpty {
-                HourBars(scores: Array(h))
+                HourBars(scores: Array(h), wind: score)
             }
         }
         .padding(12)
@@ -107,7 +107,7 @@ struct SchoolCardView: View {
                     if value != nil { SoftPill(text: niceScoreLabel(value), fg: Cumbre.ink2, bg: Cumbre.paper) }
                     if !meta.isEmpty { Text(meta).font(.system(size: 12.5)).foregroundStyle(Cumbre.ink2).lineLimit(1) }
                 }
-                rockPill
+                HStack(spacing: 6) { windPill; rockPill }
             }
         }
     }
@@ -115,7 +115,12 @@ struct SchoolCardView: View {
     @ViewBuilder private func pillContent(_ meta: String) -> some View {
         if value != nil { SoftPill(text: niceScoreLabel(value), fg: Cumbre.ink2, bg: Cumbre.paper) }
         if !meta.isEmpty { Text(meta).font(.system(size: 12.5)).foregroundStyle(Cumbre.ink2).lineLimit(1) }
+        windPill
         rockPill
+    }
+
+    @ViewBuilder private var windPill: some View {
+        if range == nil, let s = score { WindPill(score: s) }
     }
 
     @ViewBuilder private var rockPill: some View {
@@ -176,6 +181,8 @@ struct ScoreRing: View {
 /// Las próximas horas como barras con su altura y color, su hora debajo y la mejor hora dicha con palabras.
 struct HourBars: View {
     let scores: [Int]
+    /// Lluvia y viento de esas mismas horas, para pintarlos bajo cada barra.
+    var wind: SchoolScore? = nil
 
     var body: some View {
         let now = Calendar.current.component(.hour, from: Date())
@@ -205,6 +212,7 @@ struct HourBars: View {
                         .frame(maxWidth: .infinity)
                 }
             }
+            if let wind, !wind.hourlyWind.isEmpty { HourWindRows(score: wind, hours: scores.count) }
             Text(best == 0 ? L("Mejor hora: ahora (%@)", scores[best])
                            : L("Mejor hora: a las %@ h (%@)", (now + best) % 24, scores[best]))
                 .font(.system(size: 12, weight: .semibold))

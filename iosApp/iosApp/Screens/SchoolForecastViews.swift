@@ -284,12 +284,21 @@ private struct CurrentWeather: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(cloudLabel(Int(current.cloudCover)))
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(Cumbre.ink)
-                Text(L("VIENTO %@ km/h  ·  HUM %@%", Int(current.windSpeed), Int(current.humidity)))
+                Text(windLine)
                     .font(Cumbre.mono(11)).foregroundStyle(Cumbre.ink3)
             }
             Spacer()
         }
         .padding(16)
+    }
+
+    /// «VIENTO 17 km/h NO · RACHAS 31 km/h · HUM 67%»; sin rachas ni dirección, la línea de siempre.
+    private var windLine: String {
+        guard let gust = current.windGust?.doubleValue, let from = current.windDirection?.intValue else {
+            return L("VIENTO %@ km/h  ·  HUM %@%", Int(current.windSpeed), Int(current.humidity))
+        }
+        return L("VIENTO %@ km/h %@  ·  RACHAS %@ km/h  ·  HUM %@%",
+                 Int(current.windSpeed.rounded()), compassLabel(from), Int(gust.rounded()), Int(current.humidity))
     }
 }
 
@@ -317,9 +326,11 @@ private struct HoursGrid: View {
                         } else if !compact {
                             Text(" ").font(Cumbre.mono(9))
                         }
-                        // Viento km/h (siempre) — debajo de la lluvia, como Android.
-                        Text("\(Int(h.windSpeed)) km/h")
-                            .font(Cumbre.mono(9)).foregroundStyle(Cumbre.ink3)
+                        // Flecha, viento y rachas, debajo de la lluvia como en Android.
+                        WindArrow(fromDegrees: h.windDirection?.intValue, size: 13)
+                        Text("\(Int(h.windSpeed.rounded())) km/h")
+                            .font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink)
+                        if let gust = h.windGust?.doubleValue { GustText(kmh: Int(gust.rounded())) }
                     }
                 }
             }

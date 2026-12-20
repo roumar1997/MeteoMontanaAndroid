@@ -533,6 +533,7 @@ fun SchoolListScreen(
                                 school = school,
                                 todayScore = score?.todayScore,
                                 hourlyScores = score?.hourlyScores,
+                                wind = score,
                                 distanceKm = viewModel.distanceTo(school.lat, school.lon),
                                 dry = score?.dryRock,
                                 range = if (selectedDays.isNotEmpty()) rangeScores[school.id] else null,

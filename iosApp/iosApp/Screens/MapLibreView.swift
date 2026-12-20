@@ -159,6 +159,8 @@ struct MapLibreView: UIViewRepresentable {
     /// completa esos botones bajan más (bajo la isla/notch) y si la brújula
     /// se queda en su margen normal, ambos se solapan (Álvaro, 2026-09-01).
     var compassTopMargin: CGFloat = 56
+    /// Rumbo del mapa mientras se gira (las estelas del viento giran con él).
+    var onBearingChange: ((Double) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -505,7 +507,10 @@ struct MapLibreView: UIViewRepresentable {
             polylineStyle[ObjectIdentifier(annotation)]?.alpha ?? 1
         }
 
+        func mapViewRegionIsChanging(_ mapView: MLNMapView) { parent.onBearingChange?(mapView.direction) }
+
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+            parent.onBearingChange?(mapView.direction)
             parent.onZoomChange?(mapView.zoomLevel)
             parent.onCameraChange?(mapView.centerCoordinate, mapView.zoomLevel)
         }

@@ -137,6 +137,8 @@ internal fun SchoolMapView(
     orientationControl: @Composable () -> Unit = {}
 ) {
     val ctx = LocalContext.current
+    // Viento encendido: aquí para que no se apague al pasar a pantalla completa.
+    val windOn = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var currentStyle by remember { mutableStateOf(MapStyleOption.SATELLITE) }
     val mapViewRef   = remember { mutableStateOf<MapView?>(null) }
     val mapRef       = remember { mutableStateOf<MapLibreMap?>(null) }
@@ -463,6 +465,8 @@ internal fun SchoolMapView(
                 }
             )
 
+            MapWindControl(mapRef.value, viewModel, windOn)
+
             // Botón "+ PROPONER": pill flotante ARRIBA a la derecha —
             // abajo lo tapaba la mini-ficha de parking/sector.
             // A su izquierda va el filtro de orientación (así la fila de sectores de arriba tiene todo el ancho).
@@ -591,5 +595,4 @@ internal fun SchoolMapView(
         // Aproximaciones justo debajo del mapa, como en iOS (SchoolMapSection.swift → ApproachesSection).
         contenidoTrasMapa()
     }
-
 }

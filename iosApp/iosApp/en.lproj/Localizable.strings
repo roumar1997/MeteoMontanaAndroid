@@ -2637,3 +2637,7 @@
 "Pégalas, usa tu ubicación o búscalas en el mapa" = "Paste them, use your location or pick them on the map";
 "Pegar" = "Paste";
 "En el mapa" = "On the map";
+"Mucho viento · %@ km/h" = "Very windy · %@ km/h";
+"Viento %@ km/h" = "Wind %@ km/h";
+"VIENTO %@ km/h %@  ·  RACHAS %@ km/h  ·  HUM %@%" = "WIND %@ km/h %@  ·  GUSTS %@ km/h  ·  HUMIDITY %@%";
+"Viento" = "Wind";

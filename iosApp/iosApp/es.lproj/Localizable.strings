@@ -829,3 +829,7 @@
 "hold_color_marron" = "Marrón";
 "hold_color_gris" = "Gris";
 "hold_color_negro" = "Negro";
+"Mucho viento · %@ km/h" = "Mucho viento · %@ km/h";
+"Viento %@ km/h" = "Viento %@ km/h";
+"VIENTO %@ km/h %@  ·  RACHAS %@ km/h  ·  HUM %@%" = "VIENTO %@ km/h %@  ·  RACHAS %@ km/h  ·  HUM %@%";
+"Viento" = "Viento";

@@ -27,6 +27,10 @@ struct SchoolMapSection: View {
     /// mapa (Álvaro, 2026-09-04: piedras/usuarios nuevos no aparecían sin
     /// salir y volver a entrar).
     var refreshTrigger: Int = 0
+    /// El tiempo de ahora, para el botón de viento. Sin dirección no sale el botón.
+    var current: Current? = nil
+    @State var windOn = false
+    @State var mapBearing: Double = 0
 
     // Filtro por ORIENTACIÓN (consenso comunitario): filtra los marcadores
     // de piedra del mapa. Piedras sin votos → solo en TODAS. Espejo de

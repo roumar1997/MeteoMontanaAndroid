@@ -403,14 +403,7 @@ class SchoolListViewModel @Inject constructor(
     /** Construye un SchoolScore desde el forecast cacheado (offline), o null. */
     private suspend fun cachedScore(id: String): com.meteomontana.android.domain.model.SchoolScore? {
         val forecast = runCatching { savedSchoolRepo.loadCachedForecast(id)?.first }.getOrNull() ?: return null
-        return com.meteomontana.android.domain.model.SchoolScore(
-            id = id,
-            todayScore = forecast.current.score,
-            hourlyScores = forecast.hours.map { it.score },
-            dryRock = forecast.current.dryRock,
-            rainMm = forecast.current.precip24h,
-            rainProb = forecast.current.precipitationProbability
-        )
+        return com.meteomontana.android.domain.model.SchoolScore.fromForecast(id, forecast)
     }
 
     /** Distancia entre el usuario y una escuela en km (Haversine). */

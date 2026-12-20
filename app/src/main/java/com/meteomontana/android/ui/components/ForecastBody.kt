@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.domain.util.WindGuide
+import kotlin.math.roundToInt
 import com.meteomontana.android.util.AppText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -229,11 +231,23 @@ fun CurrentWeather(cur: Current) {
             Text(cloudCoverLabel(cur.cloudCover),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground)
-            Text(stringResource(R.string.forecast_body_v2_viento_1_s_km_h, cur.windSpeed.toInt(), cur.humidity.toInt()),
+            Text(currentWindLine(cur),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** «VIENTO 17 km/h NO · RACHAS 31 km/h · HUM 67%»; sin rachas ni dirección, la línea de siempre. */
+@Composable
+private fun currentWindLine(cur: Current): String {
+    val gust = cur.windGust
+    val from = cur.windDirection
+    if (gust == null || from == null) {
+        return stringResource(R.string.forecast_body_v2_viento_1_s_km_h, cur.windSpeed.toInt(), cur.humidity.toInt())
+    }
+    return stringResource(R.string.wind_now_line, cur.windSpeed.roundToInt(), compassLabel(from), gust.roundToInt(),
+        cur.humidity.toInt())
 }
 
 @Composable
