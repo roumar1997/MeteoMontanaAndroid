@@ -1,3 +1,4 @@
+- **2026-12-21** — Android 7.5.0 (vc136) preparada con el viento y las cargas con esqueleto; iOS 2.30.0 build 382 en revisión. AAB firmado por Álvaro con firmar-7.5.0-vc136.ps1.
 - **2026-12-20** — Mapa de escuela (TestFlight 382): esqueleto hasta que las teselas están pintadas (máximo 4 s sin conexión) y el viento sale después.
 - **2026-12-20** — Ficha de piedra (TestFlight 381): sube con esqueleto y monta el contenido ya arriba (`OpenThenLoad`, Android e iOS); en Android las estelas se paran con la ficha abierta. Sin medir en dispositivo; en iOS el tirón al cerrar sigue sin diagnosticar.
 - **2026-12-20** — Viento en el mapa (TestFlight 380): encendido de serie, botón «VIENTO» junto a ORIENT.; en iOS las estelas ya no se redibujan por fotograma (tirón al abrir una piedra): se pintan una vez y las mueve Core Animation.
