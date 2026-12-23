@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.LineExploreCriteria
 import com.meteomontana.android.domain.model.LineSearchHit
+import com.meteomontana.android.domain.util.LineResults
 import com.meteomontana.android.domain.usecase.schools.ExploreLinesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -73,7 +74,15 @@ class ExploreLinesViewModel @Inject constructor(
     val grouped: StateFlow<Boolean> = _grouped.asStateFlow()
 
     private val _hits = MutableStateFlow<List<LineSearchHit>>(emptyList())
-    val hits: StateFlow<List<LineSearchHit>> = _hits.asStateFlow()
+
+    /** Texto del buscador de la pestaña: filtra lo ya traído, sin volver al servidor. */
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    /** Lo que se enseña: resultados del servidor que además casan con el texto. */
+    val hits: StateFlow<List<LineSearchHit>> =
+        combine(_hits, _query) { hits, q -> LineResults.matching(hits, q) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
@@ -88,6 +97,13 @@ class ExploreLinesViewModel @Inject constructor(
     fun setSortBy(s: ExploreSortBy) { _sortBy.value = s; search() }
     fun setHeight(h: String?) { _height.value = h; search() }
     fun setHeightSource(s: String) { _heightSource.value = s; search() }
+    fun clearOrientations() { _orientations.value = emptySet(); search() }
+    fun setGradeRange(min: String?, max: String?) {
+        _gradeMin.value = min; _gradeMax.value = max
+        prefs.edit().putString("grade_min", min).putString("grade_max", max).apply()
+        search()
+    }
+    fun setQuery(q: String) { _query.value = q }
     fun toggleGrouped() { _grouped.value = !_grouped.value }
 
     /**
@@ -158,7 +174,7 @@ class ExploreLinesViewModel @Inject constructor(
 
     /** Agrupados por escuela en el orden del servidor (distancia), salvo «Mejores condiciones», que ordena por nota. */
     val groups: StateFlow<List<ExploreGroup>> =
-        combine(_hits, _sortBy, _context) { hits, sortBy, _ ->
+        combine(hits, _sortBy, _context) { hits, sortBy, _ ->
             val order = mutableListOf<String>()
             val byId = mutableMapOf<String, MutableList<LineSearchHit>>()
             for (h in hits) {
@@ -171,7 +187,7 @@ class ExploreLinesViewModel @Inject constructor(
 
     /** Lista plana (sin agrupar) con el mismo criterio de orden. */
     val sortedHits: StateFlow<List<LineSearchHit>> =
-        combine(_hits, _sortBy, _context) { hits, sortBy, _ ->
+        combine(hits, _sortBy, _context) { hits, sortBy, _ ->
             if (sortBy == ExploreSortBy.BestConditions) hits.sortedByDescending { score(it.schoolId) } else hits
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }

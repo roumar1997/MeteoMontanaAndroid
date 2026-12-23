@@ -1,0 +1,137 @@
+package com.meteomontana.android.ui.components
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.toColorInt
+import com.meteomontana.android.domain.model.gym.GymKind
+import com.meteomontana.android.ui.components.pinmap.CLUSTER_PREFIX
+import com.meteomontana.android.ui.components.pinmap.PinPainter
+import com.meteomontana.android.ui.screens.gyms.GymMarkerIcons
+import com.meteomontana.android.ui.theme.scoreColor
+import kotlin.math.max
+
+// Los puntos del rediseño: círculo de 34 dp (46 elegido) con sombra. Cada clave dice qué pintar; ver [PinKey].
+
+private const val SEP = "\u0001"
+private const val INK = "#1C1C1A"
+private const val TERRA = "#C2410C"
+private const val RAIN = "#2563C7"
+private const val MAX_LABEL = 18
+
+/** Claves de dibujo: puntos iguales comparten bitmap. */
+object PinKey {
+    fun school(score: Int?, wet: Boolean, selected: Boolean, label: String? = null) =
+        listOf("school", score ?: "", wet, selected, label.orEmpty()).joinToString(SEP)
+
+    fun lines(count: Int, score: Int?, selected: Boolean) = listOf("lines", count, score ?: "", selected).joinToString(SEP)
+
+    fun gym(kind: GymKind, selected: Boolean, label: String? = null) =
+        listOf("gym", kind.name, selected, label.orEmpty()).joinToString(SEP)
+}
+
+/** Dibuja los puntos de Escuelas, Vías y Rocódromos. */
+class SchoolsPinPainter(private val context: Context) : PinPainter {
+    private val k = context.resources.displayMetrics.density
+    private val sans: Typeface = runCatching {
+        ResourcesCompat.getFont(context, com.meteomontana.android.core.designsystem.R.font.inter_variable)
+    }.getOrNull() ?: Typeface.DEFAULT
+
+    override fun paint(key: String): Bitmap? {
+        if (key.startsWith(CLUSTER_PREFIX)) return cluster(key.removePrefix(CLUSTER_PREFIX))
+        val p = key.split(SEP)
+        return when (p[0]) {
+            "school" -> school(p[1].toIntOrNull(), p[2].toBoolean(), p[3].toBoolean(), p[4].ifEmpty { null })
+            "lines" -> filled(p[1], scoreColor(p[2].toIntOrNull() ?: 0).toArgb(), p[3].toBoolean())
+            "gym" -> gym(GymKind.valueOf(p[1]), p[2].toBoolean(), p[3].ifEmpty { null })
+            else -> null
+        }
+    }
+
+    private fun school(score: Int?, wet: Boolean, selected: Boolean, label: String?): Bitmap = disc(if (selected) 46f else 34f, label) { c, x, y, r ->
+        val color = if (wet) RAIN.toColorInt() else scoreColor(score ?: 0).toArgb()
+        c.drawCircle(x, y, r, fill(if (selected) android.graphics.Color.WHITE else color))
+        c.drawCircle(x, y, r - 3f * k, fill(if (selected) color else android.graphics.Color.WHITE))
+        text(c, score?.toString() ?: "·", x, y, (if (selected) 16f else 12.5f) * k, if (selected) android.graphics.Color.WHITE else INK.toColorInt())
+        if (wet) drop(c, x + r * 0.78f, y - r * 0.78f)
+    }
+
+    private fun filled(label: String, color: Int, selected: Boolean): Bitmap = disc(if (selected) 46f else 34f, null) { c, x, y, r ->
+        if (selected) c.drawCircle(x, y, r + 3f * k, fill(TERRA.toColorInt()))
+        c.drawCircle(x, y, r, fill(android.graphics.Color.WHITE))
+        c.drawCircle(x, y, r - 3f * k, fill(color))
+        text(c, label, x, y, (if (label.length > 3) 10.5f else 12.5f) * k, android.graphics.Color.WHITE)
+    }
+
+    private fun cluster(count: String): Bitmap = filled(count, INK.toColorInt(), false)
+
+    private fun gym(kind: GymKind, selected: Boolean, label: String?): Bitmap = disc(if (selected) 46f else 34f, label) { c, x, y, r ->
+        val color = (if (kind == GymKind.MUNICIPAL) RAIN else TERRA).toColorInt()
+        c.drawCircle(x, y, r, fill(android.graphics.Color.WHITE))
+        c.drawCircle(x, y, r - 3f * k, fill(color))
+        val half = (r * 0.56f).toInt()
+        ContextCompat.getDrawable(context, GymMarkerIcons.glyph(kind))?.mutate()?.apply {
+            setTint(android.graphics.Color.WHITE)
+            setBounds((x - half).toInt(), (y - half).toInt(), (x + half).toInt(), (y + half).toInt())
+            draw(c)
+        }
+    }
+
+    /** Lienzo con el círculo centrado y, si hay nombre, su etiqueta debajo (y el mismo hueco arriba, para no mover el centro). */
+    private fun disc(diameterDp: Float, label: String?, draw: (Canvas, Float, Float, Float) -> Unit): Bitmap {
+        val d = diameterDp * k
+        val pad = 7f * k
+        val name = label?.let { if (it.length > MAX_LABEL) it.take(MAX_LABEL - 1).trimEnd() + "…" else it }
+        val ink = paintText(10.5f * k, INK.toColorInt())
+        val chipH = if (name != null) 17f * k else 0f
+        val chipW = if (name != null) ink.measureText(name) + 14f * k else 0f
+        val w = max(d + pad * 2, chipW + 4 * k)
+        val h = d + pad * 2 + chipH * 2
+        val bmp = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val x = w / 2f
+        val y = h / 2f
+        c.drawCircle(x, y + k, d / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.TRANSPARENT; setShadowLayer(4f * k, 0f, k, android.graphics.Color.argb(115, 0, 0, 0))
+        })
+        draw(c, x, y, d / 2f)
+        if (name != null) {
+            val top = y + d / 2f + 3f * k
+            val rect = RectF(x - chipW / 2f, top, x + chipW / 2f, top + chipH - 2f * k)
+            c.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, fill(android.graphics.Color.argb(240, 255, 255, 255)))
+            text(c, name, x, rect.centerY(), 10.5f * k, INK.toColorInt())
+        }
+        return bmp
+    }
+
+    private fun drop(c: Canvas, x: Float, y: Float) {
+        val r = 7f * k
+        c.drawCircle(x, y, r, fill(android.graphics.Color.WHITE))
+        c.drawCircle(x, y, r - 1.6f * k, fill(RAIN.toColorInt()))
+        val p = android.graphics.Path().apply {
+            moveTo(x, y - 3.6f * k)
+            cubicTo(x + k, y - 2f * k, x + 2.4f * k, y - 0.4f * k, x + 2.4f * k, y + k)
+            cubicTo(x + 2.4f * k, y + 3.2f * k, x - 2.4f * k, y + 3.2f * k, x - 2.4f * k, y + k)
+            cubicTo(x - 2.4f * k, y - 0.4f * k, x - k, y - 2f * k, x, y - 3.6f * k)
+            close()
+        }
+        c.drawPath(p, fill(android.graphics.Color.WHITE))
+    }
+
+    private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    private fun paintText(size: Float, color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color; textSize = size; textAlign = Paint.Align.CENTER; typeface = sans; isFakeBoldText = true
+    }
+
+    private fun text(c: Canvas, value: String, x: Float, y: Float, size: Float, color: Int) {
+        val p = paintText(size, color)
+        c.drawText(value, x, y - (p.descent() + p.ascent()) / 2f, p)
+    }
+}

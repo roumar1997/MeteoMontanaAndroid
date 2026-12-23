@@ -1,577 +1,285 @@
 package com.meteomontana.android.ui.screens.schools
 
-import com.meteomontana.android.ui.components.dismissKeyboardOnScroll
-import androidx.compose.ui.platform.testTag
-
-import com.meteomontana.android.ui.components.SkeletonList
-import com.meteomontana.android.ui.components.SkeletonSchoolRow
-import com.meteomontana.android.util.CalendarLabels
-
-import androidx.compose.foundation.background
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.meteomontana.android.ui.guide.guideTarget
+import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.ViewAgenda
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import com.meteomontana.android.ui.screens.gyms.wetRockBannerItem
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.meteomontana.android.ui.components.SchoolListItem
-import com.meteomontana.android.ui.theme.Spacing
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.meteomontana.android.PermissionsGate
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.components.LocalFeatureFlags
+import com.meteomontana.android.ui.components.floating.rememberMapTrayState
+import com.meteomontana.android.ui.components.pinmap.rememberPinMapState
+import com.meteomontana.android.ui.components.rememberKeyboardDismisser
+import com.meteomontana.android.ui.guide.GuideController
+import com.meteomontana.android.ui.guide.LocalGuideController
+import com.meteomontana.android.ui.guide.SharedGuidePrefs
+import com.meteomontana.android.ui.onboarding.OnboardingOverlay
+import com.meteomontana.android.ui.onboarding.UsernameGate
+import com.meteomontana.android.ui.onboarding.isOnboardingDone
+import com.meteomontana.android.ui.onboarding.markOnboardingDone
+import com.meteomontana.android.ui.screens.gyms.GymsViewModel
+import com.meteomontana.android.ui.screens.gyms.NewGymSheet
+import com.meteomontana.android.ui.screens.gyms.SchoolsLayer
+import com.meteomontana.android.ui.screens.gyms.gymActiveFilterCount
+import com.meteomontana.android.ui.screens.schools.explore.DaysState
+import com.meteomontana.android.ui.screens.schools.explore.FilterFocus
+import com.meteomontana.android.ui.screens.schools.explore.GymsFilterSheet
+import com.meteomontana.android.ui.screens.schools.explore.LinesFilterSheet
+import com.meteomontana.android.ui.screens.schools.explore.LinesOpenState
+import com.meteomontana.android.ui.screens.schools.explore.LocationAccess
+import com.meteomontana.android.ui.screens.schools.explore.SchoolsFilterSheet
+import com.meteomontana.android.ui.screens.schools.explore.SchoolsFloatingHeader
+import com.meteomontana.android.ui.screens.schools.explore.SchoolsHeaderActions
+import com.meteomontana.android.ui.screens.schools.explore.SchoolsTab
+import com.meteomontana.android.ui.screens.schools.explore.SchoolsTabActions
+import com.meteomontana.android.ui.screens.schools.explore.SchoolsTray
+import com.meteomontana.android.ui.screens.schools.explore.SearchRowState
+import com.meteomontana.android.ui.screens.schools.explore.hasPreciseLocation
+import com.meteomontana.android.ui.screens.schools.explore.rememberGymsTab
+import com.meteomontana.android.ui.screens.schools.explore.rememberLinesTab
+import com.meteomontana.android.ui.screens.schools.explore.rememberLocationAccess
+import com.meteomontana.android.ui.screens.schools.explore.rememberSchoolsTab
+import com.meteomontana.android.util.CalendarLabels
+import java.time.LocalDate
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private const val MADRID_LAT = 40.4168
+private const val MADRID_LON = -3.7038
+
+/**
+ * Pestaña Escuelas: el mapa detrás y, flotando encima, «Escuelas», «Vías y bloques» y «Rocódromos». Esta función solo une
+ * las piezas de `explore/`: permisos y bienvenida, qué pestaña hay puesta y qué hoja está abierta.
+ */
 @Composable
 fun SchoolListScreen(
-    /**
-     * Sube contador cada vez que se pulsa la pestaña ESTANDO ya en ella.
-     *
-     * Es el gesto de siempre en un movil: volver a tocar la pestaña activa
-     * lleva arriba del todo. Con la lista a media altura y 191 escuelas, subir
-     * a mano es un arrastre largo.
-     */
+    /** Sube cada vez que se toca la pestaña estando ya en ella: vuelve arriba del todo. */
     volverArribaSignal: Int = 0,
     onSchoolClick: (String) -> Unit,
-    onProfileClick: () -> Unit = {},
     onSubmitSchool: () -> Unit = {},
     onSearchUsers: () -> Unit = {},
     onNotifications: () -> Unit = {},
     onChats: () -> Unit = {},
-    onDonate: () -> Unit = {},
     onCompare: (List<String>) -> Unit = {},
-    /** Avisa a la pantalla principal de si se está enseñando la bienvenida (debe tapar la barra de pestañas y la burbuja). */
+    /** Avisa de si se enseña la bienvenida, que tapa la barra de pestañas y la burbuja. */
     onOnboardingActive: (Boolean) -> Unit = {},
-    /** Abre la ficha de un rocódromo (capas «Rocódromos» y «Muros gratis»). */
     onGymClick: (Long) -> Unit = {},
-    /** Resultado del buscador global de vías/bloques → abre la escuela en esa vía. */
+    /** Una vía o bloque concreto: abre su escuela en él. */
     onViaHit: (schoolId: String, viaId: String?, viaName: String?) -> Unit = { s, _, _ -> onSchoolClick(s) },
     viewModel: SchoolListViewModel = hiltViewModel(),
     explore: ExploreLinesViewModel = hiltViewModel(),
-    gyms: com.meteomontana.android.ui.screens.gyms.GymsViewModel = hiltViewModel()
+    gyms: GymsViewModel = hiltViewModel()
 ) {
-    // "Enviar piedra": el selector de fotos está abierto.
-    var eligiendoFoto by remember { mutableStateOf(false) }
-    var fixOpen by remember { mutableStateOf(false) }
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    if (fixOpen) {
-        AportarSheet(
-            onDismiss = { fixOpen = false },
-            onPiedra = { fixOpen = false; eligiendoFoto = true },
-            onEscuela = { fixOpen = false; onSubmitSchool() }
-        )
-    }
-    if (eligiendoFoto) {
-        SubmitBlockPhotoFlow(
-            // El catálogo ENTERO, no lo que el filtro deja ver: la escuela de la
-            // foto puede estar fuera del filtro activo.
-            schools = viewModel.catalogoCompleto(),
-            seedStore = viewModel.photoSeed,
-            onOpenSchool = { id -> eligiendoFoto = false; onSchoolClick(id) },
-            onDismiss = { eligiendoFoto = false }
-        )
-    }
-    val filters by viewModel.filters.collectAsStateWithLifecycle()
-    val unread by viewModel.unreadCount.collectAsStateWithLifecycle()
-    val scores by viewModel.scores.collectAsStateWithLifecycle()
-    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
-    val userLocation by viewModel.userLocation.collectAsStateWithLifecycle()
-    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    val compareSelection by viewModel.compareSelection.collectAsStateWithLifecycle()
-    val selectedDays by viewModel.selectedDays.collectAsStateWithLifecycle()
-    val rangeScores by viewModel.rangeScores.collectAsStateWithLifecycle()
-    val chatUnread by viewModel.chatUnread.collectAsStateWithLifecycle()
-    val viaHits by viewModel.viaHits.collectAsStateWithLifecycle()
-    var mapExpanded by remember { mutableStateOf(false) }
-    // Filtros y días PLEGADOS por defecto ("demasiadas cosas a la vista", 2026-10-14): se abren al tocar su chip.
-    var filtersOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    var daysOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = daysOpen || filtersOpen) { daysOpen = false; filtersOpen = false }
+    val access = rememberLocationAccess(viewModel::onLocationGranted)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshUnread() }
+    if (!welcomeDone(viewModel, access, onOnboardingActive)) return
 
-    // ── Pestaña "Vías/Bloques" (docs/BLOCK_SEARCH_DESIGN.md §4.1b) ──
+    val closeKeyboard = rememberKeyboardDismisser()
+    val gymsOn = LocalFeatureFlags.current.isGymsEnabled
+    val layer by gyms.layer.collectAsStateWithLifecycle()
     val exploreTab by explore.tab.collectAsStateWithLifecycle()
-    // La estrella FAVS se recuerda encendida entre aperturas.
-    val compareCtx = androidx.compose.ui.platform.LocalContext.current
-    var favoritesCompare by remember {
-        androidx.compose.runtime.mutableStateOf(
-            compareCtx.getSharedPreferences("schools", android.content.Context.MODE_PRIVATE).getBoolean("favoritesCompare", false))
+    val tab = when {
+        gymsOn && layer != SchoolsLayer.ROCK -> SchoolsTab.GYMS
+        exploreTab == ExploreTab.Blocks -> SchoolsTab.LINES
+        else -> SchoolsTab.SCHOOLS
     }
-    val gradeMin by explore.gradeMin.collectAsStateWithLifecycle()
-    val gradeMax by explore.gradeMax.collectAsStateWithLifecycle()
-    val exploreOrientations by explore.orientations.collectAsStateWithLifecycle()
-    val exploreSortBy by explore.sortBy.collectAsStateWithLifecycle()
-    val exploreHeight by explore.height.collectAsStateWithLifecycle()
-    val exploreHeightSource by explore.heightSource.collectAsStateWithLifecycle()
-    val exploreGrouped by explore.grouped.collectAsStateWithLifecycle()
-    val exploreHits by explore.hits.collectAsStateWithLifecycle()
-    val exploreHitsSorted by explore.sortedHits.collectAsStateWithLifecycle()
-    val exploreGroups by explore.groups.collectAsStateWithLifecycle()
-    // Estilo del catálogo por escuela: para el icono vía/bloque de cabeceras y filas.
-    val schoolStyleById = remember(exploreHits) {
-        viewModel.catalogoCompleto().associate { it.id to it.style }
+    val scope = rememberCoroutineScope()
+    val tray = rememberMapTrayState()
+    val map = rememberPinMapState()
+    val openLines = remember { LinesOpenState() }
+    var selected by rememberSaveable(tab) { mutableStateOf<String?>(null) }
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
+    val location by viewModel.userLocation.collectAsStateWithLifecycle()
+    val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val gymsState by gyms.state.collectAsStateWithLifecycle()
+    val unread by viewModel.unreadCount.collectAsStateWithLifecycle()
+    val chatUnread by viewModel.chatUnread.collectAsStateWithLifecycle()
+    val comparing by viewModel.compareSelection.collectAsStateWithLifecycle()
+
+    LinkExploreToFilters(viewModel, explore)
+    LaunchedEffect(volverArribaSignal) { if (volverArribaSignal > 0) { tray.mapOnly = false; tray.list.animateScrollToItem(0) } }
+    BackHandler(enabled = tray.mapOnly) { tray.mapOnly = false }
+
+    val setTab: (SchoolsTab) -> Unit = { next ->
+        if (next != tab) {
+            closeKeyboard()
+            viewModel.setQuery(""); explore.setQuery(""); gyms.setQuery("")
+            gyms.setLayer(if (next == SchoolsTab.GYMS) SchoolsLayer.ROCODROMOS else SchoolsLayer.ROCK)
+            explore.setTab(if (next == SchoolsTab.LINES) ExploreTab.Blocks else ExploreTab.Schools)
+            scope.launch { tray.list.scrollToItem(0) }
+        }
     }
-    val exploreLoading by explore.loading.collectAsStateWithLifecycle()
-    // Lo que «Vías/Bloques» toma de la lista: filtros comunes, ubicación y la nota de cada escuela (hoy o del tramo).
-    LaunchedEffect(filters.style, filters.rockTypes, filters.maxDistanceKm, userLocation, scores, rangeScores, selectedDays) {
+    // La ficha se abre encima de esta pantalla: sin cerrar el teclado, se quedaría sobre ella.
+    val actions = SchoolsTabActions(
+        openSchool = { closeKeyboard(); onSchoolClick(it) },
+        openLine = { school, line, name -> closeKeyboard(); onViaHit(school, line, name) },
+        showGyms = if (gymsOn) ({ setTab(SchoolsTab.GYMS) }) else null,
+        requestLocation = access::request
+    )
+    val content = when (tab) {
+        SchoolsTab.SCHOOLS -> rememberSchoolsTab(viewModel, selected, access.granted, actions)
+        SchoolsTab.LINES -> rememberLinesTab(viewModel, explore, selected, access.granted, openLines, actions) { sheet = Sheet.Filters(it) }
+        SchoolsTab.GYMS -> rememberGymsTab(
+            gyms, location?.lat, location?.lon, selected, access.granted, access::request,
+            onOpenGym = { closeKeyboard(); onGymClick(it) }, onAddWall = { sheet = Sheet.NewWall }
+        )
+    }
+    Box(Modifier.fillMaxSize()) {
+        SchoolsTray(
+            tab = tab, content = content, tray = tray, map = map, location = location,
+            search = rememberSearchRow(tab, viewModel, explore, gyms) { sheet = Sheet.Filters(null) },
+            gymsEnabled = gymsOn, refreshing = refreshing || (tab == SchoolsTab.GYMS && gymsState.loading && gymsState.all.isNotEmpty()),
+            onRefresh = { if (tab == SchoolsTab.GYMS) gyms.refresh() else viewModel.refresh() }, onTab = setTab,
+            onPin = { id -> selected = id; if (tab == SchoolsTab.LINES && id !in openLines.schools) openLines.toggleSchool(id) },
+            onRequestLocation = access::request,
+            header = {
+                SchoolsFloatingHeader(SchoolsHeaderActions(onSearchUsers, onChats, onNotifications) { sheet = Sheet.Contribute }, unread, chatUnread)
+            },
+            overlay = {
+                if (comparing.isNotEmpty() && tab == SchoolsTab.SCHOOLS) CompareBar(comparing, viewModel::clearCompare, onCompare, Modifier.align(Alignment.BottomCenter))
+            }
+        )
+    }
+    when (val s = sheet) {
+        null -> Unit
+        is Sheet.Filters -> when (tab) {
+            SchoolsTab.SCHOOLS -> SchoolsFilterSheet(viewModel, schoolFilterCount(viewModel, explore, tab)) { sheet = null }
+            SchoolsTab.LINES -> LinesFilterSheet(viewModel, explore, schoolFilterCount(viewModel, explore, tab), s.focus) { sheet = null }
+            SchoolsTab.GYMS -> GymsFilterSheet(gyms) { sheet = null }
+        }
+        Sheet.Contribute -> AportarSheet(
+            onDismiss = { sheet = null }, onPiedra = { sheet = Sheet.StonePhoto }, onEscuela = { sheet = null; onSubmitSchool() }
+        )
+        Sheet.StonePhoto -> SubmitBlockPhotoFlow(
+            // El catálogo entero: la escuela de la foto puede estar fuera del filtro.
+            schools = viewModel.catalogoCompleto(), seedStore = viewModel.photoSeed,
+            onOpenSchool = { id -> sheet = null; onSchoolClick(id) }, onDismiss = { sheet = null }
+        )
+        Sheet.NewWall -> NewGymSheet(
+            lat = map.center?.first ?: location?.lat ?: MADRID_LAT, lon = map.center?.second ?: location?.lon ?: MADRID_LON, onDismiss = { sheet = null }
+        )
+    }
+}
+
+/** La hoja abierta encima de la pantalla: como mucho una. */
+private sealed interface Sheet {
+    data class Filters(val focus: FilterFocus?) : Sheet
+    data object Contribute : Sheet
+    data object StonePhoto : Sheet
+    data object NewWall : Sheet
+}
+
+/** «Vías y bloques» comparte con Escuelas los filtros comunes, la ubicación y la nota de cada escuela. */
+@Composable
+private fun LinkExploreToFilters(viewModel: SchoolListViewModel, explore: ExploreLinesViewModel) {
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val location by viewModel.userLocation.collectAsStateWithLifecycle()
+    val scores by viewModel.scores.collectAsStateWithLifecycle()
+    val ranges by viewModel.rangeScores.collectAsStateWithLifecycle()
+    val days by viewModel.selectedDays.collectAsStateWithLifecycle()
+    LaunchedEffect(filters.style, filters.rockTypes, filters.maxDistanceKm, location, scores, ranges, days) {
         explore.setContext(ExploreContext(
             style = filters.style, rockTypes = filters.rockTypes, maxDistanceKm = filters.maxDistanceKm,
-            lat = userLocation?.lat ?: 40.4168, lon = userLocation?.lon ?: -3.7038,
-            scoreBySchool = if (selectedDays.isNotEmpty()) rangeScores.mapValues { it.value.combinedScore ?: -1 }
-                            else scores.mapValues { it.value.todayScore ?: -1 }
+            lat = location?.lat ?: MADRID_LAT, lon = location?.lon ?: MADRID_LON,
+            scoreBySchool = if (days.isNotEmpty()) ranges.mapValues { it.value.combinedScore ?: -1 } else scores.mapValues { it.value.todayScore ?: -1 }
         ))
     }
-    // Grupos de escuela DESPLEGADOS — empiezan todos plegados (Álvaro,
-    // 2026-10-01: "que puedas verlos todos rápido"). No persiste.
-    var expandedGroups by remember { mutableStateOf(setOf<String>()) }
-    var expandedSectors by remember { mutableStateOf(setOf<String>()) }
+}
 
-    // ¿Hay PERMISO de ubicación? Se sabe al instante. El aviso "Sin ubicación"
-    // y el icono del mapa dependen de esto, no de `userLocation == null`: al
-    // abrir la app la posición tarda un momento y el aviso salía y desaparecía
-    // en cada arranque (Álvaro, 2026-10-02).
-    val ctxPermiso = androidx.compose.ui.platform.LocalContext.current
-    fun tienePermisoUbicacion() = listOf(
-        Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION
-    ).any {
-        androidx.core.content.ContextCompat.checkSelfPermission(ctxPermiso, it) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-    }
-    var permisoUbicacion by remember { mutableStateOf(tienePermisoUbicacion()) }
+@Composable
+private fun schoolFilterCount(viewModel: SchoolListViewModel, explore: ExploreLinesViewModel, tab: SchoolsTab): Int {
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val min by explore.gradeMin.collectAsStateWithLifecycle()
+    val max by explore.gradeMax.collectAsStateWithLifecycle()
+    val orientations by explore.orientations.collectAsStateWithLifecycle()
+    val sort by explore.sortBy.collectAsStateWithLifecycle()
+    val height by explore.height.collectAsStateWithLifecycle()
+    val lines = tab == SchoolsTab.LINES
+    return activeFilterCount(filters, if (lines) ExploreTab.Blocks else ExploreTab.Schools, min, max, orientations, sort) + if (lines && height != null) 1 else 0
+}
 
-    // Refresca el contador de no leídas al VOLVER a esta pantalla (p.ej. tras
-    // ver y salir de la bandeja de notificaciones) → el badge se actualiza.
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
-        val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                viewModel.refreshUnread()
-                permisoUbicacion = tienePermisoUbicacion()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(obs)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
-    }
-
-    // Pide permiso de ubicación al abrir la pantalla — al concederlo el VM
-    // recarga ordenado por mejor score + filtra 50 km desde la posición real.
-    // En la primera apertura el permiso se pide al FINAL del onboarding,
-    // después de explicar para qué sirve.
-    // El detalle se abre como overlay DENTRO de esta misma pantalla, así que
-    // el buscador conserva el foco y el teclado se queda encima de la ficha.
-    // Todo lo que navegue desde aquí lo cierra primero.
-    val closeKeyboard = com.meteomontana.android.ui.components.rememberKeyboardDismisser()
-    val openSchool: (String) -> Unit = { id -> closeKeyboard(); filtersOpen = false; onSchoolClick(id) }
-    val openVia: (String, String?, String?) -> Unit = { schoolId, viaId, viaName ->
-        closeKeyboard(); onViaHit(schoolId, viaId, viaName)
-    }
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var showOnboarding by remember {
-        mutableStateOf(!com.meteomontana.android.ui.onboarding.isOnboardingDone(context))
-    }
-    // FINE + COARSE: Android 12+ muestra el selector "precisa/aproximada".
-    // Antes solo se pedía COARSE → el GPS nunca se activaba y el punto azul
-    // caía a 500 m-1 km en el monte.
-    val locationPerms = arrayOf(
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.ACCESS_COARSE_LOCATION
+@Composable
+private fun rememberSearchRow(
+    tab: SchoolsTab, viewModel: SchoolListViewModel, explore: ExploreLinesViewModel, gyms: GymsViewModel, onFilters: () -> Unit
+): SearchRowState {
+    var daysOpen by rememberSaveable { mutableStateOf(false) }
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val days by viewModel.selectedDays.collectAsStateWithLifecycle()
+    val linesQuery by explore.query.collectAsStateWithLifecycle()
+    val sort by explore.sortBy.collectAsStateWithLifecycle()
+    val gymsState by gyms.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val letters = remember { CalendarLabels.daysShortMonFirst().map { it.uppercase() } }
+    val dayState = DaysState(
+        label = dayRangeLabel(days, LocalDate.now().dayOfWeek.value, letters, stringResource(R.string.w_today_caps)) { n -> context.getString(R.string.schools_n_days, n) },
+        open = daysOpen, selected = days, onOpen = { daysOpen = !daysOpen }, onToggle = viewModel::toggleDay,
+        onToday = { days.forEach(viewModel::toggleDay) }
     )
-    // Tras el diálogo: concedido → recarga con la posición; denegado y SIN
-    // opción de volver a preguntar (denegado del todo) → Ajustes, que es el
-    // único sitio donde se arregla. Es lo que hace iOS (Álvaro, 2026-10-01).
-    var pidiendoUbicacionManual by remember { mutableStateOf(false) }
-    val permLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        permisoUbicacion = tienePermisoUbicacion()
-        if (grants.values.any { it }) viewModel.onLocationGranted()
-        else if (pidiendoUbicacionManual) {
-            val activity = context as? android.app.Activity
-            val puedePreguntar = activity != null && locationPerms.any {
-                androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, it)
-            }
-            if (!puedePreguntar) {
-                context.startActivity(
-                    android.content.Intent(
-                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.fromParts("package", context.packageName, null)
-                    )
-                )
-            }
-        }
-        pidiendoUbicacionManual = false
-    }
-    val onRequestLocation: () -> Unit = {
-        pidiendoUbicacionManual = true
-        permLauncher.launch(locationPerms)
-    }
-    LaunchedEffect(Unit) {
-        if (showOnboarding) return@LaunchedEffect
-        // Espera a que el diálogo de notificaciones esté respondido (Android
-        // solo muestra un permiso a la vez) y pide ubicación. Se pide aunque
-        // ya haya APROXIMADA concedida: así el sistema ofrece una vez la
-        // mejora a PRECISA a quien venía de versiones viejas.
-        com.meteomontana.android.PermissionsGate.open.first { it }
-        val fineGranted = androidx.core.content.ContextCompat.checkSelfPermission(
-            context, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!fineGranted) permLauncher.launch(locationPerms)
-        else viewModel.onLocationGranted()
-    }
-
-    // Con los filtros abiertos se esconden la barra de pestañas y la burbuja: ahí va el panel.
-    androidx.compose.runtime.LaunchedEffect(showOnboarding, filtersOpen) { onOnboardingActive(showOnboarding || filtersOpen) }
-    if (showOnboarding) {
-        com.meteomontana.android.ui.onboarding.OnboardingOverlay(
-            onFinish = {
-                com.meteomontana.android.ui.onboarding.markOnboardingDone(context)
-                showOnboarding = false
-                permLauncher.launch(locationPerms)
-            }
+    val count = schoolFilterCount(viewModel, explore, tab)
+    return when (tab) {
+        SchoolsTab.SCHOOLS -> SearchRowState(
+            filters.query, viewModel::setQuery, R.string.fl_search_schools, count, onFilters,
+            favorites = filters.onlyFavorites to { viewModel.setOnlyFavorites(!filters.onlyFavorites) }, days = dayState
         )
-        return
+        // El día solo cambia algo si se ordena por nota.
+        SchoolsTab.LINES -> SearchRowState(
+            linesQuery, explore::setQuery, R.string.fl_search_lines, count, onFilters, days = dayState.takeIf { sort == ExploreSortBy.BestConditions || days.isNotEmpty() }
+        )
+        SchoolsTab.GYMS -> SearchRowState(
+            gymsState.filters.query, gyms::setQuery, R.string.fl_search_gyms, gymActiveFilterCount(gymsState.filters), onFilters,
+            favorites = gymsState.filters.onlyFavorites to gyms::toggleFavorites, favoritesLabel = R.string.gym_favs_chip_desc
+        )
     }
+}
 
-    // Tras el tutorial: si el perfil aún no tiene username, obligar a elegirlo
-    // (solo sale si username == null en el servidor; reinstalar no lo re-muestra).
-    com.meteomontana.android.ui.onboarding.UsernameGate()
-
-    // Primera vez tras crear la cuenta: la guía de Escuelas sale sola, una vez (saltable) y solo si las guías están
-    // encendidas. El resto de guías son opcionales (el "? AYUDA" de cada pantalla, que parpadea las primeras visitas).
-    val guides = com.meteomontana.android.ui.guide.LocalGuideController.current
-    val listLoaded = (state as? SchoolListUiState.Success)?.schools?.isNotEmpty() == true
-    LaunchedEffect(listLoaded) {
-        if (!listLoaded) return@LaunchedEffect
-        val prefs = com.meteomontana.android.ui.guide.SharedGuidePrefs(context)
-        if (!prefs.bool(com.meteomontana.android.ui.guide.GuideController.KEY_PENDING_SCHOOLS, false)) return@LaunchedEffect
-        prefs.setBool(com.meteomontana.android.ui.guide.GuideController.KEY_PENDING_SCHOOLS, false)
+/**
+ * Bienvenida, permisos, nombre de usuario y la guía de la primera vez. Devuelve false mientras se enseña la bienvenida.
+ * En la primera apertura la ubicación se pide al FINAL de la bienvenida, cuando ya se ha explicado para qué sirve.
+ */
+@Composable
+private fun welcomeDone(viewModel: SchoolListViewModel, access: LocationAccess, onActive: (Boolean) -> Unit): Boolean {
+    val context: Context = LocalContext.current
+    var welcome by remember { mutableStateOf(!isOnboardingDone(context)) }
+    LaunchedEffect(Unit) {
+        if (welcome) return@LaunchedEffect
+        // Android enseña los permisos de uno en uno: se espera al de notificaciones. Con solo la aproximada se vuelve a
+        // pedir, para que el sistema ofrezca la precisa.
+        PermissionsGate.open.first { it }
+        if (context.hasPreciseLocation()) viewModel.onLocationGranted() else access.ask()
+    }
+    LaunchedEffect(welcome) { onActive(welcome) }
+    if (welcome) {
+        OnboardingOverlay(onFinish = { markOnboardingDone(context); welcome = false; access.ask() })
+        return false
+    }
+    UsernameGate()
+    val guides = LocalGuideController.current
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val loaded = (state as? SchoolListUiState.Success)?.schools?.isNotEmpty() == true
+    LaunchedEffect(loaded) {
+        val prefs = SharedGuidePrefs(context)
+        if (!loaded || !prefs.bool(GuideController.KEY_PENDING_SCHOOLS, false)) return@LaunchedEffect
+        prefs.setBool(GuideController.KEY_PENDING_SCHOOLS, false)
         if (!guides.enabled) return@LaunchedEffect
-        kotlinx.coroutines.delay(1200)
+        delay(1200)
         guides.start("schools")
     }
-
-    // M2/M3: estado del mapa (cámara + ids encuadrados) recordado AQUÍ, fuera del
-    // LazyColumn, para que sobreviva al reciclado del item del mapa al scrollear.
-    val mapState = rememberSchoolsMapState()
-    val screenHeightDp = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-
-    // El panel de filtros va ENCIMA y sin ventana propia: MAPA y FILTROS siguen respondiendo con él abierto.
-    Box(Modifier.fillMaxSize()) {
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Fila de iconos top + header ("Escuelas" · [+ Aportar]) FUERA del
-        // PullToRefreshBox a propósito: dentro del área de arrastre, el gesto
-        // de refrescar competía por el toque con el botón APORTAR y a veces se
-        // quedaba con él (toque "fantasma" — el clic se perdía en silencio,
-        // solo colaba tocando la esquina superior derecha del botón, donde el
-        // arbitraje de gestos de Compose apenas tiene margen para dudar).
-        // Fijos aquí, nunca compiten con el pull-to-refresh de la lista.
-        SchoolsHeader(
-            unread = unread,
-            chatUnread = chatUnread,
-            onSearchUsers = onSearchUsers,
-            onChats = onChats,
-            onNotifications = onNotifications,
-            onSubmitSchool = onSubmitSchool,
-            onSubmitBlockPhoto = { eligiendoFoto = true }
-        )
-
-        // Rocódromos: con el interruptor `gyms_enabled` apagado el selector no existe y todo es la roca de siempre.
-        val gymsOn = com.meteomontana.android.ui.components.LocalFeatureFlags.current.isGymsEnabled
-        val gymLayer by gyms.layer.collectAsStateWithLifecycle()
-        if (gymsOn) com.meteomontana.android.ui.screens.gyms.SchoolsLayerPicker(gymLayer, gyms::setLayer)
-        if (gymsOn && gymLayer != com.meteomontana.android.ui.screens.gyms.SchoolsLayer.ROCK) {
-            com.meteomontana.android.ui.screens.gyms.GymsLayerScreen(
-                userLocation?.lat, userLocation?.lon, permisoUbicacion, onRequestLocation, onGymClick, Modifier.weight(1f)
-            )
-        } else androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = viewModel::refresh,
-        modifier = Modifier.fillMaxSize()
-    ) {
-        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-        androidx.compose.runtime.LaunchedEffect(volverArribaSignal) {
-            if (volverArribaSignal > 0) listState.animateScrollToItem(0)
-        }
-        // La hoja de filtros taparía el mapa: se sube la barra arriba del todo mientras se filtra.
-        androidx.compose.runtime.LaunchedEffect(filtersOpen, mapExpanded) {
-            if (filtersOpen && mapExpanded) listState.animateScrollToItem(3)
-        }
-        LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().dismissKeyboardOnScroll(),
-        // Hueco al final para que la ultima escuela no quede debajo de la capsula.
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            bottom = com.meteomontana.android.ui.components.LocalTabBarInset.current)
-    ) {
-
-            // Buscador ÚNICO estilo Spotlight: escuelas Y vías/bloques a la vez.
-            // El placeholder anuncia que busca ambas cosas, y al escribir salen
-            // las dos secciones (aunque una esté vacía) → se aprende solo.
-            item {
-                Box(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).testTag("schools_search")) {
-                    com.meteomontana.android.ui.components.CumbreSearchField(
-                        value = filters.query,
-                        onValueChange = viewModel::setQuery,
-                        placeholder = stringResource(R.string.school_list_screen_busca_escuelas_vias_y),
-                        onSearch = { closeKeyboard() }
-                    )
-                }
-            }
-
-            // Resultados del buscador ÚNICO en DOS secciones (estilo Spotlight):
-            // ESCUELAS (top 5 del catálogo, acceso directo) y VÍAS Y BLOQUES
-            // (buscador global con mini-topo). Las cabeceras salen SIEMPRE al
-            // escribir — así se aprende que el campo busca ambas cosas.
-            if (filters.query.trim().length >= 2) {
-                item {
-                    val schoolMatches = (state as? SchoolListUiState.Success)
-                        ?.schools.orEmpty().take(5)
-                    SpotlightResults(schoolMatches, viaHits, openSchool, openVia)
-                }
-            }
-
-            item { Spacer(Modifier.height(Spacing.xs)) }
-            item { ExploreTabSwitcher(exploreTab, explore::setTab) }
-            // Filtros PLEGADOS: una fila con lo aplicado y el chip de días; se despliegan al tocarla.
-            item {
-                val schoolCount = (state as? SchoolListUiState.Success)?.schools?.size
-                val letters = remember { CalendarLabels.daysShortMonFirst().map { it.uppercase() } }
-                val dayLabel = dayRangeLabel(
-                    selected = selectedDays,
-                    todayIso = java.time.LocalDate.now().dayOfWeek.value,
-                    dayLetters = letters,
-                    todayLabel = stringResource(R.string.w_today_caps),
-                    nDaysLabel = { n -> context.getString(R.string.schools_n_days, n) }
-                )
-                val filterCount = activeFilterCount(filters, exploreTab, gradeMin, gradeMax, exploreOrientations, exploreSortBy) +
-                    (if (exploreTab == ExploreTab.Blocks && exploreHeight != null) 1 else 0)
-                Column(Modifier.padding(top = Spacing.sm)) {
-                    SchoolsToolbar(
-                        mapOn = mapExpanded,
-                        onToggleMap = { mapExpanded = !mapExpanded },
-                        filtersOpen = filtersOpen,
-                        filterCount = filterCount,
-                        onOpenFilters = { filtersOpen = !filtersOpen },
-                        onClearFilters = { viewModel.clearAllFilters(); explore.clearAll() },
-                        favsOn = if (exploreTab == ExploreTab.Schools) favoritesCompare else null,
-                        onToggleFavs = { favoritesCompare = !favoritesCompare; compareCtx.getSharedPreferences("schools", android.content.Context.MODE_PRIVATE).edit().putBoolean("favoritesCompare", favoritesCompare).apply() },
-                        dayLabel = dayLabel,
-                        daysOpen = daysOpen,
-                        onToggleDays = { daysOpen = !daysOpen },
-                        modifier = Modifier.guideTarget("schools.filters")
-                    )
-                    Spacer(Modifier.height(Spacing.sm))
-                    LocationWarning(hasLocation = permisoUbicacion, onRequestLocation = onRequestLocation)
-                }
-            }
-
-            // El mapa, cuando está puesto, va justo debajo de la barra: se ve a la vez que los filtros.
-            if (mapExpanded) {
-                item {
-                    val successState = state as? SchoolListUiState.Success
-                    SchoolsMapPanel(
-                        schools = successState?.schools.orEmpty(),
-                        scoresById = scores.mapValues { it.value.todayScore },
-                        wetIds = scores.filterValues { !it.dryRock }.keys,
-                        onFix = { fixOpen = true },
-                        userLat = userLocation?.lat,
-                        userLon = userLocation?.lon,
-                        expanded = mapExpanded,
-                        onSchoolDetail = openSchool,
-                        mapState = mapState,
-                        distanceKm = filters.maxDistanceKm,
-                        onDistanceChange = viewModel::setDistance,
-                        style = filters.style,
-                        onStyleChange = viewModel::setStyle,
-                        onRequestLocation = onRequestLocation,
-                        locationPermission = permisoUbicacion,
-                        height = if (filtersOpen) (screenHeightDp * 0.2f).coerceAtLeast(130f).dp else 320.dp
-                    )
-                }
-            }
-
-            // Selector de días: elige hasta 5 días concretos → la lista se reordena por las mejores condiciones de
-            // ESE tramo. Plegado tras el chip de días (HOY ⌄).
-            if (daysOpen) {
-                item {
-                    DaySelectorRow(
-                        selectedDays = selectedDays,
-                        onToggleDay = viewModel::toggleDay
-                    )
-                }
-            }
-
-            item { HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp) }
-
-            // Comparar tus favoritas (estrella FAVS): anillo con la nota de hoy y una tira por día.
-            if (favoritesCompare && exploreTab == ExploreTab.Schools) {
-                item(key = "favorites-compare") {
-                    FavoritesCompareCard(onOpen = openSchool, modifier = Modifier.padding(horizontal = 12.dp).padding(top = 8.dp))
-                }
-            }
-
-            if (gymsOn && exploreTab == ExploreTab.Schools && selectedDays.isEmpty()) {
-                val visible = (state as? SchoolListUiState.Success)?.schools.orEmpty()
-                wetRockBannerItem(visible.map { scores[it.id]?.dryRock }) {
-                    gyms.setLayer(com.meteomontana.android.ui.screens.gyms.SchoolsLayer.ROCODROMOS)
-                }
-            }
-
-            // Hint de comparar — justo antes de la lista de escuelas
-            if (exploreTab == ExploreTab.Schools) item {
-            }
-
-            if (exploreTab == ExploreTab.Blocks) {
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            if (exploreLoading) stringResource(R.string.explore_searching) else exploreFoundText(exploreHits, schoolStyleById),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = explore::toggleGrouped) {
-                            Icon(
-                                if (exploreGrouped) Icons.Outlined.ViewAgenda
-                                else Icons.Outlined.GridView,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-                if (exploreLoading && exploreHits.isEmpty()) {
-                    item { SkeletonList(count = 4) { SkeletonSchoolRow() } }
-                } else if (exploreHits.isEmpty()) {
-                    item {
-                        EmptyResults(onClear = explore::clearCriteria)
-                    }
-                } else if (exploreGrouped) {
-                    exploreGroupedItems(
-                        groups = exploreGroups,
-                        state = ExploreGroupedState(
-                            expandedGroups, expandedSectors,
-                            toggleGroup = { id -> expandedGroups = if (id in expandedGroups) expandedGroups - id else expandedGroups + id },
-                            toggleSector = { id -> expandedSectors = if (id in expandedSectors) expandedSectors - id else expandedSectors + id }
-                        ),
-                        styleBySchool = schoolStyleById,
-                        headerFor = { group, expanded, boulders, routes, toggle ->
-                            ExploreGroupHeader(
-                                group = group,
-                                kind = com.meteomontana.android.domain.util.SchoolKind.from(schoolStyleById[group.schoolId]),
-                                score = if (selectedDays.isNotEmpty()) rangeScores[group.schoolId]?.combinedScore
-                                        else scores[group.schoolId]?.todayScore,
-                                dry = scores[group.schoolId]?.dryRock,
-                                range = if (selectedDays.isNotEmpty()) rangeScores[group.schoolId] else null,
-                                expanded = expanded, onToggle = toggle, boulders = boulders, routes = routes
-                            )
-                        },
-                        row = { h ->
-                            Column {
-                                ExploreLineRow(h, kind = exploreRowKind(h.discipline, filters.style.apiValue, schoolStyleById[h.schoolId]), showSchool = false, distanceKm = h.lat?.let { la -> h.lon?.let { lo -> viewModel.distanceTo(la, lo).toInt() } }, onClick = { openVia(h.schoolId, h.lineId, h.lineName ?: h.blockName) })
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
-                            }
-                        }
-                    )
-                } else {
-                    items(exploreHitsSorted, key = { "flat-${it.lineId}-${it.blockId}" }) { h ->
-                        Column {
-                            ExploreLineRow(h, kind = exploreRowKind(h.discipline, filters.style.apiValue, schoolStyleById[h.schoolId]), showSchool = true, distanceKm = h.lat?.let { la -> h.lon?.let { lo -> viewModel.distanceTo(la, lo).toInt() } }, onClick = { openVia(h.schoolId, h.lineId, h.lineName ?: h.blockName) })
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
-                        }
-                    }
-                }
-            } else
-            when (val s = state) {
-                is SchoolListUiState.Loading -> item { SkeletonList(count = 6) { SkeletonSchoolRow() } }
-                is SchoolListUiState.Error   -> item { ErrorRow(s.message, onRetry = viewModel::refresh) }
-                is SchoolListUiState.Success -> {
-                    itemsIndexed(s.schools, key = { _, it -> it.id }) { index, school ->
-                        val score = scores[school.id]
-                        // Sin animateItem(): con tarjetas de alturas distintas, al re-ordenar (llegan las notas) se solapaban a mitad de camino.
-                        // Tarjetas separadas (propuesta A, Álvaro 2026-10-19): sin divisor, con hueco entre ellas.
-                        Column(
-                            modifier = Modifier
-                                .padding(horizontal = 12.dp)
-                                .padding(top = if (index == 0) 12.dp else 0.dp, bottom = 10.dp)
-                                .guideTarget("schools.score", enabled = index == 0)
-                                .testTag("school_card")
-                        ) {
-                            SchoolListItem(
-                                school = school,
-                                todayScore = score?.todayScore,
-                                hourlyScores = score?.hourlyScores,
-                                wind = score,
-                                distanceKm = viewModel.distanceTo(school.lat, school.lon),
-                                dry = score?.dryRock,
-                                range = if (selectedDays.isNotEmpty()) rangeScores[school.id] else null,
-                                isFavorite = school.id in favoriteIds,
-                                selectedForCompare = school.id in compareSelection,
-                                onClick = {
-                                    // En modo selección el tap también selecciona.
-                                    if (compareSelection.isNotEmpty()) viewModel.toggleCompare(school.id)
-                                    else openSchool(school.id)
-                                },
-                                onLongClick = { viewModel.toggleCompare(school.id) },
-                                onToggleFavorite = { viewModel.toggleFavorite(school.id) },
-                                dryPill = { SchoolDryPill(school.id, score?.dryRock == true) }
-                            )
-                        }
-                    }
-                    if (s.schools.isEmpty()) {
-                        item {
-                            EmptyResults(onClear = viewModel::clearFilters)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Barra de comparación (aparece al seleccionar con long-press)
-        if (compareSelection.isNotEmpty()) {
-            CompareBar(compareSelection, viewModel::clearCompare, onCompare, Modifier.align(Alignment.BottomCenter))
-        }
-    }
-    }
-    if (filtersOpen) {
-        SchoolFiltersPanel(
-            viewModel = viewModel,
-            explore = explore,
-            onDismiss = { filtersOpen = false },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
-    }
-    }
+    return true
 }

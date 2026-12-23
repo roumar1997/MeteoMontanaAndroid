@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui
 
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.meteomontana.android.ui.components.blockTouchesBelow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -276,12 +279,19 @@ fun MainScreen(
         val reservaAbajo = padding.calculateBottomPadding()
         val armazonConMaterial = LocalChromeTreatment.current != ChromeTreatment.SOLIDO
         val layoutDir = androidx.compose.ui.platform.LocalLayoutDirection.current
+        // Las pestañas con mapa llegan hasta detrás del reloj; las demás, y lo que se abre encima, dejan su hueco. Sin
+        // conexión el aviso ocupa ese sitio y todo empieza debajo de él.
+        val online by hiltViewModel<com.meteomontana.android.ui.components.NetworkBannerViewModel>().isOnline.collectAsStateWithLifecycle()
+        val inTabs = currentRoute == TABS_HOST
+        val statusTop = if (inTabs && online) padding.calculateTopPadding() else 0.dp
+        fun mapBehindClock(route: String) = route == Tab.Schools.route || (route == Tab.Weather.route && weatherShowsRadar)
+        com.meteomontana.android.ui.components.floating.StatusBarOverMap(
+            active = inTabs && online && !sheetVisible && !onboardingActive && selectedTab == Tab.Schools.route
+        )
         val effectivePadding = when {
-            currentRoute == TABS_HOST && selectedTab == Tab.Weather.route && weatherShowsRadar ->
-                androidx.compose.foundation.layout.PaddingValues(0.dp)
             armazonConMaterial -> androidx.compose.foundation.layout.PaddingValues(
                 start = padding.calculateStartPadding(layoutDir),
-                top = padding.calculateTopPadding(),
+                top = if (inTabs && online) 0.dp else padding.calculateTopPadding(),
                 end = padding.calculateEndPadding(layoutDir),
                 bottom = 0.dp
             )
@@ -306,6 +316,7 @@ fun MainScreen(
                 popEnterTransition = { androidx.compose.animation.EnterTransition.None },
                 popExitTransition = { androidx.compose.animation.ExitTransition.None },
                 modifier = Modifier.weight(1f)
+                    .then(if (online) Modifier else Modifier.consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.statusBars))
                     .background(MaterialTheme.colorScheme.background)
             ) {
                 composable(TABS_HOST) {
@@ -320,7 +331,9 @@ fun MainScreen(
                     // Publica el hueco que las listas de las pestañas tienen que
                     // dejar al final para que su última fila no quede debajo de
                     // la cápsula. Ver LocalTabBarInset.
+                    val bubbleLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
                     androidx.compose.runtime.CompositionLocalProvider(
+                        com.meteomontana.android.ui.components.LocalBubbleLift provides bubbleLift,
                         com.meteomontana.android.ui.components.LocalTabBarInset provides
                             (if (armazonConMaterial) reservaAbajo else 0.dp)
                     ) {
@@ -351,6 +364,8 @@ fun MainScreen(
                                         .zIndex(if (sel) 1f else 0f)
                                         // La pestaña a la vista tapa a las demás también al tacto.
                                         .blockTouchesBelow()
+                                        .background(MaterialTheme.colorScheme.background)
+                                        .padding(top = if (mapBehindClock(route)) 0.dp else statusTop)
                                         .graphicsLayer {
                                             alpha = if (sel) 1f else 0f
                                             // Al abrir algo encima, esta pantalla
@@ -403,7 +418,6 @@ fun MainScreen(
                         onViaHit = { schoolId, viaId, viaName ->
                             openSheet(Routes.schoolDetail(schoolId, via = viaName, viaId = viaId))
                         },
-                        onProfileClick = { openSheet(Routes.PROFILE) },
                         onSubmitSchool = { openSheet(Routes.SUBMIT_SCHOOL) },
                         onSearchUsers = { openSheet(Routes.SEARCH_USERS) },
                         onNotifications = { openSheet(Routes.NOTIFICATIONS) },
@@ -520,6 +534,9 @@ fun MainScreen(
                                     .blockTouchesBelow()
                             )
                         }
+                        if (sheetVisible && statusTop > 0.dp) {
+                            Box(Modifier.fillMaxWidth().height(statusTop).zIndex(1.5f).background(MaterialTheme.colorScheme.background).blockTouchesBelow())
+                        }
                         //
                         // El zIndex NO es decorativo: el overlay se dibujaba en
                         // el nivel 2 y las pestañas en el 1. Al meterlo dentro
@@ -530,7 +547,7 @@ fun MainScreen(
                         Box(
                             Modifier.fillMaxSize()
                                 .zIndex(2f)
-                                .padding(bottom = reservaAbajo)
+                                .padding(top = statusTop, bottom = reservaAbajo)
                         ) {
                         SheetOverlay(
                             sheetVisible = sheetVisible,
@@ -555,7 +572,7 @@ fun MainScreen(
                                 onOpenTarget = { schoolId, viaId -> openSheet(Routes.schoolDetail(schoolId, viaId = viaId)) },
                                 onOpenMeetup = { m -> openSheet(Routes.createMeetup(m.schoolId, m.schoolName, m.day, m.name, m.description)) },
                                 modifier = Modifier.align(Alignment.BottomEnd)
-                                    .padding(end = 16.dp, bottom = reservaAbajo + 12.dp)
+                                    .padding(end = 16.dp, bottom = reservaAbajo + 12.dp + if (selectedTab == Tab.Schools.route && !sheetVisible) bubbleLift.value else 0.dp)
                                     .zIndex(3f)
                             )
                         }

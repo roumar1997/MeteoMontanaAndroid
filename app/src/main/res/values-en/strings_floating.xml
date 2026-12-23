@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fl_tab_lines">Routes &amp; boulders</string>
+    <string name="fl_tab_gyms">Gyms</string>
+    <string name="fl_search_schools">Crag, route…</string>
+    <string name="fl_search_lines">Boulder, route, rock or sector</string>
+    <string name="fl_search_gyms">Search gyms</string>
+    <string name="fl_only_map">Show only the map</string>
+    <string name="fl_back_to_list">Back to the list</string>
+    <string name="fl_map_layers">Satellite or topographic</string>
+    <string name="fl_help">Help</string>
+    <string name="fl_hidden_below">%1$d under the list</string>
+    <string name="fl_mini_best">Best: %1$s, %2$d</string>
+    <string name="fl_mini_tap">Tap to see the list</string>
+    <string name="fl_filters">Filters</string>
+    <string name="fl_filters_clear">Clear all</string>
+    <string name="fl_filters_clear_all">Clear filters</string>
+    <string name="fl_none_like_this">Nothing like that</string>
+    <string name="fl_grade">Grade</string>
+    <string name="fl_grade_from">From</string>
+    <string name="fl_grade_to">to</string>
+    <string name="fl_grade_min">Lowest grade</string>
+    <string name="fl_grade_max">Highest grade</string>
+    <string name="fl_grade_range">%1$s to %2$s</string>
+    <string name="fl_what">What</string>
+    <string name="fl_all_m">All</string>
+    <string name="fl_all_f">All</string>
+    <string name="fl_both_kinds">Boulder &amp; route</string>
+    <string name="fl_rock">Rock type</string>
+    <string name="fl_rock_short">Rock</string>
+    <string name="fl_height">For your height</string>
+    <string name="fl_height_short">Height</string>
+    <string name="fl_height_any">Any</string>
+    <string name="fl_height_tall">Over 1.70</string>
+    <string name="fl_height_short_people">Under 1.70</string>
+    <string name="fl_distance">Distance</string>
+    <string name="fl_orientation">Orientation</string>
+    <string name="fl_sort">Sort by</string>
+    <string name="fl_which_schools">Which crags</string>
+    <string name="fl_which_gyms">What to show</string>
+    <string name="fl_in_schools_one">%1$s in 1 crag</string>
+    <string name="fl_in_schools_other">%1$s in %2$d crags</string>
+    <string name="fl_as_list">See as list</string>
+    <string name="fl_by_school">By crag</string>
+    <string name="fl_see">See %1$s</string>
+    <string name="fl_pick_days">Pick up to 5 days</string>
+    <plurals name="fl_schools"><item quantity="one">%1$d crag</item><item quantity="other">%1$d crags</item></plurals>
+    <plurals name="fl_gyms"><item quantity="one">%1$d gym</item><item quantity="other">%1$d gyms</item></plurals>
+    <plurals name="fl_boulders"><item quantity="one">%1$d boulder</item><item quantity="other">%1$d boulders</item></plurals>
+    <plurals name="fl_routes"><item quantity="one">%1$d route</item><item quantity="other">%1$d routes</item></plurals>
+    <plurals name="fl_lines"><item quantity="one">%1$d line</item><item quantity="other">%1$d lines</item></plurals>
+    <plurals name="fl_lines_pill"><item quantity="one">%1$d route or boulder</item><item quantity="other">%1$d routes and boulders</item></plurals>
+    <string name="fl_stone_n">Rock %1$s</string>
+    <plurals name="fl_people"><item quantity="one">%1$d person</item><item quantity="other">%1$d people</item></plurals>
+    <string name="fl_sort_near">Nearest</string>
+    <string name="fl_sort_score">Best score</string>
+    <string name="fl_sort_repeated">Most repeated</string>
+    <string name="fl_beta_source">With that height</string>
+    <string name="fl_only_favorites">Favourites only</string>
+    <string name="fl_climb">Type</string>
+    <string name="fl_saved_offline">Offline</string>
+    <string name="fl_searching">Searching…</string>
+</resources>

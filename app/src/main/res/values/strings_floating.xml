@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos del rediseño «flotante». La traducción está en values-en/strings_floating.xml. -->
+<resources>
+    <string name="fl_tab_lines">Vías y bloques</string>
+    <string name="fl_tab_gyms">Rocódromos</string>
+    <string name="fl_search_schools">Escuela, vía…</string>
+    <string name="fl_search_lines">Bloque, vía, piedra o sector</string>
+    <string name="fl_search_gyms">Busca rocódromos</string>
+    <string name="fl_only_map">Ver solo el mapa</string>
+    <string name="fl_back_to_list">Volver a la lista</string>
+    <string name="fl_map_layers">Satélite o topográfico</string>
+    <string name="fl_help">Ayuda</string>
+    <string name="fl_hidden_below">%1$d debajo de la lista</string>
+    <string name="fl_mini_best">La mejor: %1$s, %2$d</string>
+    <string name="fl_mini_tap">Toca para ver la lista</string>
+    <string name="fl_filters">Filtros</string>
+    <string name="fl_filters_clear">Quitar todo</string>
+    <string name="fl_filters_clear_all">Quitar filtros</string>
+    <string name="fl_none_like_this">No hay ninguna así</string>
+    <string name="fl_grade">Grado</string>
+    <string name="fl_grade_from">De</string>
+    <string name="fl_grade_to">a</string>
+    <string name="fl_grade_min">Grado mínimo</string>
+    <string name="fl_grade_max">Grado máximo</string>
+    <string name="fl_grade_range">%1$s a %2$s</string>
+    <string name="fl_what">Qué</string>
+    <string name="fl_all_m">Todo</string>
+    <string name="fl_all_f">Todas</string>
+    <string name="fl_both_kinds">Bloque y vía</string>
+    <string name="fl_rock">Tipo de roca</string>
+    <string name="fl_rock_short">Roca</string>
+    <string name="fl_height">Para tu altura</string>
+    <string name="fl_height_short">Altura</string>
+    <string name="fl_height_any">Da igual</string>
+    <string name="fl_height_tall">Más de 1,70</string>
+    <string name="fl_height_short_people">Menos de 1,70</string>
+    <string name="fl_distance">Distancia</string>
+    <string name="fl_orientation">Orientación</string>
+    <string name="fl_sort">Ordenar por</string>
+    <string name="fl_which_schools">Qué escuelas</string>
+    <string name="fl_which_gyms">Qué se ve</string>
+    <string name="fl_in_schools_one">%1$s en 1 escuela</string>
+    <string name="fl_in_schools_other">%1$s en %2$d escuelas</string>
+    <string name="fl_as_list">Ver en lista</string>
+    <string name="fl_by_school">Por escuela</string>
+    <string name="fl_see">Ver %1$s</string>
+    <string name="fl_pick_days">Elige hasta 5 días</string>
+    <plurals name="fl_schools"><item quantity="one">%1$d escuela</item><item quantity="other">%1$d escuelas</item></plurals>
+    <plurals name="fl_gyms"><item quantity="one">%1$d rocódromo</item><item quantity="other">%1$d rocódromos</item></plurals>
+    <plurals name="fl_boulders"><item quantity="one">%1$d bloque</item><item quantity="other">%1$d bloques</item></plurals>
+    <plurals name="fl_routes"><item quantity="one">%1$d vía</item><item quantity="other">%1$d vías</item></plurals>
+    <plurals name="fl_lines"><item quantity="one">%1$d línea</item><item quantity="other">%1$d líneas</item></plurals>
+    <plurals name="fl_lines_pill"><item quantity="one">%1$d vía o bloque</item><item quantity="other">%1$d vías y bloques</item></plurals>
+    <string name="fl_stone_n">Piedra %1$s</string>
+    <plurals name="fl_people"><item quantity="one">%1$d persona</item><item quantity="other">%1$d personas</item></plurals>
+    <string name="fl_sort_near">Más cerca</string>
+    <string name="fl_sort_score">Mejor nota</string>
+    <string name="fl_sort_repeated">Más repetidos</string>
+    <string name="fl_beta_source">Con esa altura</string>
+    <string name="fl_only_favorites">Solo favoritas</string>
+    <string name="fl_climb">Modalidad</string>
+    <string name="fl_saved_offline">Sin conexión</string>
+    <string name="fl_searching">Buscando…</string>
+</resources>

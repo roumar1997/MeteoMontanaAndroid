@@ -1,0 +1,92 @@
+package com.meteomontana.android.ui.components.pinmap
+
+import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.meteomontana.android.domain.util.GeoFrame
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import kotlin.math.max
+
+/**
+ * Un punto del mapa. El dibujo va por clave: puntos con la misma [image] comparten bitmap, y cada bitmap se crea solo
+ * cuando el mapa lo va a pintar.
+ */
+data class MapPin(
+    val id: String,
+    val lat: Double,
+    val lon: Double,
+    val image: String,
+    /** El mismo dibujo con el nombre debajo, para cuando el mapa está cerca. */
+    val labelledImage: String = image,
+    /** A mayor número, más arriba se pinta. */
+    val order: Int = 0
+)
+
+/** Quién sabe dibujar cada clave de [MapPin.image]. Las agrupaciones piden «[CLUSTER_PREFIX]12». */
+fun interface PinPainter {
+    fun paint(key: String): Bitmap?
+}
+
+const val CLUSTER_PREFIX = "cluster:"
+
+/** Lo que tapan las barras y las tarjetas: se encuadra en lo que queda libre. */
+data class PinMapPadding(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val sides: Dp = 28.dp)
+
+/** Estado que sobrevive a que el mapa se vuelva a crear, y mandos para moverlo desde fuera. */
+@Stable
+class PinMapState {
+    var savedCamera: CameraPosition? = null
+
+    /** Lo último que se encuadró: no se repite hasta que cambie. */
+    var fittedKey: String? = null
+
+    /** Satélite por defecto en todos los mapas. */
+    var satellite by mutableStateOf(true)
+
+    /** Puntos que quedan debajo de la lista con la cámara parada. */
+    var hiddenBelow by mutableIntStateOf(0)
+        internal set
+
+    internal var map by mutableStateOf<MapLibreMap?>(null)
+    internal var paddingPx = IntArray(4)
+
+    val center: Pair<Double, Double>? get() = map?.cameraPosition?.target?.let { it.latitude to it.longitude }
+
+    /** Lleva el punto al centro de la parte libre, sin alejar. */
+    fun flyTo(lat: Double, lon: Double, minZoom: Double = 0.0) {
+        val m = map ?: return
+        val target = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(max(m.cameraPosition.zoom, minZoom))
+            .padding(paddingPx.map { it.toDouble() }.toDoubleArray()).build()
+        runCatching { m.animateCamera(CameraUpdateFactory.newCameraPosition(target), 400) }
+    }
+
+    fun zoomIn(lat: Double, lon: Double, by: Double = 2.0) {
+        val m = map ?: return
+        runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), m.cameraPosition.zoom + by), 400) }
+    }
+
+    /** Encuadra [frame] dentro de la parte libre. */
+    fun fit(frame: GeoFrame, animate: Boolean = true) {
+        val m = map ?: return
+        runCatching {
+            val bounds = LatLngBounds.from(frame.north, frame.east, frame.south, frame.west)
+            val (l, t, r, b) = paddingPx
+            val update = CameraUpdateFactory.newLatLngBounds(bounds, l, t, r, b)
+            if (animate) m.animateCamera(update, 400) else m.moveCamera(update)
+        }
+    }
+}
+
+@Composable
+fun rememberPinMapState(): PinMapState = remember { PinMapState() }

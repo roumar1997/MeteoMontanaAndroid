@@ -15,6 +15,9 @@ dependencies {
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.ui.graphics)
     api(libs.androidx.compose.material3)
+    // Trae la misma Compose que usa `:app` (más nueva que la del BOM). Sin ella, este módulo y los que cuelgan de él
+    // compilan contra otra versión y FlowRow revienta al abrirse (NoSuchMethodError).
+    api(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.haze)

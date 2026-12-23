@@ -60,6 +60,10 @@ val LocalChromeTreatment = staticCompositionLocalOf { ChromeTreatment.SOLIDO }
  */
 val LocalTabBarInset = staticCompositionLocalOf { 0.dp }
 
+/** Alto extra que una pantalla ocupa justo encima de la cápsula (la barra del mapa a pantalla completa): la burbuja del
+ *  asistente se sube eso para no taparla. Lo escribe la pantalla y lo lee quien pinta la burbuja. */
+val LocalBubbleLift = staticCompositionLocalOf<androidx.compose.runtime.MutableState<androidx.compose.ui.unit.Dp>> { androidx.compose.runtime.mutableStateOf(0.dp) }
+
 /**
  * Envuelve la app entera. Decide qué tratamiento cabe en ESTE móvil y prepara
  * el puente.
