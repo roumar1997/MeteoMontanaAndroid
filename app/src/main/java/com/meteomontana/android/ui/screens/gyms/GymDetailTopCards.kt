@@ -53,9 +53,7 @@ internal fun GymPresenceCard(
     people: List<SchoolPresence>,
     iAmHere: Boolean,
     busy: Boolean,
-    error: Boolean,
-    onJoin: () -> Unit,
-    onLeave: () -> Unit,
+    onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(18.dp)
@@ -93,11 +91,10 @@ internal fun GymPresenceCard(
                 fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, letterSpacing = 0.6.sp,
                 modifier = Modifier.clip(CircleShape)
                     .background(if (iAmHere) MaterialTheme.colorScheme.background else terraFillColor())
-                    .clickable(enabled = !busy) { if (iAmHere) onLeave() else onJoin() }
+                    .clickable(enabled = !busy) { onToggle() }
                     .padding(horizontal = 12.dp, vertical = 9.dp)
             )
         }
-        if (error) Text(stringResource(R.string.gym_here_error), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
     }
 }
 

@@ -1,432 +1,154 @@
 package com.meteomontana.android.ui.screens.chat
 
-
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.components.dismissKeyboardOnScroll
 import androidx.compose.foundation.background
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.window.Dialog
-import com.meteomontana.android.domain.model.PublicProfile
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.meteomontana.android.ui.components.userRing
-import coil.compose.AsyncImage
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.feature.chat.R
+import com.meteomontana.android.ui.components.EmptyState
+import com.meteomontana.android.ui.components.FloatingSearchField
+import com.meteomontana.android.ui.components.HelpIcon
+import com.meteomontana.android.ui.components.LocalSheetInsets
+import com.meteomontana.android.ui.components.PersonAvatar
+import com.meteomontana.android.ui.components.SheetInsets
+import com.meteomontana.android.ui.components.bleedInto
+import com.meteomontana.android.ui.components.floating.ChoicePill
+import com.meteomontana.android.ui.components.floating.FitText
+import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.FloatingTextButton
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.theme.NoFontPadding
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.theme.Serif
 
+/** Todos tus chats. Arriba, los sitios donde hay gente ahora mismo. */
 @Composable
 fun ChatListScreen(
-    onBack: () -> Unit,
-    onOpenChat: (otherUid: String) -> Unit,
-    onOpenGroup: (convId: String) -> Unit = {},
-    onNewGroup: () -> Unit = {},
-    viewModel: ChatListViewModel = hiltViewModel()
+    onBack: () -> Unit, onOpen: (ChatTarget) -> Unit, onNewGroup: () -> Unit, viewModel: ChatListViewModel = hiltViewModel()
 ) {
-    val items by viewModel.items.collectAsStateWithLifecycle()
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
-    var showPicker by remember { mutableStateOf(false) }
-    val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-
-    Column(modifier = Modifier.fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)) {
-        com.meteomontana.android.ui.components.SheetHeader(
-            title = stringResource(R.string.chat_list_screen_v2_chats),
-            onClose = onBack,
-            leading = {
-                com.meteomontana.android.ui.components.HelpButton(topicKey = "chat", compact = true)
-            },
-            actions = {
-                IconButton(onClick = onNewGroup) {
-                    Icon(CumbreIcons.Groups, contentDescription = stringResource(R.string.chat_list_screen_v2_nuevo_grupo),
-                        tint = MaterialTheme.colorScheme.primary)
-                }
-                IconButton(onClick = { viewModel.loadContacts(); showPicker = true }) {
-                    Icon(CumbreIcons.Pencil, contentDescription = stringResource(R.string.chat_list_screen_v2_nuevo_mensaje_2),
-                        tint = MaterialTheme.colorScheme.primary)
-                }
+    var writing by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<ChatRow?>(null) }
+    var filter by rememberSaveable { mutableStateOf(ChatFilter.ALL) }
+    var query by rememberSaveable { mutableStateOf("") }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    val shown = remember(ui.rows, filter, query) { visibleChats(ui.rows, filter, query) }
+    // La lista pasa por detrás de las pestañas, como en el resto de la app.
+    val below = LocalSheetInsets.current.bottom
+    Column(Modifier.bleedInto(SheetInsets(bottom = below)).fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        ListHeader(onBack, onNewGroup) { viewModel.loadContacts(); writing = true }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = below + 16.dp)) {
+            item(key = "search") {
+                FloatingSearchField(query, { query = it }, stringResource(R.string.chat_list_search), Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 9.dp), onPage = true)
+                FilterRow(filter, ui.rows.count { it.pending }) { filter = it }
             }
-        )
-
-        if (showPicker) {
-            NewChatDialog(
-                contacts = contacts,
-                onDismiss = { showPicker = false },
-                onPick = { uid -> showPicker = false; onOpenChat(uid) }
-            )
-        }
-
-        if (items.isEmpty()) {
-            com.meteomontana.android.ui.components.EmptyState(
-                icon = CumbreIcons.Bubble,
-                title = stringResource(R.string.chat_list_screen_v2_aun_no_tienes_conversaciones),
-                message = stringResource(R.string.chat_list_screen_v3_toca_el_lapiz_para_escribir)
-            )
-        } else {
-            // Buscador + filtros (Álvaro, 2026-10-22; espejo de ChatListView.swift): con muchos chats ya costaba encontrar uno.
-            var query by remember { mutableStateOf("") }
-            var filter by remember { mutableStateOf(ChatFilter.All) }
-            val groupName = stringResource(R.string.w_group)
-            fun titleOf(item: ChatListItem): String {
-                val conv = item.conversation
-                if (conv.isGroup) return conv.name ?: groupName
-                val other = item.otherProfile
-                return other?.username ?: other?.displayName ?: ""
+            if (filter == ChatFilter.ALL && query.isBlank() && ui.places.isNotEmpty()) item(key = "now") {
+                PeopleNow(ui.places) { onOpen(ChatTarget.Place(it.place, it.name)) }
             }
-            val q = query.trim().lowercase()
-            val shown = items.filter { item ->
-                val conv = item.conversation
-                val passes = when (filter) {
-                    ChatFilter.All -> true
-                    ChatFilter.Unread -> conv.unreadCount > 0
-                    ChatFilter.Groups -> conv.isGroup
-                }
-                passes && (q.isEmpty() || titleOf(item).lowercase().contains(q) ||
-                    (conv.lastMessage ?: "").lowercase().contains(q))
+            if (shown.isEmpty()) item(key = "none") {
+                if (ui.rows.isEmpty() && !ui.loading) EmptyState(
+                    icon = CumbreIcons.Bubble, title = stringResource(R.string.chat_list_screen_v2_aun_no_tienes_conversaciones),
+                    message = stringResource(R.string.chat_list_screen_v3_toca_el_lapiz_para_escribir)
+                ) else if (!ui.loading) Text(
+                    stringResource(R.string.chat_no_match), Modifier.fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center, fontFamily = Sans, fontSize = 14.sp
+                )
             }
-            LazyColumn {
-                item {
-                }
-                item {
-                    ChatSearchBar(
-                        query = query, onQuery = { query = it },
-                        filter = filter, onFilter = { filter = it },
-                        counts = mapOf(
-                            ChatFilter.All to items.size,
-                            ChatFilter.Unread to items.count { it.conversation.unreadCount > 0 },
-                            ChatFilter.Groups to items.count { it.conversation.isGroup }
-                        )
-                    )
-                }
-                if (shown.isEmpty()) {
-                    item {
-                        Text(stringResource(R.string.chat_no_match), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                }
-                items(shown, key = { it.conversation.id }) { item ->
-                    val conv = item.conversation
-                    if (conv.isGroup) {
-                        SwipeableConvRow(
-                            avatarUrl = null,
-                            isGroup = true,
-                            name = conv.name ?: stringResource(R.string.w_group),
-                            lastMessage = conv.lastMessage ?: "",
-                            unread = conv.unreadCount,
-                            date = chatListDate(conv.lastAtMillis),
-                            onClick = { onOpenGroup(conv.id) },
-                            onDelete = { viewModel.deleteConversation(conv.id) },
-                            onMarkUnread = { viewModel.markUnread(conv.id) }
-                        )
-                    } else {
-                        val other = item.otherProfile
-                        val otherUid = conv.participants.firstOrNull { it != myUid } ?: return@items
-                        SwipeableConvRow(
-                            avatarUrl = other?.photoUrl,
-                            userUid = otherUid,
-                            isGroup = false,
-                            name = other?.username ?: other?.displayName ?: otherUid.take(6),
-                            lastMessage = conv.lastMessage ?: "",
-                            unread = conv.unreadCount,
-                            date = chatListDate(conv.lastAtMillis),
-                            onClick = { onOpenChat(otherUid) },
-                            onDelete = { viewModel.deleteConversation(conv.id) },
-                            onMarkUnread = { viewModel.markUnread(conv.id) }
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                }
-            }
+            chatRows(shown, onOpen, onDelete = { deleting = it }, onMarkUnread = viewModel::markUnread)
         }
     }
+    if (writing) NewChatSheet(contacts, { writing = false }) { uid -> writing = false; onOpen(ChatTarget.Person(uid, "")) }
+    deleting?.let { row -> DeleteSheet({ deleting = null }) { deleting = null; viewModel.delete(row) } }
 }
 
-/** Diálogo para iniciar un chat nuevo: busca entre tus seguidores/seguidos. */
 @Composable
-private fun NewChatDialog(
-    contacts: List<PublicProfile>,
-    onDismiss: () -> Unit,
-    onPick: (String) -> Unit
-) {
+private fun ListHeader(onBack: () -> Unit, onNewGroup: () -> Unit, onWrite: () -> Unit) =
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FloatingHeaderIcon(CumbreIcons.ChevronLeft, stringResource(R.string.common_back), onBack)
+        Box(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+            FitText(
+                stringResource(R.string.chat_list_screen_v2_chats), MaterialTheme.colorScheme.onBackground,
+                TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, platformStyle = NoFontPadding)
+            )
+        }
+        HelpIcon("chat")
+        FloatingHeaderIcon(CumbreIcons.PersonAdd, stringResource(R.string.chat_list_screen_v2_nuevo_grupo), onNewGroup)
+        FloatingHeaderIcon(CumbreIcons.Compose, stringResource(R.string.chat_list_screen_v2_nuevo_mensaje_2), onWrite)
+    }
+
+@Composable
+private fun FilterRow(filter: ChatFilter, unread: Int, onFilter: (ChatFilter) -> Unit) =
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChatFilter.entries.forEach { f ->
+            val label = when (f) {
+                ChatFilter.ALL -> stringResource(R.string.chat_filter_all)
+                ChatFilter.UNREAD -> stringResource(R.string.chat_filter_new) + if (unread > 0) " · $unread" else ""
+                ChatFilter.GROUPS -> stringResource(R.string.chat_filter_meetups)
+                ChatFilter.PLACES -> stringResource(R.string.chat_filter_places)
+            }
+            ChoicePill(label, f == filter, { onFilter(f) })
+        }
+    }
+
+/** Empezar un chat con alguien a quien sigues o que te sigue. */
+@Composable
+private fun NewChatSheet(contacts: List<PublicProfile>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
-    val filtered = contacts.filter {
-        val q = query.trim().lowercase()
-        q.isEmpty() || (it.username ?: "").lowercase().contains(q) ||
-            (it.displayName ?: "").lowercase().contains(q)
-    }
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(16.dp)
-        ) {
-            Text(stringResource(R.string.chat_list_screen_v2_nuevo_mensaje), style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.size(8.dp))
-            val closeKeyboard = com.meteomontana.android.ui.components.rememberKeyboardDismisser()
-            com.meteomontana.android.ui.components.CumbreSearchField(query, { query = it },
-                stringResource(R.string.chat_list_screen_v2_buscar_entre_seguidores_seguidos), onSearch = { closeKeyboard() })
-            Spacer(Modifier.size(8.dp))
-            if (contacts.isEmpty()) {
-                Text(stringResource(R.string.chat_list_screen_v2_sigue_a_alguien_o_que),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp))
-            } else {
-                LazyColumn(Modifier.heightIn(max = 360.dp).dismissKeyboardOnScroll()) {
-                    items(filtered, key = { it.uid }) { p ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { closeKeyboard(); onPick(p.uid) }
-                                .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            if (p.photoUrl != null) {
-                                AsyncImage(model = p.photoUrl, contentDescription = null,
-                                    modifier = Modifier.size(36.dp).clip(CircleShape)
-                                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
-                            } else {
-                                Box(Modifier.size(36.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant))
-                            }
-                            Text("@" + (p.username ?: p.displayName ?: p.uid.take(6)),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-                }
+    val shown = contacts.filter { p -> query.isBlank() || listOfNotNull(p.username, p.displayName).any { it.contains(query.trim(), ignoreCase = true) } }
+    FloatingSheet(stringResource(R.string.chat_list_screen_v2_nuevo_mensaje), onDismiss) {
+        if (contacts.isEmpty()) { SheetNote(stringResource(R.string.chat_list_screen_v2_sigue_a_alguien_o_que)); return@FloatingSheet }
+        FloatingSearchField(query, { query = it }, stringResource(R.string.chat_list_screen_v2_buscar_entre_seguidores_seguidos), Modifier.fillMaxWidth().padding(vertical = 6.dp), onPage = true)
+        shown.forEach { p ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onPick(p.uid) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PersonAvatar(p.photoUrl, p.username ?: p.displayName, p.uid, 40.dp)
+                Text(
+                    p.username?.let { "@$it" } ?: p.displayName ?: p.uid.take(6), color = MaterialTheme.colorScheme.onBackground, fontFamily = Sans,
+                    fontWeight = FontWeight.SemiBold, fontSize = 15.sp
+                )
             }
-        }
-    }
-}
-
-/**
- * Fila con swipe estilo WhatsApp: arrastrar a la IZQUIERDA borra el chat;
- * arrastrar a la DERECHA lo marca como no leído (vuelve el badge).
- */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-private fun SwipeableConvRow(
-    avatarUrl: String?,
-    /** Uid de la otra persona: con él la foto lleva su aureola/efecto de título, como en el feed. */
-    userUid: String? = null,
-    name: String,
-    lastMessage: String,
-    unread: Long,
-    onClick: () -> Unit,
-    onDelete: () -> Unit,
-    onMarkUnread: () -> Unit,
-    isGroup: Boolean = false,
-    date: String = ""
-) {
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.EndToStart -> { onDelete(); true }       // izquierda → borrar
-                SwipeToDismissBoxValue.StartToEnd -> { onMarkUnread(); false }  // derecha → no leído (no quita la fila)
-                else -> false
-            }
-        }
-    )
-    SwipeToDismissBox(
-        state = state,
-        backgroundContent = {
-            when (state.dismissDirection) {
-                SwipeToDismissBoxValue.EndToStart -> SwipeBg(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    icon = CumbreIcons.Trash, label = stringResource(R.string.chat_list_screen_v2_borrar),
-                    alignment = Alignment.CenterEnd,
-                    tint = MaterialTheme.colorScheme.onErrorContainer)
-                SwipeToDismissBoxValue.StartToEnd -> SwipeBg(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    icon = Icons.Outlined.Email, label = stringResource(R.string.chat_list_screen_no_leido),
-                    alignment = Alignment.CenterStart,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                else -> {}
-            }
-        }
-    ) {
-        ConvRow(avatarUrl = avatarUrl, userUid = userUid, name = name, lastMessage = lastMessage,
-            unread = unread, onClick = onClick, isGroup = isGroup, date = date)
-    }
-}
-
-@Composable
-private fun SwipeBg(
-    color: androidx.compose.ui.graphics.Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    alignment: Alignment,
-    tint: androidx.compose.ui.graphics.Color
-) {
-    Box(
-        Modifier.fillMaxSize().background(color).padding(horizontal = 20.dp),
-        contentAlignment = alignment
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, contentDescription = label, tint = tint)
-            Text(label, color = tint, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
 
 @Composable
-private fun ConvRow(
-    avatarUrl: String?,
-    userUid: String? = null,
-    name: String,
-    lastMessage: String,
-    unread: Long,
-    onClick: () -> Unit,
-    isGroup: Boolean = false,
-    date: String = ""
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (isGroup) {
-            Box(Modifier.size(44.dp).clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
-                contentAlignment = Alignment.Center) {
-                Icon(CumbreIcons.People, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary)
-            }
-        } else if (avatarUrl != null) {
-            // Margen para que la aureola (se dibuja por fuera de la foto) no se corte.
-            AsyncImage(model = avatarUrl, contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.padding(3.dp)
-                    .userRing(userUid, 44.dp).size(44.dp).clip(CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
-        } else {
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(
-                    com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre),
-                contentDescription = null,
-                modifier = Modifier.size(44.dp).clip(CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(if (isGroup) name else "@$name", style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground)
-            Text(lastMessage, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1)
-        }
-        // Fecha arriba y, debajo, el contador de no leídos (como en iOS).
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (date.isNotEmpty()) {
-                Text(date, fontFamily = com.meteomontana.android.ui.theme.Mono, fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (unread > 0) {
-                Box(modifier = Modifier.size(22.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(if (unread > 9) "9+" else unread.toString(),
-                        color = androidx.compose.ui.graphics.Color.White,
-                        style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-    }
-}
-
-/** Filtros de la lista de mensajes. */
-private enum class ChatFilter(val label: Int) {
-    All(R.string.chat_filter_all), Unread(R.string.chat_filter_unread), Groups(R.string.chat_filter_groups)
-}
-
-/** Buscador en píldora + filtros con su recuento, igual que el de Escuelas. Espejo de ChatListView.searchBar (iOS). */
-@Composable
-private fun ChatSearchBar(
-    query: String, onQuery: (String) -> Unit,
-    filter: ChatFilter, onFilter: (ChatFilter) -> Unit,
-    counts: Map<ChatFilter, Int>
-) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        androidx.compose.material3.TextField(
-            value = query,
-            onValueChange = onQuery,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.chat_search_hint), style = MaterialTheme.typography.bodyMedium) },
-            leadingIcon = { Icon(CumbreIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-            trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) {
-                    Icon(CumbreIcons.Close, contentDescription = stringResource(com.meteomontana.android.core.ui.R.string.common_close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            shape = CircleShape,
-            colors = androidx.compose.material3.TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent
-            )
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChatFilter.entries.forEach { f ->
-                val on = f == filter
-                Row(
-                    Modifier.clip(CircleShape)
-                        .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                        .clickable { onFilter(f) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val fg = if (on) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onBackground
-                    Text(stringResource(f.label), color = fg, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    Text("${counts[f] ?: 0}", color = fg.copy(alpha = 0.8f), fontSize = 10.sp,
-                        fontFamily = com.meteomontana.android.ui.theme.Mono)
-                }
-            }
-        }
-    }
-}
+private fun DeleteSheet(onDismiss: () -> Unit, onDelete: () -> Unit) = FloatingSheet(
+    stringResource(R.string.chat_delete_title), onDismiss,
+    footer = { FloatingTextButton(stringResource(R.string.chat_list_screen_v2_borrar), Modifier.fillMaxWidth(), onClick = onDelete) }
+) { SheetNote(stringResource(R.string.chat_delete_note)) }

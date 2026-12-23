@@ -51,11 +51,11 @@ import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.parseLineStroke
 import com.meteomontana.android.ui.components.startTypeLabel
 import com.meteomontana.android.ui.screens.detail.Center
-import com.meteomontana.android.ui.screens.detail.EasyGrade
-import com.meteomontana.android.ui.screens.detail.GradePill
+import com.meteomontana.android.ui.components.EasyGrade
+import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.screens.schools.explore.Muted
 import com.meteomontana.android.ui.screens.schools.explore.rowTitle
-import com.meteomontana.android.ui.screens.schools.explore.stoneName
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 

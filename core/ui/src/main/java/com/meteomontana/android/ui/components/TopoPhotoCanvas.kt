@@ -30,7 +30,7 @@ import com.meteomontana.android.domain.util.renderTopo
 import com.meteomontana.android.ui.components.parseLineStroke
 import org.json.JSONArray
 import androidx.compose.ui.res.stringResource
-import com.meteomontana.android.R
+import com.meteomontana.android.core.ui.R
 
 /** Modelo UI de una línea/vía. Usa Offset de Compose (solo para la capa Android). */
 data class TopoLine(
@@ -147,7 +147,7 @@ fun TopoPhotoCanvas(
 }
 
 /** Traduce un DrawOp a llamadas de DrawScope. Android-specific (stays in androidMain). */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOp(
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOp(
     op: DrawOp,
     nc: android.graphics.Canvas
 ) {

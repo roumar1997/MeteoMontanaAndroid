@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.components.FloatingSearchField
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

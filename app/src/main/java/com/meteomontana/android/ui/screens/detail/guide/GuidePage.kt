@@ -52,7 +52,7 @@ import com.meteomontana.android.ui.screens.detail.Center
 import com.meteomontana.android.ui.screens.detail.GuideExtras
 import com.meteomontana.android.ui.screens.detail.SchoolBlocksViewModel
 import com.meteomontana.android.ui.screens.detail.gradeLabel
-import com.meteomontana.android.ui.screens.schools.explore.FloatingSearchField
+import com.meteomontana.android.ui.components.FloatingSearchField
 import com.meteomontana.android.ui.screens.schools.explore.LineGroupTitle
 import com.meteomontana.android.ui.screens.schools.explore.LineResultRow
 import com.meteomontana.android.ui.screens.schools.explore.LineRow

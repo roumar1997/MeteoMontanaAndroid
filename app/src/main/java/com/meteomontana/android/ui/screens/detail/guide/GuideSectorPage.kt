@@ -62,9 +62,9 @@ import com.meteomontana.android.ui.components.floating.FloatingHeader
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.components.floating.floatingCardColor
 import com.meteomontana.android.ui.screens.detail.BackIcon
-import com.meteomontana.android.ui.screens.detail.GradePill
+import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.screens.detail.SchoolBlocksViewModel
-import com.meteomontana.android.ui.screens.schools.explore.HelpIcon
+import com.meteomontana.android.ui.components.HelpIcon
 import com.meteomontana.android.ui.screens.schools.explore.Muted
 import com.meteomontana.android.ui.screens.schools.explore.rowTitle
 import com.meteomontana.android.ui.theme.Ok

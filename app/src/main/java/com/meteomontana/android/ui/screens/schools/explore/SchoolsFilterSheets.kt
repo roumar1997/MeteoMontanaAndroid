@@ -25,8 +25,8 @@ import com.meteomontana.android.ui.components.floating.FilterSection
 import com.meteomontana.android.ui.components.floating.FilterSheetScope
 import com.meteomontana.android.ui.components.floating.FloatingFilterSheet
 import com.meteomontana.android.ui.components.floating.GradeRangeBar
-import com.meteomontana.android.ui.screens.detail.EasyGrade
-import com.meteomontana.android.ui.screens.detail.GradePill
+import com.meteomontana.android.ui.components.EasyGrade
+import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.screens.gyms.GymsViewModel
 import com.meteomontana.android.ui.screens.gyms.gymActiveFilterCount
 import com.meteomontana.android.ui.screens.schools.EXPLORE_GRADE_LADDER

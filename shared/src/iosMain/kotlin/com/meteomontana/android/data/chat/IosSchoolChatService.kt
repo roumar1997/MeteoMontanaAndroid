@@ -1,5 +1,6 @@
 package com.meteomontana.android.data.chat
 
+import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.port.SchoolChatService
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,9 @@ data class IosSchoolMsgDto(
     val fromUid: String,
     val text: String,
     val createdAtMillis: Long,
+    val replyToId: String?,
+    val replyText: String?,
+    val replyFromUid: String?,
 )
 
 /**
@@ -28,30 +32,33 @@ data class IosSchoolMsgDto(
  */
 interface IosSchoolChatBridge {
     fun observeMessages(schoolId: String, limit: Int, onChange: (List<IosSchoolMsgDto>) -> Unit): IosChatListener
-    fun sendMessage(schoolId: String, text: String, completion: (String?) -> Unit)
+    fun sendMessage(schoolId: String, text: String, replyToId: String?, replyText: String?, replyFromUid: String?, completion: (String?) -> Unit)
 }
 
 class IosSchoolChatService(
     private val bridge: IosSchoolChatBridge,
 ) : SchoolChatService {
 
-    override fun observeMessages(schoolId: String, limit: Int): Flow<List<SchoolChatService.Message>> = callbackFlow {
+    override fun observeMessages(schoolId: String, limit: Int): Flow<List<ChatService.ChatMessage>> = callbackFlow {
         val listener = bridge.observeMessages(schoolId, limit) { dtos -> trySend(dtos.map { it.toModel() }) }
         awaitClose { listener.remove() }
     }
 
     @Throws(Exception::class)
-    override suspend fun sendMessage(schoolId: String, text: String): Unit =
+    override suspend fun sendMessage(schoolId: String, text: String, replyTo: ChatService.ChatMessage?): Unit =
         suspendCancellableCoroutine { cont ->
-            bridge.sendMessage(schoolId, text) { err ->
+            bridge.sendMessage(schoolId, text, replyTo?.id, replyTo?.text, replyTo?.fromUid) { err ->
                 if (err == null) cont.resume(Unit) else cont.resumeWithException(RuntimeException(err))
             }
         }
 
-    private fun IosSchoolMsgDto.toModel() = SchoolChatService.Message(
+    private fun IosSchoolMsgDto.toModel() = ChatService.ChatMessage(
         id = id,
         fromUid = fromUid,
         text = text,
         createdAtMillis = createdAtMillis.takeIf { it >= 0 },
+        replyToId = replyToId,
+        replyText = replyText,
+        replyFromUid = replyFromUid,
     )
 }

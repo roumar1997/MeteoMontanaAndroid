@@ -316,7 +316,7 @@ internal fun EntryRow(
             val eSplit = com.meteomontana.android.ui.components.rememberLineSplit(e.lineId)
             if (!eGrade.isNullOrBlank() && eSplit != null) {
                 // La altura parte la opinión: el grado va en dos colores.
-                com.meteomontana.android.ui.screens.detail.GradePill(eGrade, lineId = e.lineId)
+                com.meteomontana.android.ui.components.GradePill(eGrade, lineId = e.lineId)
             } else if (!eGrade.isNullOrBlank()) {
                 val gs = com.meteomontana.android.ui.theme.gradeChipStyle(eGrade)
                 Box(

@@ -5,10 +5,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 
 /** Dónde se dibuja la foto y si va entera (con su fondo desenfocado detrás). */
-internal data class PhotoPlace(val rect: Rect, val whole: Boolean)
+data class PhotoPlace(val rect: Rect, val whole: Boolean)
 
 /** Dónde va la foto dentro de su hueco: llenándolo y centrada en lo dibujado, o entera si las líneas no caben. */
-internal fun placePhoto(photo: Size, box: Size, clear: Float, points: List<Offset>, whole: Boolean): PhotoPlace {
+fun placePhoto(photo: Size, box: Size, clear: Float, points: List<Offset>, whole: Boolean): PhotoPlace {
     val visible = box.height - clear
     val cover = maxOf(box.width / photo.width, box.height / photo.height)
     val w = photo.width * cover

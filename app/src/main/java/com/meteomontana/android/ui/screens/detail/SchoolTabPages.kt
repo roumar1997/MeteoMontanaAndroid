@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.domain.model.presence.PresencePlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,7 +55,7 @@ internal fun SchoolTabPages(
         onRefresh = {
             refreshing = true
             models.detail.load()
-            models.presence.load(s.school.id, models.myUid)
+            models.presence.load(PresencePlace.School(s.school.id), s.school.name)
             scope.launch { delay(800); refreshing = false }
         },
         // Se queda con los toques: si no, moverían el mapa de debajo.

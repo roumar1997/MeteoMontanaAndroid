@@ -54,7 +54,7 @@ import com.meteomontana.android.domain.usecase.journal.GoalProgress
 import com.meteomontana.android.domain.usecase.journal.StyleShare
 import com.meteomontana.android.domain.usecase.journal.YearComparison
 import com.meteomontana.android.domain.usecase.journal.YearGoal
-import com.meteomontana.android.ui.screens.detail.GradePill
+import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.theme.EyebrowTextStyle
 import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Ok

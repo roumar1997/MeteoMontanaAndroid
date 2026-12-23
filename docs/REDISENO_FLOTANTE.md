@@ -183,3 +183,29 @@ la maqueta y la app sigue funcionando entera al acabarla. A `main` va todo junto
 - **Todos los iconos, como los del iPhone** (compartir, chats, perfil, avisos, mapa…). En Android salen de `CumbreIcons`
   (`core:designsystem`), dibujados por nosotros con la misma forma porque los de Apple no se pueden usar fuera de sus sistemas.
   Icono nuevo en Android: se añade ahí con el nombre de su gemelo de iOS, no se coge de Material.
+
+## Aportar, proponer y editar (pedido por Álvaro el 2026-12-23)
+
+No estaba en la maqueta: se hace en el mismo estilo flotante, sin perder ninguna opción de hoy.
+
+| De dónde se entra | Qué se puede hacer |
+|---|---|
+| «Aportar», en la cabecera de Escuelas | Una piedra desde una foto (la foto dice la escuela) · una escuela nueva |
+| «Proponer», en el mapa de la escuela | Piedra · piedra desde una foto · parking · sector · seguir una piedra a medias |
+| «Proponer», apartado Corregir | Posición de lo que se toque en el mapa · nombre de la escuela · estilo (bloque, vía o los dos) |
+| Dentro de una piedra | Añadir líneas y fotos · ordenar fotos · corregir nombre, grado, inicio y trazo de una línea · trazar el muro |
+| Rocódromo | Avisar de datos mal o que faltan |
+| Perfil | Mis propuestas y mis contribuciones |
+
+Pantallas que cambian:
+1. **Elegir qué proponer**: hoja flotante en dos grupos, Añadir y Corregir, con icono y una frase por opción.
+2. **Colocar en el mapa**: el mapa no se tapa; barra flotante con el paso y los botones Cancelar y Seguir.
+3. **Piedra nueva y añadir líneas**: a pantalla completa, foto a todo lo ancho con sus líneas y tarjetas por línea (número, nombre, grado, inicio).
+4. **Dibujar la línea**: foto entera y herramientas flotantes (deshacer, borrar, unir, ver todas, guardar).
+5. **Corregir una línea**: el mismo formulario, con lo que hay ahora a la vista.
+6. **Parking, sector, nombre y estilo**: hojas cortas; en las correcciones se ve «ahora» y «propuesto».
+7. **Enviado**: aviso con el tiempo de revisión, o «publicado» si es de confianza; sin cobertura, «se envía sola».
+8. **Escuela nueva** y **mis propuestas**: tarjetas flotantes.
+
+Se conservan los borradores, el envío sin cobertura, la guía por pasos y el EXIF de la foto. En los textos cuadran la modalidad
+(bloque, vía) y los nombres de siempre. Va después de Quedadas y antes de Feed.

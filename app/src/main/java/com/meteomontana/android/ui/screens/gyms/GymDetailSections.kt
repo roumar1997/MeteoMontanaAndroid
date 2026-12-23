@@ -38,7 +38,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.SchoolPresence
 import com.meteomontana.android.domain.model.gym.Gym
-import com.meteomontana.android.ui.components.PresencePrivacySheet
 import com.meteomontana.android.ui.theme.CumbreStatCardShape
 import com.meteomontana.android.ui.theme.EyebrowTextStyle
 import com.meteomontana.android.ui.theme.Serif

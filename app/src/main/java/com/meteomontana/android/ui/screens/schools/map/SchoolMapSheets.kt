@@ -25,7 +25,7 @@ import com.meteomontana.android.ui.components.floating.FloatingFilterSheet
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.SheetToggle
-import com.meteomontana.android.ui.screens.schools.explore.stoneName
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.util.CatalogLabels
 

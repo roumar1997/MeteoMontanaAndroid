@@ -10,19 +10,17 @@ import kotlinx.coroutines.flow.Flow
  * miembro, este no.
  */
 interface SchoolChatService {
-    // Solo fromUid: el nombre/foto de quien escribe se resuelve por uid con
-    // GetPublicProfileUseCase (mismo patrón que GroupChatView.resolveNames),
-    // no se denormaliza en el mensaje.
-    data class Message(
-        val id: String,
-        val fromUid: String,
-        val text: String,
-        val createdAtMillis: Long?,
-    )
-
-    /** En vivo, últimos [limit] mensajes de la escuela (más recientes primero, invertidos al pintar). */
-    fun observeMessages(schoolId: String, limit: Int): Flow<List<Message>>
+    /**
+     * En vivo, los últimos [limit] mensajes, del más antiguo al más nuevo. [schoolId] es el `chatId` del sitio (los rocódromos
+     * van como `gym-7`). El nombre y la foto de quien escribe no vienen en el mensaje: se piden por su uid.
+     */
+    fun observeMessages(schoolId: String, limit: Int): Flow<List<ChatService.ChatMessage>>
 
     @Throws(Exception::class)
-    suspend fun sendMessage(schoolId: String, text: String)
+    suspend fun sendMessage(schoolId: String, text: String, replyTo: ChatService.ChatMessage?)
+
+    companion object {
+        /** Tope de letras de las reglas de Firestore para estos chats. */
+        const val MAX_TEXT: Int = 500
+    }
 }

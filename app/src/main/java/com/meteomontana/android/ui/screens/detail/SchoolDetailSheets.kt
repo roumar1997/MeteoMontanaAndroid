@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.presence.PresencePeopleSheet
+import com.meteomontana.android.ui.presence.PresenceUiState
+import com.meteomontana.android.ui.presence.rememberPresenceToggle
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
@@ -17,8 +20,6 @@ import com.meteomontana.android.domain.model.SectorHours
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.ui.components.HelpSheet
 import com.meteomontana.android.ui.components.LocalSchoolRestrictions
-import com.meteomontana.android.ui.components.PresenceAllSheet
-import com.meteomontana.android.ui.components.PresencePrivacySheet
 import com.meteomontana.android.ui.components.ProcessionaryInfoSheet
 import com.meteomontana.android.ui.components.RestrictionsSheet
 import com.meteomontana.android.ui.components.floating.FloatingSheet
@@ -50,8 +51,10 @@ internal fun SchoolDetailSheets(
         oferta = s.ofertaFotosOffline, progreso = s.descargaFotos, fallidas = s.fotosOfflineFallidas,
         onDescargar = models.detail::descargarFotosOffline, onRechazar = models.detail::rechazarFotosOffline, onCerrarAviso = models.detail::limpiarAvisoFotos
     )
+    val presence by models.presence.state.collectAsStateWithLifecycle()
+    val toggleHere = rememberPresenceToggle(presence, models.presence)
     when (ui.sheet) {
-        DetailSheet.MENU -> SchoolMenuSheet(s, ui, models, tab, exits)
+        DetailSheet.MENU -> SchoolMenuSheet(s, ui, models, tab, exits, presence, toggleHere)
         DetailSheet.GRADE -> {
             val state by models.blocks.state.collectAsStateWithLifecycle()
             SchoolGradeSheet(state, s.blocks, models.blocks, { block, line -> close(); ui.map.stoneLine = line.name; ui.map.stone = block }, close)
@@ -62,8 +65,7 @@ internal fun SchoolDetailSheets(
             val selected by models.aspects.selected.collectAsStateWithLifecycle()
             MapAspectSheet(all, selected, models.aspects::select, close)
         }
-        DetailSheet.PEOPLE -> PresenceAllSheet(models.presence.people, models.myUid, close) { uid, name -> close(); exits.onOpenChat(uid, name) }
-        DetailSheet.PRIVACY -> PresencePrivacySheet(onConfirm = { close(); models.presence.toggle(s.school.id, models.myUid) }, onDismiss = close)
+        DetailSheet.PEOPLE -> PresencePeopleSheet(presence.people, models.myUid, close) { uid -> close(); exits.onOpenChat(uid, "") }
         DetailSheet.APPROACHES -> ApproachListSheet(s.approaches, close) { close(); ui.following = it }
         DetailSheet.SEARCH -> SchoolViaSearchDialog(s.blocks, models.detail, onPicked = close, onDismiss = close)
         DetailSheet.HELP -> HelpSheet(topicKey = "detail", onDismiss = close)
@@ -81,17 +83,19 @@ internal fun SchoolDetailSheets(
 private fun approachTo(all: List<Approach>, id: String): Approach? = all.filter { it.toBlockId == id }.let { l -> l.firstOrNull { it.isVerified } ?: l.firstOrNull() }
 
 @Composable
-private fun SchoolMenuSheet(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, models: SchoolDetailModels, tab: SchoolTab, exits: SchoolDetailExits) {
+private fun SchoolMenuSheet(
+    s: SchoolDetailUiState.Success, ui: SchoolDetailUi, models: SchoolDetailModels, tab: SchoolTab, exits: SchoolDetailExits,
+    presence: PresenceUiState, onToggleHere: () -> Unit
+) {
     val context = LocalContext.current
     val guides = LocalGuideController.current
     val school = s.school
     fun go(next: DetailSheet? = null, action: () -> Unit = {}) { ui.sheet = next; action() }
     FloatingSheet(school.name, { ui.sheet = null }) {
         SheetAction(CumbreIcons.Bubbles, stringResource(R.string.fl_menu_chat), { go { exits.onOpenSchoolChat(school.name) } })
-        val here = models.presence.iAmHere
-        SheetAction(CumbreIcons.Pin, stringResource(if (here) R.string.fl_menu_leave else R.string.fl_menu_here),
-            { if (here) go { models.presence.toggle(school.id, models.myUid) } else go(DetailSheet.PRIVACY) },
-            detail = models.presence.people.size.takeIf { it > 0 }?.let { stringResource(R.string.fl_here_now, it) })
+        SheetAction(CumbreIcons.Pin, stringResource(if (presence.here) R.string.fl_menu_leave else R.string.fl_menu_here),
+            { go { onToggleHere() } },
+            detail = presence.people.size.takeIf { it > 0 }?.let { stringResource(R.string.fl_here_now, it) })
         SheetAction(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), { go { openDirections(context, school.lat, school.lon) } })
         if (s.approaches.isNotEmpty()) SheetAction(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.fl_menu_approaches),
             { go(DetailSheet.APPROACHES) }, detail = "${s.approaches.size}")
@@ -109,7 +113,7 @@ private fun SchoolMenuSheet(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, 
         )
         SheetAction(Icons.Outlined.BugReport, stringResource(if (school.processionaryAlertActive) R.string.fl_menu_caterpillar_alert else R.string.fl_menu_caterpillar),
             { go(DetailSheet.PROCESSIONARY) }, tint = if (school.processionaryAlertActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-        SheetAction(CumbreIcons.Help, stringResource(R.string.fl_help), {
+        SheetAction(CumbreIcons.Help, stringResource(com.meteomontana.android.core.ui.R.string.fl_help), {
             // La primera vez cuenta la pantalla y sigue con la pestaña; luego, solo la pestaña.
             if (guides.startScreenAndTab("detail", tab.guideKey)) go() else { guides.markUsed("detail"); go(DetailSheet.HELP) }
         })

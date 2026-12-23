@@ -38,10 +38,10 @@ import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.guide.GuideHost
 import com.meteomontana.android.ui.screens.FullPage
-import com.meteomontana.android.ui.screens.detail.GradePill
-import com.meteomontana.android.ui.screens.schools.explore.HelpIcon
+import com.meteomontana.android.ui.components.GradePill
+import com.meteomontana.android.ui.components.HelpIcon
 import com.meteomontana.android.ui.screens.schools.explore.rowTitle
-import com.meteomontana.android.ui.screens.schools.explore.stoneName
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.theme.Sans
 import java.time.LocalDate
 

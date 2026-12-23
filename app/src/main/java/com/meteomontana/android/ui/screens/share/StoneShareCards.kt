@@ -51,7 +51,7 @@ import com.meteomontana.android.ui.components.parseLineStroke
 import com.meteomontana.android.ui.components.startTypeLabel
 import com.meteomontana.android.ui.screens.detail.stone.StoneFace
 import com.meteomontana.android.ui.screens.detail.stone.StoneLine
-import com.meteomontana.android.ui.screens.schools.explore.stoneName
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
@@ -253,7 +253,7 @@ private fun ShotLines(shot: StoneShot, dark: Boolean, max: Int) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { item ->
                     Row(Modifier.weight(1f).height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val easy = lineColor(item.line.grade) == com.meteomontana.android.ui.screens.detail.EasyGrade
+                        val easy = lineColor(item.line.grade) == com.meteomontana.android.ui.components.EasyGrade
                         Box(Modifier.size(17.dp).background(lineColor(item.line.grade), CircleShape), contentAlignment = Alignment.Center) {
                             Text("${item.number}", color = if (easy) Color(0xFF1C1C1A) else Color.White, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 10.sp, platformStyle = NoFontPadding))
                         }

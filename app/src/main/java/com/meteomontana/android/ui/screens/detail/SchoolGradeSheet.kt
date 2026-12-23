@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.components.EasyGrade
+import com.meteomontana.android.ui.components.GradePill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,7 +45,7 @@ import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.FloatingFilterSheet
 import com.meteomontana.android.ui.components.floating.FloatingSegment
 import com.meteomontana.android.ui.components.floating.FloatingSegmented
-import com.meteomontana.android.ui.screens.schools.explore.stoneName
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.terraFillColor

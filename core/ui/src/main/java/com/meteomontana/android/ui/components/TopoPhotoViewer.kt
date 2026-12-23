@@ -30,7 +30,7 @@ import androidx.compose.ui.Alignment
 import coil.compose.AsyncImage
 import com.meteomontana.android.domain.util.renderTopo
 import androidx.compose.ui.res.stringResource
-import com.meteomontana.android.R
+import com.meteomontana.android.core.ui.R
 
 /**
  * Foto de topo para MIRAR una piedra: llena el hueco, se amplía con dos dedos (o doble toque) y la línea elegida va gruesa

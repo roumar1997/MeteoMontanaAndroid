@@ -7,6 +7,7 @@ import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.PrivateProfile
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.port.AuthService
+import com.meteomontana.android.domain.chat.ChatLinks
 import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase
@@ -33,7 +34,9 @@ data class ChatUiState(
      *  que cargar (muestra el botón "Mensajes anteriores"). */
     val canLoadMore: Boolean = false,
     /** Mensaje al que estoy respondiendo (cita), o null. */
-    val replyingTo: ChatService.ChatMessage? = null
+    val replyingTo: ChatService.ChatMessage? = null,
+    /** El último mensaje no salió. */
+    val sendFailed: Boolean = false
 )
 
 @HiltViewModel
@@ -138,9 +141,12 @@ class ChatViewModel @Inject constructor(
         _state.value = _state.value.copy(replyingTo = null)
     }
 
+    fun sendFailedShown() { _state.value = _state.value.copy(sendFailed = false) }
+
     fun send(text: String) {
         if (!_state.value.canWrite) return
-        val reply = _state.value.replyingTo
+        // Se cita lo que se lee: de una tarjeta, su pie y no su enlace.
+        val reply = _state.value.replyingTo?.let { it.copy(text = ChatLinks.preview(it.text)) }
         _state.value = _state.value.copy(replyingTo = null)
         // Eco optimista: muestra el mensaje YA (estilo WhatsApp), antes de tocar la
         // red. Se reconcilia cuando llega el mensaje real del servidor.
@@ -174,6 +180,7 @@ class ChatViewModel @Inject constructor(
                     if (!started) {
                         pending.remove(optimistic)
                         rebuildMessages()
+                        _state.value = _state.value.copy(sendFailed = true)
                         return@launch
                     }
                     conversationEnsured = true
@@ -189,7 +196,8 @@ class ChatViewModel @Inject constructor(
             }.isSuccess
             // Si el mensaje se escribió en Firestore con éxito, pedimos al backend
             // que dispare la push notification al receptor.
-            if (ok) runCatching { notifyChatMessage(otherUid, text) }
+            if (ok) runCatching { notifyChatMessage(otherUid, ChatLinks.preview(text)) }
+            else _state.value = _state.value.copy(sendFailed = true)
         }
     }
 }

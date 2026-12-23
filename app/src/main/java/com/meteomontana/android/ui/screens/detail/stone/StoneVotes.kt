@@ -64,7 +64,7 @@ import com.meteomontana.android.ui.components.gradeParts
 import com.meteomontana.android.ui.components.hasHeightData
 import com.meteomontana.android.ui.components.heightLabel
 import com.meteomontana.android.ui.components.nextGradeVote
-import com.meteomontana.android.ui.screens.detail.EasyGrade
+import com.meteomontana.android.ui.components.EasyGrade
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 

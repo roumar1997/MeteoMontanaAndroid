@@ -9,7 +9,6 @@
     <string name="fl_only_map">Ver solo el mapa</string>
     <string name="fl_back_to_list">Volver a la lista</string>
     <string name="fl_map_layers">Satélite o topográfico</string>
-    <string name="fl_help">Ayuda</string>
     <string name="fl_hidden_below">%1$d debajo de la lista</string>
     <string name="fl_mini_best">La mejor: %1$s, %2$d</string>
     <string name="fl_mini_tap">Toca para ver la lista</string>
@@ -49,7 +48,6 @@
     <plurals name="fl_routes"><item quantity="one">%1$d vía</item><item quantity="other">%1$d vías</item></plurals>
     <plurals name="fl_lines"><item quantity="one">%1$d línea</item><item quantity="other">%1$d líneas</item></plurals>
     <plurals name="fl_lines_pill"><item quantity="one">%1$d vía o bloque</item><item quantity="other">%1$d vías y bloques</item></plurals>
-    <string name="fl_stone_n">Piedra %1$s</string>
     <plurals name="fl_people"><item quantity="one">%1$d persona</item><item quantity="other">%1$d personas</item></plurals>
     <string name="fl_sort_near">Más cerca</string>
     <string name="fl_sort_score">Mejor nota</string>

@@ -98,7 +98,6 @@
     <string name="share_feed_post_image_v4_miralo_en_cumbre">Check it out on Cumbre: %1$s</string>
     <string name="share_feed_post_image_v4_proyecto_conseguido">PROJECT SENT</string>
     <string name="share_feed_post_image_v4_piedra_nueva">NEW BOULDER</string>
-    <string name="share_feed_post_image_v4_via_nueva">NEW ROUTE</string>
     <string name="share_feed_post_image_v4_via_hecha">ROUTE DONE</string>
     <string name="share_feed_post_image_v4_bloque_hecho">BOULDER DONE</string>
     <string name="w_done_caps">DONE</string>
@@ -106,7 +105,6 @@
     <string name="share_feed_post_image_v2_por_1_s">by %1$s</string>
     <string name="share_feed_post_image_v2_cumbre">⛰ CUMBRE</string>
     <string name="w_boulder_caps2">BOULDER</string>
-    <string name="share_line_image_v2_1_s_vias_mas">+%1$s more %2$s</string>
     <string name="share_utils_v4_perfil_de_en_cumbre_n">%1$s\'s profile on Cumbre:\n</string>
     <string name="share_utils_v3_compartir_perfil">Share profile</string>
     <string name="share_profile_image_v2_escala_conmigo_en_cumbre">CLIMB WITH ME ON CUMBRE</string>
@@ -145,7 +143,6 @@
     <string name="guide_help">HELP</string>
     <string name="guides_toggle_title">Explain each screen to me</string>
     <string name="guides_toggle_hint">A “?” blinks the first time you open a screen. You can change this in Settings.</string>
-    <string name="first_time_hint_v2_entendido">Got it</string>
     <string name="verified">Verified</string>
     <string name="gear_rope">Rope</string>
     <string name="gear_grigri">Gri-gri</string>
@@ -198,4 +195,25 @@
     <string name="feed_kind_new_line_boulder">NEW BOULDER</string>
     <string name="feed_kind_new_line_route">NEW ROUTE</string>
     <string name="feed_kind_new_line_generic">NEW CLIMB</string>
+    <string name="topo_photo_canvas_v2_foto">Photo</string>
+    <string name="topo_photo_viewer_v2_foto_de_la_piedra">Boulder photo</string>
+    <string name="schools_card_no_score">No score</string>
+    <string name="here_button">Here</string>
+    <string name="here_on">Others can see you are here</string>
+    <string name="here_off">You are no longer here</string>
+    <string name="here_too_far">You are too far away: to tap “Here” you must be within %1$d km.</string>
+    <string name="here_no_location">Turn on your phone’s location to tap “Here”.</string>
+    <string name="here_error_load">Couldn’t load who is here. Check your connection.</string>
+    <string name="here_error_mark">Couldn’t mark you as here. Check your connection.</string>
+    <string name="here_error_clear">Couldn’t remove it. Check your connection.</string>
+    <string name="here_count">%1$d here now</string>
+    <string name="here_nobody">Nobody right now</string>
+    <string name="here_sheet_title">Here now</string>
+    <string name="here_sheet_empty">Nobody has tapped “Here” yet.</string>
+    <string name="here_me">You</string>
+    <string name="here_privacy_title">When you tap “Here”</string>
+    <string name="here_privacy_body">Anyone who opens this place will see you are here and can message you, even if your profile is private. Only your followers can see your full profile. It turns off by itself after 10 hours, or whenever you want.</string>
+    <string name="here_privacy_ok">Got it, I’m here</string>
+    <string name="fl_stone_n">Rock %1$s</string>
+    <string name="fl_help">Help</string>
 </resources>

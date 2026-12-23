@@ -291,7 +291,7 @@ internal fun FeedCommentRow(
         ) { authorUid?.let(onOpenUser) }
         Column(Modifier.weight(1f)) {
           Column(
-              Modifier.chatBubbleSurface(isMine = false).padding(horizontal = 12.dp, vertical = 8.dp)
+              Modifier.chatBubbleSurface().padding(horizontal = 12.dp, vertical = 8.dp)
           ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
@@ -40,7 +41,7 @@ import com.meteomontana.android.ui.components.ScoreRing
 import com.meteomontana.android.ui.components.floating.floatingCardColor
 import com.meteomontana.android.ui.components.rainBlue
 import com.meteomontana.android.ui.components.startTypeLabel
-import com.meteomontana.android.ui.screens.detail.GradePill
+import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.screens.schools.EXPLORE_GRADE_LADDER
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
@@ -174,10 +175,6 @@ fun LineResultRow(row: LineRow.Line, showSchool: Boolean, trailing: (@Composable
 fun LineGroupTitle(text: String) = Text(
     text, Modifier.fillMaxWidth().cardSlice(first = true, last = false).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp), style = rowTitle(16)
 )
-
-/** Muchas piedras se llaman solo «6»: suelto no se entiende. */
-@Composable
-internal fun stoneName(name: String): String = if (name.trim().toIntOrNull() != null) stringResource(R.string.fl_stone_n, name.trim()) else name
 
 /** «523 líneas en 11 escuelas» y el cambio entre verlas por escuela o seguidas. */
 @Composable

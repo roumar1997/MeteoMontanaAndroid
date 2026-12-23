@@ -25,7 +25,7 @@ object MapStyles {
     )
     // Esri World Imagery — OJO orden {z}/{y}/{x} (distinto de OSM/Topo).
     val SATELLITE = listOf(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        com.meteomontana.android.domain.util.MapTiles.SATELLITE,
     )
     val DARK = listOf(
         "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",

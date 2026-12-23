@@ -118,10 +118,11 @@ internal fun SchoolMapTop(
     val aspect by models.aspects.selected.collectAsStateWithLifecycle()
     val aspects by models.aspects.orientations.collectAsStateWithLifecycle()
     val restrictions = LocalSchoolRestrictions.current
+    val presence by models.presence.state.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(Modifier.padding(horizontal = Floating.Side)) {
             MapChipsRow(
-                MapChipsState(gradeLabel(guide), guide.stoneFilter.isActive || guide.withBeta, s.forecast?.current, windOn, aspect, aspects.isNotEmpty(), models.presence.people.size),
+                MapChipsState(gradeLabel(guide), guide.stoneFilter.isActive || guide.withBeta, s.forecast?.current, windOn, aspect, aspects.isNotEmpty(), presence.people.size),
                 MapChipsActions(
                     onGrade = { ui.sheet = DetailSheet.GRADE }, onWind = onWind, onAspect = { ui.sheet = DetailSheet.ASPECT },
                     onPeople = { ui.sheet = DetailSheet.PEOPLE }, onPropose = { ui.map.proposal.proposeOpen = true }

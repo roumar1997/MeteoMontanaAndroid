@@ -28,20 +28,28 @@ final class SchoolChatBridge: NSObject, IosSchoolChatBridge {
                         id: doc.documentID,
                         fromUid: d["fromUid"] as? String ?? "",
                         text: d["text"] as? String ?? "",
-                        createdAtMillis: self.millis(d["createdAt"]))
+                        createdAtMillis: self.millis(d["createdAt"]),
+                        replyToId: d["replyToId"] as? String,
+                        replyText: d["replyText"] as? String,
+                        replyFromUid: d["replyFromUid"] as? String)
                 } ?? []
                 onChange(list)
             }
         return ChatListenerHandle(reg)
     }
 
-    func sendMessage(schoolId: String, text: String, completion: @escaping (String?) -> Void) {
+    func sendMessage(schoolId: String, text: String, replyToId: String?, replyText: String?, replyFromUid: String?,
+                     completion: @escaping (String?) -> Void) {
         guard let me = Auth.auth().currentUser?.uid else { completion(L("No hay sesión")); return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count <= 500 else { completion(L("Mensaje vacío o muy largo")); return }
+        var data: [String: Any] = ["fromUid": me, "text": trimmed, "createdAt": Timestamp(date: Date())]
+        if let replyToId {
+            data["replyToId"] = replyToId
+            data["replyText"] = replyText
+            data["replyFromUid"] = replyFromUid
+        }
         db.collection("school_chats").document(schoolId).collection("messages")
-            .addDocument(data: ["fromUid": me, "text": trimmed, "createdAt": Timestamp(date: Date())]) { err in
-                completion(err?.localizedDescription)
-            }
+            .addDocument(data: data) { err in completion(err?.localizedDescription) }
     }
 }

@@ -98,7 +98,6 @@
     <string name="share_feed_post_image_v4_miralo_en_cumbre">Míralo en Cumbre: %1$s</string>
     <string name="share_feed_post_image_v4_proyecto_conseguido">PROYECTO CONSEGUIDO</string>
     <string name="share_feed_post_image_v4_piedra_nueva">PIEDRA NUEVA</string>
-    <string name="share_feed_post_image_v4_via_nueva">VÍA NUEVA</string>
     <string name="share_feed_post_image_v4_via_hecha">VÍA HECHA</string>
     <string name="share_feed_post_image_v4_bloque_hecho">BLOQUE HECHO</string>
     <string name="w_done_caps">HECHO</string>
@@ -106,7 +105,6 @@
     <string name="share_feed_post_image_v2_por_1_s">por %1$s</string>
     <string name="share_feed_post_image_v2_cumbre">⛰ CUMBRE</string>
     <string name="w_boulder_caps2">BLOQUE</string>
-    <string name="share_line_image_v2_1_s_vias_mas">+%1$s %2$s más</string>
     <string name="share_utils_v4_perfil_de_en_cumbre_n">Perfil de %1$s en Cumbre:\n</string>
     <string name="share_utils_v3_compartir_perfil">Compartir perfil</string>
     <string name="share_profile_image_v2_escala_conmigo_en_cumbre">ESCALA CONMIGO EN CUMBRE</string>
@@ -145,7 +143,6 @@
     <string name="guide_help">AYUDA</string>
     <string name="guides_toggle_title">Explicarme cada pantalla</string>
     <string name="guides_toggle_hint">Un “?” parpadea la primera vez que entras. Puedes cambiarlo en Ajustes.</string>
-    <string name="first_time_hint_v2_entendido">Entendido</string>
     <string name="verified">Verificado</string>
     <string name="gear_rope">Cuerda</string>
     <string name="gear_grigri">Gri-gri</string>
@@ -198,4 +195,25 @@
     <string name="feed_kind_new_line_boulder">BLOQUE NUEVO</string>
     <string name="feed_kind_new_line_route">VÍA NUEVA</string>
     <string name="feed_kind_new_line_generic">ASCENSO NUEVO</string>
+    <string name="topo_photo_canvas_v2_foto">Foto</string>
+    <string name="topo_photo_viewer_v2_foto_de_la_piedra">Foto de la piedra</string>
+    <string name="schools_card_no_score">Sin nota</string>
+    <string name="here_button">Aquí</string>
+    <string name="here_on">Los demás ven que estás aquí</string>
+    <string name="here_off">Ya no estás aquí</string>
+    <string name="here_too_far">Estás demasiado lejos: para marcar «Aquí» hay que estar a menos de %1$d km.</string>
+    <string name="here_no_location">Activa la ubicación del móvil para marcar «Aquí».</string>
+    <string name="here_error_load">No se pudo cargar quién hay aquí. Comprueba tu conexión.</string>
+    <string name="here_error_mark">No se pudo marcar. Comprueba tu conexión.</string>
+    <string name="here_error_clear">No se pudo quitar. Comprueba tu conexión.</string>
+    <string name="here_count">%1$d aquí ahora</string>
+    <string name="here_nobody">Nadie ahora</string>
+    <string name="here_sheet_title">Aquí ahora</string>
+    <string name="here_sheet_empty">Nadie ha pulsado «Aquí» todavía.</string>
+    <string name="here_me">Tú</string>
+    <string name="here_privacy_title">Al marcar «Aquí»</string>
+    <string name="here_privacy_body">Cualquiera que abra este sitio verá que estás aquí y podrá escribirte, aunque tu perfil sea privado. Tu perfil completo solo lo ve quien te sigue. Se quita solo a las 10 horas, o cuando tú quieras.</string>
+    <string name="here_privacy_ok">Entendido, estoy aquí</string>
+    <string name="fl_stone_n">Piedra %1$s</string>
+    <string name="fl_help">Ayuda</string>
 </resources>

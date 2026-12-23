@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,7 @@ import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.ui.components.LineThumb
 import com.meteomontana.android.ui.components.floating.floatingCard
-import com.meteomontana.android.ui.screens.detail.GradePill
+import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.theme.EyebrowTextStyle
 
 /** Lo que encuentra el buscador de Escuelas (a partir de dos letras): escuelas y, debajo, vías y bloques sueltos. */

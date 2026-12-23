@@ -191,7 +191,7 @@ fun MainScreen(
     // bottomInset del chat pasa a ~0 (campo pegado abajo, sobre el teclado).
     val sheetEntry by sheetNav.currentBackStackEntryAsState()
     val sheetShowsChat = sheetVisible &&
-        sheetEntry?.destination?.route in setOf(Routes.CHAT, Routes.GROUP_CHAT)
+        sheetEntry?.destination?.route in setOf(Routes.CHAT, Routes.GROUP_CHAT, Routes.SCHOOL_CHAT, com.meteomontana.android.ui.navigation.GymNav.CHAT)
     // Mientras se enseña la bienvenida no hay barra de pestañas ni burbuja: taparían "Ahora no" y el interruptor.
     var onboardingActive by remember { androidx.compose.runtime.mutableStateOf(false) }
     var meetupsFiltering by remember { androidx.compose.runtime.mutableStateOf(false) }

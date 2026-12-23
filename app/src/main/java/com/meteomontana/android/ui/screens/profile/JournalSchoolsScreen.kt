@@ -156,7 +156,7 @@ private fun SchoolRow(school: SchoolStats, top: Int, onClick: () -> Unit) {
             }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            school.maxGrade?.takeIf { it.isNotBlank() }?.let { com.meteomontana.android.ui.screens.detail.GradePill(it) }
+            school.maxGrade?.takeIf { it.isNotBlank() }?.let { com.meteomontana.android.ui.components.GradePill(it) }
             Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
         }
     }

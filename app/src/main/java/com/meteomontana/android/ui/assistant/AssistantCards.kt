@@ -50,7 +50,7 @@ import com.meteomontana.android.domain.model.AssistantStone
 import com.meteomontana.android.domain.model.AssistantWeather
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.LineSearchHit
-import com.meteomontana.android.ui.screens.detail.GradePill
+import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.screens.schools.MiniTopoThumbnail
 import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Ok

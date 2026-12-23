@@ -70,25 +70,8 @@ fun NavGraphBuilder.gymRoutes(nav: Navigator) {
     gymSocialRoutes(nav)
 }
 
-/** Chat del rocódromo y «crear quedada aquí». */
+/** «Crear quedada aquí». */
 private fun NavGraphBuilder.gymSocialRoutes(nav: Navigator) {
-    composable(
-        route = GymNav.CHAT,
-        arguments = listOf(
-            navArgument("gymId") { type = NavType.StringType },
-            navArgument("name") { type = NavType.StringType; defaultValue = "" }
-        )
-    ) { entry ->
-        GymChatScreen(
-            gymId = entry.arguments?.getString("gymId")?.toLongOrNull() ?: -1L,
-            gymName = entry.arguments?.getString("name").orEmpty(),
-            myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "",
-            onBack = nav::back,
-            onOpenChat = { uid -> nav.navigate(Destination.Chat(uid)) },
-            onOpenProfile = { uid -> nav.navigate(Destination.PublicProfile(uid)) },
-            bottomInset = com.meteomontana.android.ui.components.LocalTabBarInset.current
-        )
-    }
     composable(
         route = GymNav.MEETUP,
         arguments = listOf(

@@ -62,7 +62,7 @@ import com.meteomontana.android.domain.util.renderTopo
 import com.meteomontana.android.ui.components.parseLineStroke
 import com.meteomontana.android.ui.components.toLineData
 import com.meteomontana.android.ui.components.toTopoLines
-import com.meteomontana.android.ui.screens.detail.EasyGrade
+import com.meteomontana.android.ui.components.EasyGrade
 import com.meteomontana.android.ui.screens.detail.stone.StoneLine
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans

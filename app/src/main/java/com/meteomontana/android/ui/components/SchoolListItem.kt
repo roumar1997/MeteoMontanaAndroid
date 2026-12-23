@@ -2,7 +2,6 @@ package com.meteomontana.android.ui.components
 
 import com.meteomontana.android.util.CatalogLabels
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,17 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalDensity
 import com.meteomontana.android.domain.model.SchoolScore
 import com.meteomontana.android.domain.util.WindGuide
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -189,18 +182,8 @@ fun SchoolListItem(
 private fun schoolCardBg(): Color =
     if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color.White else Color(0xFF211F19)
 
-/** Azul de lluvia (claro u oscuro según el tema). */
-@Composable
-internal fun rainBlue(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() > 0.5f) com.meteomontana.android.ui.theme.RainBlue else com.meteomontana.android.ui.theme.RainBlueDark
 
-@Composable
-internal fun cumbrePillBg(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() > 0.5f) com.meteomontana.android.ui.theme.Paper else Color(0xFF2E2C25)
 
-@Composable
-internal fun okColor(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() > 0.5f) com.meteomontana.android.ui.theme.Ok else Color(0xFF7DA068)
 
 /** «BUENO» → «Bueno», «MUY BUENO» → «Muy bueno». */
 private fun niceScoreLabel(score: Int): String =
@@ -220,36 +203,6 @@ internal fun SoftPill(text: String, fg: Color, bg: Color) {
         text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1,
         modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 3.dp)
     )
-}
-
-/** La nota en un anillo que se llena con su color (sin nota: anillo vacío y «—»). */
-@Composable
-internal fun ScoreRing(score: Int?, wet: Boolean = false, diameter: Dp = 58.dp) {
-    // Mojada: anillo azul entero con una gota en el centro (no número); la lista dice «Mojada» al lado.
-    val color = if (wet) rainBlue() else score?.let { scoreColor(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
-    val track = cumbrePillBg()
-    val label = score?.let { "$it, ${CatalogLabels.scoreLabel(it)}" } ?: stringResource(R.string.schools_card_no_score)
-    Box(
-        Modifier.size(diameter).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.size(diameter * 0.9f)) {
-            val stroke = diameter.toPx() * 0.103f
-            val inset = stroke / 2
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-            if (score != null || wet) {
-                val sweep = if (wet) 360f else 360f * score!!.coerceIn(2, 100) / 100f
-                drawArc(color, -90f, sweep, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
-        }
-        if (wet) Icon(Icons.Filled.WaterDrop, null, tint = color, modifier = Modifier.size(diameter * 0.42f))
-        else Text(
-            score?.toString() ?: "—",
-            style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = (diameter.value * 0.362f).sp),
-            color = color
-        )
-    }
 }
 
 /** Las próximas horas como barras con su color, su hora debajo y la mejor hora dicha con palabras. */

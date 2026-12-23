@@ -9,7 +9,7 @@ import com.meteomontana.android.navigation.Routes
 import com.meteomontana.android.ui.navigation.Destination
 import com.meteomontana.android.ui.navigation.Navigator
 
-/** Detalle de escuela (en el overlay, con la barra de pestañas visible) y su chat. */
+/** Detalle de escuela (en el overlay, con la barra de pestañas visible). */
 fun NavGraphBuilder.schoolRoutes(nav: Navigator, bottomInset: Dp) {
     composable(
         route = Routes.SCHOOL_DETAIL,
@@ -29,23 +29,6 @@ fun NavGraphBuilder.schoolRoutes(nav: Navigator, bottomInset: Dp) {
                 onOpenChat = { uid, _ -> nav.navigate(Destination.Chat(uid)) },
                 onOpenSchoolChat = { name -> nav.navigate(Destination.SchoolChat(schoolId, name)) }
             )
-        )
-    }
-    composable(
-        route = Routes.SCHOOL_CHAT,
-        arguments = listOf(
-            navArgument("schoolId") { type = NavType.StringType },
-            navArgument("name") { type = NavType.StringType; defaultValue = "" }
-        )
-    ) { entry ->
-        SchoolChatScreen(
-            schoolId = entry.arguments?.getString("schoolId") ?: "",
-            schoolName = entry.arguments?.getString("name") ?: "",
-            myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "",
-            onBack = nav::back,
-            onOpenChat = { uid, _ -> nav.navigate(Destination.Chat(uid)) },
-            onOpenProfile = { uid -> nav.navigate(Destination.PublicProfile(uid)) },
-            bottomInset = bottomInset
         )
     }
 }

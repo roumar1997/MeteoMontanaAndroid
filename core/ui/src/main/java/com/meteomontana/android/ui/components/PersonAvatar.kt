@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -25,12 +27,18 @@ fun PersonAvatar(photoUrl: String?, name: String?, uid: String?, size: androidx.
                 .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         )
     } else {
-        Box(
-            Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(name?.trim()?.firstOrNull()?.uppercase().orEmpty(),
-                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.size(size).clip(CircleShape).background(PEOPLE_LIGHT[personIndex(uid)]), contentAlignment = Alignment.Center) {
+            Text(name?.trim()?.trimStart('@')?.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, color = Color.White)
         }
     }
 }
+
+private val PEOPLE_LIGHT = listOf(0xFFC2410C, 0xFF2F7D6B, 0xFF3D67B8, 0xFF8A4FA8, 0xFF96700F).map { Color(it) }
+private val PEOPLE_DARK = listOf(0xFFF0A27A, 0xFF7CC9B6, 0xFF8FB2F2, 0xFFCFA0E6, 0xFFE0BC5E).map { Color(it) }
+
+private fun personIndex(uid: String?) = uid.hashCode().mod(PEOPLE_LIGHT.size)
+
+/** Color del nombre de una persona en un chat: siempre el mismo para la misma, y a juego con su inicial. */
+@Composable
+fun personColor(uid: String): Color =
+    (if (MaterialTheme.colorScheme.background.luminance() < 0.5f) PEOPLE_DARK else PEOPLE_LIGHT)[personIndex(uid)]

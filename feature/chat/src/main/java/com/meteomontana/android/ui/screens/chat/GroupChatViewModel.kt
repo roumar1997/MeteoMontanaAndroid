@@ -1,98 +1,24 @@
 package com.meteomontana.android.ui.screens.chat
 
 import com.meteomontana.android.util.AppText
-import androidx.compose.animation.core.Animatable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.border
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Directions
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Reply
-import androidx.compose.material.icons.outlined.Send
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.content.Context
 import com.meteomontana.android.domain.port.AuthService
+import com.meteomontana.android.domain.chat.ChatLinks
 import com.meteomontana.android.domain.port.ChatService
+import com.meteomontana.android.domain.usecase.schools.GetRangeScoresUseCase
 import com.meteomontana.android.domain.usecase.meetups.GetMeetupByConversationUseCase
 import com.meteomontana.android.domain.usecase.meetups.UpdateMyGearUseCase
 import com.meteomontana.android.domain.model.MeetupMember
 import com.meteomontana.android.domain.model.Meetup
 import com.meteomontana.android.domain.model.MeetupGearLine
 import com.meteomontana.android.domain.model.MeetupGearStatus
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.foundation.shape.CircleShape
-import coil.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
 import com.meteomontana.android.ui.meetups.totalGearSummary
-import com.meteomontana.android.ui.meetups.gearSummaryText
-import com.meteomontana.android.ui.meetups.MemberAvatar
-import com.meteomontana.android.ui.meetups.EditGearDialog
-import com.meteomontana.android.ui.meetups.gearItemsForDiscipline
-import com.meteomontana.android.ui.meetups.parseGear
 import com.meteomontana.android.feature.chat.R
-import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
 import com.meteomontana.android.push.MutedChatsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -102,10 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Locale
 import javax.inject.Inject
-import kotlin.math.roundToInt
 
 // Estado y ViewModel del chat de grupo (separados de la pantalla).
 
@@ -113,10 +36,8 @@ data class GroupChatUiState(
     val convId: String,
     val name: String = AppText.get(R.string.w_group),
     val messages: List<ChatService.ChatMessage> = emptyList(),
-    /** uid -> nombre para mostrar, para etiquetar quién escribe cada mensaje. */
-    val memberNames: Map<String, String> = emptyMap(),
-    /** uid -> foto de perfil, para el avatar junto a cada mensaje. */
-    val memberPhotos: Map<String, String> = emptyMap(),
+    /** Quién es cada persona, para su nombre y su foto. */
+    val people: Map<String, ChatPerson> = emptyMap(),
     val myUid: String = "",
     val canWrite: Boolean = false,
     val loading: Boolean = true,
@@ -137,7 +58,10 @@ data class GroupChatUiState(
     val myGearJson: String? = null,
     val isGym: Boolean = false,
     val placeName: String? = null,
-    val firstDay: String? = null
+    val firstDay: String? = null,
+    /** Nota de la escuela para el primer día. */
+    val dayScore: Int? = null,
+    val sendFailed: Boolean = false
 )
 
 @HiltViewModel
@@ -146,7 +70,8 @@ class GroupChatViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val chatService: ChatService,
     private val authService: AuthService,
-    private val getPublicProfile: GetPublicProfileUseCase,
+    private val chatPeople: ChatPeople,
+    private val getRangeScores: GetRangeScoresUseCase,
     private val getMeetupByConversation: GetMeetupByConversationUseCase,
     private val notifyGroupMessage: com.meteomontana.android.domain.usecase.chat.NotifyGroupMessageUseCase,
     private val updateMyGearUseCase: UpdateMyGearUseCase,
@@ -162,12 +87,10 @@ class GroupChatViewModel @Inject constructor(
     )
     val state: StateFlow<GroupChatUiState> = _state.asStateFlow()
 
-    private val nameCache = mutableMapOf<String, String>()
     private var myMochila: String? = null
 
     private fun gearLinesOf(meetup: Meetup): List<MeetupGearLine> =
         MeetupGearStatus.lines(MeetupGearStatus.withMochilas(meetup, mapOf(me to myMochila)))
-    private val photoCache = mutableMapOf<String, String>()
 
     // Ventana en vivo creciente (igual que el chat 1-a-1): empieza en 50 y +50 al
     // pulsar "Mensajes anteriores". Recorta las lecturas de Firestore al abrir.
@@ -202,17 +125,18 @@ class GroupChatViewModel @Inject constructor(
                     discipline = meetup.discipline,
                     myGearJson = myGear
                 )
+                loadDayScore(meetup)
             }
         }
         // Datos del grupo (nombre, participantes) + si "borré para mí".
         viewModelScope.launch {
             chatService.observeMyConversations().collect { convs ->
                 val conv = convs.firstOrNull { it.id == convId } ?: return@collect
-                resolveNames(conv.participants)
+                val people = chatPeople.resolve(conv.participants)
                 _state.value = _state.value.copy(
                     name = conv.name ?: AppText.get(R.string.w_group),
                     canWrite = me in conv.participants,
-                    memberNames = nameCache.toMap(), memberPhotos = photoCache.toMap()
+                    people = people
                 )
             }
         }
@@ -220,9 +144,9 @@ class GroupChatViewModel @Inject constructor(
         viewModelScope.launch {
             @OptIn(ExperimentalCoroutinesApi::class)
             messageLimit.flatMapLatest { chatService.observeMessages(convId, it) }.collect { msgs ->
-                resolveNames(msgs.map { it.fromUid })
+                val people = chatPeople.resolve(msgs.map { it.fromUid })
                 _state.value = _state.value.copy(
-                    messages = msgs, memberNames = nameCache.toMap(), memberPhotos = photoCache.toMap(), loading = false,
+                    messages = msgs, people = people, loading = false,
                     canLoadMore = msgs.size >= messageLimit.value
                 )
                 runCatching { chatService.markRead(convId) }
@@ -230,13 +154,14 @@ class GroupChatViewModel @Inject constructor(
         }
     }
 
-    private suspend fun resolveNames(uids: List<String>) {
-        uids.distinct().filter { it != me && it !in nameCache }.forEach { uid ->
-            val p = runCatching { getPublicProfile(uid) }.getOrNull()
-            nameCache[uid] = p?.username ?: p?.displayName ?: uid.take(6)
-            p?.photoUrl?.let { photoCache[uid] = it }
-        }
+    private suspend fun loadDayScore(meetup: Meetup) {
+        val day = meetup.days.firstOrNull() ?: return
+        if (meetup.schoolId.isBlank()) return
+        val score = runCatching { getRangeScores(listOf(meetup.schoolId), listOf(day)) }.getOrNull()?.firstOrNull()?.days?.firstOrNull()?.score
+        _state.value = _state.value.copy(dayScore = score)
     }
+
+    fun sendFailedShown() { _state.value = _state.value.copy(sendFailed = false) }
 
     fun startReply(msg: ChatService.ChatMessage) { _state.value = _state.value.copy(replyingTo = msg) }
     fun cancelReply() { _state.value = _state.value.copy(replyingTo = null) }
@@ -283,7 +208,7 @@ class GroupChatViewModel @Inject constructor(
 
     fun send(text: String) {
         if (!_state.value.canWrite || text.isBlank()) return
-        val reply = _state.value.replyingTo
+        val reply = _state.value.replyingTo?.let { it.copy(text = ChatLinks.preview(it.text)) }
         _state.value = _state.value.copy(replyingTo = null)
         viewModelScope.launch {
             val ok = runCatching {
@@ -292,7 +217,8 @@ class GroupChatViewModel @Inject constructor(
                     replyToId = reply?.id, replyText = reply?.text, replyFromUid = reply?.fromUid
                 )
             }.isSuccess
-            if (ok) runCatching { notifyGroupMessage(convId, text) }
+            if (ok) runCatching { notifyGroupMessage(convId, ChatLinks.preview(text)) }
+            else _state.value = _state.value.copy(sendFailed = true)
         }
     }
 }

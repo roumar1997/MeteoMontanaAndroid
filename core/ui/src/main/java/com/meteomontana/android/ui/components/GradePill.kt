@@ -1,4 +1,4 @@
-package com.meteomontana.android.ui.screens.detail
+package com.meteomontana.android.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -16,13 +16,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.domain.util.gradeArgb
-import com.meteomontana.android.ui.components.rememberLineSplit
 import com.meteomontana.android.ui.theme.Mono
 
 private val GradePillShape = RoundedCornerShape(9.dp)
 
 /** Hasta 5c+ la línea es blanca en la foto; sobre una tarjeta blanca no se vería, así que la pastilla va en arena. */
-internal val EasyGrade = Color(0xFFCDC4AF)
+val EasyGrade = Color(0xFFCDC4AF)
 
 /**
  * Grado en píldora rellena con SU color (el mismo de la app: verde, azul, morado, rojo…). Los grados ≤5c+ (blancos)
@@ -35,7 +34,7 @@ fun GradePill(
     lineId: String? = null
 ) {
     if (grade.isNullOrBlank()) return
-    val split = rememberLineSplit(lineId)
+    val split = rememberLineSplit(lineId?.ifBlank { null })
     if (split != null) {
         Row(modifier.clip(GradePillShape)) {
             listOf(split.tallGrade, split.shortGrade).forEach { g ->

@@ -71,9 +71,9 @@ import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.restrictionColor
 import com.meteomontana.android.ui.components.restrictionWhenText
-import com.meteomontana.android.ui.screens.schools.explore.HelpIcon
+import com.meteomontana.android.ui.components.HelpIcon
 import com.meteomontana.android.ui.screens.schools.explore.rowTitle
-import com.meteomontana.android.ui.screens.schools.explore.stoneName
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Sans
 import kotlinx.coroutines.launch

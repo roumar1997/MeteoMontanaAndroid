@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.presence.PlacePresenceViewModel
+import com.meteomontana.android.domain.model.presence.PresencePlace
 import androidx.compose.foundation.lazy.LazyListState
 import com.meteomontana.android.ui.screens.detail.guide.GuideActions
 import com.meteomontana.android.ui.screens.detail.guide.GuidePage
@@ -37,7 +39,6 @@ import com.meteomontana.android.domain.util.isStone
 import com.meteomontana.android.ui.components.LocalSheetChrome
 import com.meteomontana.android.ui.components.LocalSheetInsets
 import com.meteomontana.android.ui.components.OrientationFilterViewModel
-import com.meteomontana.android.ui.components.SchoolPresenceViewModel
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.MapInsets
 import com.meteomontana.android.ui.components.floating.StatusBarShade
@@ -53,7 +54,7 @@ import com.meteomontana.android.ui.screens.schools.map.StoneFlows
 import com.meteomontana.android.ui.screens.schools.map.rememberSchoolMapState
 
 /** Qué hoja hay abierta encima de la ficha. */
-internal enum class DetailSheet { MENU, GRADE, LAYERS, ASPECT, PEOPLE, PRIVACY, APPROACHES, SEARCH, HELP, PROCESSIONARY, RESTRICTIONS }
+internal enum class DetailSheet { MENU, GRADE, LAYERS, ASPECT, PEOPLE, APPROACHES, SEARCH, HELP, PROCESSIONARY, RESTRICTIONS }
 
 /** Lo que comparten las piezas de la ficha: pestaña, hoja abierta y viento. */
 @Stable
@@ -69,26 +70,26 @@ internal class SchoolDetailModels(
     val detail: SchoolDetailViewModel,
     val blocks: SchoolBlocksViewModel,
     val aspects: OrientationFilterViewModel,
-    val presence: SchoolPresenceViewModel,
+    val presence: PlacePresenceViewModel,
     val myUid: String?
 )
 
 @Composable
-private fun rememberModels(detail: SchoolDetailViewModel, schoolId: String): Pair<SchoolDetailModels, List<SectorHours>> {
+private fun rememberModels(detail: SchoolDetailViewModel, schoolId: String, schoolName: String): Pair<SchoolDetailModels, List<SectorHours>> {
     val blocks: SchoolBlocksViewModel = hiltViewModel()
     val aspects: OrientationFilterViewModel = hiltViewModel()
-    val presence: SchoolPresenceViewModel = hiltViewModel()
+    val presence: PlacePresenceViewModel = hiltViewModel()
     val hours: SectorHoursViewModel = hiltViewModel()
     val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
     LaunchedEffect(schoolId) { aspects.load(schoolId); hours.load(schoolId) }
-    LaunchedEffect(schoolId, myUid) { presence.load(schoolId, myUid) }
+    LaunchedEffect(schoolId, myUid) { presence.load(PresencePlace.School(schoolId), schoolName) }
     val sectors by hours.sectors.collectAsStateWithLifecycle()
     return remember(detail, myUid) { SchoolDetailModels(detail, blocks, aspects, presence, myUid) } to sectors.orEmpty()
 }
 
 @Composable
 internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: SchoolDetailViewModel, exits: SchoolDetailExits) {
-    val (models, hours) = rememberModels(viewModel, s.school.id)
+    val (models, hours) = rememberModels(viewModel, s.school.id, s.school.name)
     val map = rememberSchoolMapState()
     val ui = remember(map) { SchoolDetailUi(map) }
     var tab by rememberSaveable { mutableStateOf(SchoolTab.MAP) }

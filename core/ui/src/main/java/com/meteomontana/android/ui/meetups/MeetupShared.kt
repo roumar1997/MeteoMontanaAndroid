@@ -49,3 +49,11 @@ fun formatDayMonth(iso: String): String {
 }
 
 fun monthNames() = CalendarLabels.monthsShort().map { it.lowercase() }
+
+/** «Jue 24»; si cae lejos, también el mes: «Jue 24 feb». */
+fun formatWeekday(iso: String, today: java.time.LocalDate = java.time.LocalDate.now()): String {
+    val day = runCatching { java.time.LocalDate.parse(iso) }.getOrNull() ?: return iso
+    val far = kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(today, day)) > 27
+    val text = day.format(java.time.format.DateTimeFormatter.ofPattern(if (far) "EEE d MMM" else "EEE d", java.util.Locale(com.meteomontana.android.util.AppText.lang())))
+    return text.replace(".", "").replaceFirstChar { it.uppercase() }
+}

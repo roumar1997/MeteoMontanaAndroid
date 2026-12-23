@@ -1,337 +1,56 @@
 package com.meteomontana.android.ui.screens.chat
 
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.util.AppText
-import androidx.compose.animation.core.Animatable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import android.content.Context
-import com.meteomontana.android.data.api.KtorChatPushApi
-import com.meteomontana.android.domain.port.AuthService
-import com.meteomontana.android.domain.port.ChatService
-import com.meteomontana.android.domain.usecase.meetups.GetMeetupByConversationUseCase
-import com.meteomontana.android.domain.usecase.meetups.UpdateMyGearUseCase
-import com.meteomontana.android.domain.model.MeetupMember
-import androidx.compose.foundation.shape.CircleShape
-import coil.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
-import com.meteomontana.android.ui.meetups.totalGearSummary
-import com.meteomontana.android.ui.meetups.gearSummaryText
-import com.meteomontana.android.ui.meetups.MemberAvatar
-import com.meteomontana.android.ui.meetups.EditGearDialog
-import com.meteomontana.android.ui.meetups.gearItemsForDiscipline
-import com.meteomontana.android.ui.meetups.parseGear
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.feature.chat.R
-import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
-import com.meteomontana.android.push.MutedChatsStore
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Locale
-import javax.inject.Inject
-import kotlin.math.roundToInt
+import com.meteomontana.android.ui.meetups.EditGearDialog
 
+/** Chat de un grupo o de una quedada; en una quedada, arriba va su tarjeta. */
 @Composable
-fun GroupChatScreen(
-    onBack: () -> Unit,
-    onOpenMeetup: (String) -> Unit = {},
-    onOpenProfile: (String) -> Unit = {},
-    // Ver ChatScreen/FeedPostDetailScreen: descuenta lo reservado por el host
-    // para pegar el campo al teclado.
-    bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
-    viewModel: GroupChatViewModel = hiltViewModel()
-) {
+fun GroupChatScreen(exits: ChatExits, bottomInset: Dp, onOpenMeetup: (String) -> Unit, viewModel: GroupChatViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
-    var text by remember { mutableStateOf("") }
     val context = LocalContext.current
-
-    // Mismo comportamiento que el chat 1-a-1: `reverseLayout` ancla lo último
-    // abajo al ABRIR, pero no mueve nada después, así que al escribir tu propio
-    // mensaje se quedaba fuera de la vista. Al mío se baja siempre; al ajeno,
-    // solo si ya estabas abajo — si no, te sacaría de donde estás leyendo cada
-    // vez que alguien del grupo escribe, que en un grupo es constante.
-    val ultimo = state.messages.lastOrNull()
-    LaunchedEffect(ultimo?.id) {
-        if (ultimo == null) return@LaunchedEffect
-        if (ultimo.fromUid == state.myUid || listState.firstVisibleItemIndex <= 1) {
-            // Desde muy arriba se salta sin animar (animar cientos de mensajes atasca); cerca, con animación.
-            if (listState.firstVisibleItemIndex > 10) listState.scrollToItem(0) else listState.animateScrollToItem(0)
-        }
-    }
-
-    Column(modifier = Modifier.fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)
-        .consumeWindowInsets(androidx.compose.foundation.layout.PaddingValues(bottom = bottomInset))
-        .imePadding()
-    ) {
-        GroupChatHeader(state, onBack = onBack, onOpenMeetup = onOpenMeetup, onToggleMute = { viewModel.toggleMute() })
-        GroupChatActions(
-            state, onOpenMeetup = onOpenMeetup,
-            onDirections = { openDirections(context, state.schoolLat!!, state.schoolLon!!, state.schoolName) },
-            onInvite = { id -> viewModel.shareInvite(context, id, state.name) }
-        )
-        if (state.meetupId != null) {
-            var showEditGear by remember { mutableStateOf(false) }
-            GroupChatGearCard(state.gearLines, state.gearSummary) { showEditGear = true }
-            if (showEditGear) {
-                EditGearDialog(
-                    discipline = state.discipline,
-                    currentGearJson = state.myGearJson,
-                    gym = state.isGym,
-                    placeName = state.placeName,
-                    members = state.members,
-                    myUid = state.myUid,
-                    onDismiss = { showEditGear = false },
-                    onSave = { json -> showEditGear = false; viewModel.updateMyGear(json) }
+    var editingGear by remember { mutableStateOf(false) }
+    val meetupId = state.meetupId
+    ConversationPage(
+        state.name,
+        ConversationUi(
+            state.myUid, state.messages, state.people, group = true, loading = state.loading, canLoadMore = state.canLoadMore, canWrite = state.canWrite,
+            closedReason = stringResource(R.string.group_chat_screen_v2_ya_no_eres_miembro_de), replyingTo = state.replyingTo, sendFailed = state.sendFailed
+        ),
+        ConversationActions(
+            exits.onBack, viewModel::send, viewModel::startReply, viewModel::cancelReply, viewModel::loadOlder, exits.onOpenProfile, exits.onOpenLink, viewModel::sendFailedShown
+        ),
+        hiltViewModel(), bottomInset, onTitleClick = meetupId?.let { { onOpenMeetup(it) } },
+        headerActions = { MuteIcon(state.muted, viewModel::toggleMute) },
+        banner = meetupId?.let { id ->
+            {
+                MeetupChatCard(
+                    state, onOpen = { onOpenMeetup(id) }, onInvite = { viewModel.shareInvite(context, id, state.name) }, onGear = { editingGear = true },
+                    onDirections = { lat, lon -> openDirections(context, lat, lon, state.schoolName) }
                 )
             }
         }
-
-        // reverseLayout: nuevo abajo siempre + historial hacia arriba natural
-        // (ver nota en ChatScreen). Lista en orden inverso.
-        Box(Modifier.weight(1f)) {
-        if (state.messages.isEmpty() && !state.loading) ChatEmptyState()
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            reverseLayout = true,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            val dayStarts = chatDayStarts(state.messages)
-            val runs = chatRunPositions(state.messages.map { it.fromUid }) { state.messages[it].id in dayStarts }
-            val indexById = state.messages.withIndex().associate { it.value.id to it.index }
-            items(state.messages.reversed(), key = { it.id }) { msg ->
-                val run = runs[indexById[msg.id] ?: 0]
-                // El separador de día va dentro del item, encima de la burbuja (como en el chat 1 a 1).
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    dayStarts[msg.id]?.let { ChatDayDivider(it) }
-                    GroupMessageBubble(
-                        msg = msg,
-                        myUid = state.myUid,
-                        senderName = state.memberNames[msg.fromUid] ?: "",
-                        senderPhoto = state.memberPhotos[msg.fromUid],
-                        showName = run.first,
-                        showAvatar = run.last,
-                        onOpenProfile = { onOpenProfile(msg.fromUid) },
-                        nameFor = { uid -> if (uid == state.myUid) AppText.get(R.string.school_presence_row_v3_tu) else state.memberNames[uid] ?: "" },
-                        onReply = { viewModel.startReply(msg) }
-                    )
-                }
-            }
-            // reverseLayout: se pinta arriba del todo; cargar antiguos no mueve el scroll.
-            if (state.canLoadMore) {
-                item(key = "load_older") {
-                    LoadOlderRow(onClick = { viewModel.loadOlder() })
-                }
-            }
-        }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-        if (!state.canWrite) {
-            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.group_chat_screen_v2_ya_no_eres_miembro_de),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else {
-            state.replyingTo?.let { reply ->
-                val who = if (reply.fromUid == state.myUid) stringResource(R.string.school_presence_row_v3_tu) else (state.memberNames[reply.fromUid] ?: "")
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.width(3.dp).height(34.dp).background(MaterialTheme.colorScheme.primary))
-                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text(if (who.isNotBlank()) stringResource(R.string.chat_screen_v3_respondiendo_a, who) else stringResource(R.string.chat_screen_v3_respondiendo),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary)
-                        Text(reply.text, style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    }
-                    IconButton(onClick = { viewModel.cancelReply() }) {
-                        Icon(CumbreIcons.Close, contentDescription = stringResource(R.string.group_chat_screen_v2_cancelar_respuesta),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            }
-            ChatInputPill(text = text, onTextChange = { text = it }, onSend = { if (text.isNotBlank()) { viewModel.send(text); text = "" } })
-        }
-    }
-}
-
-/** Abre Google Maps con indicaciones a las coordenadas de la escuela. */
-fun openDirections(
-    context: android.content.Context,
-    lat: Double, lon: Double, label: String?
-) {
-    val uri = android.net.Uri.parse(
-        "https://www.google.com/maps/dir/?api=1&destination=$lat,$lon"
     )
-    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
-    runCatching { context.startActivity(intent) }
+    if (editingGear) EditGearDialog(
+        discipline = state.discipline, currentGearJson = state.myGearJson, gym = state.isGym, placeName = state.placeName, members = state.members,
+        myUid = state.myUid, onDismiss = { editingGear = false }, onSave = { json -> editingGear = false; viewModel.updateMyGear(json) }
+    )
 }
 
-@Composable
-fun GroupMessageBubble(
-    msg: ChatService.ChatMessage,
-    myUid: String,
-    senderName: String,
-    senderPhoto: String?,
-    showName: Boolean,
-    showAvatar: Boolean,
-    onOpenProfile: () -> Unit,
-    nameFor: (String) -> String,
-    onReply: (ChatService.ChatMessage) -> Unit
-) {
-    val isMine = msg.fromUid == myUid
-    val bg = if (isMine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-    val fg = if (isMine) Color.White else MaterialTheme.colorScheme.onSurface
-
-    val density = LocalDensity.current
-    val thresholdPx = with(density) { 56.dp.toPx() }
-    val offsetX = remember(msg.id) { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    var triggered by remember(msg.id) { mutableStateOf(false) }
-
-    Box(modifier = Modifier.fillMaxWidth().pointerInput(msg.id) {
-        detectHorizontalDragGestures(
-            onDragEnd = {
-                if (offsetX.value >= thresholdPx && !triggered) { triggered = true; onReply(msg) }
-                scope.launch { offsetX.animateTo(0f) }
-            },
-            onDragCancel = { scope.launch { offsetX.animateTo(0f) } }
-        ) { _, dragAmount ->
-            val next = (offsetX.value + dragAmount).coerceIn(0f, thresholdPx * 1.4f)
-            scope.launch { offsetX.snapTo(next) }
-            if (next < thresholdPx) triggered = false
-        }
-    }) {
-        // El icono de responder asoma SOLO al deslizar (invisible en reposo).
-        val replyIconAlpha = (offsetX.value / thresholdPx).coerceIn(0f, 1f)
-        if (replyIconAlpha > 0f) {
-            Icon(CumbreIcons.Reply, contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp)
-                    .alpha(replyIconAlpha))
-        }
-        Row(modifier = Modifier.fillMaxWidth().offset { IntOffset(offsetX.value.roundToInt(), 0) },
-            horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
-            verticalAlignment = Alignment.Bottom) {
-            // Chat de grupo: foto del emisor (solo en el ultimo de su racha) o su hueco para alinear.
-            if (!isMine) {
-                ChatSenderAvatarSlot(showAvatar, senderPhoto, senderName, msg.fromUid, onOpenProfile)
-                Spacer(Modifier.width(6.dp))
-            }
-            Column(horizontalAlignment = if (isMine) Alignment.End else Alignment.Start,
-                modifier = Modifier.weight(1f, fill = false)) {
-            // Nombre encima de la burbuja (solo en el primero de la racha y en mensajes de otros).
-            if (!isMine && showName && senderName.isNotBlank()) {
-                Text(senderName, style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
-            }
-            Column(modifier = Modifier
-                .widthIn(max = 280.dp)
-                .chatBubbleSurface(isMine)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                val replyText = msg.replyText
-                if (msg.replyToId != null && replyText != null) {
-                    val who = nameFor(msg.replyFromUid ?: "")
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(fg.copy(alpha = 0.12f))
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
-                    ) {
-                        Box(Modifier.width(3.dp).height(28.dp).background(fg.copy(alpha = 0.5f)))
-                        Column(Modifier.padding(start = 6.dp)) {
-                            if (who.isNotBlank()) {
-                                Text(who, style = MaterialTheme.typography.labelMedium,
-                                    color = fg.copy(alpha = 0.9f))
-                            }
-                            Text(replyText, style = MaterialTheme.typography.bodySmall,
-                                color = fg.copy(alpha = 0.8f), maxLines = 1)
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                }
-                Text(msg.text, color = fg, style = MaterialTheme.typography.bodyMedium)
-                msg.createdAtMillis?.let {
-                    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(it))
-                    Text(time, color = fg.copy(alpha = 0.7f),
-                        style = MaterialTheme.typography.labelMedium)
-                }
-            }
-            }
-        }
-    }
+/** Abre Google Maps con indicaciones hasta ese punto. */
+fun openDirections(context: Context, lat: Double, lon: Double, @Suppress("UNUSED_PARAMETER") label: String?) {
+    val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lon")
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
 }

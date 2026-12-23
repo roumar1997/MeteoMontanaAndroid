@@ -23,7 +23,7 @@ import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.PrivateProfile
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.ui.screens.detail.stone.stoneFaces
-import com.meteomontana.android.ui.screens.schools.explore.stoneName
+import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.share.shareBaseUrl
 import com.meteomontana.android.util.AppText
 import dagger.hilt.android.lifecycle.HiltViewModel

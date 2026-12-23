@@ -2,7 +2,6 @@ package com.meteomontana.android.ui.screens.chat
 
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,13 +37,11 @@ import com.meteomontana.android.ui.theme.terraFillColor
 fun chatCardColor(): Color =
     if (MaterialTheme.colorScheme.background.luminance() < 0.5f) MaterialTheme.colorScheme.surfaceVariant else Color.White
 
-/** Burbuja con cola: las mias terracota; las ajenas blancas con borde fino y una sombra suave. */
+/** Burbuja de un comentario: papel blanco con la punta abajo a la izquierda, junto a la foto de quien escribe. */
 @Composable
-fun Modifier.chatBubbleSurface(isMine: Boolean): Modifier {
-    val shape = chatBubbleShape(isMine)
-    return if (isMine) shadow(2.dp, shape, clip = false).clip(shape).background(terraFillColor())
-    else shadow(1.dp, shape, clip = false).clip(shape).background(chatCardColor())
-        .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+fun Modifier.chatBubbleSurface(): Modifier {
+    val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 5.dp)
+    return shadow(1.dp, shape, clip = false).clip(shape).background(chatCardColor())
 }
 
 /** Chat vacio: icono en circulo, titulo y una frase para animar a escribir el primero. */

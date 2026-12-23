@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.presence.PlacePresenceViewModel
+import com.meteomontana.android.ui.presence.rememberPresenceToggle
+import com.meteomontana.android.domain.model.presence.PresencePlace
+import androidx.compose.runtime.LaunchedEffect
 import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import android.content.Intent
@@ -70,9 +74,11 @@ fun GymDetailScreen(
     var reportOpen by remember { mutableStateOf(false) }
     var trainOpen by remember { mutableStateOf(false) }
     val userLoc = com.meteomontana.android.ui.components.rememberUserLocation()
-    var privacyOpen by remember { mutableStateOf(false) }
-    val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-    androidx.compose.runtime.LaunchedEffect(myUid) { viewModel.loadPresence(myUid) }
+    val presenceModel: PlacePresenceViewModel = hiltViewModel()
+    val presence by presenceModel.state.collectAsStateWithLifecycle()
+    val toggleHere = rememberPresenceToggle(presence, presenceModel)
+    LaunchedEffect(gym?.name) { presenceModel.load(PresencePlace.Gym(viewModel.gymId), gym?.name.orEmpty()) }
+    LaunchedEffect(presence.here) { if (presence.here) viewModel.hereMarked() }
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         IconActionRow(
@@ -105,8 +111,7 @@ fun GymDetailScreen(
             ) {
                 GymHeader(gym, userLoc?.let { GeoUtil.haversineKm(it.lat, it.lon, gym.lat, gym.lon) })
                 GymPresenceCard(
-                    people = state.people, iAmHere = state.iAmHere, busy = state.presenceBusy, error = state.presenceError,
-                    onJoin = { privacyOpen = true }, onLeave = { viewModel.togglePresence(myUid) }
+                    people = presence.people, iAmHere = presence.here, busy = presence.busy, onToggle = toggleHere
                 )
                 GymQuickActions(gym, ctx, Modifier.padding(top = Spacing.xs))
                 gym.instagram?.takeIf { it.isNotBlank() }?.let { insta ->
@@ -144,9 +149,6 @@ fun GymDetailScreen(
             }
         }
     }
-    if (privacyOpen) com.meteomontana.android.ui.components.PresencePrivacySheet(
-        onConfirm = { privacyOpen = false; viewModel.togglePresence(myUid) }, onDismiss = { privacyOpen = false }
-    )
     if (reportOpen && gym != null) GymReportSheet(gym = gym, onDismiss = { reportOpen = false })
     if (trainOpen && gym != null) {
         val day = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMM", java.util.Locale.getDefault()))

@@ -230,7 +230,7 @@ private fun SectorRow(sec: JournalSectorSummary, top: Int, onClick: () -> Unit) 
             }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            sec.maxGrade?.takeIf { it.isNotBlank() }?.let { com.meteomontana.android.ui.screens.detail.GradePill(it) }
+            sec.maxGrade?.takeIf { it.isNotBlank() }?.let { com.meteomontana.android.ui.components.GradePill(it) }
             Icon(CumbreIcons.ChevronRight, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }

@@ -34,9 +34,6 @@ object GymsHiltModule {
     @Provides fun provideSubmitGymCorrection(m: GymsModule) = m.submitGymCorrection
     @Provides fun provideSubmitNewGym(m: GymsModule) = m.submitNewGym
     @Provides fun provideUploadGymReportPhoto(m: GymsModule) = m.uploadGymReportPhoto
-    @Provides fun provideGetGymPresence(m: GymsModule) = m.getGymPresence
-    @Provides fun provideMarkGymPresence(m: GymsModule) = m.markGymPresence
-    @Provides fun provideClearGymPresence(m: GymsModule) = m.clearGymPresence
     @Provides fun provideRecordGymSession(m: GymsModule) = m.recordGymSession
     @Provides fun provideGetGymStats(m: GymsModule) = m.getGymStats
     @Provides fun provideGymTraining(m: GymsModule) = m.gymTraining

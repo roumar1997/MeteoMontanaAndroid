@@ -51,7 +51,7 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.ui.components.GradeBadge
 import com.meteomontana.android.ui.components.startTypeLabel
-import com.meteomontana.android.ui.screens.detail.GradePill
+import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.screens.detail.guide.LineNumber
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans

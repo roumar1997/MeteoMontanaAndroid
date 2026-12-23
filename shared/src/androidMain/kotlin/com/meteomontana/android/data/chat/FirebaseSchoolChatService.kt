@@ -3,6 +3,7 @@ package com.meteomontana.android.data.chat
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.port.SchoolChatService
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -25,18 +26,21 @@ class FirebaseSchoolChatService(
     private fun messagesCol(schoolId: String) =
         firestore.collection("school_chats").document(schoolId).collection("messages")
 
-    override fun observeMessages(schoolId: String, limit: Int): Flow<List<SchoolChatService.Message>> = callbackFlow {
+    override fun observeMessages(schoolId: String, limit: Int): Flow<List<ChatService.ChatMessage>> = callbackFlow {
         val listener = messagesCol(schoolId)
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .limitToLast(limit.toLong())
             .addSnapshotListener { snap, err ->
                 if (err != null) { close(); return@addSnapshotListener }
                 val msgs = snap?.documents?.map { d ->
-                    SchoolChatService.Message(
+                    ChatService.ChatMessage(
                         id = d.id,
                         fromUid = d.getString("fromUid") ?: "",
                         text = d.getString("text") ?: "",
-                        createdAtMillis = d.getDate("createdAt")?.time
+                        createdAtMillis = d.getDate("createdAt")?.time,
+                        replyToId = d.getString("replyToId"),
+                        replyText = d.getString("replyText"),
+                        replyFromUid = d.getString("replyFromUid")
                     )
                 } ?: emptyList()
                 trySend(msgs)
@@ -45,16 +49,21 @@ class FirebaseSchoolChatService(
     }
 
     @Throws(Exception::class)
-    override suspend fun sendMessage(schoolId: String, text: String) {
+    override suspend fun sendMessage(schoolId: String, text: String, replyTo: ChatService.ChatMessage?) {
         val me = auth.currentUser?.uid ?: return
         val trimmed = text.trim()
-        if (trimmed.isEmpty() || trimmed.length > 1000) return
+        if (trimmed.isEmpty() || trimmed.length > SchoolChatService.MAX_TEXT) return
         messagesCol(schoolId).document().set(
-            mapOf(
-                "fromUid" to me,
-                "text" to trimmed,
-                "createdAt" to Date()
-            )
+            buildMap {
+                put("fromUid", me)
+                put("text", trimmed)
+                put("createdAt", Date())
+                if (replyTo != null) {
+                    put("replyToId", replyTo.id)
+                    put("replyText", replyTo.text)
+                    put("replyFromUid", replyTo.fromUid)
+                }
+            }
         ).await()
     }
 }
