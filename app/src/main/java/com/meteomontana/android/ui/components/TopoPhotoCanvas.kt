@@ -93,13 +93,16 @@ fun topoAspectRatio(width: Int, height: Int): Float =
 fun TopoPhotoCanvas(
     photoUrl: String,
     lines: List<TopoLine>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Número de la primera línea (piedras con varias fotos). */
+    firstNumber: Int = 1,
+    /** true = cabe entera en el hueco que le den; false = ocupa todo el ancho y crece hacia abajo. */
+    fit: Boolean = false
 ) {
     var ratio by remember(photoUrl) { mutableStateOf(4f / 3f) }
     var loaded by remember(photoUrl) { mutableStateOf(false) }
     Box(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = (if (fit) modifier else modifier.fillMaxWidth())
             .aspectRatio(ratio)
             .clip(RoundedCornerShape(2.dp))
             .background(Color.Black)
@@ -135,7 +138,8 @@ fun TopoPhotoCanvas(
                     startTextPx = 7f * d to 2.5f * d,
                     dashPx = 12f * d to 9f * d,
                     stripePx = 22f * d,
-                    english = java.util.Locale.getDefault().language == "en"
+                    english = java.util.Locale.getDefault().language == "en",
+                    firstNumber = firstNumber
                 )
                 val nc = drawContext.canvas.nativeCanvas
                 ops.forEach { op -> drawOp(op, nc) }

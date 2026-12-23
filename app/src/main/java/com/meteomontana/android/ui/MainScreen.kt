@@ -5,40 +5,23 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.meteomontana.android.ui.components.blockTouchesBelow
-import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,44 +39,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.meteomontana.android.navigation.Routes
 import com.meteomontana.android.navigation.Tab
-import com.meteomontana.android.navigation.mainTabs
-import com.meteomontana.android.ui.screens.chat.ChatListScreen
-import com.meteomontana.android.ui.screens.chat.ChatScreen
-import com.meteomontana.android.ui.screens.chat.GroupChatScreen
-import com.meteomontana.android.ui.screens.chat.NewGroupScreen
-import com.meteomontana.android.ui.screens.day.DayDetailScreen
-import com.meteomontana.android.ui.screens.detail.SchoolDetailScreen
-import com.meteomontana.android.ui.screens.saved.SavedSchoolsScreen
-import com.meteomontana.android.ui.screens.notifications.NotificationsScreen
-import com.meteomontana.android.ui.screens.profile.EditProfileScreen
-import com.meteomontana.android.ui.screens.profile.JournalEntriesScreen
-import com.meteomontana.android.ui.screens.profile.JournalSchoolsScreen
-import com.meteomontana.android.ui.screens.profile.JournalSectorsScreen
-import com.meteomontana.android.ui.screens.profile.ProjectsScreen
 import com.meteomontana.android.ui.screens.profile.ProfileScreen
-import com.meteomontana.android.ui.guide.guideTarget
-import com.meteomontana.android.ui.screens.radar.RadarScreen
 import com.meteomontana.android.ui.screens.schools.SchoolListScreen
-import com.meteomontana.android.ui.screens.submissions.MySubmissionsScreen
-import com.meteomontana.android.ui.screens.submissions.SubmitSchoolScreen
 import com.meteomontana.android.ui.screens.topo.TopoEditorScreen
-import com.meteomontana.android.ui.screens.users.FollowListScreen
-import com.meteomontana.android.ui.screens.users.FollowRequestsScreen
-import com.meteomontana.android.ui.screens.users.PublicProfileScreen
-import com.meteomontana.android.ui.screens.users.SearchUsersScreen
-import com.meteomontana.android.ui.screens.meetups.CreateMeetupScreen
-import com.meteomontana.android.ui.screens.meetups.MeetupAlertScreen
-import com.meteomontana.android.ui.screens.meetups.MeetupDetailScreen
 import com.meteomontana.android.ui.screens.meetups.MeetupsScreen
-import com.meteomontana.android.ui.screens.weather.WeatherScreen
-import com.meteomontana.android.ui.components.CumbreCapsuleShape
 import com.meteomontana.android.ui.components.LocalChromeTreatment
 import com.meteomontana.android.ui.components.cumbreBackdrop
-import com.meteomontana.android.ui.components.cumbreChromeSurface
 import com.meteomontana.android.ui.theme.ChromeTreatment
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import com.meteomontana.android.R
 
 /** Ruta raíz (vacía) del NavHost interno del sheet: el sheet se abre vacío y se
  *  navega al destino real; al volver a ella se cierra la tarjeta. */
@@ -160,12 +114,12 @@ fun MainScreen(
     // repetir la animación arriba-abajo en cada paso ni atrás. Al volver a la
     // raíz, la tarjeta baja. Un solo sheet → sin apilar ModalBottomSheets.
     val sheetNav = rememberNavController()
-    var sheetVisible by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var sheetVisible by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     // Ruta pendiente de navegar en el sheet. NO podemos navegar el sheetNav aquí:
     // su grafo lo registra el NavHost interno, que solo existe cuando el sheet es
     // visible. Guardamos la ruta, mostramos el sheet, y un LaunchedEffect DENTRO
     // del contenido del sheet (con el NavHost ya compuesto) hace la navegación.
-    var pendingSheetRoute by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var pendingSheetRoute by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
 
     // Abre el sheet en un destino.
     val openSheet: (String) -> Unit = { route ->
@@ -285,8 +239,9 @@ fun MainScreen(
         val inTabs = currentRoute == TABS_HOST
         val statusTop = if (inTabs && online) padding.calculateTopPadding() else 0.dp
         fun mapBehindClock(route: String) = route == Tab.Schools.route || (route == Tab.Weather.route && weatherShowsRadar)
+        val sheetChrome = remember { com.meteomontana.android.ui.components.SheetChrome() }
         com.meteomontana.android.ui.components.floating.StatusBarOverMap(
-            active = inTabs && online && !sheetVisible && !onboardingActive && selectedTab == Tab.Schools.route
+            active = inTabs && online && !onboardingActive && if (sheetVisible) sheetChrome.mapBehindClock else selectedTab == Tab.Schools.route
         )
         val effectivePadding = when {
             armazonConMaterial -> androidx.compose.foundation.layout.PaddingValues(
@@ -334,6 +289,9 @@ fun MainScreen(
                     val bubbleLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
                     androidx.compose.runtime.CompositionLocalProvider(
                         com.meteomontana.android.ui.components.LocalBubbleLift provides bubbleLift,
+                        com.meteomontana.android.ui.components.LocalSheetChrome provides sheetChrome,
+                        com.meteomontana.android.ui.components.LocalSheetInsets provides
+                            com.meteomontana.android.ui.components.SheetInsets(statusTop, reservaAbajo),
                         com.meteomontana.android.ui.components.LocalTabBarInset provides
                             (if (armazonConMaterial) reservaAbajo else 0.dp)
                     ) {
@@ -566,13 +524,14 @@ fun MainScreen(
                         }
                         // Burbuja del asistente: abajo a la derecha, por encima de las pestañas y de lo que se abra
                         // encima (también se ve en la ficha de una escuela). Se esconde en los chats, donde estorba.
-                        if (!sheetShowsChat && !onboardingActive && !meetupsFiltering && hasAssistantAccess && assistantSwitchedOn) {
+                        val lift = if (sheetVisible) sheetChrome.bubbleLift else if (selectedTab == Tab.Schools.route) bubbleLift.value else 0.dp
+                        if (!sheetShowsChat && !(sheetVisible && sheetChrome.bubbleHidden) && !onboardingActive && !meetupsFiltering && hasAssistantAccess && assistantSwitchedOn) {
                             com.meteomontana.android.ui.assistant.AssistantBubble(
                                 viewModel = assistantVm,
                                 onOpenTarget = { schoolId, viaId -> openSheet(Routes.schoolDetail(schoolId, viaId = viaId)) },
                                 onOpenMeetup = { m -> openSheet(Routes.createMeetup(m.schoolId, m.schoolName, m.day, m.name, m.description)) },
                                 modifier = Modifier.align(Alignment.BottomEnd)
-                                    .padding(end = 16.dp, bottom = reservaAbajo + 12.dp + if (selectedTab == Tab.Schools.route && !sheetVisible) bubbleLift.value else 0.dp)
+                                    .padding(end = 16.dp, bottom = reservaAbajo + 12.dp + lift)
                                     .zIndex(3f)
                             )
                         }

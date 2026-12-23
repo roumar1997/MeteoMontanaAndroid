@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.usecase.map
 
+import kotlin.math.pow
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.util.Geo
 import kotlinx.serialization.json.Json
@@ -68,6 +69,26 @@ object MapGeometry {
         if (points.isEmpty()) return null
         return GeoPoint(points.sumOf { it.lat } / points.size, points.sumOf { it.lon } / points.size)
     }
+
+    /**
+     * Dónde centrar el mapa para que [target] quede en medio de lo que se VE cuando algo tapa parte de la pantalla.
+     * [shiftDp] = cuánto más tapa lo de abajo que lo de arriba, entre dos (positivo: el punto sube en pantalla).
+     */
+    fun centerForVisibleArea(target: GeoPoint, zoom: Double, bearingDeg: Double, shiftDp: Double): GeoPoint {
+        val radians = kotlin.math.PI / 180
+        val metersPerDp = EARTH_AROUND_M * kotlin.math.cos(target.lat * radians) / (TILE_DP * 2.0.pow(zoom))
+        val down = (bearingDeg + 180) * radians
+        val meters = shiftDp * metersPerDp
+        val metersPerDegree = EARTH_AROUND_M / 360
+        return GeoPoint(
+            target.lat + meters * kotlin.math.cos(down) / metersPerDegree,
+            target.lon + meters * kotlin.math.sin(down) / (metersPerDegree * kotlin.math.cos(target.lat * radians))
+        )
+    }
+
+    private const val EARTH_AROUND_M = 40_075_016.686
+    /** MapLibre: a zoom 0 el mundo entero mide 512 puntos. */
+    private const val TILE_DP = 512.0
 
     /** Bloques dentro de [km] de (lat,lon), excluyendo opcionalmente [excludeId].
      *  Usado para "volar a la zona" de un parking (sectores/piedras cercanas). */

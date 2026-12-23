@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components.floating
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,6 +122,16 @@ private fun CountBadge(text: String, background: Color, content: Color, modifier
     }
 }
 
+/** Botón de texto en terracota: «Guardar nota», «Enviar»… */
+@Composable
+fun FloatingTextButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier.clip(CircleShape).background(terraFillColor().copy(alpha = if (enabled) 1f else 0.4f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 38.dp).padding(horizontal = 18.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(label, color = Color.White, textAlign = TextAlign.Center, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, platformStyle = NoFontPadding)) }
+}
+
 /** Botón relleno de la cabecera («Aportar», «Crear», «Entreno»). */
 @Composable
 fun FloatingAction(
@@ -211,15 +222,18 @@ fun FloatingPill(
     leading: ImageVector? = null,
     trailing: ImageVector? = null,
     mono: Boolean = false,
-    minHeight: Dp = Floating.ControlHeight
+    minHeight: Dp = Floating.ControlHeight,
+    /** En vez de [leading]: una insignia propia (la S de un sector, la flecha del viento). Recibe el color del texto. */
+    badge: (@Composable (Color) -> Unit)? = null
 ) {
     val fg = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
     val base = if (active) Modifier.shadow(3.dp, CircleShape).clip(CircleShape).background(terraFillColor()) else Modifier.floatingBar()
     Row(
         modifier.then(base).clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = minHeight)
-            .padding(start = if (leading != null) 10.dp else 13.dp, end = if (trailing != null) 8.dp else 13.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically
+            .padding(start = if (badge != null) 6.dp else if (leading != null) 10.dp else 13.dp, end = if (trailing != null) 8.dp else 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (badge != null) 6.dp else 4.dp), verticalAlignment = Alignment.CenterVertically
     ) {
+        badge?.invoke(fg)
         if (leading != null) Icon(leading, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
         Text(
             label, color = fg, maxLines = 1, softWrap = false,

@@ -1,6 +1,10 @@
 package com.meteomontana.android.ui.components
 
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import com.meteomontana.android.ui.components.floating.Floating
+import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.util.CalendarLabels
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
@@ -12,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,13 +35,10 @@ import com.meteomontana.android.R
 
 @Composable
 fun MonthlyStatsSection(stats: MonthlyStats?, isLoading: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Floating.Side).floatingCard().padding(14.dp)) {
         Text(
             stringResource(R.string.monthly_stats_section_v2_indice_por_mes_ult_3),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = Mono, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 16.sp), color = MaterialTheme.colorScheme.onBackground
         )
         androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.sm))
         if (isLoading) {
@@ -87,7 +87,7 @@ private fun MonthBar(name: String, score: Int) {
             modifier = Modifier.width(36.dp))
         Box(modifier = Modifier
             .weight(1f)
-            .height(10.dp)
+            .height(10.dp).clip(CircleShape)
             .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))) {
             Box(modifier = Modifier
                 .fillMaxWidth(fraction = (score / 100f).coerceIn(0f, 1f))

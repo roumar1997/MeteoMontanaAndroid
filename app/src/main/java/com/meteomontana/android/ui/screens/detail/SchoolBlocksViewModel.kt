@@ -1,6 +1,5 @@
 package com.meteomontana.android.ui.screens.detail
 
-import android.content.Context
 import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -10,6 +9,8 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.port.NetworkMonitor
 import com.meteomontana.android.domain.usecase.blocks.GetBlocksUseCase
+import com.meteomontana.android.domain.util.StoneFilter
+import com.meteomontana.android.domain.usecase.schools.BetaHeights
 import com.meteomontana.android.domain.usecase.schools.ExploreLinesUseCase
 import com.meteomontana.android.domain.usecase.schools.GuideSector
 import com.meteomontana.android.domain.usecase.schools.GuideView
@@ -23,7 +24,6 @@ import com.meteomontana.android.ui.screens.detail.guide.GuideMapSnapshots
 import com.meteomontana.android.ui.screens.detail.guide.GuideOverview
 import com.meteomontana.android.ui.screens.detail.guide.GuidePdf
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -51,14 +51,12 @@ class SchoolBlocksViewModel @Inject constructor(
     private val getBlocks: GetBlocksUseCase,
     private val network: NetworkMonitor,
     private val maps: GuideMapSnapshots,
-    private val pdf: GuidePdf,
-    @ApplicationContext context: Context
+    private val pdf: GuidePdf
 ) : ViewModel() {
 
     private val schoolId: String = checkNotNull(savedStateHandle["schoolId"])
     private val loadLines = LoadSchoolLinesUseCase(exploreLines)
     private val loadBeta = LoadBetaLineIdsUseCase(exploreLines)
-    private val prefs = context.getSharedPreferences("guide_bookmarks", Context.MODE_PRIVATE)
 
     enum class Order(val shared: LinesOrder) { Repeated(LinesOrder.MOST_REPEATED), Rated(LinesOrder.BEST_RATED) }
 
@@ -68,6 +66,8 @@ class SchoolBlocksViewModel @Inject constructor(
         val all: List<LineSearchHit> = emptyList(),
         val query: String = "",
         val grades: Set<String> = emptySet(),
+        /** Solo bloque ("BOULDER"), solo vía ("ROUTE") o null (todo). */
+        val discipline: String? = null,
         /** Alturas de beta marcadas. Vacío = sin filtrar; las dos = cualquier vía con beta. */
         val betas: Set<String> = emptySet(),
         val betaLineIds: Map<String, Set<String>> = emptyMap(),
@@ -81,12 +81,8 @@ class SchoolBlocksViewModel @Inject constructor(
         /** Vías hechas / en proyecto según TU diario (lo da la ficha, que ya lo vigila). */
         val doneIds: Set<String> = emptySet(),
         val projectIds: Set<String> = emptySet(),
-        /** Sectores DESPLEGADOS de la guía (al cargar, solo el primero). */
-        val guideOpen: Set<String> = emptySet(),
-        /** Panel "Más" (grado y beta): plegado por defecto para que se vea antes la guía. */
-        val filtersOpen: Boolean = false,
-        /** Mapa de la escuela desplegado en la guía (plegado al entrar). */
-        val mapExpanded: Boolean = false,
+        /** Sector abierto a pantalla completa (su clave), o null. */
+        val openSector: String? = null,
         /** Mapa general como imagen (la copia guardada sale primero; con red se regenera). */
         val overview: GuideOverview? = null,
         /** Piedras, parkings y sectores de la escuela, para el mapa en vivo y las fotos aéreas de sector. */
@@ -100,26 +96,29 @@ class SchoolBlocksViewModel @Inject constructor(
         val hasLines: Boolean get() = all.any { it.lineId != null }
         val gradeOptions: List<String> get() = SchoolLinesExplorer.gradeOptions(all)
 
-        private val filter: LinesFilter
-            get() = LinesFilter(query, grades, betas, order.shared, faces, if (onlyNotDone) doneIds else emptySet())
+        val filter: LinesFilter
+            get() = LinesFilter(query, grades, betas, order.shared, faces, if (onlyNotDone) doneIds else emptySet(), discipline)
+        val withBeta: Boolean get() = BetaHeights.ANY in betas
+        /** El mismo filtro para el mapa. Mientras se descargan las vías con beta, esa parte todavía no filtra. */
+        val stoneFilter: StoneFilter
+            get() = StoneFilter(grades, discipline, betas.takeIf { it.isNotEmpty() }?.mapNotNull { betaLineIds[it] }?.takeIf { it.isNotEmpty() }?.flatten()?.toSet())
+
+        /** ¿Hay algo puesto? Entonces la guía enseña ascensos sueltos en vez de sectores. */
+        val isFiltering: Boolean
+            get() = query.isNotBlank() || grades.isNotEmpty() || discipline != null || betas.isNotEmpty() || faces.isNotEmpty() || onlyNotDone
 
         /** Destacadas (más repetidas / mejor valoradas) con los mismos filtros; null = bajando beta. */
         val highlights: List<LineSearchHit>? get() = SchoolLinesExplorer.highlights(all, filter, betaLineIds, 10)
 
         /** La guía con los mismos filtros; null = bajando beta. */
         val guideView: GuideView? get() = SchoolGuide.view(all, filter, betaLineIds)
+
+        /** La guía entera, sin filtros: es la que se abre sector a sector. */
+        val wholeGuide: GuideView? get() = SchoolGuide.view(all, LinesFilter("", emptySet(), emptySet(), order.shared), emptyMap())
     }
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
-
-    /** Saltos que pide la guía (a un sector o a una piedra): la ficha los consume y baja hasta allí. */
-    sealed interface Jump {
-        data class Sector(val key: String) : Jump
-        data class Block(val blockId: String) : Jump
-    }
-    private val _jumps = Channel<Jump>(Channel.CONFLATED)
-    val jumps = _jumps.receiveAsFlow()
 
     /** El PDF listo para compartir (o null si falló). */
     private val _pdfReady = Channel<File?>(Channel.BUFFERED)
@@ -218,40 +217,24 @@ class SchoolBlocksViewModel @Inject constructor(
     // ── Filtros y plegados ──
 
     fun setQuery(q: String) = _state.update { it.copy(query = q) }
-    fun clearGrades() = _state.update { it.copy(grades = emptySet()) }
+    fun setDiscipline(d: String?) = _state.update { it.copy(discipline = d) }
+    /** Quita lo que se elige en la hoja de grado. */
+    fun clearStoneFilter() = _state.update { it.copy(grades = emptySet(), discipline = null, betas = emptySet()) }
     fun toggleGrade(g: String) = _state.update { it.copy(grades = if (g in it.grades) it.grades - g else it.grades + g) }
-    fun clearBetas() = _state.update { it.copy(betas = emptySet()) }
     fun setOrder(o: Order) = _state.update { it.copy(order = o) }
-    fun toggleFilters() = _state.update { it.copy(filtersOpen = !it.filtersOpen) }
-    fun toggleMap() = _state.update { it.copy(mapExpanded = !it.mapExpanded) }
     fun toggleFace(f: String) = _state.update { it.copy(faces = if (f in it.faces) it.faces - f else it.faces + f) }
-    fun clearFaces() = _state.update { it.copy(faces = emptySet()) }
     fun toggleNotDone() = _state.update { it.copy(onlyNotDone = !it.onlyNotDone) }
-    fun toggleSector(key: String) =
-        _state.update { it.copy(guideOpen = if (key in it.guideOpen) it.guideOpen - key else it.guideOpen + key) }
-
-    /** Toca un sector (índice o mapa): se despliega y la ficha baja hasta él. */
-    fun jumpToSector(key: String) {
-        _state.update { it.copy(guideOpen = it.guideOpen + key) }
-        _jumps.trySend(Jump.Sector(key))
+    /** Todo lo que se elige en la guía, menos el orden. */
+    fun clearFilters() = _state.update {
+        it.copy(query = "", grades = emptySet(), discipline = null, betas = emptySet(), faces = emptySet(), onlyNotDone = false)
     }
+
+    fun openSector(key: String?) = _state.update { it.copy(openSector = key) }
 
     /** Lo mismo desde el mapa, que solo sabe el NOMBRE del sector. */
-    fun jumpToSectorNamed(name: String) {
-        _state.value.guideView?.sectors?.firstOrNull { it.sector == name }?.let { jumpToSector(it.key) }
+    fun openSectorNamed(name: String) {
+        _state.value.wholeGuide?.sectors?.firstOrNull { it.sector == name }?.let { openSector(it.key) }
     }
-
-    /** Toca una vía del inicio de sector: baja hasta la tarjeta de su piedra. */
-    fun jumpToBlock(sectorKey: String, blockId: String) {
-        setBookmark(blockId)
-        _state.update { it.copy(guideOpen = it.guideOpen + sectorKey) }
-        _jumps.trySend(Jump.Block(blockId))
-    }
-
-    // ── Marcapáginas ──
-
-    /** Última piedra con la que hiciste algo en la guía (por escuela). Ya NO abre su sector al entrar. */
-    fun setBookmark(blockId: String) = prefs.edit().putString(schoolId, blockId).apply()
 
     /** Los enlaces de beta viven en el servidor: se piden por altura y se guardan. */
     fun toggleBeta(height: String) {
@@ -269,11 +252,12 @@ class SchoolBlocksViewModel @Inject constructor(
     }
 
     private fun loadBetaIds(height: String) {
-        val source = _state.value.betaSource
+        // «Cualquier vídeo» no distingue de dónde viene el dato.
+        val source = if (height == BetaHeights.ANY) "" else _state.value.betaSource
         viewModelScope.launch {
             try {
                 val ids = loadBeta(schoolId, height + source)
-                if (_state.value.betaSource != source) return@launch   // llegó tarde: ya se cambió la fuente
+                if (height != BetaHeights.ANY && _state.value.betaSource != source) return@launch   // llegó tarde: ya se cambió la fuente
                 _state.update { it.copy(betaLineIds = it.betaLineIds + (height to ids)) }
             } catch (e: CancellationException) {
                 throw e

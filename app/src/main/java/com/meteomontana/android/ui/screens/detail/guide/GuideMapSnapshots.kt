@@ -45,7 +45,7 @@ class GuideMapSnapshots @Inject constructor(@ApplicationContext private val cont
     private fun imageFile(schoolId: String) = File(dir, "$schoolId.png")
     private fun placesFile(schoolId: String) = File(dir, "$schoolId.json")
     private fun sectorFile(schoolId: String, key: String) =
-        File(dir, "$schoolId-sector-${key.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")}.png")
+        File(dir, "$schoolId-sector2-${key.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")}.png")
 
     /** La última copia guardada del mapa general, o null si nunca se generó. */
     suspend fun cached(schoolId: String): GuideOverview? = withContext(Dispatchers.IO) {
@@ -127,23 +127,20 @@ class GuideMapSnapshots @Inject constructor(@ApplicationContext private val cont
     }
 
     /**
-     * La foto aérea de UN sector: satélite acercado a SUS piedras, cada una con su icono y su nombre. Con red se
+     * La foto aérea de UN sector: satélite acercado a SUS piedras, cada una con su número (o su nombre). Con red se
      * genera y se guarda; sin red, la última copia. null si no hay nada.
      */
     suspend fun sectorMap(schoolId: String, key: String, stones: List<Block>): Bitmap? {
         val file = sectorFile(schoolId, key)
-        val spots = stones.filter { it.lat != 0.0 || it.lon != 0.0 }
+        val spots = SectorFrame.spots(stones)
         val cached = suspend { withContext(Dispatchers.IO) { BitmapFactory.decodeFile(file.path) } }
-        if (spots.isEmpty()) return cached()
-        val snap = snapshot(spots.map { it.lat }, spots.map { it.lon }, 1.6, 0.0009, 0.0013, 1100, 520)
-            ?: return cached()
+        val frame = SectorFrame.of(spots) ?: return cached()
+        val snap = snapshot(frame) ?: return cached()
         val bmp = snap.bitmap.copy(Bitmap.Config.ARGB_8888, true)
         val c = Canvas(bmp)
-        val names = outlinedText(17f)
         for (b in spots) {
             val p = snap.pixelForLatLng(LatLng(b.lat, b.lon))
-            stoneIcon(c, p.x, p.y, 19f, b)
-            if (b.name.isNotEmpty()) drawOutlined(c, b.name, p.x + 22, p.y, names)
+            stoneTag(c, p.x, p.y, b.name.trim())
         }
         withContext(Dispatchers.IO) {
             runCatching { file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
@@ -170,7 +167,12 @@ class GuideMapSnapshots @Inject constructor(@ApplicationContext private val cont
         val cLon = (lons.min() + lons.max()) / 2
         val dLat = maxOf((lats.max() - lats.min()) * pad, minLat) / 2
         val dLon = maxOf((lons.max() - lons.min()) * pad, minLon) / 2
-        val frame = AerialFrame(cLat + dLat, cLat - dLat, cLon + dLon, cLon - dLon, w, h, MapStyles.SATELLITE_MAX_ZOOM)
+        return snapshot(AerialFrame(cLat + dLat, cLat - dLat, cLon + dLon, cLon - dLon, w, h, MapStyles.SATELLITE_MAX_ZOOM))
+    }
+
+    private suspend fun snapshot(frame: AerialFrame): AerialShot? {
+        val w = frame.width
+        val h = frame.height
         val template = MapStyles.SATELLITE.first()
         return withContext(Dispatchers.IO) {
             withTimeoutOrNull(20_000) {
@@ -221,6 +223,18 @@ class GuideMapSnapshots @Inject constructor(@ApplicationContext private val cont
         icon.draw(c)
     }
 
+    /** Ficha terracota con el nombre de la piedra: redonda si es un número, alargada si es un nombre. */
+    private fun stoneTag(c: Canvas, x: Float, y: Float, name: String) {
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = WHITE; textSize = 34f; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER
+        }
+        val half = maxOf(TAG_RADIUS, text.measureText(name) / 2 + 18f)
+        val r = RectF(x - half, y - TAG_RADIUS, x + half, y + TAG_RADIUS)
+        c.drawRoundRect(r, TAG_RADIUS, TAG_RADIUS, fill(TERRA))
+        c.drawRoundRect(r, TAG_RADIUS, TAG_RADIUS, stroke(WHITE, 5f))
+        c.drawText(name, x, y - (text.ascent() + text.descent()) / 2, text)
+    }
+
     private fun outlinedText(size: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size; typeface = Typeface.DEFAULT_BOLD
     }
@@ -243,6 +257,7 @@ class GuideMapSnapshots @Inject constructor(@ApplicationContext private val cont
         private const val WHITE = 0xFFFFFFFF.toInt()
         private const val BLACK = 0xFF000000.toInt()
         private const val TERRA = 0xFFC2410C.toInt()
+        private const val TAG_RADIUS = 34f
         private const val PARKING_BLUE = 0xFF1C66D6.toInt()
 
         /** Separa los nombres de sector que se pisarían: el que choca baja lo justo para quedar debajo. */

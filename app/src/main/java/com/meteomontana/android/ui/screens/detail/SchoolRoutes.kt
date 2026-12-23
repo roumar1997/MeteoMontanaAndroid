@@ -22,14 +22,13 @@ fun NavGraphBuilder.schoolRoutes(nav: Navigator, bottomInset: Dp) {
     ) { entry ->
         val schoolId = entry.arguments?.getString("schoolId") ?: ""
         SchoolDetailScreen(
-            onBack = nav::back,
-            // El editor de topos SÍ es pantalla completa (sin barra): el Navigator
-            // lo abre en el NavHost principal sin cerrar el overlay.
-            onOpenBlock = { blockId -> nav.navigate(Destination.TopoEditor(blockId)) },
-            onMyProposals = { nav.navigate(Destination.MySubmissions) },
-            onDayClick = { idx -> nav.navigate(Destination.DayDetail(schoolId, idx)) },
-            onOpenChat = { uid, _ -> nav.navigate(Destination.Chat(uid)) },
-            onOpenSchoolChat = { name -> nav.navigate(Destination.SchoolChat(schoolId, name)) }
+            SchoolDetailExits(
+                onBack = nav::back,
+                onMyProposals = { nav.navigate(Destination.MySubmissions) },
+                onDayClick = { idx -> nav.navigate(Destination.DayDetail(schoolId, idx)) },
+                onOpenChat = { uid, _ -> nav.navigate(Destination.Chat(uid)) },
+                onOpenSchoolChat = { name -> nav.navigate(Destination.SchoolChat(schoolId, name)) }
+            )
         )
     }
     composable(

@@ -373,7 +373,9 @@ fun renderTopo(
      */
     fanSpacingPx: Pair<Float, Float>? = null,
     /** Idioma de las etiquetas de salida dibujadas sobre la foto (PIE → STAND en inglés). */
-    english: Boolean = false
+    english: Boolean = false,
+    /** Número de la primera línea: en una piedra con varias fotos, la segunda sigue contando donde acabó la primera. */
+    firstNumber: Int = 1
 ): List<DrawOp> {
     val ops = mutableListOf<DrawOp>()
     // Los BADGES se acumulan aparte y se emiten al FINAL: si no, la línea de
@@ -461,7 +463,7 @@ fun renderTopo(
         if (line.muted) return@forEachIndexed   // apagada: sin número ni etiqueta
         badgeOps += DrawOp.FilledCircle(fx, fy, badgeR.first, 0xFFFFFFFFL)
         badgeOps += DrawOp.FilledCircle(fx, fy, badgeR.second, strokeArgb)
-        badgeOps += DrawOp.TextLabel(fx, fy, "${idx + 1}", textArgb, badgeTextPx.first, bold = true, badgeTextPx.second)
+        badgeOps += DrawOp.TextLabel(fx, fy, "${idx + firstNumber}", textArgb, badgeTextPx.first, bold = true, badgeTextPx.second)
 
         // Badge de tipo de inicio en el punto final (desplazado si hay abanico)
         val label = startBadgeLabel(line.startType, english)

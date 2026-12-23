@@ -9,84 +9,19 @@ import com.meteomontana.android.ui.components.blockBitmap
 import com.meteomontana.android.ui.components.blockKindBitmap
 import com.meteomontana.android.ui.components.userDotBitmap
 import com.meteomontana.android.util.AppText
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.launch
-import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.net.Uri
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloseFullscreen
-import androidx.compose.material.icons.outlined.GpsFixed
-import androidx.compose.material.icons.outlined.OpenInFull
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
-import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
-import com.meteomontana.android.ui.screens.detail.ProposeContributionFlow
-import com.meteomontana.android.ui.screens.detail.AddLinesFlow
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Mono
-import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.ui.theme.Terra
 import org.maplibre.android.annotations.IconFactory
-import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
-import org.maplibre.android.annotations.Polyline
 import org.maplibre.android.annotations.PolylineOptions
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.Style
-import com.meteomontana.android.domain.util.Geo
 
 /**
  * SINCRONIZA los datos (piedras/parkings/zonas/usuario/previews) con las
@@ -109,9 +44,6 @@ internal class MarkerPlacer {
         userLoc: com.meteomontana.android.domain.model.UserLocation? = null,
         wallPreview: List<Pair<Double, Double>> = emptyList(),
         headingDeg: Float? = null,
-        /** Piedras (BLOCK) sin ninguna vía en la selección del filtro de grado:
-         * se pintan atenuadas, no se ocultan (docs/BLOCK_SEARCH_DESIGN.md §7). */
-        gradeDimmedBlockIds: Set<String> = emptySet(),
         onBlockTap: (Block) -> Unit
     ) {
         map.clear()
@@ -141,8 +73,7 @@ internal class MarkerPlacer {
                 (ghost.originalId == null && b.id == "__SCHOOL__") ||
                 (ghost.originalId != null && b.id == ghost.originalId)
             )
-            val faded = isOriginalBeingMoved ||
-                (b.type.equals("BLOCK", true) && gradeDimmedBlockIds.contains(b.id))
+            val faded = isOriginalBeingMoved
             // MURO (geometry=LINE) con polilínea válida: se pinta como LÍNEA del MISMO
             // color que la piedra (no como marcador) → 1 muro = 1 línea, no 16 pines.
             // El número va en un marcador en el punto medio (tappable, mismo estilo).
@@ -210,7 +141,6 @@ internal class MarkerPlacer {
         }
     
         // Ghost marker en la nueva posición candidata.
-        android.util.Log.i("CumbreMapa", "marcadores=${blocks.size} fantasma=$ghost")
         if (ghost?.newLat != null && ghost.newLon != null) {
             map.addMarker(
                 MarkerOptions()

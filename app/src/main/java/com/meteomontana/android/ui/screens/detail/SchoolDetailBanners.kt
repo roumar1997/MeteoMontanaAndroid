@@ -1,63 +1,27 @@
 package com.meteomontana.android.ui.screens.detail
 
-import com.meteomontana.android.ui.components.SkeletonSchoolDetail
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DownloadDone
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.Forecast
-import com.meteomontana.android.domain.model.Note
 import com.meteomontana.android.domain.model.School
-import com.meteomontana.android.ui.screens.schools.map.BlocksSection
-import com.meteomontana.android.ui.components.MonthlyStatsSection
-import com.meteomontana.android.ui.components.NotesSection
-import com.meteomontana.android.ui.guide.guideTarget
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.theme.Spacing
-import kotlinx.coroutines.launch
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 
 // Avisos de la ficha (sin conexión, previsión vieja) y compartir la escuela.
 
@@ -151,5 +115,3 @@ internal fun shareSchool(
     }
     context.startActivity(android.content.Intent.createChooser(intent, context.getString(com.meteomontana.android.core.ui.R.string.share_utils_v3_compartir_escuela)))
 }
-
-internal val CONTADOR_DETALLES = java.util.concurrent.atomic.AtomicInteger(0)

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,10 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -136,7 +131,7 @@ class SchoolPhotoFinderViewModel @Inject constructor(
     }
 }
 
-/** Círculo de cámara junto al botón de ayuda del título de la escuela: menú con «Hacer una foto» y «Elegir de la galería». */
+/** Cámara de la cabecera de la escuela: menú con «Hacer una foto» y «Elegir de la galería». */
 @Composable
 fun SchoolPhotoButton(school: School, viewModel: SchoolPhotoFinderViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -144,18 +139,7 @@ fun SchoolPhotoButton(school: School, viewModel: SchoolPhotoFinderViewModel, mod
     val source = rememberStonePhotoSource(onError = { viewModel.fail(words.cannotOpen) }) { photo -> viewModel.identify(photo, school) }
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        // Botón redondo terracota con la cámara (sin nombre), junto al «? AYUDA» del título.
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .background(com.meteomontana.android.ui.theme.terraFillColor())
-                .clickable(role = androidx.compose.ui.semantics.Role.Button) { open = true }
-                .semantics { contentDescription = words.title },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Filled.PhotoCamera, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-        }
+        com.meteomontana.android.ui.components.floating.FloatingHeaderIcon(Icons.Outlined.PhotoCamera, words.title, { open = true })
         com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(words.takePhoto) },

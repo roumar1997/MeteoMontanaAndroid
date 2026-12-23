@@ -12,36 +12,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.meteomontana.android.domain.model.Current
 import com.meteomontana.android.ui.components.shimmer
-import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
 import kotlinx.coroutines.delay
-import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 
 /** Sin conexión las teselas pueden no acabar nunca de pintarse: a los pocos segundos se quita el esqueleto igual. */
 private const val MAP_WAIT_MILLIS = 4_000L
 
-/**
- * Lo que va encima del mapa de la escuela: mientras no está pintado, un esqueleto como el del resto de la app (antes
- * se veía gris con las flechas del viento encima, Álvaro, 2026-12-20); después, el viento.
- */
+/** Mientras el mapa no está pintado, un esqueleto como el del resto de la app; después, el viento si [wind] no es null. */
 @Composable
-internal fun MapOverlays(
-    mapView: MapView?,
-    map: MapLibreMap?,
-    viewModel: SchoolDetailViewModel,
-    windOn: Boolean
-) {
-    var painted by remember(mapView) { mutableStateOf(false) }
-    DisposableEffect(mapView) {
+internal fun MapOverlays(state: SchoolMapState, wind: Current?) {
+    val view = state.view
+    var painted by remember(view) { mutableStateOf(false) }
+    DisposableEffect(view) {
         val listener = MapView.OnDidFinishRenderingMapListener { fully -> if (fully) painted = true }
-        mapView?.addOnDidFinishRenderingMapListener(listener)
-        onDispose { mapView?.removeOnDidFinishRenderingMapListener(listener) }
+        view?.addOnDidFinishRenderingMapListener(listener)
+        onDispose { view?.removeOnDidFinishRenderingMapListener(listener) }
     }
-    LaunchedEffect(mapView) { delay(MAP_WAIT_MILLIS); painted = true }
-    if (painted) {
-        MapWindStreaks(map, viewModel, windOn)
-    } else {
+    LaunchedEffect(view) { delay(MAP_WAIT_MILLIS); painted = true }
+    if (!painted) {
         Box(Modifier.fillMaxSize().shimmer().background(MaterialTheme.colorScheme.surfaceVariant))
+        return
     }
+    val from = wind?.windDirection ?: return
+    MapWindStreaks(from, wind.windSpeed) { state.map?.cameraPosition?.bearing?.toFloat() ?: 0f }
 }

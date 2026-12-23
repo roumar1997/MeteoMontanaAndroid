@@ -1,0 +1,134 @@
+package com.meteomontana.android.ui.screens.schools.map
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.DisposableEffect
+import com.meteomontana.android.ui.screens.detail.SchoolTab
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.usecase.map.GeoPoint
+import com.meteomontana.android.domain.usecase.map.MapGeometry
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+
+/**
+ * El mapa de una escuela: qué se ve, dónde mira y qué hay elegido. Lo que flota encima (chips, sectores, botones) le
+ * pide cosas a este objeto y no sabe nada de MapLibre.
+ */
+@Stable
+internal class SchoolMapState {
+    private val viewRef = mutableStateOf<MapView?>(null)
+    var view by viewRef
+    var map by mutableStateOf<MapLibreMap?>(null)
+    /** Alguien ha movido el mapa, ido a un sitio o plegado la tarjeta: el encuadre ya es suyo. */
+    var handled by mutableStateOf(false)
+    var frame by mutableStateOf(MapFrame())
+    var style by mutableStateOf(MapStyleOption.SATELLITE)
+    /** Capas apagadas: PARKING, BLOCK o ZONE. */
+    var hiddenTypes by mutableStateOf(setOf<String>())
+    /** Sectores con sus piedras recogidas. */
+    var collapsedSectors by mutableStateOf(setOf<String>())
+
+    /** Ficha corta abierta (sector o parking). */
+    var place by mutableStateOf<Block?>(null)
+    /** Chip encendido: a dónde se ha ido. */
+    var litPlace by mutableStateOf<String?>(null)
+    /** Piedra señalada desde la guía («Ver en el mapa»). */
+    var pointed by mutableStateOf<Block?>(null)
+
+    /** Ficha completa de una piedra, y la vía por la que se abre. */
+    var stone by mutableStateOf<Block?>(null)
+    var stoneLine by mutableStateOf<String?>(null)
+
+    val proposal = ProposalMapBridge()
+    val edit = WallEditState()
+
+    /** Por dónde iba leyendo cada pestaña. */
+    val pageScroll = mutableMapOf<SchoolTab, Int>()
+
+    @Composable
+    fun RememberPage(tab: SchoolTab, scroll: ScrollState) = DisposableEffect(tab) { onDispose { pageScroll[tab] = scroll.value } }
+
+    /** Se está colocando o trazando algo: fuera todo lo que tape el mapa. */
+    val placing: Boolean
+        get() = proposal.waitingMapTap || proposal.correctionMode || proposal.wallTracing || proposal.photoConfirm != null || edit.tracing
+
+    fun viewHolder(): androidx.compose.runtime.MutableState<MapView?> = viewRef
+
+    fun toggleLayer(type: String) { hiddenTypes = if (type in hiddenTypes) hiddenTypes - type else hiddenTypes + type }
+
+    fun toggleSectorStones(id: String) { collapsedSectors = if (id in collapsedSectors) collapsedSectors - id else collapsedSectors + id }
+
+    /** Las piedras y sitios que tocan ahora, sin las capas apagadas ni los sectores recogidos. */
+    fun visible(blocks: List<Block>): List<Block> = blocks.filter { b ->
+        b.type.uppercase() !in hiddenTypes && !(b.type == "BLOCK" && b.sectorBlockId != null && b.sectorBlockId in collapsedSectors)
+    }
+
+    /** Vuelve a la escuela entera. */
+    fun frameSchool(blocks: List<Block>) {
+        val m = map ?: return
+        fitSchoolBoundsCameraUpdate(blocks, null, frame)?.let { runCatching { m.animateCamera(it) } }
+    }
+
+    fun flyTo(lat: Double, lon: Double, zoom: Double) {
+        handled = true
+        val m = map ?: return
+        // El punto queda en medio de lo que se ve, no de la pantalla: abajo tapa la tarjeta y arriba los chips.
+        val center = MapGeometry.centerForVisibleArea(GeoPoint(lat, lon), zoom, m.cameraPosition.bearing, (frame.bottom - frame.top) / 2.0 / (view?.resources?.displayMetrics?.density ?: 1f))
+        runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(center.lat, center.lon), zoom)) }
+    }
+
+    /** Nunca aleja: si ya se está más cerca, solo centra. */
+    private fun approach(lat: Double, lon: Double, minZoom: Double) = flyTo(lat, lon, maxOf(map?.cameraPosition?.zoom ?: 0.0, minZoom))
+
+    /** Va a un sector, un parking o una piedra, enseñando las piedras de alrededor aunque estuvieran recogidas. */
+    fun goTo(target: Block, blocks: List<Block>) {
+        litPlace = target.id
+        when (target.type) {
+            "PARKING" -> {
+                val near = MapGeometry.blocksWithinKm(blocks, target.lat, target.lon, km = NEAR_PARKING_KM, excludeId = target.id)
+                collapsedSectors = collapsedSectors - near.filter { it.type == "ZONE" }.map { it.id }.toSet() - near.mapNotNull { it.sectorBlockId }.toSet()
+                flyTo(target.lat, target.lon, if (near.isEmpty()) 14.3 else 14.6)
+            }
+            "ZONE" -> {
+                collapsedSectors = collapsedSectors - target.id
+                val stones = blocks.filter { it.sectorBlockId == target.id }
+                val center = MapGeometry.centroid((listOf(target) + stones).map { GeoPoint(it.lat, it.lon) }) ?: return
+                approach(center.lat, center.lon, ZOOM_SECTOR)
+            }
+            else -> {
+                collapsedSectors = collapsedSectors - setOfNotNull(target.sectorBlockId)
+                approach(target.lat, target.lon, ZOOM_PIEDRA)
+            }
+        }
+    }
+
+    /** Toque en un marcador: las piedras abren su ficha; sectores y parkings, la corta. */
+    fun tap(target: Block, blocks: List<Block>) {
+        if (target.id == SCHOOL_MARKER) return
+        goTo(target, blocks)
+        pointed = null
+        if (target.type == "PARKING" || target.type == "ZONE") place = target else stone = target
+    }
+
+    companion object {
+        const val SCHOOL_MARKER = "__SCHOOL__"
+        private const val NEAR_PARKING_KM = 0.8
+    }
+}
+
+@Composable
+internal fun rememberSchoolMapState(): SchoolMapState {
+    val state = remember { SchoolMapState() }
+    var topo by rememberSaveable { mutableStateOf(false) }
+    remember(state) { if (topo) state.style = MapStyleOption.TOPO }
+    topo = state.style == MapStyleOption.TOPO
+    return state
+}

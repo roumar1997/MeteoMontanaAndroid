@@ -142,7 +142,7 @@ fun LineSectorRow(row: LineRow.Sector, kind: SchoolKind, onToggle: () -> Unit) {
 }
 
 @Composable
-fun LineResultRow(row: LineRow.Line, showSchool: Boolean, onClick: () -> Unit) {
+fun LineResultRow(row: LineRow.Line, showSchool: Boolean, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val h = row.hit
     Column(Modifier.fillMaxWidth().cardSlice(first = row.first, last = row.last)) {
         if (!row.first) HorizontalDivider(Modifier.padding(start = if (row.inSector) 24.dp else 12.dp), color = MaterialTheme.colorScheme.outline)
@@ -166,9 +166,16 @@ fun LineResultRow(row: LineRow.Line, showSchool: Boolean, onClick: () -> Unit) {
                 CommunityBadgesRow(h, Modifier.padding(top = 2.dp))
             }
             GradePill(h.grade, lineId = h.lineId)
+            trailing?.invoke()
         }
     }
 }
+
+/** Título de una tarjeta de líneas: va arriba, pegado a sus filas. */
+@Composable
+fun LineGroupTitle(text: String) = Text(
+    text, Modifier.fillMaxWidth().cardSlice(first = true, last = false).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp), style = rowTitle(16)
+)
 
 /** Muchas piedras se llaman solo «6»: suelto no se entiende. */
 @Composable

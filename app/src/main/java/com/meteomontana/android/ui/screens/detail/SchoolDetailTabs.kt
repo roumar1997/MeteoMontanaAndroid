@@ -1,30 +1,5 @@
 package com.meteomontana.android.ui.screens.detail
 
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.meteomontana.android.R
-import com.meteomontana.android.ui.theme.Mono
-import com.meteomontana.android.ui.theme.terraFillColor
 
 /** Pestañas de la ficha de escuela, bajo la tarjeta HOY. El mapa va por defecto (como en iOS). */
 enum class SchoolTab(val guideKey: String) {
@@ -46,47 +21,5 @@ fun blocksTabKind(style: String?): BlocksTabKind {
         hasRoutes && hasBoulders -> BlocksTabKind.BOTH
         hasRoutes -> BlocksTabKind.ROUTES
         else -> BlocksTabKind.BOULDERS
-    }
-}
-
-/** Las cuatro pestañas en píldoras, a ancho completo: la activa va rellena de terracota. */
-@Composable
-fun SchoolTabBar(
-    selected: SchoolTab,
-    onSelect: (SchoolTab) -> Unit,
-    blocksKind: BlocksTabKind,
-    modifier: Modifier = Modifier
-) {
-    val labels = mapOf(
-        SchoolTab.MAP to stringResource(R.string.detail_tab_map),
-        SchoolTab.BLOCKS to stringResource(R.string.detail_tab_guide), // la guía de la escuela, como iOS (2026-11-03)
-        SchoolTab.WEATHER to stringResource(R.string.detail_tab_weather),
-        SchoolTab.NOTES to stringResource(R.string.detail_tab_notes)
-    )
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        SchoolTab.entries.forEach { tab ->
-            val active = tab == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .background(if (active) terraFillColor() else MaterialTheme.colorScheme.surface)
-                    .border(1.dp, if (active) terraFillColor() else MaterialTheme.colorScheme.outline, CircleShape)
-                    .clickable { onSelect(tab) }
-                    .testTag("detail_tab_${tab.name}")
-                    .padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    labels.getValue(tab),
-                    color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, letterSpacing = 0.6.sp,
-                    maxLines = 1, textAlign = TextAlign.Center
-                )
-            }
-        }
     }
 }

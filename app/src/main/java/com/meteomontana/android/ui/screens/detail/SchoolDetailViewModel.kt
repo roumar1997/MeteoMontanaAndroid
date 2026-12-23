@@ -4,8 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.data.api.dto.ContributionRequest
-import com.meteomontana.android.data.api.dto.CreateBlockRequest
-import com.meteomontana.android.data.stats.MonthlyStats
 import com.meteomontana.android.data.stats.MonthlyStatsRepository
 import com.meteomontana.android.data.saved.SavedSchoolRepository
 import com.meteomontana.android.domain.model.FileRef
@@ -13,11 +11,8 @@ import com.meteomontana.android.domain.port.FileReader
 import com.meteomontana.android.domain.port.PhotoUploader
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.util.FotosDeEscuela
-import com.meteomontana.android.domain.model.Forecast
 import com.meteomontana.android.domain.model.Note
 import com.meteomontana.android.domain.model.School
-import com.meteomontana.android.domain.journal.journalViaKey
-import com.meteomontana.android.domain.usecase.blocks.CreateBlockUseCase
 import com.meteomontana.android.domain.usecase.blocks.GetBlocksUseCase
 import com.meteomontana.android.domain.usecase.favorites.AddFavoriteUseCase
 import com.meteomontana.android.domain.usecase.favorites.RemoveFavoriteUseCase
@@ -54,7 +49,6 @@ class SchoolDetailViewModel @Inject constructor(
     private val addFavorite: AddFavoriteUseCase,
     private val removeFavorite: RemoveFavoriteUseCase,
     private val getBlocks: GetBlocksUseCase,
-    private val createBlock: CreateBlockUseCase,
     private val photoUploader: PhotoUploader,
     private val fileReader: FileReader,
     private val monthlyStatsRepo: MonthlyStatsRepository,
@@ -121,10 +115,6 @@ class SchoolDetailViewModel @Inject constructor(
     fun focusBlock(blockId: String) { _focusBlockId.value = blockId }
     fun consumeFocusBlock() { _focusBlockId.value = null }
 
-    /** ¿Está abierta la ficha de una piedra? La GUÍA lo usa para volver a su sitio al cerrarla. */
-    private val _blockSheetOpen = MutableStateFlow(false)
-    val blockSheetOpen: StateFlow<Boolean> = _blockSheetOpen.asStateFlow()
-    fun setBlockSheetOpen(open: Boolean) { _blockSheetOpen.value = open }
 
     // ── Diario ✓ hecho/proyecto (delegado en JournalTickController) ────────
 
@@ -479,17 +469,6 @@ class SchoolDetailViewModel @Inject constructor(
         schoolId, targetBlockId, targetLineId, targetLat, targetLon, bloque
     )
 
-    fun addBlock(req: CreateBlockRequest) {
-        viewModelScope.launch {
-            try {
-                createBlock(schoolId, req)
-                val blocks = getBlocks(schoolId)
-                val cur = _uiState.value
-                if (cur is SchoolDetailUiState.Success) _uiState.value = cur.copy(blocks = blocks)
-            } catch (_: Throwable) {}
-        }
-    }
-
     /** Valora una vía (1-5 estrellas). Devuelve el resultado actualizado o null si falla. */
     suspend fun rateLine(blockId: String, lineId: String, stars: Int) = runCatching {
         rateLineUseCase.rate(blockId, lineId, stars)
@@ -500,4 +479,3 @@ class SchoolDetailViewModel @Inject constructor(
         rateLineUseCase.unrate(blockId, lineId)
     }
 }
-

@@ -1,5 +1,11 @@
 package com.meteomontana.android.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.outlined.Close
+import com.meteomontana.android.ui.components.floating.floatingCard
+import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
+import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -20,7 +26,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,12 +52,7 @@ import com.meteomontana.android.domain.model.Note
 @Composable
 internal fun NoteCard(n: Note, onPhotoClick: () -> Unit, onVote: (Int) -> Unit,
                       canReport: Boolean, onReport: () -> Unit) {
-    val shape = RoundedCornerShape(2.dp)
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .padding(12.dp)
-    ) {
+    Column(Modifier.fillMaxWidth().floatingCard().padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PersonAvatar(n.authorPhotoUrl, n.author, n.uid, 36.dp)
             Column(Modifier.weight(1f)) {
@@ -106,74 +106,48 @@ private fun VoteChip(label: String, active: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Caja para escribir arriba: mi avatar, camara redonda y enviar redondo terracota. */
+/** Tarjeta para escribir: el texto arriba y, abajo, la foto y «Guardar nota». */
 @Composable
-internal fun NoteComposer(schoolName: String?, myPhotoUrl: String?, myName: String?, myUid: String?,
-                          onPublish: (String, FileRef?) -> Unit) {
-    var text by remember { mutableStateOf("") }
+internal fun NoteComposer(schoolName: String?, onPublish: (String, FileRef?) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
     var photoUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) photoUri = uri
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) photoUri = uri }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.fillMaxWidth().floatingCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+            if (text.isEmpty()) Text(
+                if (schoolName != null) stringResource(R.string.notes_write_hint, schoolName) else stringResource(R.string.notes_section_comparte_algo_util_orientacion),
+                style = MaterialTheme.typography.bodyMedium, color = muted
+            )
+            BasicTextField(
+                value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), maxLines = 8
+            )
+        }
+        photoUri?.let { AttachedPhoto(it) { photoUri = null } }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            FloatingHeaderIcon(Icons.Outlined.PhotoCamera, stringResource(R.string.notes_add_photo), { photoLauncher.launch("image/*") })
+            Spacer(Modifier.weight(1f))
+            val ready = text.isNotBlank()
+            FloatingTextButton(stringResource(R.string.fl_save_note), enabled = ready) {
+                onPublish(text.trim(), photoUri?.let { FileRef(it.toString()) })
+                text = ""; photoUri = null
+            }
+        }
     }
-    val terra = MaterialTheme.colorScheme.primary
-    val canSend = text.isNotBlank()
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp))
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PersonAvatar(myPhotoUrl, myName, myUid, 32.dp)
-            Box(Modifier.weight(1f)) {
-                if (text.isEmpty()) {
-                    Text(
-                        if (schoolName != null) stringResource(R.string.notes_write_hint, schoolName)
-                        else stringResource(R.string.notes_section_comparte_algo_util_orientacion),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2
-                    )
-                }
-                BasicTextField(
-                    value = text, onValueChange = { text = it },
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
-                    cursorBrush = SolidColor(terra), maxLines = 5,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { photoLauncher.launch("image/*") },
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Outlined.PhotoCamera, stringResource(R.string.notes_add_photo),
-                tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp)) }
-            Box(
-                Modifier.size(36.dp).clip(CircleShape)
-                    .background(if (canSend) terra else terra.copy(alpha = 0.35f))
-                    .clickable(enabled = canSend) {
-                        onPublish(text.trim(), photoUri?.let { FileRef(it.toString()) })
-                        text = ""; photoUri = null
-                    },
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Outlined.Send, stringResource(R.string.notes_send),
-                tint = Color.White, modifier = Modifier.size(18.dp)) }
-        }
-        photoUri?.let { uri ->
-            Spacer(Modifier.height(8.dp))
-            Box {
-                AsyncImage(
-                    model = uri, contentDescription = stringResource(R.string.notes_section_v2_foto_adjunta),
-                    modifier = Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)),
-                    contentScale = ContentScale.Crop
-                )
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f)).clickable { photoUri = null },
-                    contentAlignment = Alignment.Center
-                ) { Text("✕", color = Color.White, style = MaterialTheme.typography.labelLarge) }
-            }
-        }
+}
+
+@Composable
+private fun AttachedPhoto(uri: android.net.Uri, onRemove: () -> Unit) {
+    Box {
+        AsyncImage(
+            model = uri, contentDescription = stringResource(R.string.notes_section_v2_foto_adjunta), contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp))
+        )
+        Icon(
+            Icons.Outlined.Close, stringResource(R.string.sguide_clear), tint = Color.White,
+            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable(onClick = onRemove).padding(6.dp)
+        )
     }
 }

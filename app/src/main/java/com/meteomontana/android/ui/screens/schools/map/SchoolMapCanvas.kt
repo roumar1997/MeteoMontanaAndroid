@@ -1,0 +1,176 @@
+package com.meteomontana.android.ui.screens.schools.map
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.view.Gravity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import com.meteomontana.android.R
+import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.model.School
+import com.meteomontana.android.domain.model.UserLocation
+import com.meteomontana.android.ui.components.MapViewLifecycleEffect
+import com.meteomontana.android.ui.components.floating.MapInsets
+import com.meteomontana.android.ui.components.rememberDeviceHeading
+import com.meteomontana.android.data.map.withMapLibre
+import kotlinx.coroutines.delay
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+
+/** Todo lo que el mapa pinta en un momento dado. Va junto para que los avisos de MapLibre lean siempre lo último. */
+private class Scene(
+    val markers: List<Block>,
+    val user: UserLocation?,
+    val headingDeg: Float?,
+    val wall: List<Pair<Double, Double>>
+)
+
+/**
+ * El mapa de la escuela, de borde a borde. Solo pinta y avisa de los toques; lo que flota encima son otras piezas.
+ * [insets] = franjas tapadas: el encuadre se hace dentro de lo que queda libre.
+ */
+@Composable
+internal fun SchoolMapCanvas(
+    state: SchoolMapState,
+    school: School,
+    blocks: List<Block>,
+    user: UserLocation?,
+    insets: MapInsets,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val placer = remember { MarkerPlacer() }
+    val heading = rememberDeviceHeading()
+    val schoolMarker = remember(school.id, school.name) { schoolMarker(school) }
+    val markers = remember(blocks, schoolMarker, state.collapsedSectors, state.hiddenTypes) { listOf(schoolMarker) + state.visible(blocks) }
+    val wall = if (state.edit.tracing) state.edit.preview else state.proposal.wallPreview
+    val scene = rememberUpdatedState(Scene(markers, user, heading, wall))
+    val allBlocks = rememberUpdatedState(blocks)
+
+    fun paint(map: MapLibreMap) {
+        val s = scene.value
+        placer.place(context, map, s.markers, state.proposal.correctionGhost, s.user, s.wall, s.headingDeg) { tapped ->
+            if (state.proposal.correctionMode) state.proposal.handleMarkerTapForCorrection(tapped) else state.tap(tapped, allBlocks.value)
+        }
+    }
+
+    LaunchedEffect(state.map, state.proposal.correctionGhost, markers, wall, user, heading) { state.map?.let(::paint) }
+    RepaintOnZoom(state.map, isEmpty = { scene.value.markers.isEmpty() }, paint = ::paint)
+    MapViewLifecycleEffect(remember(state) { state.viewHolder() }) { state.map = null }
+
+    val density = LocalDensity.current
+    val frame = with(density) { MapFrame(insets.top.roundToPx(), insets.bottom.roundToPx(), 40.dp.roundToPx()) }
+    var framed by remember(state.map) { mutableStateOf(false) }
+    LaunchedEffect(state.map, frame) {
+        val map = state.map ?: return@LaunchedEffect
+        state.frame = frame
+        map.uiSettings.setCompassMargins(with(density) { 12.dp.roundToPx() }, frame.top + with(density) { 8.dp.roundToPx() }, 0, 0)
+        // El primer encuadre espera a que se sepa cuánto tapan los controles: si no, saldría descentrado.
+        // Hasta que alguien toca algo se reajusta (el tiempo llega después y la tarjeta crece); luego, nunca más solo.
+        if (frame.top == 0 || (framed && state.handled)) return@LaunchedEffect
+        fitSchoolBoundsCameraUpdate(scene.value.markers, scene.value.user, frame)?.let { runCatching { map.moveCamera(it) } }
+        framed = true
+    }
+    LaunchedEffect(state.map) {
+        state.map?.addOnCameraMoveStartedListener { reason -> if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) state.handled = true }
+    }
+    ReframeOnFilterChange(state, blocks)
+    FrameWhenStonesArrive(state, blocks, ready = framed)
+    LaunchedEffect(state.style) {
+        state.map?.setStyle(Style.Builder().fromJson(styleJsonFor(state.style))) { state.map?.let(::paint) }
+    }
+    LaunchedEffect(state.proposal.photoConfirm, state.map) {
+        // La estrella puede caer fuera de la vista y entonces no hay nada que juzgar.
+        state.proposal.photoConfirm?.let { (lat, lon) -> state.flyTo(lat, lon, 17.5) }
+    }
+
+    Box(modifier) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { c -> createMapView(c, state, school, onReady = ::paint) }
+        )
+    }
+}
+
+/** Marcador de la escuela: sirve para proponer moverla entera. */
+private fun schoolMarker(school: School) = Block(
+    id = SchoolMapState.SCHOOL_MARKER, schoolId = school.id, type = "SCHOOL", name = school.name, lat = school.lat, lon = school.lon,
+    photoPath = null, description = null, createdByUid = "", createdAt = "", lines = emptyList()
+)
+
+@SuppressLint("ClickableViewAccessibility")
+private fun createMapView(context: Context, state: SchoolMapState, school: School, onReady: (MapLibreMap) -> Unit): MapView =
+    MapView(context.withMapLibre(), MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply {
+        onCreate(null)
+        state.view = this
+        getMapAsync { map ->
+            map.cameraPosition = CameraPosition.Builder().target(LatLng(school.lat, school.lon)).zoom(15.0).build()
+            map.setStyle(Style.Builder().fromJson(styleJsonFor(state.style))) { onReady(map) }
+            map.uiSettings.apply {
+                isTiltGesturesEnabled = false
+                isLogoEnabled = false
+                isAttributionEnabled = false
+                // Sale al girar el mapa; tocarla vuelve al norte. La de serie es una flecha que no se ve sobre el satélite.
+                isCompassEnabled = true
+                setCompassFadeFacingNorth(true)
+                setCompassGravity(Gravity.TOP or Gravity.START)
+                ContextCompat.getDrawable(context, R.drawable.ic_brujula_mapa)?.let { setCompassImage(it) }
+            }
+            map.addOnMapClickListener { point ->
+                val flow = state.proposal
+                when {
+                    state.edit.tracing -> { state.edit.addPoint(point.latitude, point.longitude); true }
+                    flow.waitingMapTap || flow.correctionMode || flow.wallTracing -> { flow.handleMapTap(point.latitude, point.longitude); true }
+                    else -> { state.pointed = null; false }
+                }
+            }
+            state.map = map
+        }
+        onStart()
+        onResume()
+    }
+
+/**
+ * Los grupos de piedras dependen del zoom, así que se repinta al cambiarlo. De paso vigila que el SDK no haya perdido los
+ * marcadores: pasa si un repintado coincide con un gesto.
+ */
+@Composable
+private fun RepaintOnZoom(map: MapLibreMap?, isEmpty: () -> Boolean, paint: (MapLibreMap) -> Unit) {
+    LaunchedEffect(map) {
+        map ?: return@LaunchedEffect
+        var last = map.cameraPosition.zoom
+        map.addOnCameraIdleListener {
+            val zoom = map.cameraPosition.zoom
+            if (kotlin.math.abs(zoom - last) > 0.4 || (map.annotations.isEmpty() && !isEmpty())) { last = zoom; paint(map) }
+        }
+    }
+}
+
+/** Las piedras llegan después que el mapa: la primera vez que hay, se encuadran. */
+@Composable
+private fun FrameWhenStonesArrive(state: SchoolMapState, blocks: List<Block>, ready: Boolean) {
+    var done by remember { mutableStateOf(blocks.isNotEmpty()) }
+    LaunchedEffect(blocks.isNotEmpty(), ready) {
+        if (done || blocks.isEmpty() || !ready) return@LaunchedEffect
+        done = true
+        delay(50)
+        if (state.litPlace == null) state.map?.let { m -> fitSchoolBoundsCameraUpdate(blocks, null, state.frame)?.let { runCatching { m.moveCamera(it) } } }
+    }
+}

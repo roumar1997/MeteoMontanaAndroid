@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -33,7 +34,8 @@ fun MiniSatellite(lat: Double, lon: Double, modifier: Modifier = Modifier, side:
                 contentDescription = null,
                 modifier = Modifier.align(Alignment.TopStart)
                     .offset(x = side / 2 + tileSide * t.dx.toFloat(), y = side / 2 + tileSide * t.dy.toFloat())
-                    .requiredSize(tileSide)
+                    // Sin límites: si no, una tesela más grande que el recorte se centra sola y el mapa sale corrido.
+                    .wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(tileSide)
             )
         }
         Box(Modifier.align(Alignment.Center).size(12.dp).clip(CircleShape).background(Color.White).border(2.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {

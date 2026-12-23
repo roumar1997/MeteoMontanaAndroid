@@ -14,7 +14,6 @@
     <string name="fl_mini_tap">Tap to see the list</string>
     <string name="fl_filters">Filters</string>
     <string name="fl_filters_clear">Clear all</string>
-    <string name="fl_filters_clear_all">Clear filters</string>
     <string name="fl_none_like_this">Nothing like that</string>
     <string name="fl_grade">Grade</string>
     <string name="fl_grade_from">From</string>
@@ -43,7 +42,6 @@
     <string name="fl_as_list">See as list</string>
     <string name="fl_by_school">By crag</string>
     <string name="fl_see">See %1$s</string>
-    <string name="fl_pick_days">Pick up to 5 days</string>
     <plurals name="fl_schools"><item quantity="one">%1$d crag</item><item quantity="other">%1$d crags</item></plurals>
     <plurals name="fl_gyms"><item quantity="one">%1$d gym</item><item quantity="other">%1$d gyms</item></plurals>
     <plurals name="fl_boulders"><item quantity="one">%1$d boulder</item><item quantity="other">%1$d boulders</item></plurals>
@@ -60,4 +58,75 @@
     <string name="fl_climb">Type</string>
     <string name="fl_saved_offline">Offline</string>
     <string name="fl_searching">Searching…</string>
+    <!-- Inside a school -->
+    <string name="fl_here_now">%1$d here now</string>
+    <string name="fl_kmh">%1$d km/h</string>
+    <string name="fl_orient">Aspect</string>
+    <string name="fl_propose">Add</string>
+    <string name="fl_layers_title">What the map shows</string>
+    <string name="fl_layer_parkings">Car parks</string>
+    <string name="fl_layer_stones">Boulders</string>
+    <string name="fl_layer_sectors">Sectors</string>
+    <string name="fl_layer_topo">Topographic map</string>
+    <string name="fl_whole_school">See the whole school</string>
+    <string name="fl_my_location">Where I am</string>
+    <string name="fl_faces_to">Which way the wall faces</string>
+    <string name="fl_see_all">See all</string>
+    <plurals name="fl_stones"><item quantity="one">%1$d boulder</item><item quantity="other">%1$d boulders</item></plurals>
+    <string name="fl_best_hours">best from %1$d to %2$d h</string>
+    <string name="fl_best_hour_by_sector">Best hour by sector</string>
+    <string name="fl_why_index">Why this score?</string>
+    <string name="fl_grade_title">Filter by grade</string>
+    <string name="fl_grades_n">%1$d grades</string>
+    <string name="fl_with_beta">With beta</string>
+    <string name="fl_with_beta_title">With beta video</string>
+    <string name="fl_with_beta_note">Only what has a video</string>
+    <string name="fl_only_boulders">Boulder</string>
+    <string name="fl_only_routes">Route</string>
+    <string name="fl_more_matches">and %1$d more, on the map and in the guide</string>
+    <string name="fl_tab_map">Map</string>
+    <string name="fl_tab_guide">Guide</string>
+    <string name="fl_tab_weather">Weather</string>
+    <string name="fl_tab_notes">Notes</string>
+    <string name="fl_menu">More options</string>
+    <string name="fl_menu_save">Save for offline use</string>
+    <string name="fl_menu_saved">Saved offline</string>
+    <string name="fl_menu_caterpillar">Report processionary caterpillars</string>
+    <string name="fl_menu_caterpillar_alert">Processionary caterpillar alert</string>
+    <string name="fl_menu_directions">Directions</string>
+    <string name="fl_menu_approaches">Recorded paths</string>
+    <string name="fl_card_more">See more of today\'s weather</string>
+    <string name="fl_card_less">See less of today\'s weather</string>
+    <string name="fl_menu_chat">School chat</string>
+    <string name="fl_menu_here">I am here</string>
+    <string name="fl_menu_leave">I am no longer here</string>
+    <string name="fl_menu_share">Share</string>
+    <string name="fl_favorite">Add to favourites</string>
+    <string name="fl_unfavorite">Remove from favourites</string>
+    <string name="fl_next_days">Next days</string>
+    <string name="fl_today">Today</string>
+    <string name="fl_search">Search</string>
+    <string name="fl_back">Back</string>
+    <!-- Guía de la escuela -->
+    <string name="fl_guide_search">Boulder or problem name</string>
+    <string name="fl_guide_repeated">Most repeated</string>
+    <string name="fl_guide_rated">Best rated</string>
+    <string name="fl_guide_show_rated">Best rated</string>
+    <string name="fl_guide_show_repeated">Most repeated</string>
+    <string name="fl_guide_sectors">Sectors</string>
+    <string name="fl_guide_all_stones">All boulders</string>
+    <string name="fl_done_of">%1$d of %2$d done</string>
+    <string name="fl_done_none">None done yet</string>
+    <string name="fl_done_n">%1$d done</string>
+    <string name="fl_open">Open</string>
+    <string name="fl_more_filters">More filters</string>
+    <string name="fl_not_done">Only what I haven\'t done</string>
+    <string name="fl_guide_mine">Your logbook</string>
+    <string name="fl_guide_paper">To take with you</string>
+    <string name="fl_photo_n_of">%1$d of %2$d</string>
+    <string name="fl_grade_count">%1$s: %2$d</string>
+    <string name="fl_see_on_map">See on the map</string>
+    <string name="fl_photo_of">Photo of %1$s</string>
+    <string name="fl_school_map">Sector map</string>
+    <string name="fl_save_note">Save note</string>
 </resources>

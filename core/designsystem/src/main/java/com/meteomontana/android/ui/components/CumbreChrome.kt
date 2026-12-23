@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -14,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.meteomontana.android.ui.theme.ChromeTreatment
 import dev.chrisbanes.haze.HazeState
@@ -63,6 +66,37 @@ val LocalTabBarInset = staticCompositionLocalOf { 0.dp }
 /** Alto extra que una pantalla ocupa justo encima de la cápsula (la barra del mapa a pantalla completa): la burbuja del
  *  asistente se sube eso para no taparla. Lo escribe la pantalla y lo lee quien pinta la burbuja. */
 val LocalBubbleLift = staticCompositionLocalOf<androidx.compose.runtime.MutableState<androidx.compose.ui.unit.Dp>> { androidx.compose.runtime.mutableStateOf(0.dp) }
+
+/**
+ * Lo que una pantalla abierta ENCIMA de las pestañas (la ficha de una escuela) le pide al armazón: si lleva un mapa
+ * detrás del reloj y qué hacer con la burbuja del asistente. La pantalla lo escribe al entrar y lo limpia al salir.
+ */
+@androidx.compose.runtime.Stable
+class SheetChrome {
+    var mapBehindClock by androidx.compose.runtime.mutableStateOf(false)
+    /** Cuánto sube la burbuja para no tapar lo de abajo. */
+    var bubbleLift by androidx.compose.runtime.mutableStateOf(0.dp)
+    var bubbleHidden by androidx.compose.runtime.mutableStateOf(false)
+
+    fun reset() { mapBehindClock = false; bubbleLift = 0.dp; bubbleHidden = false }
+}
+
+val LocalSheetChrome = staticCompositionLocalOf { SheetChrome() }
+
+/** Hueco que el armazón reserva arriba (reloj) y abajo (pestañas) a lo que se abre encima. */
+@androidx.compose.runtime.Immutable
+data class SheetInsets(val top: androidx.compose.ui.unit.Dp = 0.dp, val bottom: androidx.compose.ui.unit.Dp = 0.dp)
+
+val LocalSheetInsets = androidx.compose.runtime.compositionLocalOf { SheetInsets() }
+
+/** Ocupa también el hueco de [SheetInsets]: para pantallas que llevan el mapa de borde a borde. */
+fun Modifier.bleedInto(insets: SheetInsets): Modifier = layout { measurable, constraints ->
+    val top = insets.top.roundToPx()
+    val extra = top + insets.bottom.roundToPx()
+    val height = constraints.maxHeight + extra
+    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(placeable.width, constraints.maxHeight) { placeable.place(0, -top) }
+}
 
 /**
  * Envuelve la app entera. Decide qué tratamiento cabe en ESTE móvil y prepara

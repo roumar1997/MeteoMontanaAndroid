@@ -163,3 +163,7 @@ la maqueta y la app sigue funcionando entera al acabarla. A `main` va todo junto
 6. Perfil, estadísticas y las imágenes de compartir.
 7. Cumbri. 8. Admin (solo iOS).
 9. Pruebas completas: emulador, TestFlight y los dos móviles de Álvaro.
+
+## Añadido el 2026-12-23 (Álvaro)
+
+- **Compartir una sola línea**: en la piedra, cada fila lleva su botón de compartir (junto a vídeo, comentarios y proyecto). Sale su trazado grueso y con el color del grado, y el resto fino. El botón de la cabecera comparte la piedra entera, con todas las líneas dibujadas. Android e iOS.

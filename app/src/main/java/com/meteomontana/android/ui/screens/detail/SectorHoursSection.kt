@@ -1,12 +1,11 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.theme.Sans
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.animation.AnimatedVisibility
-import com.meteomontana.android.ui.theme.Terra
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,9 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.SectorHours
@@ -73,74 +69,46 @@ class SectorHoursViewModel @Inject constructor(private val getSectorHours: GetSe
 }
 
 /**
- * Tarjeta plegable PROPIA bajo la tarjeta HOY (Álvaro, 2026-10-18). Plegada: el mejor sector de hoy y su franja.
- * Desplegada: cada sector con su orientación, su franja y una tira de 8 a 20 h coloreada por nota (punto = sol).
+ * «Mejor hora por sector», dentro de la tarjeta de hoy: una línea que se despliega. Abierta, cada sector con su
+ * orientación, su franja y una tira de 8 a 20 h coloreada por nota (punto = sol).
  */
 @Composable
-fun SectorHoursSection(
-    schoolId: String,
-    /** Si la roca está húmeda, la «mejor hora» solo vale cuando haya secado (Álvaro, 2026-10-18). */
-    dryRock: Boolean = true,
-    dryingMessage: String? = null,
-    /** Horas de HOY con lluvia en la previsión: se marcan y no cuentan como buenas. */
-    rainHours: Set<Int> = emptySet(),
-    viewModel: SectorHoursViewModel = hiltViewModel()
-) {
-    LaunchedEffect(schoolId) { viewModel.load(schoolId) }
-    val sectors by viewModel.sectors.collectAsStateWithLifecycle()
-    val list = sectors?.filter { it.bestFrom != null } ?: return
+internal fun SectorHoursFold(sectors: List<SectorHours>, dryRock: Boolean, dryingMessage: String?, rainHours: Set<Int>) {
+    val list = sectors.filter { it.bestFrom != null }
     if (list.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val best = list.first()
-    val shape = RoundedCornerShape(10.dp)
-
-    Column(
-        Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(shape)
-            .background(Terra.copy(alpha = 0.08f))
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), shape)
-    ) {
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         Row(
-            Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().clickable { expanded = !expanded }.defaultMinSize(minHeight = 44.dp).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(androidx.compose.material.icons.Icons.Filled.WbSunny, null, tint = Terra, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.sector_hours_title), fontFamily = com.meteomontana.android.ui.theme.Serif,
-                    fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Terra)
-                if (!dryRock) {
-                    Text(stringResource(R.string.sector_hours_wet_short), color = MaterialTheme.colorScheme.error,
-                        fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
-                }
-                if (!expanded) {
-                    Text(stringResource(if (dryRock) R.string.sector_hours_best else R.string.sector_hours_best_when_dry,
-                        best.name, best.bestFrom!!, best.bestTo!! + 1),
-                        color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null,
-                tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Outlined.WbSunny, null, tint = Color(0xFFC28A1E), modifier = Modifier.size(19.dp))
+            Text(stringResource(R.string.fl_best_hour_by_sector), Modifier.weight(1f), fontFamily = Sans, fontWeight = FontWeight.SemiBold,
+                fontSize = 13.5.sp, color = MaterialTheme.colorScheme.onBackground)
+            if (!dryRock) Text(stringResource(R.string.sector_hours_wet_short), color = MaterialTheme.colorScheme.error,
+                fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         AnimatedVisibility(expanded) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (!dryRock) {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f)).padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(stringResource(R.string.sector_hours_wet_title), color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(dryingMessage ?: stringResource(R.string.forecast_body_v3_mejor_esperar_a_que_seque),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                        Text(stringResource(R.string.sector_hours_wet_hint), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp)
-                    }
-                }
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!dryRock) WetRockNote(dryingMessage)
                 list.forEach { SectorHoursRow(it, dryRock, rainHours) }
-                Text(stringResource(R.string.sector_hours_hint), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp)
+                Text(stringResource(R.string.sector_hours_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
+    }
+}
+
+@Composable
+private fun WetRockNote(dryingMessage: String?) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(stringResource(R.string.sector_hours_wet_title), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(dryingMessage ?: stringResource(R.string.forecast_body_v3_mejor_esperar_a_que_seque), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp)
+        Text(stringResource(R.string.sector_hours_wet_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
 }
 

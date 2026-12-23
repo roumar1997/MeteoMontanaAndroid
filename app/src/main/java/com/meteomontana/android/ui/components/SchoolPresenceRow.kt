@@ -1,12 +1,9 @@
 package com.meteomontana.android.ui.components
 
 import com.meteomontana.android.ui.components.userRing
-import com.meteomontana.android.ui.components.VerifiedCheck
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +55,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
-import com.meteomontana.android.ui.guide.guideTarget
 
 @HiltViewModel
 class SchoolPresenceViewModel @Inject constructor(
@@ -118,121 +113,6 @@ class SchoolPresenceViewModel @Inject constructor(
             if (ok) iAmHere = !iAmHere
             load(schoolId, myUid, updateSelf = !ok)
         }
-    }
-}
-
-/**
- * "Estoy aquí": quién está presente en esta escuela ahora mismo, con un botón
- * para marcarte tú también. Fija bajo la cabecera, fuera del scroll — espejo
- * exacto de `SchoolPresenceRow.swift`.
- */
-@Composable
-fun SchoolPresenceRow(
-    schoolId: String,
-    schoolName: String,
-    myUid: String?,
-    onOpenChat: (uid: String, name: String) -> Unit,
-    onOpenSchoolChat: () -> Unit,
-    // Sube al deslizar hacia abajo en la ficha (pull-to-refresh) para pedir
-    // otra vez quién hay — sin caché, es información en vivo (Álvaro,
-    // 2026-09-04: mejor a demanda que sondear sola cada X segundos).
-    refreshKey: Int = 0,
-    /** Iconos antes del chat (en la ficha, «volver»); cada uno recibe el modificador de ancho de la fila. */
-    leading: @Composable androidx.compose.foundation.layout.RowScope.(item: Modifier) -> Unit = {},
-    /** Cuántos iconos pinta la fila en total (leading, chat, Aquí y los de [trailing]): para repartir el ancho a partes iguales. */
-    tileCount: Int = 2,
-    trailing: @Composable androidx.compose.foundation.layout.RowScope.(item: Modifier) -> Unit = {},
-    viewModel: SchoolPresenceViewModel = hiltViewModel()
-) {
-    var showPrivacyNote by remember { mutableStateOf(false) }
-    var showAllPresent by remember { mutableStateOf(false) }
-
-    androidx.compose.runtime.LaunchedEffect(schoolId, myUid, refreshKey) {
-        viewModel.load(schoolId, myUid)
-    }
-
-    Column {
-        // Fila de iconos, solo icono y repartidos por todo el ancho: Volver · Chat · Llegar · Enviar · Favorita ·
-        // Guardar · Oruga. Si no caben (pantalla estrecha o letra grande) la fila se desliza: el área de toque no encoge.
-        IconActionRow(
-            count = tileCount,
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-        ) { item ->
-            leading(item)
-            IconAction(
-                onClick = onOpenSchoolChat, modifier = item,
-                icon = Icons.Outlined.Forum,
-                description = stringResource(R.string.school_presence_row_v2_chat_de_la_escuela)
-            )
-            trailing(item)
-        }
-        // Quién hay ahora mismo: solo ocupa una fila cuando de verdad hay gente.
-        if (viewModel.people.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                    .clickable { showAllPresent = true },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box {
-                    viewModel.people.take(4).forEachIndexed { idx, person ->
-                        Box(
-                            modifier = Modifier
-                                .padding(start = (idx * 12).dp)
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .border(1.5.dp, MaterialTheme.colorScheme.background, CircleShape)
-                        ) {
-                            PresenceAvatar(url = person.photoUrl, size = 18.dp, uid = person.uid)
-                        }
-                    }
-                }
-                Spacer(Modifier.padding(start = (viewModel.people.take(4).size * 12 + 6).dp))
-                Text(
-                    stringResource(R.string.school_presence_row_v2_1_s_aqui_ahora_2, viewModel.people.size),
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = Serif, fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-        }
-        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
-        viewModel.errorText?.let { err ->
-            Text(
-                err,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.1f))
-                    .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-            )
-        }
-    }
-
-    if (showPrivacyNote) {
-        PresencePrivacySheet(
-            onConfirm = {
-                showPrivacyNote = false
-                viewModel.toggle(schoolId, myUid)
-            },
-            onDismiss = { showPrivacyNote = false }
-        )
-    }
-
-    if (showAllPresent) {
-        PresenceAllSheet(
-            people = viewModel.people,
-            myUid = myUid,
-            onDismiss = { showAllPresent = false },
-            onOpenChat = { uid, name ->
-                showAllPresent = false
-                onOpenChat(uid, name)
-            }
-        )
     }
 }
 
@@ -370,7 +250,7 @@ internal fun PresencePrivacySheet(onConfirm: () -> Unit, onDismiss: () -> Unit) 
 }
 
 @Composable
-private fun PresenceAllSheet(
+internal fun PresenceAllSheet(
     people: List<SchoolPresence>,
     myUid: String?,
     onDismiss: () -> Unit,

@@ -1,6 +1,7 @@
 package com.meteomontana.android.domain.usecase.schools
 
 import com.meteomontana.android.domain.model.LineSearchHit
+import com.meteomontana.android.domain.util.StoneFilter
 import com.meteomontana.android.domain.util.gradeScore
 
 /** Orden de la lista de vías de una escuela (pestaña BLOQUES/VÍAS de la ficha). */
@@ -9,6 +10,7 @@ enum class LinesOrder { MOST_REPEATED, BEST_RATED }
 /** Alturas con las que se puede filtrar la beta; el valor es el que entiende el servidor (`beta=`). */
 object BetaHeights {
     // `val` y no `const val`: así Swift los lee igual que el resto (`BetaHeights.shared.TALL`).
+    val ANY = "ANY"       // cualquier vídeo, sea de quien sea
     val TALL = "TALL"     // +1,70 m
     val SHORT = "SHORT"   // -1,70 m
     val ALL: List<String> = listOf(TALL, SHORT)
@@ -26,7 +28,9 @@ data class LinesFilter(
     /** Caras marcadas ("N", "E", "S", "O"). Vacío = sin filtrar. "N" casa con N, NE y NO. */
     val faces: Set<String> = emptySet(),
     /** Vías que NO deben salir (las que ya tienes hechas, para "Sin hacer"). Lo calcula la app con su diario. */
-    val excludeLineIds: Set<String> = emptySet()
+    val excludeLineIds: Set<String> = emptySet(),
+    /** "BOULDER", "ROUTE" o null (las dos). */
+    val discipline: String? = null
 )
 
 /**
@@ -113,8 +117,9 @@ object SchoolLinesExplorer {
             hits = hits.filter { fold("${it.lineName.orEmpty()} ${it.blockName} ${it.sectorName.orEmpty()}").contains(q) }
         }
         if (filter.grades.isNotEmpty()) {
-            hits = hits.filter { (it.grade ?: "").uppercase() in filter.grades }
+            hits = hits.filter { StoneFilter.gradeMatches(it.grade, filter.grades) }
         }
+        filter.discipline?.let { d -> hits = hits.filter { it.discipline.equals(d, ignoreCase = true) } }
         if (filter.betaHeights.isNotEmpty()) {
             val ids = HashSet<String>()
             for (height in filter.betaHeights) ids += betaLineIds[height] ?: return null

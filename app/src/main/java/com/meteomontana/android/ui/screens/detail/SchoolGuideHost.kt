@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,25 +21,21 @@ import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.ui.screens.detail.AscentSheet
 import com.meteomontana.android.ui.components.CommunityVoteViewModel
 import com.meteomontana.android.ui.screens.detail.guide.GuideActions
-import com.meteomontana.android.ui.screens.detail.guide.GuideScroller
 import com.meteomontana.android.util.AppText
 import kotlinx.coroutines.launch
 
 /**
- * La pestaña GUÍA dentro de la ficha: le da lo que vive FUERA de ella (la ficha de piedra del mapa, el diario y su
- * hoja de ascenso) — lo mismo que hace `SchoolDetailView` con `SchoolGuideView` en iOS.
- *
- * [goToMap] cambia a la pestaña MAPA; con `returnAfter` la ficha vuelve a la GUÍA al cerrar la piedra.
+ * Lo que la guía necesita de FUERA de ella (la ficha de piedra, el mapa, el diario y su hoja de ascenso), ya montado. Vale para
+ * la pestaña y para la página de un sector.
  */
 @Composable
-internal fun SchoolGuideHost(
+internal fun rememberGuideActions(
     school: School,
     blocks: List<Block>,
     viewModel: SchoolDetailViewModel,
     blocksVm: SchoolBlocksViewModel,
-    scroller: GuideScroller,
-    goToMap: (returnAfter: Boolean) -> Unit
-) {
+    goToMap: () -> Unit
+): GuideActions {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
 
@@ -60,11 +57,10 @@ internal fun SchoolGuideHost(
         GuideActions(
             onOpen = { lineId, blockId ->
                 if (lineId != null) viewModel.openVia(lineId, null) else viewModel.openBlock(blockId)
-                goToMap(true)
             },
             onShowOnMap = { blockId ->
                 viewModel.focusBlock(blockId)
-                goToMap(false)
+                goToMap()
             },
             onTick = { h -> if (resolve(h) != null) ticking = h },
             onUnmark = { h ->
@@ -80,11 +76,11 @@ internal fun SchoolGuideHost(
         )
     }
 
-    SchoolBlocksTab(blocksVm, school.name, actions, scroller)
+    SharePdfWhenReady(blocksVm)
 
     // Hoja de ascenso AQUÍ MISMO (la de la ficha de piedra): diario primero, luego Comunidad y el voto de grado.
     ticking?.let { h ->
-        val (block, line, index) = resolve(h) ?: run { ticking = null; return }
+        val (block, line, index) = resolve(h) ?: run { ticking = null; return actions }
         val wasProject = h.lineId in blocksVm.state.value.projectIds
         val votes: CommunityVoteViewModel = hiltViewModel()
         val myHeight by votes.myHeight.collectAsStateWithLifecycle()
@@ -124,5 +120,27 @@ internal fun SchoolGuideHost(
             },
             onDismiss = { ticking = null }
         )
+    }
+    return actions
+}
+
+/** El PDF listo → hoja de compartir del sistema (guardar, WhatsApp, imprimir…). */
+@Composable
+private fun SharePdfWhenReady(viewModel: SchoolBlocksViewModel) {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.pdfReady.collect { file ->
+            if (file == null) {
+                android.widget.Toast.makeText(ctx, R.string.sguide_pdf_failed, android.widget.Toast.LENGTH_LONG).show()
+                return@collect
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runCatching { ctx.startActivity(Intent.createChooser(send, file.nameWithoutExtension)) }
+        }
     }
 }
