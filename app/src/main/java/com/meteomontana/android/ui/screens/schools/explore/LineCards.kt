@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,12 +62,12 @@ private fun Modifier.cardSlice(first: Boolean, last: Boolean): Modifier {
 }
 
 @Composable
-private fun title(size: Int) = TextStyle(
+internal fun rowTitle(size: Int) = TextStyle(
     fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = size.sp, color = MaterialTheme.colorScheme.onBackground, platformStyle = NoFontPadding
 )
 
 @Composable
-private fun Muted(text: String, modifier: Modifier = Modifier, lines: Int = 1) = Text(
+internal fun Muted(text: String, modifier: Modifier = Modifier, lines: Int = 1) = Text(
     text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Sans, fontSize = 13.sp, maxLines = lines, overflow = TextOverflow.Ellipsis
 )
 
@@ -80,28 +81,36 @@ fun LineSchoolCard(
     distanceKm: Int?,
     onToggle: () -> Unit
 ) {
+    // Con la letra del móvil grande, los grados bajan a su propia línea: al lado dejaban el nombre cortado.
+    val bigText = LocalDensity.current.fontScale > 1.15f
     Column(Modifier.fillMaxWidth().cardSlice(first = true, last = row.last).clickable(onClick = onToggle).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ScoreRing(score, wet = dry == false, diameter = 48.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(row.group.schoolName, Modifier.weight(1f, fill = false), style = title(17), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(row.group.schoolName, Modifier.weight(1f, fill = false), style = rowTitle(17), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     SchoolKindIcons(kind, height = 14.dp)
                 }
                 Muted(listOfNotNull(distanceKm?.let { "$it km" }, linesText(row.group.hits, kind)).joinToString(" · "), lines = 2)
+                if (bigText) SchoolGrades(row.group.hits, Modifier.padding(top = 4.dp))
                 if (dry == false) Text(
                     stringResource(R.string.schools_card_wet_rock), color = rainBlue(), fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp
                 )
             }
-            LineResults.gradeSpan(row.group.hits, EXPLORE_GRADE_LADDER)?.let { (min, max) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    GradePill(min)
-                    if (max != min) GradePill(max)
-                }
-            }
+            if (!bigText) SchoolGrades(row.group.hits)
             Chevron(row.open)
         }
         if (range != null) DayRangeRow(range = range, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+/** El grado más fácil y el más difícil que hay. */
+@Composable
+private fun SchoolGrades(hits: List<LineSearchHit>, modifier: Modifier = Modifier) {
+    val (min, max) = LineResults.gradeSpan(hits, EXPLORE_GRADE_LADDER) ?: return
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        GradePill(min)
+        if (max != min) GradePill(max)
     }
 }
 
@@ -123,7 +132,7 @@ fun LineSectorRow(row: LineRow.Sector, kind: SchoolKind, onToggle: () -> Unit) {
             val spots = hits.filter { it.lat != null && it.lon != null }
             if (spots.isNotEmpty()) MiniSatellite(spots.map { it.lat!! }.average(), spots.map { it.lon!! }.average())
             Column(Modifier.weight(1f)) {
-                Text(row.bucket.name ?: stringResource(R.string.explore_sector_none), style = title(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(row.bucket.name ?: stringResource(R.string.explore_sector_none), style = rowTitle(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val span = LineResults.gradeSpan(hits, EXPLORE_GRADE_LADDER)?.let { (min, max) -> if (min == max) min.uppercase() else stringResource(R.string.fl_grade_range, min.uppercase(), max.uppercase()) }
                 Muted(listOfNotNull(linesText(hits, kind), span).joinToString(" · "))
             }
@@ -144,7 +153,7 @@ fun LineResultRow(row: LineRow.Line, showSchool: Boolean, onClick: () -> Unit) {
             LineThumb(h.photoPath, h.linePath, h.grade)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(h.lineName ?: h.blockName, Modifier.weight(1f, fill = false), style = title(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(h.lineName ?: h.blockName, Modifier.weight(1f, fill = false), style = rowTitle(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     // Cierre por nidificación y similares: el detalle se lee al abrir la escuela.
                     h.restrictionKind?.let { RestrictionMark(it, size = 14) }
                 }
@@ -163,7 +172,7 @@ fun LineResultRow(row: LineRow.Line, showSchool: Boolean, onClick: () -> Unit) {
 
 /** Muchas piedras se llaman solo «6»: suelto no se entiende. */
 @Composable
-private fun stoneName(name: String): String = if (name.trim().toIntOrNull() != null) stringResource(R.string.fl_stone_n, name.trim()) else name
+internal fun stoneName(name: String): String = if (name.trim().toIntOrNull() != null) stringResource(R.string.fl_stone_n, name.trim()) else name
 
 /** «523 líneas en 11 escuelas» y el cambio entre verlas por escuela o seguidas. */
 @Composable

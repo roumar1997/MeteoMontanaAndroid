@@ -150,12 +150,8 @@ internal fun MainTabBar(selectedTab: String, onTabClick: (tab: com.meteomontana.
                     ) {
                         Icon(tab.icon, contentDescription = stringResource(tab.labelRes),
                             tint = tint, modifier = Modifier.size(20.dp))
-                        Text(
-                            stringResource(tab.labelRes),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = tint,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        com.meteomontana.android.ui.components.floating.FitText(
+                            stringResource(tab.labelRes), tint, MaterialTheme.typography.labelMedium
                         )
                     }
                 }

@@ -167,9 +167,9 @@ fun <T> FloatingSegmented(
                 contentAlignment = Alignment.Center
             ) {
                 if (s.icon != null) Icon(s.icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-                else Text(
-                    s.label, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, platformStyle = NoFontPadding)
+                else FitText(
+                    s.label, fg,
+                    TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, platformStyle = NoFontPadding)
                 )
             }
         }

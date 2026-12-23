@@ -31,7 +31,6 @@ import com.meteomontana.android.ui.screens.schools.LocationWarning
 import com.meteomontana.android.ui.screens.schools.SchoolDryPill
 import com.meteomontana.android.ui.screens.schools.SchoolListUiState
 import com.meteomontana.android.ui.screens.schools.SchoolListViewModel
-import com.meteomontana.android.ui.screens.schools.SpotlightResults
 
 /** Qué hace cada toque de la lista de Escuelas. */
 class SchoolsTabActions(
@@ -63,7 +62,7 @@ internal fun rememberSchoolsTab(vm: SchoolListViewModel, selected: String?, hasL
     }
     val lead = buildList {
         if (!hasLocation) add(TrayItem("location") { LocationCard(actions.requestLocation) })
-        if (searching) add(TrayItem("spotlight") { SpotlightResults(schools.take(5), lineHits, actions.openSchool, actions.openLine) })
+        if (searching) add(TrayItem("spotlight") { SpotlightCard(schools.take(5), lineHits, actions) })
         if (filters.onlyFavorites) add(TrayItem("favorites") { FavoritesCompareCard(actions.openSchool, Modifier.padding(bottom = 10.dp)) })
         val showGyms = actions.showGyms
         if (showGyms != null && days.isEmpty() && WetRockAdvisor.isMostlyWet(schools.map { scores[it.id]?.dryRock })) {
