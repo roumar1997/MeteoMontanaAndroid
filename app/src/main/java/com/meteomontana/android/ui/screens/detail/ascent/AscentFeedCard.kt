@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -17,10 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.DynamicFeed
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -72,7 +69,7 @@ internal fun AscentFeedCard(form: AscentForm, canShare: Boolean, offMessage: Str
             Modifier.fillMaxWidth().toggleable(form.share, enabled = canShare, role = Role.Switch) { onChange(form.copy(share = it)) }.defaultMinSize(minHeight = 50.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            RowLabel(Icons.Outlined.DynamicFeed, stringResource(R.string.fl_share_feed), Modifier.weight(1f))
+            RowLabel(CumbreIcons.Stack, stringResource(R.string.fl_share_feed), Modifier.weight(1f))
             Switch(
                 form.share, onCheckedChange = null, enabled = canShare,
                 colors = SwitchDefaults.colors(
@@ -110,12 +107,12 @@ private fun PhotoRow(photo: Uri?, onPhoto: (Uri?) -> Unit) {
             Modifier.fillMaxWidth().clickable(role = Role.Button) { menu = true }.defaultMinSize(minHeight = 50.dp).padding(vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            RowLabel(Icons.Outlined.CameraAlt, stringResource(if (photo == null) R.string.fl_add_photo else R.string.fl_photo_set), Modifier.weight(1f))
+            RowLabel(CumbreIcons.Camera, stringResource(if (photo == null) R.string.fl_add_photo else R.string.fl_photo_set), Modifier.weight(1f))
             if (photo != null) AsyncImage(photo, stringResource(R.string.feed_celebration_photo), Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
         }
         CumbreDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem({ Text(stringResource(R.string.feed_take_photo)) }, { menu = false; picker.camera() }, leadingIcon = { Icon(Icons.Outlined.CameraAlt, null) })
-            DropdownMenuItem({ Text(stringResource(R.string.feed_pick_from_gallery)) }, { menu = false; picker.gallery() }, leadingIcon = { Icon(Icons.Outlined.PhotoLibrary, null) })
+            DropdownMenuItem({ Text(stringResource(R.string.feed_take_photo)) }, { menu = false; picker.camera() }, leadingIcon = { Icon(CumbreIcons.Camera, null) })
+            DropdownMenuItem({ Text(stringResource(R.string.feed_pick_from_gallery)) }, { menu = false; picker.gallery() }, leadingIcon = { Icon(CumbreIcons.Photos, null) })
             if (photo != null) DropdownMenuItem({ Text(stringResource(R.string.fl_remove_photo)) }, { menu = false; onPhoto(null) })
         }
     }

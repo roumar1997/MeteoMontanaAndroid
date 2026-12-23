@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonList
 import com.meteomontana.android.ui.components.SkeletonSchoolRow
 import com.meteomontana.android.util.CalendarLabels
@@ -21,8 +22,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -222,7 +221,7 @@ fun WeekendAlertScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(R.string.weekend_alert_screen_v2_volver),
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(R.string.weekend_alert_screen_v2_volver),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(stringResource(R.string.weekend_alert_screen_v2_alerta_de_tiempo), style = MaterialTheme.typography.headlineMedium,

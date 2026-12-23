@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddAPhoto
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -93,7 +91,7 @@ private fun PhotoButton(hasPhoto: Boolean, uploading: Boolean, onPick: () -> Uni
     ) {
         if (uploading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
         else Icon(
-            if (hasPhoto) Icons.Outlined.CheckCircle else Icons.Outlined.AddAPhoto, stringResource(R.string.mw_photo_add),
+            if (hasPhoto) CumbreIcons.CheckCircle else CumbreIcons.Camera, stringResource(R.string.mw_photo_add),
             tint = if (hasPhoto) terraFillColor() else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }

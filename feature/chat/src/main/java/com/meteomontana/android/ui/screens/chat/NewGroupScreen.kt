@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.chat
 
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
@@ -16,10 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -106,7 +103,7 @@ fun NewGroupScreen(
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(R.string.new_group_screen_v2_volver),
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(R.string.new_group_screen_v2_volver),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(stringResource(R.string.new_group_screen_v2_nuevo_grupo), style = MaterialTheme.typography.headlineMedium,
@@ -132,7 +129,7 @@ fun NewGroupScreen(
                 value = query, onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 placeholder = { Text(stringResource(R.string.new_group_screen_v2_buscar_contacto)) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                leadingIcon = { Icon(CumbreIcons.Search, contentDescription = null) },
                 singleLine = true
             )
         }
@@ -188,7 +185,7 @@ fun NewGroupScreen(
                             Box(Modifier.size(24.dp).clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Check, contentDescription = stringResource(R.string.new_group_screen_v2_seleccionado),
+                                Icon(CumbreIcons.Check, contentDescription = stringResource(R.string.new_group_screen_v2_seleccionado),
                                     tint = androidx.compose.ui.graphics.Color.White,
                                     modifier = Modifier.size(16.dp))
                             }

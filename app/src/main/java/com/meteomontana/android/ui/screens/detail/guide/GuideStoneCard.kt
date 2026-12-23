@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.PhotoRatios
 import androidx.compose.foundation.layout.fillMaxSize
 import com.meteomontana.android.ui.components.TopoFill
@@ -17,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +70,7 @@ internal fun StoneCard(stone: GuideBlock, grade: String?, ticks: GuideTicks, act
             Text(stoneName(stone.blockName), Modifier.weight(1f), style = rowTitle(16))
             LocalSchoolRestrictions.current?.let { RestrictionMarkButton(it.forBlockId(stone.blockId)) }
             Text(stringResource(R.string.fl_open), color = MaterialTheme.colorScheme.primary, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp))
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Icon(CumbreIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
         StonePhotos(faces, stoneName(stone.blockName)) { face -> actions.onOpen(face.lines.firstOrNull()?.lineId, stone.blockId) }
         lines.forEachIndexed { i, h ->

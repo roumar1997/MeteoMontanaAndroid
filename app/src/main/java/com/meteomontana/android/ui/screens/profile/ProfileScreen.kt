@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonProfile
 import com.meteomontana.android.ui.components.VerifiedCheck
 
@@ -27,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Backpack
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -250,7 +250,7 @@ internal fun ProfileTopBar(
             // Mi material: primero de los tres, igual que en iOS.
             if (onGear != null) IconButton(onClick = onGear) {
                 Icon(
-                    Icons.Outlined.Backpack,
+                    CumbreIcons.Backpack,
                     contentDescription = stringResource(R.string.profile_screen_v2_mi_material),
                     tint = MaterialTheme.colorScheme.primary
                 )

@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.profile
 
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -148,7 +148,7 @@ fun MyGearSheet(
                                 )
                                 IconButton(onClick = { gear[key] = (gear[key] ?: 0) + 1 }) {
                                     Icon(
-                                        Icons.Outlined.AddCircleOutline,
+                                        CumbreIcons.PlusCircle,
                                         contentDescription = stringResource(R.string.my_gear_sheet_add_gear_cd, label),
                                         tint = MaterialTheme.colorScheme.primary
                                     )

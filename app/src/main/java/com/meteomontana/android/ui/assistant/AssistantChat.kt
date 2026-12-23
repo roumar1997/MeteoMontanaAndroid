@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.assistant
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.presentation.assistant.AssistantLabels
 import com.meteomontana.android.presentation.assistant.AssistantPresenter
 import com.meteomontana.android.presentation.assistant.*
@@ -41,34 +42,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.WbTwilight
-import androidx.compose.material.icons.outlined.ViewInAr
-import androidx.compose.material.icons.outlined.VerticalAlignTop
-import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.WbCloudy
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.FormatListNumbered
-import androidx.compose.material.icons.outlined.Accessibility
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
@@ -77,9 +54,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -357,7 +331,7 @@ internal fun Header(vm: AssistantViewModel, state: AssistantUiState, words: Chat
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
             Box {
-                ToolbarIcon(Icons.Outlined.MoreHoriz, words.assistantSettings) { menuOpen = true }
+                ToolbarIcon(CumbreIcons.More, words.assistantSettings) { menuOpen = true }
                 com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     Text(words.spokenAnswers, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono, fontWeight = FontWeight.Bold,
                         fontSize = 10.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
@@ -379,20 +353,20 @@ internal fun Header(vm: AssistantViewModel, state: AssistantUiState, words: Chat
                     if (hasHome) {
                         DropdownMenuItem(
                             text = { Text(words.forgetHome, color = MaterialTheme.colorScheme.error) },
-                            leadingIcon = { Icon(Icons.Outlined.Home, null, tint = MaterialTheme.colorScheme.error) },
+                            leadingIcon = { Icon(CumbreIcons.House, null, tint = MaterialTheme.colorScheme.error) },
                             onClick = { vm.forgetHome(); menuOpen = false }
                         )
                     } else {
                         DropdownMenuItem(
                             text = { Text(words.saveHome) },
-                            leadingIcon = { Icon(Icons.Outlined.Home, null) },
+                            leadingIcon = { Icon(CumbreIcons.House, null) },
                             onClick = { vm.send(words.saveHomePhrase); menuOpen = false }
                         )
                     }
                 }
             }
-            if (state.messages.isNotEmpty()) ToolbarIcon(Icons.Outlined.Edit, words.newConversation, onNew)
-            ToolbarIcon(Icons.Outlined.Close, words.close, onClose)
+            if (state.messages.isNotEmpty()) ToolbarIcon(CumbreIcons.Pencil, words.newConversation, onNew)
+            ToolbarIcon(CumbreIcons.Close, words.close, onClose)
         }
     }
 }
@@ -495,7 +469,7 @@ internal fun TypingDots(description: String) {
 @Composable
 internal fun Welcome(vm: AssistantViewModel, presenter: AssistantPresenter, words: ChatWords) {
     val name = remember { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.displayName }
-    val icons = listOf(Icons.Outlined.NearMe, Icons.Outlined.WbSunny, Icons.Outlined.Contrast)
+    val icons = listOf(CumbreIcons.Location, Icons.Outlined.WbSunny, Icons.Outlined.Contrast)
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Image(painterResource(R.drawable.cumbri_welcome), contentDescription = null, modifier = Modifier.height(130.dp))
         Text(presenter.greeting(name), color = MaterialTheme.colorScheme.onBackground, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 24.sp)

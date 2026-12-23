@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,7 +55,7 @@ fun ChatEmptyState(
 ) {
     Column(modifier.fillMaxSize().padding(horizontal = 32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(84.dp).clip(CircleShape).background(terraFillColor().copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.ChatBubbleOutline, null, tint = terraFillColor(), modifier = Modifier.size(38.dp))
+            Icon(CumbreIcons.Bubble, null, tint = terraFillColor(), modifier = Modifier.size(38.dp))
         }
         Text(
             title, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp,

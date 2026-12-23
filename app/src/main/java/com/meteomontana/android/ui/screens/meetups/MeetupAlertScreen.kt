@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.monthNames
 import com.meteomontana.android.util.CalendarLabels
 import androidx.compose.foundation.background
@@ -23,12 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -109,9 +104,9 @@ fun MeetupAlertScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back))
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back))
             }
-            Icon(Icons.Outlined.NotificationsActive, contentDescription = null,
+            Icon(CumbreIcons.Bell, contentDescription = null,
                 modifier = Modifier.size(20.dp).padding(end = 4.dp),
                 tint = MaterialTheme.colorScheme.primary)
             Text(stringResource(R.string.meetup_alert_title), modifier = Modifier.weight(1f),
@@ -166,13 +161,13 @@ fun MeetupAlertScreen(
                     shape = RoundedCornerShape(4.dp),
                     enabled = enabled
                 ) {
-                    Icon(Icons.Outlined.Search, null, Modifier.size(16.dp))
+                    Icon(CumbreIcons.Search, null, Modifier.size(16.dp))
                     Spacer(Modifier.size(6.dp))
                     Text(selectedSchoolName ?: stringResource(R.string.meetup_alert_screen_v3_cualquier_escuela), maxLines = 1)
                 }
                 if (selectedSchoolId != null) {
                     IconButton(onClick = { selectedSchoolId = null; selectedSchoolName = null }) {
-                        Icon(Icons.Outlined.Close, stringResource(R.string.meetup_alert_screen_v3_quitar_filtro_de_escuela))
+                        Icon(CumbreIcons.Close, stringResource(R.string.meetup_alert_screen_v3_quitar_filtro_de_escuela))
                     }
                 }
             }
@@ -312,7 +307,7 @@ private fun AlertChip(label: String, selected: Boolean, enabled: Boolean = true,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(12.dp), tint = fg)
+        if (selected) Icon(CumbreIcons.Check, null, Modifier.size(12.dp), tint = fg)
         Text(label, style = MaterialTheme.typography.labelSmall, color = fg,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }

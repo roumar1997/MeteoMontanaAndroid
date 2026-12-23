@@ -1,11 +1,10 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.userRing
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -176,7 +172,7 @@ private fun PresenceBigButton(loading: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.Place, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Icon(CumbreIcons.Pin, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
         Spacer(Modifier.padding(start = 6.dp))
         Text(stringResource(R.string.presence_here_short),
             style = MaterialTheme.typography.titleMedium.copy(fontFamily = Serif, fontWeight = FontWeight.Bold),
@@ -194,7 +190,7 @@ private fun PresenceMarkButton(iAmHere: Boolean, loading: Boolean, onClick: () -
             .padding(horizontal = 11.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.Place, contentDescription = null,
+        Icon(CumbreIcons.Pin, contentDescription = null,
             tint = Color.White, modifier = Modifier.size(14.dp))
         Spacer(Modifier.padding(start = 3.dp))
         Text(
@@ -303,7 +299,7 @@ internal fun PresenceAllSheet(
                                 modifier = Modifier.weight(1f)
                             )
                             if (!isMe) {
-                                Icon(Icons.Outlined.Chat, contentDescription = null,
+                                Icon(CumbreIcons.Bubble, contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                             }
                         }

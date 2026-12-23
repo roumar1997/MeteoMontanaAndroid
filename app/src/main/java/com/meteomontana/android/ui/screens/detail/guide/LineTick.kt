@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.screens.detail.ascent.UnmarkDialog
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -77,6 +76,6 @@ internal fun TickButton(h: LineSearchHit, ticks: GuideTicks) {
     ) {
         if (project && !done) Box(Modifier.size(14.dp).clip(CircleShape).border(1.5.dp, Warn, CircleShape)) {
             Box(Modifier.fillMaxHeight().width(7.dp).background(Warn))
-        } else Icon(Icons.Outlined.Check, null, Modifier.size(19.dp), tint = if (done) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+        } else Icon(CumbreIcons.Check, null, Modifier.size(19.dp), tint = if (done) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

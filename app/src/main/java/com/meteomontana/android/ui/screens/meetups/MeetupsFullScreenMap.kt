@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.data.map.withMapLibre
 
 import com.meteomontana.android.util.AppText
@@ -30,13 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloseFullscreen
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -199,7 +193,7 @@ internal fun FullScreenMeetupsMap(
                 AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
                 RoundMapIconButton(
-                    icon = Icons.Outlined.CloseFullscreen,
+                    icon = CumbreIcons.Shrink,
                     contentDescription = stringResource(R.string.meetups_map_panel_v2_cerrar_pantalla_completa),
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -207,7 +201,7 @@ internal fun FullScreenMeetupsMap(
                     onClick = onDismiss
                 )
                 RoundMapIconButton(
-                    icon = Icons.Outlined.Layers,
+                    icon = CumbreIcons.Layers,
                     contentDescription = stringResource(R.string.meetups_map_panel_topografico_satelite),
                     modifier = Modifier
                         .align(Alignment.TopEnd)

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.AppText
 
 import androidx.compose.foundation.background
@@ -35,8 +36,6 @@ import com.meteomontana.android.ui.theme.Ok
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.IosShare
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -91,7 +90,7 @@ fun StatsScreen(
                 // C6: compartir como imagen (formato historia, estilo Wrapped).
                 state.summary?.takeIf { state.isOwn }?.let { sum ->
                     androidx.compose.material3.Icon(
-                        Icons.Outlined.IosShare,
+                        CumbreIcons.Share,
                         contentDescription = stringResource(com.meteomontana.android.core.ui.R.string.stats_screen_compartir_estadisticas),
                         tint = Terra,
                         modifier = Modifier.clickable {

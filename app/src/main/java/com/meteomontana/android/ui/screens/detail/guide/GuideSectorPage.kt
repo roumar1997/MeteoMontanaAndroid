@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,8 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -144,7 +143,7 @@ private fun SectorFacts(summary: String, done: Int, onMap: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Muted(summary, Modifier.weight(1f), lines = 3)
         if (done > 0) Text(stringResource(R.string.fl_done_n, done), color = Ok, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp))
-        FloatingHeaderIcon(Icons.Outlined.OpenInFull, stringResource(R.string.fl_see_on_map), onMap)
+        FloatingHeaderIcon(CumbreIcons.Expand, stringResource(R.string.fl_see_on_map), onMap)
     }
 }
 

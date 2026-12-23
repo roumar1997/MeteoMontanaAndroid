@@ -1,6 +1,6 @@
 package com.meteomontana.android.ui.components
 
-import androidx.compose.material.icons.outlined.SwapVert
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.ui.text.style.TextAlign
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingPill
@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,7 +64,7 @@ fun NotesSection(
         Box(Modifier.guideTarget("detail_notes.write")) { NoteComposer(schoolName, onPublish) }
         if (notes.size > 1) FloatingPill(
             stringResource(if (mostVotedFirst) R.string.notes_order_most_voted else R.string.notes_order_least_voted), { mostVotedFirst = !mostVotedFirst },
-            Modifier.guideTarget("detail_notes.order"), trailing = Icons.Outlined.SwapVert, minHeight = 36.dp
+            Modifier.guideTarget("detail_notes.order"), trailing = CumbreIcons.Sort, minHeight = 36.dp
         )
         if (notes.isEmpty()) Text(
             stringResource(R.string.notes_section_v2_sin_notas_aun_se_el), Modifier.fillMaxWidth().padding(vertical = 10.dp),

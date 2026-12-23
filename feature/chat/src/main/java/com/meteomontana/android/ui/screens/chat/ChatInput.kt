@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,10 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +52,7 @@ fun ChatInputPill(
         TextField(
             value = text, onValueChange = onTextChange,
             modifier = Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).border(1.5.dp, if (text.isBlank()) MaterialTheme.colorScheme.outline else terraFillColor(), RoundedCornerShape(26.dp)),
-            leadingIcon = { Icon(Icons.Outlined.Edit, null, tint = terraFillColor(), modifier = Modifier.size(18.dp)) },
+            leadingIcon = { Icon(CumbreIcons.Pencil, null, tint = terraFillColor(), modifier = Modifier.size(18.dp)) },
             placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
             maxLines = 4, shape = RoundedCornerShape(26.dp),
             colors = TextFieldDefaults.colors(
@@ -71,7 +68,7 @@ fun ChatInputPill(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                Icons.AutoMirrored.Outlined.Send, stringResource(R.string.common_send),
+                CumbreIcons.Send, stringResource(R.string.common_send),
                 tint = Color.White, modifier = Modifier.size(22.dp)
             )
         }
@@ -87,7 +84,7 @@ fun ChatLockedBar(onHere: @Composable () -> Unit, modifier: Modifier = Modifier)
             .border(1.dp, MaterialTheme.colorScheme.outline, shape).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Icon(CumbreIcons.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.chat_locked_title), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
             Text(stringResource(R.string.chat_locked_sub), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

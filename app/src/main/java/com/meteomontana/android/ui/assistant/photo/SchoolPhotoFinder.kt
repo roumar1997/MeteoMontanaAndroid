@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.assistant.photo
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,11 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -139,16 +135,16 @@ fun SchoolPhotoButton(school: School, viewModel: SchoolPhotoFinderViewModel, mod
     val source = rememberStonePhotoSource(onError = { viewModel.fail(words.cannotOpen) }) { photo -> viewModel.identify(photo, school) }
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        com.meteomontana.android.ui.components.floating.FloatingHeaderIcon(Icons.Outlined.PhotoCamera, words.title, { open = true })
+        com.meteomontana.android.ui.components.floating.FloatingHeaderIcon(CumbreIcons.Camera, words.title, { open = true })
         com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(words.takePhoto) },
-                leadingIcon = { Icon(Icons.Outlined.PhotoCamera, null) },
+                leadingIcon = { Icon(CumbreIcons.Camera, null) },
                 onClick = { open = false; source.takePhoto() }
             )
             DropdownMenuItem(
                 text = { Text(words.pickPhoto) },
-                leadingIcon = { Icon(Icons.Outlined.PhotoLibrary, null) },
+                leadingIcon = { Icon(CumbreIcons.Photos, null) },
                 onClick = { open = false; source.pickPhoto() }
             )
         }
@@ -173,7 +169,7 @@ fun SchoolPhotoSheet(viewModel: SchoolPhotoFinderViewModel, schoolName: String, 
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(words.title, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Icon(Icons.Outlined.Close, words.close, tint = Terra,
+                Icon(CumbreIcons.Close, words.close, tint = Terra,
                     modifier = Modifier.size(24.dp).clickable { viewModel.cancel() })
             }
             when (val s = state) {

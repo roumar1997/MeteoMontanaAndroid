@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,13 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -182,11 +177,11 @@ fun GymPickerSheet(
                     Text(stringResource(R.string.gym_pick_eyebrow).uppercase(), style = EyebrowTextStyle, color = MaterialTheme.colorScheme.primary)
                     Text(stringResource(R.string.gym_pick_title), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = MaterialTheme.colorScheme.onBackground)
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close)) }
+                IconButton(onClick = onDismiss) { Icon(CumbreIcons.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close)) }
             }
             TextField(
                 value = st.query, onValueChange = vm::search, singleLine = true, shape = CircleShape,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                leadingIcon = { Icon(CumbreIcons.Search, null) },
                 placeholder = { Text(stringResource(R.string.gym_search_hint), fontSize = 14.sp) },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surface, unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -259,12 +254,12 @@ private fun SoloBoardRow(onClick: () -> Unit) {
         Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surface, shape).border(1.dp, terraFillColor(), shape).clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(Icons.Outlined.GridView, null, tint = Color.White, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(terraFillColor()).padding(9.dp))
+        Icon(CumbreIcons.Grid, null, tint = Color.White, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(terraFillColor()).padding(9.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.gym_solo_board_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
             Text(stringResource(R.string.gym_solo_board_sub), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -276,7 +271,7 @@ private fun DayChip(text: String, on: Boolean, icon: Boolean = false, onClick: (
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        if (icon) Icon(Icons.Outlined.CalendarMonth, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        if (icon) Icon(CumbreIcons.Calendar, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
         Text(text.uppercase(), style = EyebrowTextStyle, color = if (on) terraFillColor() else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
@@ -310,7 +305,7 @@ private fun PickRow(e: PickerEntry, selected: Boolean, onClick: () -> Unit) {
             ).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (selected) Icon(Icons.Outlined.Check, null, tint = terraFillColor())
+        if (selected) Icon(CumbreIcons.Check, null, tint = terraFillColor())
         else if (e.isTop) Icon(Icons.Filled.Star, null, tint = terraFillColor(), modifier = Modifier.size(16.dp))
     }
 }

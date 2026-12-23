@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.VerifiedCheck
 
 import com.meteomontana.android.ui.components.userRing
@@ -24,11 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -344,7 +340,7 @@ fun SchoolChatScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (!isMe) {
-                                    Icon(Icons.Outlined.Chat, contentDescription = null,
+                                    Icon(CumbreIcons.Bubble, contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                 }
                             }
@@ -364,7 +360,7 @@ private fun MarkHereNotice(compact: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.sm)
     ) {
-        Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = Terra,
+        Icon(CumbreIcons.Pin, contentDescription = null, tint = Terra,
             modifier = Modifier.size(if (compact) 22.dp else 40.dp))
         Text(
             stringResource(R.string.school_chat_mark_here_notice),

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
@@ -22,25 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Air
-import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Eco
-import androidx.compose.material.icons.filled.ExpandCircleDown
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.GpsFixed
-import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.Hiking
-import androidx.compose.material.icons.filled.Landscape
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material.icons.filled.ViewInAr
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -177,7 +160,7 @@ internal fun RewardsSheet(rewards: UserRewards, mineIds: Set<String>?, rarity: A
                     .clickable { onHide(!hidden) }.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(if (hidden) Icons.Filled.CheckCircle else Icons.Filled.VisibilityOff, null,
+                Icon(if (hidden) Icons.Filled.CheckCircle else CumbreIcons.EyeOff, null,
                     tint = if (hidden) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
                 Text(stringResource(R.string.rewards_no_title), fontSize = 14.sp,
                     fontWeight = if (hidden) FontWeight.Bold else FontWeight.Medium,

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,13 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,7 +70,7 @@ internal fun OrderPill(onClick: () -> Unit) {
         Modifier.clip(CircleShape).border(1.dp, c, CircleShape).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(Icons.Outlined.SwapVert, null, tint = c, modifier = Modifier.size(16.dp))
+        Icon(CumbreIcons.Sort, null, tint = c, modifier = Modifier.size(16.dp))
         Text(stringResource(R.string.gym_asc_order_btn), color = c, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
     }
 }
@@ -87,7 +86,7 @@ private fun OrderRow(index: Int, label: String, last: Int, onMove: (Int) -> Unit
     ) {
         Text("${index + 1}", fontWeight = FontWeight.Bold, color = terraFillColor(), modifier = Modifier.padding(end = 10.dp))
         Text(label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        MoveButton(Icons.Outlined.ArrowUpward, stringResource(R.string.gym_asc_order_up), index > 0) { onMove(-1) }
+        MoveButton(CumbreIcons.Send, stringResource(R.string.gym_asc_order_up), index > 0) { onMove(-1) }
         MoveButton(Icons.Outlined.ArrowDownward, stringResource(R.string.gym_asc_order_down), index < last) { onMove(1) }
         Spacer(Modifier.width(8.dp))
     }

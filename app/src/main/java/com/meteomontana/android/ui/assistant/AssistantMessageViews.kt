@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.assistant
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.presentation.assistant.AssistantLabels
 import com.meteomontana.android.presentation.assistant.AssistantPresenter
 import com.meteomontana.android.presentation.assistant.*
@@ -39,16 +40,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Terrain
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.VolumeOff
-import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.WbTwilight
@@ -56,19 +47,9 @@ import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.WbCloudy
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.rotate
@@ -76,10 +57,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -210,17 +187,17 @@ internal fun chipVector(icon: AssistantPresenter.ChipIcon) = when (icon) {
     AssistantPresenter.ChipIcon.AFTERNOON -> Icons.Outlined.WbTwilight
     AssistantPresenter.ChipIcon.BOULDER -> Icons.Outlined.ViewInAr
     AssistantPresenter.ChipIcon.ROUTE -> Icons.Outlined.VerticalAlignTop
-    AssistantPresenter.ChipIcon.LOCATION -> Icons.Outlined.NearMe
+    AssistantPresenter.ChipIcon.LOCATION -> CumbreIcons.Location
     AssistantPresenter.ChipIcon.STAR -> Icons.Outlined.StarOutline
     AssistantPresenter.ChipIcon.NO_RAIN -> Icons.Outlined.WbCloudy
-    AssistantPresenter.ChipIcon.TOPO -> Icons.Outlined.Image
-    AssistantPresenter.ChipIcon.NOT_DONE -> Icons.Outlined.RadioButtonUnchecked
+    AssistantPresenter.ChipIcon.TOPO -> CumbreIcons.Photo
+    AssistantPresenter.ChipIcon.NOT_DONE -> CumbreIcons.Circle
     AssistantPresenter.ChipIcon.MOST_LINES -> Icons.Outlined.FormatListNumbered
     AssistantPresenter.ChipIcon.BETA -> Icons.Outlined.Accessibility
     AssistantPresenter.ChipIcon.FACE -> Icons.Outlined.Explore
-    AssistantPresenter.ChipIcon.CALENDAR -> Icons.Outlined.CalendarMonth
-    AssistantPresenter.ChipIcon.PIN -> Icons.Outlined.Place
-    AssistantPresenter.ChipIcon.ROCK -> Icons.Outlined.Terrain
+    AssistantPresenter.ChipIcon.CALENDAR -> CumbreIcons.Calendar
+    AssistantPresenter.ChipIcon.PIN -> CumbreIcons.Pin
+    AssistantPresenter.ChipIcon.ROCK -> CumbreIcons.Mountain
 }
 
 /** Botón de píldora terracota con icono (Reintentar, Confirmar, Apuntar las N), como en iOS. */
@@ -239,7 +216,7 @@ internal fun PrimaryPill(text: String, icon: androidx.compose.ui.graphics.vector
 /** Tras un fallo pasajero, repetir la misma pregunta con un toque (sin escribirla de nuevo). */
 @Composable
 internal fun RetryButton(words: ChatWords, enabled: Boolean, onClick: () -> Unit) =
-    PrimaryPill(words.retry.lowercase().replaceFirstChar { it.uppercase() }, Icons.Outlined.Refresh, enabled, onClick)
+    PrimaryPill(words.retry.lowercase().replaceFirstChar { it.uppercase() }, CumbreIcons.Refresh, enabled, onClick)
 
 @Composable
 internal fun CancelPill(presenter: AssistantPresenter, enabled: Boolean, onClick: () -> Unit) {
@@ -262,13 +239,13 @@ internal fun ConfirmButtons(vm: AssistantViewModel, m: AssistantMessage, present
                             .padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(if (action.kind == "LOG_PROJECT") Icons.Outlined.RadioButtonUnchecked else Icons.Outlined.CheckCircle,
+                        Icon(if (action.kind == "LOG_PROJECT") CumbreIcons.Circle else CumbreIcons.CheckCircle,
                             null, tint = Terra, modifier = Modifier.size(18.dp))
                         Text(logLine(action, presenter), color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryPill(presenter.logAll(waiting.size), Icons.Outlined.Check, enabled) { vm.confirmAll(m.id) }
+                    PrimaryPill(presenter.logAll(waiting.size), CumbreIcons.Check, enabled) { vm.confirmAll(m.id) }
                     CancelPill(presenter, enabled) { vm.cancel(m.id) }
                 }
             }
@@ -278,7 +255,7 @@ internal fun ConfirmButtons(vm: AssistantViewModel, m: AssistantMessage, present
                 CancelPill(presenter, enabled) { vm.cancel(m.id) }
             }
             else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                waiting.forEach { action -> PrimaryPill(presenter.confirmWord(), Icons.Outlined.Check, enabled) { vm.confirm(m.id, action.id) } }
+                waiting.forEach { action -> PrimaryPill(presenter.confirmWord(), CumbreIcons.Check, enabled) { vm.confirm(m.id, action.id) } }
                 CancelPill(presenter, enabled) { vm.cancel(m.id) }
             }
         }
@@ -310,7 +287,7 @@ internal fun OptionCard(text: String, enabled: Boolean = true, onClick: () -> Un
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(text, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }
 

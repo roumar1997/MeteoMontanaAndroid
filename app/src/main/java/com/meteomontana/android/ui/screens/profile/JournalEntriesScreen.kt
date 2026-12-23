@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonList
 import com.meteomontana.android.ui.components.SkeletonGradeRow
 import androidx.compose.foundation.layout.height
@@ -8,7 +9,6 @@ import androidx.compose.ui.unit.sp
 
 
 
-import androidx.compose.material.icons.outlined.Edit
 import com.meteomontana.android.domain.model.AscentStyle
 
 
@@ -16,7 +16,6 @@ import com.meteomontana.android.domain.model.AscentStyle
 
 
 
-import androidx.compose.material.icons.outlined.Search
 
 import com.meteomontana.android.util.CalendarLabels
 import com.meteomontana.android.util.AppText
@@ -39,9 +38,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.CircularProgressIndicator
@@ -108,7 +104,7 @@ fun JournalEntriesScreen(
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(viewModel.title, style = MaterialTheme.typography.headlineMedium,
@@ -117,7 +113,7 @@ fun JournalEntriesScreen(
         androidx.compose.material3.OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
             placeholder = { Text(stringResource(R.string.journal_search_hint)) },
-            leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.Search, contentDescription = null) },
+            leadingIcon = { Icon(CumbreIcons.Search, contentDescription = null) },
             shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
         )
@@ -383,7 +379,7 @@ internal fun EntryRow(
             } else if (e.schoolId != null) {
                 // Flecha que indica que la fila es pulsable → abre la piedra.
                 Icon(
-                    Icons.Outlined.ChevronRight,
+                    CumbreIcons.ChevronRight,
                     contentDescription = stringResource(R.string.journal_entries_screen_v2_ver_piedra),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)

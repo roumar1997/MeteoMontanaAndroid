@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.usecase.journal.styleAttempts
 import androidx.compose.foundation.background
@@ -19,7 +20,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FlashOn
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -155,7 +155,7 @@ internal fun HowSection(value: StyleAttempts, onChange: (StyleAttempts) -> Unit)
     Column(Modifier.guideTarget("ascent.how"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AscentTitle(stringResource(R.string.fl_how), optional = true)
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            AscentCell(stringResource(R.string.ascent_onsight), value.onsight, OnsightBrush, OnsightNavy, 1.7f, Icons.Outlined.Visibility, OnsightBlueEnd) {
+            AscentCell(stringResource(R.string.ascent_onsight), value.onsight, OnsightBrush, OnsightNavy, 1.7f, CumbreIcons.Eye, OnsightBlueEnd) {
                 onChange(AttemptsStyleLink.setOnsight(value, !value.onsight))
             }
             AscentCell(stringResource(R.string.fl_flash), value.flash, Brush.horizontalGradient(listOf(FlashGoldStart, FlashGoldEnd)), FlashBrown, 1.55f, Icons.Outlined.FlashOn, FlashGoldEnd) {

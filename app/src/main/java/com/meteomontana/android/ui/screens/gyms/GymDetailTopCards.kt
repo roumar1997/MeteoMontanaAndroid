@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -18,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -113,7 +113,7 @@ internal fun GymQuickActions(gym: Gym, ctx: Context, modifier: Modifier = Modifi
         QuickAction(stringResource(R.string.gym_call), vector = Icons.Outlined.Call, enabled = phone != null, modifier = Modifier.weight(1f)) {
             phone?.let { dial(ctx, it) }
         }
-        QuickAction(stringResource(R.string.gym_web), vector = Icons.Outlined.Language, enabled = web != null, modifier = Modifier.weight(1f)) {
+        QuickAction(stringResource(R.string.gym_web), vector = CumbreIcons.Globe, enabled = web != null, modifier = Modifier.weight(1f)) {
             web?.let { com.meteomontana.android.util.openInApp(ctx, webUrl(it)) }
         }
         QuickAction(stringResource(R.string.gym_share), painterRes = R.drawable.ic_share_ios, enabled = true, modifier = Modifier.weight(1f)) {

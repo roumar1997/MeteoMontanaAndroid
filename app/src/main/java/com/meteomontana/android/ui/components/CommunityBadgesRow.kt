@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -12,9 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -59,12 +57,12 @@ fun CommunityBadgesRow(hit: LineSearchHit, modifier: Modifier = Modifier) {
             when (b) {
                 is CommunityBadge.Video -> VideoBadge(b)
                 is CommunityBadge.Done -> Badge(
-                    Icons.Outlined.Check,
+                    CumbreIcons.Check,
                     pluralStringResource(R.plurals.badge_people, b.people, b.people),
                     MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 is CommunityBadge.DoneByHeight -> Badge(
-                    Icons.Outlined.Check,
+                    CumbreIcons.Check,
                     stringResource(R.string.badge_people_of_height, b.people, CommunityBadge.heightText(b.height).orEmpty()),
                     DoneTint
                 )
@@ -81,14 +79,14 @@ private fun VideoBadge(b: CommunityBadge.Video) {
     val label = if (b.videos.size == 1) stringResource(R.string.badge_video) else stringResource(R.string.badge_videos, b.videos.size)
     fun play(v: BetaVideo) = runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(v.url))) }
     Box {
-        Badge(Icons.Outlined.PlayArrow, listOfNotNull(label, height).joinToString(" "), VideoTint) {
+        Badge(CumbreIcons.Play, listOfNotNull(label, height).joinToString(" "), VideoTint) {
             if (b.videos.size == 1) play(b.videos.first()) else open = true
         }
         com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             b.videos.forEachIndexed { i, v ->
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.badge_video_n, i + 1, host(v.url))) },
-                    leadingIcon = { Icon(Icons.Outlined.PlayArrow, null, tint = VideoTint) },
+                    leadingIcon = { Icon(CumbreIcons.Play, null, tint = VideoTint) },
                     onClick = { open = false; play(v) }
                 )
             }

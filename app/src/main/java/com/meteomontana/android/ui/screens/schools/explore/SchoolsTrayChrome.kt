@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,15 +19,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -83,12 +77,12 @@ data class SchoolsHeaderActions(
 fun SchoolsFloatingHeader(actions: SchoolsHeaderActions, unread: Long, chatUnread: Long) {
     FloatingHeader {
         val icon = Modifier.weight(1f)
-        FloatingHeaderIcon(Icons.Outlined.People, stringResource(R.string.search_users_title), actions.onPeople, icon)
-        FloatingHeaderIcon(Icons.Outlined.Forum, stringResource(R.string.chat_title), actions.onChats, icon, badge = chatUnread)
+        FloatingHeaderIcon(CumbreIcons.People, stringResource(R.string.search_users_title), actions.onPeople, icon)
+        FloatingHeaderIcon(CumbreIcons.Bubbles, stringResource(R.string.chat_title), actions.onChats, icon, badge = chatUnread)
         ThemeIcon(icon)
-        FloatingHeaderIcon(Icons.Outlined.Notifications, stringResource(R.string.notifications_title), actions.onNotifications, icon, badge = unread)
+        FloatingHeaderIcon(CumbreIcons.Bell, stringResource(R.string.notifications_title), actions.onNotifications, icon, badge = unread)
         HelpIcon("schools", icon)
-        FloatingAction(stringResource(R.string.bar_contribute), Icons.Filled.PhotoCamera, actions.onContribute, fontFamily = Mono)
+        FloatingAction(stringResource(R.string.bar_contribute), CumbreIcons.Camera, actions.onContribute, fontFamily = Mono)
     }
 }
 
@@ -109,7 +103,7 @@ fun HelpIcon(topic: String, modifier: Modifier = Modifier) {
     LaunchedEffect(topic) { pulsing = guides.registerVisitAndShouldPulse(topic) }
     LaunchedEffect(guides.usedVersion) { if (guides.isUsed(topic)) pulsing = false }
     FloatingHeaderIcon(
-        Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.fl_help),
+        CumbreIcons.Help, stringResource(R.string.fl_help),
         onClick = { if (!guides.start(topic)) { guides.markUsed(topic); helpOpen = true } },
         modifier = if (pulsing) modifier.pulseRing() else modifier
     )
@@ -126,7 +120,7 @@ fun FloatingSearchField(value: String, onChange: (String) -> Unit, placeholder: 
         modifier.floatingBar().defaultMinSize(minHeight = Floating.ControlHeight).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(Icons.Outlined.Search, contentDescription = null, tint = muted, modifier = Modifier.size(20.dp))
+        Icon(CumbreIcons.Search, contentDescription = null, tint = muted, modifier = Modifier.size(20.dp))
         BasicTextField(
             value, onChange, Modifier.weight(1f).padding(vertical = 9.dp), singleLine = true, textStyle = style,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -140,7 +134,7 @@ fun FloatingSearchField(value: String, onChange: (String) -> Unit, placeholder: 
         )
         if (value.isEmpty()) Spacer(Modifier.size(6.dp))
         else IconButton(onClick = { onChange("") }, modifier = Modifier.size(Floating.ControlHeight)) {
-            Icon(Icons.Outlined.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close), Modifier.size(18.dp), tint = muted)
+            Icon(CumbreIcons.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close), Modifier.size(18.dp), tint = muted)
         }
     }
 }

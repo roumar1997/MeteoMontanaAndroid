@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,11 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,7 +91,7 @@ private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel,
         }
         IconButton(onClick = { if (mine) vm.delete(c.id) else onReport() }) {
             Icon(
-                if (mine) Icons.Outlined.DeleteOutline else Icons.Outlined.Flag, stringResource(if (mine) R.string.line_comments_section_v2_borrar else R.string.line_comments_section_v2_denunciar),
+                if (mine) CumbreIcons.Trash else CumbreIcons.Flag, stringResource(if (mine) R.string.line_comments_section_v2_borrar else R.string.line_comments_section_v2_denunciar),
                 Modifier.size(18.dp), tint = soft.copy(alpha = 0.7f)
             )
         }
@@ -124,7 +120,7 @@ private fun CommentField(blockId: String, lineId: String, vm: LineCommentsViewMo
                 sending = false
                 if (ok) draft = "" else android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_LONG).show()
             }
-        }) { Icon(Icons.AutoMirrored.Outlined.Send, stringResource(R.string.line_comments_section_v2_enviar), Modifier.size(21.dp), tint = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
+        }) { Icon(CumbreIcons.Send, stringResource(R.string.line_comments_section_v2_enviar), Modifier.size(21.dp), tint = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 

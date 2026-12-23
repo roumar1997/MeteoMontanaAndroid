@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.assistant
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.presentation.assistant.AssistantLabels
 import com.meteomontana.android.presentation.assistant.AssistantPresenter
 import com.meteomontana.android.presentation.assistant.*
@@ -20,11 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -244,7 +241,7 @@ private fun AssistantSectorView(
                 }
                 MonoText(presenter.sectorSummary(sector, sun), 10, MaterialTheme.colorScheme.primary)
             }
-            if (hasStones) Icon(if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null,
+            if (hasStones) Icon(if (expanded) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown, null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
         if (expanded) {
@@ -285,7 +282,7 @@ private fun AssistantStoneRow(stone: AssistantStone, confirmed: Boolean, schoolI
             }
         }
         MonoText(presenter.stoneLabel(stone), 10, if (confirmed) Ok else MaterialTheme.colorScheme.onSurfaceVariant)
-        if (line != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+        if (line != null) Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
     }
 }
 
@@ -314,7 +311,7 @@ private fun WeatherHeader(w: AssistantWeather, p: AssistantPresenter, words: Ass
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (w.myLocation) Icon(Icons.Outlined.LocationOn, null, tint = Terra, modifier = Modifier.size(12.dp))
+                    if (w.myLocation) Icon(CumbreIcons.Pin, null, tint = Terra, modifier = Modifier.size(12.dp))
                     Text(p.weatherTitle(w), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 }
                 MonoText(words.now, 9, MaterialTheme.colorScheme.onSurfaceVariant, spacing = 1.6f)
@@ -437,7 +434,7 @@ fun AssistantHitsView(
                             .padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(if (open) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+                        Icon(if (open) CumbreIcons.ChevronDown else CumbreIcons.ChevronRight, null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                         Text(group.schoolName, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                             modifier = Modifier.weight(1f))
@@ -457,7 +454,7 @@ fun AssistantHitsView(
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(if (sectorOpen) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+                        Icon(if (sectorOpen) CumbreIcons.ChevronDown else CumbreIcons.ChevronRight, null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
                         MonoText((sector.name ?: words.noSector).uppercase(), 10, MaterialTheme.colorScheme.onSurfaceVariant, spacing = 1.4f, modifier = Modifier.weight(1f))
                         MonoText("${sector.hits.size}", 10, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -497,7 +494,7 @@ private fun AssistantHitRow(hit: LineSearchHit, presenter: AssistantPresenter, w
             if (!o.isNullOrEmpty()) MonoText(CatalogLabelsAdapter.aspect(o), 10, MaterialTheme.colorScheme.onSurfaceVariant)
             else MonoText(words.noOrientation, 9, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+        Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
     }
 }
 
@@ -530,7 +527,7 @@ fun AssistantJournalListView(
                         Text(listOfNotNull(e.schoolName, presenter.dateRange(e.date, null)).joinToString(" · "),
                             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (school != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+                    if (school != null) Icon(CumbreIcons.ChevronRight, null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                 }
             }

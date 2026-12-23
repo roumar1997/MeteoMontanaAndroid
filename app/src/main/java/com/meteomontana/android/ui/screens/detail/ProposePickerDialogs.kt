@@ -1,6 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
-import androidx.compose.material.icons.outlined.Close
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,7 +60,7 @@ internal fun TypePickerDialog(
             )
             androidx.compose.material3.IconButton(onClick = onDismiss) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Outlined.Close,
+                    CumbreIcons.Close,
                     contentDescription = stringResource(com.meteomontana.android.core.ui.R.string.common_close),
                     tint = MaterialTheme.colorScheme.onSurface)
             }

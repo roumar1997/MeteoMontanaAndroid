@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,9 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,7 +79,7 @@ internal fun BoardGradeRow(kind: BoardKind, items: List<GymAscent>, selected: St
                 )
             }
             Icon(
-                if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, stringResource(R.string.gym_board_grades_toggle_cd),
+                if (open) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown, stringResource(R.string.gym_board_grades_toggle_cd),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (open) {

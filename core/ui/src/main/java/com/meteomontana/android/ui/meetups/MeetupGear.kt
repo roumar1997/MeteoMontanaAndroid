@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,11 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -124,7 +120,7 @@ fun GearSection(
         // Eyebrow
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Icon(Icons.Outlined.Luggage, null, Modifier.size(16.dp),
+            Icon(CumbreIcons.Backpack, null, Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.meetup_detail_material), style = EyebrowTextStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -183,7 +179,7 @@ fun GearSection(
                 shape = RoundedCornerShape(2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Outlined.Edit, null, Modifier.size(16.dp))
+                Icon(CumbreIcons.Pencil, null, Modifier.size(16.dp))
                 Spacer(Modifier.size(6.dp))
                 Text(stringResource(R.string.meetup_detail_edit_gear), style = MaterialTheme.typography.labelMedium)
             }
@@ -221,7 +217,7 @@ fun GearStepper(label: String, value: Int, onMinus: () -> Unit, onPlus: () -> Un
                 modifier = Modifier.size(32.dp),
                 enabled = value > 0
             ) {
-                Icon(Icons.Outlined.Remove, stringResource(R.string.w_less), Modifier.size(18.dp))
+                Icon(CumbreIcons.Minus, stringResource(R.string.w_less), Modifier.size(18.dp))
             }
             Text("$value", style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold, modifier = Modifier.widthIn(min = 28.dp),
@@ -230,7 +226,7 @@ fun GearStepper(label: String, value: Int, onMinus: () -> Unit, onPlus: () -> Un
                 onClick = onPlus,
                 modifier = Modifier.size(32.dp)
             ) {
-                Icon(Icons.Outlined.Add, stringResource(R.string.w_more), Modifier.size(18.dp))
+                Icon(CumbreIcons.Plus, stringResource(R.string.w_more), Modifier.size(18.dp))
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.MemberAvatar
 import com.meteomontana.android.ui.meetups.gearLabelRes
 import com.meteomontana.android.ui.meetups.formatDayMonth
@@ -19,12 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material.icons.outlined.PriorityHigh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -100,13 +95,13 @@ internal fun MeetupHero(
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md).padding(top = Spacing.md, bottom = Spacing.md)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                HeroRoundButton(Icons.Outlined.ArrowBack, stringResource(com.meteomontana.android.feature.chat.R.string.common_back), onBack)
+                HeroRoundButton(CumbreIcons.ChevronLeft, stringResource(com.meteomontana.android.feature.chat.R.string.common_back), onBack)
                 Box(Modifier.weight(1f))
-                if (canChat) HeroRoundButton(Icons.Outlined.Chat, stringResource(R.string.meetup_open_chat), onChat)
+                if (canChat) HeroRoundButton(CumbreIcons.Bubble, stringResource(R.string.meetup_open_chat), onChat)
                 // Cómo llegar y compartir con los mismos iconos que el resto de la app (flecha de ruta y compartir de iOS).
                 onDirections?.let { HeroRoundButton(null, stringResource(R.string.common_directions), it, drawable = R.drawable.ic_directions) }
                 HeroRoundButton(null, stringResource(com.meteomontana.android.core.ui.R.string.common_share), onShare, drawable = R.drawable.ic_share_ios)
-                if (canReport) HeroRoundButton(Icons.Outlined.Flag, stringResource(R.string.common_report), onReport)
+                if (canReport) HeroRoundButton(CumbreIcons.Flag, stringResource(R.string.common_report), onReport)
             }
             FlowRow(Modifier.padding(top = Spacing.xl), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 meetup.discipline?.let { HeroChip(disciplineLabel(it), Color.White.copy(alpha = 0.22f)) }
@@ -193,7 +188,7 @@ internal fun GearSemaphore(meetup: Meetup, canEdit: Boolean, onEdit: () -> Unit)
                     Modifier.weight(1f, fill = false).clip(RoundedCornerShape(14.dp)).background(bg).padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(if (ok) Icons.Outlined.Check else Icons.Outlined.PriorityHigh, null, tint = fg, modifier = Modifier.size(22.dp))
+                    Icon(if (ok) CumbreIcons.Check else Icons.Outlined.PriorityHigh, null, tint = fg, modifier = Modifier.size(22.dp))
                     Text(context.getString(gearLabelRes(c.item)), fontSize = 12.sp, color = fg, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text("${c.provided}/${c.required}", fontSize = 11.sp, color = fg)
                 }
@@ -235,7 +230,7 @@ internal fun ParticipantsCard(
                     if (gear.isNotEmpty()) Text(gear, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (canKick && m.uid != myUid) Icon(
-                    Icons.Outlined.PersonRemove, stringResource(R.string.meetup_detail_kick), tint = MaterialTheme.colorScheme.error,
+                    CumbreIcons.PersonRemove, stringResource(R.string.meetup_detail_kick), tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(36.dp).clickable { kicking = m }.padding(7.dp)
                 )
             }
@@ -264,7 +259,7 @@ internal fun DescriptionCard(description: String?, isCreator: Boolean, onEdit: (
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.meetup_detail_details), style = EyebrowTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             if (isCreator) Icon(
-                Icons.Outlined.Edit, stringResource(R.string.common_edit), tint = terraFillColor(),
+                CumbreIcons.Pencil, stringResource(R.string.common_edit), tint = terraFillColor(),
                 modifier = Modifier.size(32.dp).clickable(onClick = onEdit).padding(6.dp)
             )
         }

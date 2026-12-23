@@ -1,12 +1,9 @@
 package com.meteomontana.android.ui.screens.users
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonProfile
 import com.meteomontana.android.ui.components.userRing
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.HowToReg
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -19,8 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -110,7 +105,7 @@ fun PublicProfileScreen(
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.ChevronLeft, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
                     tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(28.dp))
             }
             Text(stringResource(R.string.public_profile_screen_v2_perfil), style = MaterialTheme.typography.titleLarge,
@@ -120,7 +115,7 @@ fun PublicProfileScreen(
             // Mensaje (maqueta B: el botón de chat va arriba con compartir y ⋯).
             if (profileUid != null && profileUid != myUid && (state as? PublicProfileUiState.Success)?.profile?.locked == false) {
                 IconButton(onClick = { onOpenChat(profileUid) }) {
-                    Icon(Icons.Filled.ChatBubble, contentDescription = stringResource(R.string.chat_message), tint = MaterialTheme.colorScheme.primary)
+                    Icon(CumbreIcons.Bubble, contentDescription = stringResource(R.string.chat_message), tint = MaterialTheme.colorScheme.primary)
                 }
             }
             // Compartir perfil (también el propio): enlace /s/u/ que abre la app.
@@ -153,7 +148,7 @@ fun PublicProfileScreen(
             if (profileUid != null && profileUid != myUid) {
                 androidx.compose.foundation.layout.Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Outlined.MoreHoriz,
+                        Icon(CumbreIcons.More,
                             contentDescription = stringResource(R.string.public_profile_screen_v2_opciones),
                             tint = MaterialTheme.colorScheme.primary)
                     }
@@ -479,9 +474,9 @@ internal fun FollowButton(iFollow: Boolean, requestPending: Boolean, onClick: ()
         else            -> stringResource(R.string.profile_follow)
     }
     val icon = when {
-        iFollow -> androidx.compose.material.icons.Icons.Filled.Check
-        requestPending -> androidx.compose.material.icons.Icons.Filled.Schedule
-        else -> androidx.compose.material.icons.Icons.Filled.PersonAdd
+        iFollow -> CumbreIcons.Check
+        requestPending -> CumbreIcons.Clock
+        else -> CumbreIcons.PersonAdd
     }
     val filled = !iFollow && !requestPending
     val bg = if (filled) com.meteomontana.android.ui.theme.terraFillColor() else MaterialTheme.colorScheme.surface

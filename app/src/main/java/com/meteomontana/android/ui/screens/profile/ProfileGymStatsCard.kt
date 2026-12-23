@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +49,7 @@ internal fun LogWorkoutButton(modifier: Modifier = Modifier, compact: Boolean = 
         modifier.fillMaxWidth().clip(CircleShape).background(terraFillColor()).clickable { picking = true }.padding(vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.Add, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        Icon(CumbreIcons.Plus, null, tint = Color.White, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.gym_pick_eyebrow).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(end = 2.dp))
     }
     if (picking) GymPickerSheet(onPick = { gym, day -> picking = false; sheetFor = gym to day }, onDismiss = { picking = false }, onSoloBoard = { day -> picking = false; soloDay = day })

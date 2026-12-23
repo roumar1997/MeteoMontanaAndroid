@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,8 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.ViewAgenda
@@ -60,7 +59,7 @@ private fun legacyKey(item: String): String = when (item) {
 }
 
 private fun gearIcon(key: String): ImageVector = when (key) {
-    "cuerda" -> Icons.Outlined.Link
+    "cuerda" -> CumbreIcons.Link
     "grigri" -> Icons.Outlined.Security
     "cintas" -> Icons.Outlined.Straighten
     else -> Icons.Outlined.ViewAgenda
@@ -117,7 +116,7 @@ fun EditGearDialog(
                         fontSize = 24.sp, color = MaterialTheme.colorScheme.onBackground
                     )
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, stringResource(R.string.common_close)) }
+                IconButton(onClick = onDismiss) { Icon(CumbreIcons.Close, stringResource(R.string.common_close)) }
             }
             Column(Modifier.padding(top = Spacing.md).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (keys.isEmpty()) Text(

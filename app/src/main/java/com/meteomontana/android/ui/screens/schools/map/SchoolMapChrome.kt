@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,15 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CenterFocusWeak
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Navigation
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -99,14 +93,14 @@ internal fun MapChipsRow(state: MapChipsState, actions: MapChipsActions, leading
         ) {
             leading()
             if (state.peopleHere > 0) {
-                FloatingPill(stringResource(R.string.fl_here_now, state.peopleHere), actions.onPeople, leading = Icons.Outlined.Group, minHeight = CHIP)
+                FloatingPill(stringResource(R.string.fl_here_now, state.peopleHere), actions.onPeople, leading = CumbreIcons.People, minHeight = CHIP)
             }
-            FloatingPill(state.gradeLabel, actions.onGrade, active = state.gradeActive, leading = Icons.Outlined.Tune, minHeight = CHIP)
+            FloatingPill(state.gradeLabel, actions.onGrade, active = state.gradeActive, leading = CumbreIcons.Sliders, minHeight = CHIP)
             state.wind?.windDirection?.let { from ->
                 FloatingPill(
                     stringResource(R.string.fl_kmh, state.wind.windSpeed.roundToInt()), actions.onWind, active = state.windOn, minHeight = CHIP,
                     // La flecha apunta hacia donde va el viento, como las estelas.
-                    badge = { tint -> Icon(Icons.Outlined.Navigation, stringResource(R.string.wind_map_toggle), Modifier.size(17.dp).rotate(from + 180f), tint = tint) }
+                    badge = { tint -> Icon(CumbreIcons.Location, stringResource(R.string.wind_map_toggle), Modifier.size(17.dp).rotate(from + 180f), tint = tint) }
                 )
             }
             if (state.hasAspects) {
@@ -116,7 +110,7 @@ internal fun MapChipsRow(state: MapChipsState, actions: MapChipsActions, leading
                 )
             }
         }
-        FloatingAction(stringResource(R.string.fl_propose), Icons.Filled.Add, actions.onPropose, Modifier.guideTarget("detail_map.propose"))
+        FloatingAction(stringResource(R.string.fl_propose), CumbreIcons.Plus, actions.onPropose, Modifier.guideTarget("detail_map.propose"))
     }
 }
 
@@ -177,9 +171,9 @@ private fun PlaceBadge(letter: String, color: Color, shape: Shape) {
 internal fun SchoolMapControls(onLayers: () -> Unit, onSchool: () -> Unit, onMe: (() -> Unit)?, modifier: Modifier = Modifier) {
     FloatingMapControls(
         listOfNotNull(
-            MapControl(Icons.Outlined.Layers, stringResource(R.string.fl_layers_title), onLayers),
+            MapControl(CumbreIcons.Layers, stringResource(R.string.fl_layers_title), onLayers),
             MapControl(Icons.Outlined.CenterFocusWeak, stringResource(R.string.fl_whole_school), onSchool),
-            onMe?.let { MapControl(Icons.Outlined.MyLocation, stringResource(R.string.fl_my_location), it) }
+            onMe?.let { MapControl(CumbreIcons.Location, stringResource(R.string.fl_my_location), it) }
         ),
         modifier
     )
@@ -204,7 +198,7 @@ internal fun PointedStoneCard(stone: Block, onOpen: () -> Unit, onClose: () -> U
         }
         FloatingPill(stringResource(R.string.map_card_open_stone), onOpen, active = true)
         IconButton(onClick = onClose) {
-            Icon(Icons.Filled.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(CumbreIcons.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

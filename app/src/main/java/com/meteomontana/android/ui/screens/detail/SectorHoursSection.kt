@@ -1,10 +1,10 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.theme.Sans
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +86,7 @@ internal fun SectorHoursFold(sectors: List<SectorHours>, dryRock: Boolean, dryin
                 fontSize = 13.5.sp, color = MaterialTheme.colorScheme.onBackground)
             if (!dryRock) Text(stringResource(R.string.sector_hours_wet_short), color = MaterialTheme.colorScheme.error,
                 fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(if (expanded) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         AnimatedVisibility(expanded) {
             Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

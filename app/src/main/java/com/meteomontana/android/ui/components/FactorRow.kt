@@ -1,14 +1,12 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +58,7 @@ private fun FactorRow(factor: ScoreFactor) {
             )
             Spacer(Modifier.width(12.dp))
             Icon(
-                imageVector = if (factor.passes) Icons.Outlined.Check else Icons.Outlined.Close,
+                imageVector = if (factor.passes) CumbreIcons.Check else CumbreIcons.Close,
                 contentDescription = if (factor.passes) "OK" else "NO",
                 tint = if (factor.passes) MaterialTheme.colorScheme.secondary
                        else MaterialTheme.colorScheme.error

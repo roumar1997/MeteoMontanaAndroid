@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,9 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,7 +80,7 @@ internal fun ViaCompactaRow(
             modifier = Modifier.size(40.dp).clickable(onClick = onOpen),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.via_editar),
+            Icon(CumbreIcons.Pencil, contentDescription = stringResource(R.string.via_editar),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
         if (onDelete != null) {
@@ -90,7 +88,7 @@ internal fun ViaCompactaRow(
                 modifier = Modifier.size(40.dp).clickable(onClick = onDelete),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.via_borrar),
+                Icon(CumbreIcons.Close, contentDescription = stringResource(R.string.via_borrar),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
             }
         }

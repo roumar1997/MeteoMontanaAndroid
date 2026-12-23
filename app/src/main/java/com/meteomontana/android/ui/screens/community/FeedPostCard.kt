@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui.screens.community
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.newLineLabelRes
 import com.meteomontana.android.ui.components.relativeTime
 import com.meteomontana.android.util.AppText
@@ -26,11 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -287,7 +283,7 @@ internal fun FeedPostCard(
         ) {
             IconButton(onClick = onToggleLike) {
                 Icon(
-                    if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    if (post.likedByMe) Icons.Filled.Favorite else CumbreIcons.Heart,
                     contentDescription = stringResource(R.string.feed_like),
                     tint = if (post.likedByMe) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -302,7 +298,7 @@ internal fun FeedPostCard(
             }
             IconButton(onClick = onOpenComments) {
                 Icon(
-                    Icons.Outlined.ChatBubbleOutline,
+                    CumbreIcons.Bubble,
                     contentDescription = stringResource(R.string.feed_comments_title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -324,7 +320,7 @@ internal fun FeedPostCard(
                 }
             }) {
                 Icon(
-                    Icons.Outlined.IosShare,
+                    CumbreIcons.Share,
                     contentDescription = stringResource(R.string.feed_share),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -351,7 +347,7 @@ internal fun FeedPostCard(
             if (post.mine) {
                 IconButton(onClick = onDelete) {
                     Icon(
-                        Icons.Outlined.Delete,
+                        CumbreIcons.Trash,
                         contentDescription = stringResource(R.string.feed_delete_post),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
@@ -361,7 +357,7 @@ internal fun FeedPostCard(
                 // Bandera de denuncia (posts ajenos), zona táctil ≥40dp.
                 IconButton(onClick = onReport, modifier = Modifier.size(44.dp)) {
                     Icon(
-                        Icons.Outlined.Flag,
+                        CumbreIcons.Flag,
                         contentDescription = stringResource(R.string.feed_report),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.topo
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.theme.inkButtonColor
 
 import androidx.compose.foundation.background
@@ -22,10 +23,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -85,7 +82,7 @@ fun TopoEditorScreen(
             horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
+                    Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
                         tint = MaterialTheme.colorScheme.onBackground)
                 }
                 Text(block?.name ?: stringResource(R.string.topo_editor_default_title),
@@ -187,7 +184,7 @@ fun TopoEditorScreen(
                 onClick = { viewModel.toggleDrawing() }
             )
             IconButton(onClick = { viewModel.undoLastPoint() }) {
-                Icon(Icons.Outlined.Undo, contentDescription = stringResource(R.string.topo_editor_undo_point),
+                Icon(CumbreIcons.Undo, contentDescription = stringResource(R.string.topo_editor_undo_point),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Spacer(Modifier.weight(1f))
@@ -271,7 +268,7 @@ private fun LineChip(
                 fontWeight = FontWeight.Bold)
         }
         if (selected) {
-            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.topo_editor_delete),
+            Icon(CumbreIcons.Trash, contentDescription = stringResource(R.string.topo_editor_delete),
                 tint = Color.White,
                 modifier = Modifier.clickable(onClick = onDelete).width(20.dp).height(20.dp))
         }

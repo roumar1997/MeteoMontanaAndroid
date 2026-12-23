@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,19 +23,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AlternateEmail
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -131,7 +120,7 @@ private fun VideoTile(link: BetaLink, of: VideosOf, width: Dp, mine: Boolean, on
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(name, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp))
             Icon(
-                if (mine) Icons.Outlined.DeleteOutline else Icons.Outlined.Flag, stringResource(if (mine) R.string.common_delete else R.string.common_report),
+                if (mine) CumbreIcons.Trash else CumbreIcons.Flag, stringResource(if (mine) R.string.common_delete else R.string.common_report),
                 Modifier.clip(CircleShape).clickable(onClick = if (mine) onDelete else onReport).padding(9.dp).size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -146,7 +135,7 @@ private fun AddTile(width: Dp, onClick: () -> Unit) {
             Modifier.size(width, width * 4 / 3).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface).drawBehind {
                 drawRoundRect(rule, cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))))
             }, contentAlignment = Alignment.Center
-        ) { Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary) }
+        ) { Icon(CumbreIcons.Plus, null, tint = MaterialTheme.colorScheme.primary) }
         Text(stringResource(R.string.fl_add_video), Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp))
     }
 }
@@ -185,7 +174,7 @@ internal fun PlatformBadge(platform: VideoPlatform, modifier: Modifier = Modifie
         VideoPlatform.YOUTUBE -> SolidColor(Color(0xFFE02020))
         VideoPlatform.OTHER -> SolidColor(Color(0xFF5A574F))
     }
-    val icon: ImageVector = when (platform) { VideoPlatform.INSTAGRAM -> Icons.Outlined.PhotoCamera; VideoPlatform.YOUTUBE -> Icons.Filled.PlayArrow; VideoPlatform.OTHER -> Icons.Outlined.Link }
+    val icon: ImageVector = when (platform) { VideoPlatform.INSTAGRAM -> CumbreIcons.Camera; VideoPlatform.YOUTUBE -> Icons.Filled.PlayArrow; VideoPlatform.OTHER -> CumbreIcons.Link }
     Box(modifier.size(size).clip(RoundedCornerShape(size * 0.29f)).background(brush), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(size * 0.6f), tint = Color.White) }
 }
 
@@ -275,7 +264,7 @@ private fun HeightCard(label: String, people: List<Int>, on: Boolean, color: Col
             .selectable(selected = on, role = Role.RadioButton, onClick = onClick).padding(horizontal = 4.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(Modifier.height(42.dp), verticalAlignment = Alignment.Bottom) { people.forEach { Icon(Icons.Filled.Person, null, Modifier.size(it.dp), tint = fg) } }
+        Row(Modifier.height(42.dp), verticalAlignment = Alignment.Bottom) { people.forEach { Icon(CumbreIcons.Person, null, Modifier.size(it.dp), tint = fg) } }
         Text(label, color = if (on) content else MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp))
     }
 }

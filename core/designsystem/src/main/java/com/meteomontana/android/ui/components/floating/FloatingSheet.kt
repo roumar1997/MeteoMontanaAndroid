@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components.floating
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -109,7 +109,7 @@ fun SheetAction(
 @Composable
 fun SheetToggle(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) = SheetAction(icon, label, onClick, trailing = {
     Icon(
-        if (on) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked, contentDescription = null,
+        if (on) Icons.Filled.CheckCircle else CumbreIcons.Circle, contentDescription = null,
         tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)
     )
 })

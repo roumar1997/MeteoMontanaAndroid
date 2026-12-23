@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,10 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
 import androidx.compose.material3.Icon
@@ -79,7 +76,7 @@ fun AportarOpcion(icono: ImageVector, titulo: String, detalle: String? = null, o
             if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
+        Icon(CumbreIcons.ChevronRight, contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }
@@ -88,7 +85,7 @@ fun AportarOpcion(icono: ImageVector, titulo: String, detalle: String? = null, o
 @Composable
 fun PhotoSourceSheet(onDismiss: () -> Unit, onCamera: () -> Unit, onGallery: () -> Unit) {
     OptionsSheet(stringResource(R.string.photo_source_title), onDismiss) {
-        AportarOpcion(Icons.Outlined.PhotoCamera, stringResource(R.string.photo_source_camera), onClick = onCamera)
-        AportarOpcion(Icons.Outlined.PhotoLibrary, stringResource(R.string.photo_source_gallery), onClick = onGallery)
+        AportarOpcion(CumbreIcons.Camera, stringResource(R.string.photo_source_camera), onClick = onCamera)
+        AportarOpcion(CumbreIcons.Photos, stringResource(R.string.photo_source_gallery), onClick = onGallery)
     }
 }

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.StepperButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -15,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,7 +80,7 @@ internal fun WizardOptionCard(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(Modifier.weight(1f)) { content() }
-        if (selected) Icon(Icons.Outlined.Check, null, tint = terraFillColor(), modifier = Modifier.size(18.dp))
+        if (selected) Icon(CumbreIcons.Check, null, tint = terraFillColor(), modifier = Modifier.size(18.dp))
     }
 }
 

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.notifications
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,12 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AlternateEmail
-import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,12 +52,12 @@ private val CornerGreen = Color(0xFF4F7A3A)
 private val CornerGold = Color(0xFFC9A24A)
 
 private fun cornerIcon(type: String): Pair<ImageVector, Color> = when (type) {
-    "NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED" -> Icons.Filled.PersonAdd to CornerBlue
+    "NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED" -> CumbreIcons.PersonAdd to CornerBlue
     "FEED_LIKE", "FEED_COMMENT_LIKE" -> Icons.Filled.Favorite to CornerRed
-    "FEED_COMMENT" -> Icons.Filled.ChatBubble to CornerGreen
+    "FEED_COMMENT" -> CumbreIcons.Bubble to CornerGreen
     "FEED_MENTION" -> Icons.Filled.AlternateEmail to CornerGreen
-    "MEETUP_NEW" -> Icons.Filled.Groups to CornerGold
-    else -> Icons.Filled.Notifications to CornerGold
+    "MEETUP_NEW" -> CumbreIcons.Groups to CornerGold
+    else -> CumbreIcons.Bell to CornerGold
 }
 
 /** «**usuario** acción · hace X». Los avisos antiguos (sin actor) siguen con título y cuerpo. */
@@ -218,7 +214,7 @@ private fun NotificationTrailing(n: Notification, follow: FollowUi, onOpen: () -
             modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpen)
         )
         n.type == "TEAM_MESSAGE" || n.type == "FOLLOW_REQUEST" || n.type == "FOLLOW_ACCEPTED" ->
-            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

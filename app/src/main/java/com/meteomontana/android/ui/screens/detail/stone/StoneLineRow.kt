@@ -1,10 +1,10 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.ProjectIcons
 import com.meteomontana.android.ui.screens.detail.ascent.ascentSummary
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.ui.guide.guideTarget
-import androidx.compose.material.icons.outlined.VideoCall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,13 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -151,7 +146,7 @@ internal fun TickCircle(done: Boolean, onClick: () -> Unit) {
             .border(2.dp, if (done) green else MaterialTheme.colorScheme.outline, CircleShape)
             .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center
-    ) { Icon(Icons.Outlined.Check, null, Modifier.size(22.dp), tint = if (done) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) }
+    ) { Icon(CumbreIcons.Check, null, Modifier.size(22.dp), tint = if (done) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) }
 }
 
 /** La segunda fila. Con letra grande, los iconos bajan a la línea siguiente. */
@@ -163,10 +158,10 @@ private fun LineTools(marks: LineMarks, actions: LineActions) {
     FlowRow(Modifier.fillMaxWidth().padding(start = 29.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         StarsRow(marks.stars, actions.onRate)
         Row {
-            Tool(if (marks.videos > 0) Icons.Outlined.PlayCircle else Icons.Outlined.VideoCall, stringResource(R.string.fl_videos), marks.videos, if (marks.videos > 0) terra else soft, actions.onVideos)
-            Tool(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.fl_comments), marks.comments, if (marks.comments > 0) terra else soft, actions.onComments)
+            Tool(if (marks.videos > 0) Icons.Outlined.PlayCircle else CumbreIcons.VideoAdd, stringResource(R.string.fl_videos), marks.videos, if (marks.videos > 0) terra else soft, actions.onVideos)
+            Tool(CumbreIcons.Bubble, stringResource(R.string.fl_comments), marks.comments, if (marks.comments > 0) terra else soft, actions.onComments)
             if (!marks.done) Tool(if (marks.project) ProjectIcons.Filled else ProjectIcons.Outlined, stringResource(if (marks.project) R.string.fl_project_on else R.string.fl_project), 0, if (marks.project) terra else soft, actions.onProject)
-            Tool(Icons.Outlined.IosShare, stringResource(R.string.fl_share_line), 0, soft, actions.onShare)
+            Tool(CumbreIcons.Share, stringResource(R.string.fl_share_line), 0, soft, actions.onShare)
         }
     }
 }

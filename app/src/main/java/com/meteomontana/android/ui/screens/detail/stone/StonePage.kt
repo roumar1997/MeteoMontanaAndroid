@@ -1,11 +1,11 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.screens.detail.ascent.UnmarkDialog
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.screens.detail.BackIcon
 import com.meteomontana.android.util.AppText
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,16 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.outlined.Directions
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -163,10 +154,10 @@ private fun StoneHeader(block: Block, sectors: List<Block>, host: StoneHost, mod
     FloatingHeader(modifier) {
         BackIcon(host.onClose)
         Box(Modifier.weight(1f)) { FitText(stoneName(block.name), MaterialTheme.colorScheme.onBackground, rowTitle(20)) }
-        if (block.lines.isNotEmpty()) FloatingHeaderIcon(Icons.Outlined.IosShare, stringResource(R.string.fl_share_stone), { host.onShare(null) })
+        if (block.lines.isNotEmpty()) FloatingHeaderIcon(CumbreIcons.Share, stringResource(R.string.fl_share_stone), { host.onShare(null) })
         HelpIcon("detail_stone")
         Box {
-            FloatingHeaderIcon(Icons.Outlined.MoreVert, stringResource(R.string.fl_menu), { menu = true })
+            FloatingHeaderIcon(CumbreIcons.More, stringResource(R.string.fl_menu), { menu = true })
             CumbreDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem({ Text(stringResource(if (block.lines.isEmpty()) R.string.fl_add_lines else R.string.fl_edit_lines)) }, { menu = false; host.onEdit() })
                 if (host.onAssignSector != null && sectors.isNotEmpty()) DropdownMenuItem(
@@ -211,8 +202,8 @@ private fun StonePlaceRow(block: Block, place: StonePlace, host: StoneHost) {
             val rest = listOfNotNull(place.school.takeIf { place.sector != null }, place.rock)
             if (rest.isNotEmpty()) Text(rest.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.5.sp))
         }
-        FloatingHeaderIcon(Icons.Outlined.Map, stringResource(R.string.fl_see_on_map), host.onShowOnMap)
-        FloatingHeaderIcon(Icons.Outlined.Directions, stringResource(R.string.fl_menu_directions), {
+        FloatingHeaderIcon(CumbreIcons.Map, stringResource(R.string.fl_see_on_map), host.onShowOnMap)
+        FloatingHeaderIcon(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), {
             val uri = android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${block.lat},${block.lon}")
             runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
         })
@@ -282,9 +273,9 @@ private fun StoneAbout(block: Block, links: List<BetaLink>, onVideos: () -> Unit
             }.defaultMinSize(minHeight = 46.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Outlined.Place, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(CumbreIcons.Pin, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(coordinates, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Mono, fontSize = 13.sp))
-            Icon(Icons.Outlined.ContentCopy, stringResource(R.string.fl_copy), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(CumbreIcons.Copy, stringResource(R.string.fl_copy), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

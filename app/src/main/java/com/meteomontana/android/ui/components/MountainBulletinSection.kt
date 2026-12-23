@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.components
 
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.AppText
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -18,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +80,7 @@ fun MountainBulletinSection(bulletin: MountainBulletin) {
                     .background(Terra.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.Landscape, contentDescription = null,
+                Icon(CumbreIcons.Mountain, contentDescription = null,
                     tint = Terra, modifier = Modifier.size(20.dp))
             }
             Column(Modifier.weight(1f)) {

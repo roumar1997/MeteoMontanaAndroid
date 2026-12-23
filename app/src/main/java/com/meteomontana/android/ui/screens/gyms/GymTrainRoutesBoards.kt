@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -221,7 +220,7 @@ private fun AddedList(list: List<GymAscent>, adjust: (String, Int) -> Unit, name
             }
             Text("×${a.count}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
             Icon(
-                Icons.Outlined.Delete, stringResource(R.string.gym_remove), tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                CumbreIcons.Trash, stringResource(R.string.gym_remove), tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(34.dp).clip(CircleShape).clickable { adjust(a.key, -a.count) }.padding(7.dp)
             )
         }

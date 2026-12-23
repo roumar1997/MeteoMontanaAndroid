@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.chat
 
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.dismissKeyboardOnScroll
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,18 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -80,11 +73,11 @@ fun ChatListScreen(
             },
             actions = {
                 IconButton(onClick = onNewGroup) {
-                    Icon(Icons.Outlined.GroupAdd, contentDescription = stringResource(R.string.chat_list_screen_v2_nuevo_grupo),
+                    Icon(CumbreIcons.Groups, contentDescription = stringResource(R.string.chat_list_screen_v2_nuevo_grupo),
                         tint = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(onClick = { viewModel.loadContacts(); showPicker = true }) {
-                    Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.chat_list_screen_v2_nuevo_mensaje_2),
+                    Icon(CumbreIcons.Pencil, contentDescription = stringResource(R.string.chat_list_screen_v2_nuevo_mensaje_2),
                         tint = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -100,7 +93,7 @@ fun ChatListScreen(
 
         if (items.isEmpty()) {
             com.meteomontana.android.ui.components.EmptyState(
-                icon = Icons.Outlined.ChatBubbleOutline,
+                icon = CumbreIcons.Bubble,
                 title = stringResource(R.string.chat_list_screen_v2_aun_no_tienes_conversaciones),
                 message = stringResource(R.string.chat_list_screen_v3_toca_el_lapiz_para_escribir)
             )
@@ -278,7 +271,7 @@ private fun SwipeableConvRow(
             when (state.dismissDirection) {
                 SwipeToDismissBoxValue.EndToStart -> SwipeBg(
                     color = MaterialTheme.colorScheme.errorContainer,
-                    icon = Icons.Outlined.Delete, label = stringResource(R.string.chat_list_screen_v2_borrar),
+                    icon = CumbreIcons.Trash, label = stringResource(R.string.chat_list_screen_v2_borrar),
                     alignment = Alignment.CenterEnd,
                     tint = MaterialTheme.colorScheme.onErrorContainer)
                 SwipeToDismissBoxValue.StartToEnd -> SwipeBg(
@@ -337,7 +330,7 @@ private fun ConvRow(
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                 contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Group, contentDescription = null,
+                Icon(CumbreIcons.People, contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary)
             }
         } else if (avatarUrl != null) {
@@ -402,10 +395,10 @@ private fun ChatSearchBar(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.chat_search_hint), style = MaterialTheme.typography.bodyMedium) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            leadingIcon = { Icon(CumbreIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(com.meteomontana.android.core.ui.R.string.common_close),
+                    Icon(CumbreIcons.Close, contentDescription = stringResource(com.meteomontana.android.core.ui.R.string.common_close),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },

@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.users
 
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonList
 import com.meteomontana.android.ui.components.SkeletonPersonRow
 import com.meteomontana.android.ui.theme.inkButtonColor
@@ -22,8 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -125,7 +124,7 @@ fun FollowRequestsScreen(
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(R.string.follow_requests_screen_v2_volver),
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(R.string.follow_requests_screen_v2_volver),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(stringResource(R.string.follow_requests_screen_v2_solicitudes), style = MaterialTheme.typography.headlineMedium,

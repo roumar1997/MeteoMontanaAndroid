@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.submissions
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import android.location.Geocoder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,11 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -118,7 +114,7 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
             // La punta del pin marca el centro exacto.
-            Icon(Icons.Filled.Place, null, tint = Terra,
+            Icon(CumbreIcons.Pin, null, tint = Terra,
                 modifier = Modifier.align(Alignment.Center).size(48.dp).offset(y = (-22).dp))
 
             Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(12.dp),
@@ -127,9 +123,9 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
                     value = query,
                     onValueChange = { query = it; notFound = false },
                     placeholder = { Text(stringResource(R.string.map_pick_search)) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Terra) },
+                    leadingIcon = { Icon(CumbreIcons.Search, null, tint = Terra) },
                     trailingIcon = {
-                        Icon(Icons.Outlined.Close, null, modifier = Modifier.clip(CircleShape).clickable(onClick = onDismiss).padding(8.dp))
+                        Icon(CumbreIcons.Close, null, modifier = Modifier.clip(CircleShape).clickable(onClick = onDismiss).padding(8.dp))
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -156,7 +152,7 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
                     .clickable {
                         scope.launch { currentLocation(context)?.let { goTo(it.lat, it.lon, 17.0) } }
                     }.padding(12.dp)) {
-                    Icon(Icons.Outlined.MyLocation, stringResource(R.string.map_pick_here), tint = Terra)
+                    Icon(CumbreIcons.Location, stringResource(R.string.map_pick_here), tint = Terra)
                 }
                 Button(
                     onClick = { onPick(center.first, center.second) },

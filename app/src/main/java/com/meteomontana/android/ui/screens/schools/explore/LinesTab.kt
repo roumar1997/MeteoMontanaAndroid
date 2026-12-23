@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +87,7 @@ internal fun rememberLinesTab(
         if (hits.isNotEmpty()) add(TrayItem("count") {
             LinesCountBar(
                 inSchools(count, groups.size), stringResource(if (grouped) R.string.fl_as_list else R.string.fl_by_school),
-                if (grouped) Icons.AutoMirrored.Outlined.FormatListBulleted else Icons.Outlined.ViewAgenda, explore::toggleGrouped
+                if (grouped) CumbreIcons.List else Icons.Outlined.ViewAgenda, explore::toggleGrouped
             )
         })
     }
@@ -149,6 +148,6 @@ private fun LineChip(label: String, active: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, color = fg, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, maxLines = 1)
-        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        Icon(CumbreIcons.ChevronDown, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
     }
 }

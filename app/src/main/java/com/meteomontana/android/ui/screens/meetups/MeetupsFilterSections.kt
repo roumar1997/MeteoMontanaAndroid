@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,9 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -109,7 +107,7 @@ internal fun MeetupsFilterSections(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(Icons.Outlined.Search, null, Modifier.size(16.dp),
+            Icon(CumbreIcons.Search, null, Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 text = state.filterSchoolName ?: stringResource(R.string.create_meetup_school_search),
@@ -121,7 +119,7 @@ internal fun MeetupsFilterSections(
             if (state.filterSchoolName != null) {
                 IconButton(onClick = { viewModel.setFilterSchool(null, null) },
                     modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Outlined.Close, null, Modifier.size(14.dp))
+                    Icon(CumbreIcons.Close, null, Modifier.size(14.dp))
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,7 +62,7 @@ internal fun BoardEditDateRow(date: LocalDate, onPick: (LocalDate) -> Unit) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = Terra)
+        Icon(CumbreIcons.Calendar, contentDescription = null, tint = Terra)
         val label = java.time.LocalDate.of(date.year, date.monthNumber, date.dayOfMonth)
             .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMM yyyy", java.util.Locale.getDefault()))
         Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)

@@ -1,14 +1,12 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Hiking
-import androidx.compose.material.icons.filled.Landscape
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timeline
@@ -24,11 +22,11 @@ fun rewardStyle(level: Int): Pair<Color, ImageVector> = when (level) {
     0 -> Color(0xFF73787F) to Icons.Filled.Eco
     1 -> Color(0xFFCC5C33) to Icons.Filled.BackHand
     5 -> Color(0xFF338C4D) to Icons.Filled.Hiking
-    10 -> Color(0xFF2973BF) to Icons.Filled.Map
-    15 -> Color(0xFF0D8C8C) to Icons.Filled.GpsFixed
+    10 -> Color(0xFF2973BF) to CumbreIcons.Map
+    15 -> Color(0xFF0D8C8C) to CumbreIcons.Location
     20 -> Color(0xFF5C599E) to Icons.Filled.Shield
     25 -> Color(0xFFD97A1A) to Icons.Filled.Gesture
-    30 -> Color(0xFFB82E38) to Icons.Filled.Landscape
+    30 -> Color(0xFFB82E38) to CumbreIcons.Mountain
     35 -> Color(0xFF454FB3) to Icons.Filled.Timeline
     40 -> Color(0xFF8C409E) to Icons.Filled.MenuBook
     45 -> Color(0xFF4D738C) to Icons.Filled.Air

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,9 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -156,7 +154,7 @@ fun SectorReorderDialog(
                                     dirty = true
                                 }
                             }, enabled = idx > 0) {
-                                Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.sector_reorder_dialog_v2_subir))
+                                Icon(CumbreIcons.ChevronUp, contentDescription = stringResource(R.string.sector_reorder_dialog_v2_subir))
                             }
                             IconButton(onClick = {
                                 if (idx < ordered.size - 1) {
@@ -166,7 +164,7 @@ fun SectorReorderDialog(
                                     dirty = true
                                 }
                             }, enabled = idx < ordered.size - 1) {
-                                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.sector_reorder_dialog_v2_bajar))
+                                Icon(CumbreIcons.ChevronDown, contentDescription = stringResource(R.string.sector_reorder_dialog_v2_bajar))
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline)

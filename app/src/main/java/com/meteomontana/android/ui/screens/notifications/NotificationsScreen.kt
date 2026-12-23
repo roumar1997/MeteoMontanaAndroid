@@ -1,4 +1,5 @@
 package com.meteomontana.android.ui.screens.notifications
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonList
 import com.meteomontana.android.ui.components.SkeletonPersonRow
 import com.meteomontana.android.util.toUserMessage
@@ -18,9 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -237,7 +235,7 @@ fun NotificationsScreen(
             is NotificationsUiState.Success -> {
                 if (s.inbox.items.isEmpty()) {
                     com.meteomontana.android.ui.components.EmptyState(
-                        icon = Icons.Outlined.Notifications,
+                        icon = CumbreIcons.Bell,
                         title = stringResource(R.string.notifications_empty),
                         message = stringResource(R.string.notifications_screen_v3_aqui_te_avisaremos_de_nuevos)
                     )

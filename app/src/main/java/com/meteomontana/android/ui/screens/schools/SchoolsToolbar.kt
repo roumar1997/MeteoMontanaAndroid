@@ -1,7 +1,7 @@
 package com.meteomontana.android.ui.screens.schools
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,8 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +89,7 @@ internal fun SchoolsToolbar(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Outlined.Close, contentDescription = stringResource(R.string.schools_sheet_clear),
+                        CumbreIcons.Close, contentDescription = stringResource(R.string.schools_sheet_clear),
                         tint = fg, modifier = Modifier.size(16.dp)
                     )
                 }
@@ -109,7 +107,7 @@ internal fun SchoolsToolbar(
         }
         if (dayLabel != null) ToolbarPill(true, onToggleDays, Modifier.weight(1f)) { fg ->
             PillText(dayLabel, fg)
-            Icon(if (daysOpen) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null, tint = fg, modifier = Modifier.size(14.dp))
+            Icon(if (daysOpen) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown, null, tint = fg, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -176,7 +174,7 @@ internal fun FiltersSheet(
             Box(Modifier.size(32.dp, 4.dp).background(MaterialTheme.colorScheme.outline, CircleShape))
             IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(40.dp)) {
                 Icon(
-                    Icons.Outlined.Close, contentDescription = stringResource(R.string.schools_sheet_close),
+                    CumbreIcons.Close, contentDescription = stringResource(R.string.schools_sheet_close),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

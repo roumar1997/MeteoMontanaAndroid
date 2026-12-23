@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonList
 import com.meteomontana.android.ui.components.SkeletonCard
 import com.meteomontana.android.util.CalendarLabels
@@ -29,20 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -198,20 +185,20 @@ fun MeetupsScreen(
             // que aún se veía "antiguo" (Rodrigo, con captura, 2026-08-21).
             com.meteomontana.android.ui.components.CumbrePillGroup {
                 IconButton(onClick = { viewModel.loadMeetups() }) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.meetups_screen_v2_recargar))
+                    Icon(CumbreIcons.Refresh, contentDescription = stringResource(R.string.meetups_screen_v2_recargar))
                 }
                 val alertEnabled = alertState?.enabled == true
                 IconButton(onClick = onOpenAlert, modifier = Modifier.guideTarget("meetups.alert")) {
                     Icon(
-                        if (alertEnabled) Icons.Outlined.NotificationsActive
-                        else Icons.Outlined.NotificationsOff,
+                        if (alertEnabled) CumbreIcons.Bell
+                        else CumbreIcons.BellOff,
                         contentDescription = stringResource(R.string.meetups_screen_v2_configurar_alertas),
                         tint = if (alertEnabled) MaterialTheme.colorScheme.primary
                                else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onCreateMeetup, modifier = Modifier.guideTarget("meetups.create")) {
-                    Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.meetups_screen_v2_crear_quedada),
+                    Icon(CumbreIcons.Plus, contentDescription = stringResource(R.string.meetups_screen_v2_crear_quedada),
                         tint = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -280,7 +267,7 @@ fun MeetupsScreen(
                                 modifier = Modifier.fillMaxWidth().padding(Spacing.xxl),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Icon(Icons.Outlined.Groups, null, Modifier.size(48.dp),
+                                Icon(CumbreIcons.Groups, null, Modifier.size(48.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.height(Spacing.md))
                                 Text(stringResource(R.string.meetups_empty), style = MaterialTheme.typography.bodyLarge,

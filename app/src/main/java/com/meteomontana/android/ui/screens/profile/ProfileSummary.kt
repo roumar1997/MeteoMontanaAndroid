@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.ProjectIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,9 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -102,9 +100,9 @@ internal fun ProfileMiniTiles(
     val compact = showBoards && onProjects != null // 4 fichas: etiquetas mas finas para que quepan en 360 dp
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
         MiniTile(Icons.Outlined.Newspaper, Purple, stringResource(R.string.feed_posts_section), posts, onPosts, Modifier.weight(1f), compact)
-        MiniTile(Icons.Outlined.Landscape, Ok, stringResource(R.string.profile_schools), schools, onSchools, Modifier.weight(1f), compact)
+        MiniTile(CumbreIcons.Mountain, Ok, stringResource(R.string.profile_schools), schools, onSchools, Modifier.weight(1f), compact)
         if (onProjects != null) MiniTile(ProjectIcons.Outlined, terraFillColor(), stringResource(R.string.profile_projects), projects, onProjects, Modifier.weight(1f), compact)
-        if (showBoards && onBoards != null) MiniTile(Icons.Outlined.GridView, RainBlue, stringResource(R.string.profile_boards), boards, onBoards, Modifier.weight(1f), compact)
+        if (showBoards && onBoards != null) MiniTile(CumbreIcons.Grid, RainBlue, stringResource(R.string.profile_boards), boards, onBoards, Modifier.weight(1f), compact)
     }
 }
 
@@ -115,7 +113,7 @@ internal fun SmallAddWorkoutPill(onClick: () -> Unit, modifier: Modifier = Modif
         modifier.clip(CircleShape).background(terraFillColor()).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(Icons.Outlined.Add, null, tint = Color.White, modifier = Modifier.size(16.dp))
+        Icon(CumbreIcons.Plus, null, tint = Color.White, modifier = Modifier.size(16.dp))
         Text(stringResource(R.string.profile_add_workout_short), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
     }
 }

@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui.screens.community
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.relativeTime
 import com.meteomontana.android.ui.components.SkeletonList
 import com.meteomontana.android.ui.components.SkeletonPersonRow
@@ -27,9 +28,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -335,7 +333,7 @@ internal fun FeedCommentRow(
                     ) {
                         Icon(
                             if (comment.likedByMe) Icons.Filled.Favorite
-                            else Icons.Outlined.FavoriteBorder,
+                            else CumbreIcons.Heart,
                             contentDescription = stringResource(R.string.feed_comment_like),
                             tint = if (comment.likedByMe) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -367,7 +365,7 @@ internal fun FeedCommentRow(
         if (onDelete != null) {
             IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
                 Icon(
-                    Icons.Outlined.Delete, contentDescription = stringResource(R.string.common_delete),
+                    CumbreIcons.Trash, contentDescription = stringResource(R.string.common_delete),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -377,7 +375,7 @@ internal fun FeedCommentRow(
             // Zona táctil ≥40dp, como las banderas existentes.
             IconButton(onClick = onReport, modifier = Modifier.size(40.dp)) {
                 Icon(
-                    Icons.Outlined.Flag, contentDescription = stringResource(R.string.feed_report),
+                    CumbreIcons.Flag, contentDescription = stringResource(R.string.feed_report),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )

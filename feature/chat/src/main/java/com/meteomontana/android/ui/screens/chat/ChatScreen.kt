@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
@@ -29,11 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Reply
-import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -195,7 +191,7 @@ fun ChatScreen(
                         )
                     }
                     IconButton(onClick = { viewModel.cancelReply() }) {
-                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_screen_v2_cancelar_respuesta),
+                        Icon(CumbreIcons.Close, contentDescription = stringResource(R.string.chat_screen_v2_cancelar_respuesta),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -286,7 +282,7 @@ private fun MessageBubble(
         val replyIconAlpha = (offsetX.value / thresholdPx).coerceIn(0f, 1f)
         if (replyIconAlpha > 0f) {
             Icon(
-                Icons.Outlined.Reply, contentDescription = null,
+                CumbreIcons.Reply, contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp)
                     .alpha(replyIconAlpha)

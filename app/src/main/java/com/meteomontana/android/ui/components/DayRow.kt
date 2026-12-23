@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.CalendarLabels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,7 +76,7 @@ fun DayRow(day: DayForecast, dayIndex: Int, onClick: (() -> Unit)? = null) {
             )
         }
         if (onClick != null) {
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
+            Icon(CumbreIcons.ChevronRight, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
         }
     }

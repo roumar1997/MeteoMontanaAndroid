@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,9 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,7 +58,7 @@ fun CumbreSearchField(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = muted)
+        Icon(CumbreIcons.Search, null, Modifier.size(20.dp), tint = muted)
         Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
             if (value.isEmpty()) Text(placeholder, color = muted, fontSize = 17.sp, maxLines = 1)
             BasicTextField(
@@ -73,7 +71,7 @@ fun CumbreSearchField(
             )
         }
         if (value.isNotEmpty()) {
-            Icon(Icons.Outlined.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close),
+            Icon(CumbreIcons.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close),
                 Modifier.size(18.dp).clip(CircleShape).clickable { onValueChange("") }, tint = muted)
         }
     }

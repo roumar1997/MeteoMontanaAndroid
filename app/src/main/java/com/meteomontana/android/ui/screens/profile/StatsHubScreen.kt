@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.ProjectIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,11 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
-import androidx.compose.material.icons.outlined.Landscape
-import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,7 +63,7 @@ fun StatsHubScreen(
     val gymsOn = com.meteomontana.android.ui.components.LocalFeatureFlags.current.isGymsEnabled
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(com.meteomontana.android.feature.chat.R.string.common_back)) }
+            IconButton(onClick = onBack) { Icon(CumbreIcons.ChevronLeft, stringResource(com.meteomontana.android.feature.chat.R.string.common_back)) }
             Text(stringResource(R.string.stats_hub_title), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
         }
         if (gymsOn) Row(
@@ -89,7 +86,7 @@ fun StatsHubScreen(
                 ) {
                     ClimbGradientCard(state, state.rockMax, onStats = {}, onSessions = { tab = HubTab.GYM }, onGyms = { tab = HubTab.GYM }, onAscents = { tab = HubTab.GYM })
                     if (uid == null || uid == myUid) {
-                        ProfileLinkRow(androidx.compose.material.icons.Icons.Outlined.Landscape, com.meteomontana.android.ui.theme.Ok, stringResource(R.string.stats_hub_open_schools), state.schools.takeIf { it > 0 }, onOpenAllSchools)
+                        ProfileLinkRow(CumbreIcons.Mountain, com.meteomontana.android.ui.theme.Ok, stringResource(R.string.stats_hub_open_schools), state.schools.takeIf { it > 0 }, onOpenAllSchools)
                         ProfileLinkRow(ProjectIcons.Outlined, com.meteomontana.android.ui.theme.terraFillColor(), stringResource(R.string.stats_hub_open_projects), null, onOpenProjects)
                     }
                     Box(Modifier.padding(bottom = com.meteomontana.android.ui.components.LocalTabBarInset.current))
@@ -111,7 +108,7 @@ private fun GymStatsTab(state: ProfileClimbState, climb: ProfileClimbViewModel, 
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ClimbGradientCard(state, state.rockMax, onStats = {}, onSessions = {}, onGyms = {}, onAscents = {})
-        ProfileLinkRow(androidx.compose.material.icons.Icons.Outlined.Sort, com.meteomontana.android.ui.theme.RainBlue, stringResource(R.string.gym_asc_see_all), s.ascents, onOpenAscents)
+        ProfileLinkRow(CumbreIcons.Sort, com.meteomontana.android.ui.theme.RainBlue, stringResource(R.string.gym_asc_see_all), s.ascents, onOpenAscents)
         ByGymSection(s, onOpenGym)
         ByGradeSection(s.items, climb::colorHex)
         ByMonthSection(s)

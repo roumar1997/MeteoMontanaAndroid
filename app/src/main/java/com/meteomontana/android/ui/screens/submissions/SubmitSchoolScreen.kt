@@ -1,10 +1,9 @@
 package com.meteomontana.android.ui.screens.submissions
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -14,8 +13,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
@@ -39,7 +36,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -109,7 +105,7 @@ fun SubmitSchoolScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(stringResource(R.string.submit_school_title), style = MaterialTheme.typography.headlineMedium,
@@ -366,7 +362,7 @@ private fun CoordinatesCard(lat: String, lon: String, onChange: (String, String)
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(Modifier.size(44.dp).clip(CircleShape).background(TerraBg), contentAlignment = Alignment.Center) {
-                Icon(if (done) Icons.Outlined.Check else Icons.Outlined.Place, null, tint = Terra,
+                Icon(if (done) CumbreIcons.Check else CumbreIcons.Pin, null, tint = Terra,
                     modifier = Modifier.size(22.dp))
             }
             Column(Modifier.weight(1f)) {
@@ -384,11 +380,11 @@ private fun CoordinatesCard(lat: String, lon: String, onChange: (String, String)
             CoordsAction(Icons.Outlined.ContentPaste, stringResource(R.string.submit_school_paste_paste), Modifier.weight(1f)) {
                 use(clipboard.getText()?.text.orEmpty())
             }
-            CoordsAction(Icons.Outlined.MyLocation, stringResource(R.string.map_pick_here), Modifier.weight(1f)) {
+            CoordsAction(CumbreIcons.Location, stringResource(R.string.map_pick_here), Modifier.weight(1f)) {
                 if (hasLocationPermission(context)) here()
                 else askLocation.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
             }
-            CoordsAction(Icons.Outlined.Map, stringResource(R.string.map_pick_map), Modifier.weight(1f)) { showMap = true }
+            CoordsAction(CumbreIcons.Map, stringResource(R.string.map_pick_map), Modifier.weight(1f)) { showMap = true }
         }
     }
 }

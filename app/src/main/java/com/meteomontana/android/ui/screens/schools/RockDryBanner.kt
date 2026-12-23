@@ -1,11 +1,11 @@
 package com.meteomontana.android.ui.screens.schools
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
@@ -127,7 +127,7 @@ internal fun RockDryBanner(o: RockDryOutlook, modifier: Modifier = Modifier) {
             }
         }
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Outlined.Schedule, null, tint = tint, modifier = Modifier.size(16.dp).padding(top = 1.dp))
+            Icon(CumbreIcons.Clock, null, tint = tint, modifier = Modifier.size(16.dp).padding(top = 1.dp))
             Text(
                 listOfNotNull(title, sub).joinToString(" · "), fontSize = 12.sp, fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

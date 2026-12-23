@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -18,11 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -83,11 +80,11 @@ fun GymDetailScreen(
             modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(horizontal = Spacing.sm, vertical = Spacing.xs)
         ) { item ->
             IconAction(description = stringResource(com.meteomontana.android.core.ui.R.string.common_close), onClick = onBack, modifier = item,
-                icon = Icons.AutoMirrored.Outlined.ArrowBack)
+                icon = CumbreIcons.ChevronLeft)
             IconAction(description = stringResource(R.string.gym_chat_open), onClick = { gym?.let(onOpenChat) }, modifier = item,
-                icon = Icons.Outlined.Forum)
+                icon = CumbreIcons.Bubbles)
             IconAction(description = stringResource(R.string.gym_map_open), onClick = { gym?.let { openGymOnMap(ctx, it) } }, modifier = item,
-                icon = Icons.Outlined.Place, enabled = gym != null)
+                icon = CumbreIcons.Pin, enabled = gym != null)
             IconAction(
                 description = stringResource(if (state.favorite) R.string.gym_favorite_remove else R.string.gym_favorite_add),
                 onClick = viewModel::toggleFavorite, modifier = item, active = state.favorite,

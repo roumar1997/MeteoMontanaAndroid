@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.domain.model.FeatureKey
 import com.meteomontana.android.ui.components.FeatureOffNotice
 import com.meteomontana.android.ui.components.LocalFeatureFlags
@@ -28,8 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -68,7 +67,7 @@ internal fun GuideExtras(state: SchoolBlocksViewModel.UiState, vm: SchoolBlocksV
     var mapOpen by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().floatingCard().padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(stringResource(R.string.fl_guide_paper), style = rowTitle(16))
-        if (state.overview != null) SheetAction(Icons.Outlined.Map, stringResource(R.string.fl_school_map), { mapOpen = true })
+        if (state.overview != null) SheetAction(CumbreIcons.Map, stringResource(R.string.fl_school_map), { mapOpen = true })
         PdfRow(state, vm, schoolName)
     }
     if (mapOpen) state.overview?.let { overview ->
@@ -152,7 +151,7 @@ private fun OverviewFullScreen(ov: GuideOverview, onDismiss: () -> Unit, onSecto
             ) { OverviewCanvas(ov, labelScale = 1f / scale, onSector = onSector) }
             Column(Modifier.align(Alignment.TopEnd).padding(16.dp), horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close),
+                Icon(CumbreIcons.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close),
                     Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))
                         .clickable(onClick = onDismiss).padding(8.dp), tint = Color.White)
                 Text(stringResource(R.string.sguide_tap_sector), color = Color.White, fontSize = 11.5.sp,

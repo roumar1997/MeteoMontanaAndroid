@@ -1,12 +1,11 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,7 +36,7 @@ fun LineThumb(photoUrl: String?, linePath: String?, grade: String?, modifier: Mo
     val shape = RoundedCornerShape(12.dp)
     if (photoUrl.isNullOrBlank()) {
         Box(modifier.size(side).clip(shape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Landscape, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(CumbreIcons.Mountain, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }

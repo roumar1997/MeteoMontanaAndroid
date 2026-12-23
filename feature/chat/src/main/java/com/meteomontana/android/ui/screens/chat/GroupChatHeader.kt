@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,14 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Directions
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,7 +67,7 @@ fun GroupChatHeader(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    if (state.muted) Icons.Outlined.NotificationsOff else Icons.Outlined.NotificationsActive,
+                    if (state.muted) CumbreIcons.BellOff else CumbreIcons.Bell,
                     if (state.muted) stringResource(R.string.w_unmute) else stringResource(R.string.w_mute),
                     tint = if (state.muted) MaterialTheme.colorScheme.onSurfaceVariant else terraFillColor(), modifier = Modifier.size(22.dp)
                 )
@@ -93,10 +86,10 @@ fun GroupChatActions(state: GroupChatUiState, onDirections: () -> Unit, onInvite
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (state.schoolLat != null && state.schoolLon != null) {
-            ChatActionPill(Icons.Outlined.Directions, stringResource(R.string.group_chat_screen_v3_como_llegar), onDirections)
+            ChatActionPill(CumbreIcons.Directions, stringResource(R.string.group_chat_screen_v3_como_llegar), onDirections)
         }
-        ChatActionPill(Icons.Outlined.PersonAdd, stringResource(R.string.group_chat_screen_v4_invitar_al_grupo), { onInvite(id) })
-        ChatActionPill(Icons.Outlined.Groups, pluralStringResource(R.plurals.chat_header_people, state.members.size, state.members.size), { onOpenMeetup(id) })
+        ChatActionPill(CumbreIcons.PersonAdd, stringResource(R.string.group_chat_screen_v4_invitar_al_grupo), { onInvite(id) })
+        ChatActionPill(CumbreIcons.Groups, pluralStringResource(R.plurals.chat_header_people, state.members.size, state.members.size), { onOpenMeetup(id) })
     }
 }
 
@@ -126,7 +119,7 @@ fun GroupChatGearCard(lines: List<MeetupGearLine>, summary: String?, onEdit: () 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(terraFillColor().copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Luggage, null, tint = terraFillColor(), modifier = Modifier.size(20.dp))
+            Icon(CumbreIcons.Backpack, null, tint = terraFillColor(), modifier = Modifier.size(20.dp))
         }
         FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (lines.isNotEmpty()) lines.forEach { l ->
@@ -139,7 +132,7 @@ fun GroupChatGearCard(lines: List<MeetupGearLine>, summary: String?, onEdit: () 
             Modifier.clip(CircleShape).background(terraFillColor()).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(Icons.Outlined.Edit, null, tint = Color.White, modifier = Modifier.size(14.dp))
+            Icon(CumbreIcons.Pencil, null, tint = Color.White, modifier = Modifier.size(14.dp))
             Text(stringResource(R.string.meetup_detail_my_gear), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
         }
     }

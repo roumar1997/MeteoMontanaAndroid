@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,10 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +56,7 @@ import com.meteomontana.android.ui.theme.Serif
 
 @Composable
 internal fun BackIcon(onBack: () -> Unit) =
-    FloatingHeaderIcon(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.fl_back), onBack)
+    FloatingHeaderIcon(CumbreIcons.ChevronLeft, stringResource(R.string.fl_back), onBack)
 
 /** Cabecera, pestañas y avisos: lo mismo en las cuatro pestañas. */
 @Composable
@@ -82,9 +80,9 @@ internal fun SchoolDetailTop(
             stringResource(if (s.isFavorite) R.string.fl_unfavorite else R.string.fl_favorite), models.detail::toggleFavorite,
             tint = if (s.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
-        FloatingHeaderIcon(Icons.Outlined.Search, stringResource(R.string.fl_search), { ui.sheet = DetailSheet.SEARCH })
+        FloatingHeaderIcon(CumbreIcons.Search, stringResource(R.string.fl_search), { ui.sheet = DetailSheet.SEARCH })
         SchoolPhotoButton(s.school, finder, Modifier.guideTarget("detail.photo"))
-        FloatingHeaderIcon(Icons.Filled.MoreVert, stringResource(R.string.fl_menu), { ui.sheet = DetailSheet.MENU }, Modifier.testTag("detail_menu"))
+        FloatingHeaderIcon(CumbreIcons.More, stringResource(R.string.fl_menu), { ui.sheet = DetailSheet.MENU }, Modifier.testTag("detail_menu"))
     }
     SchoolPhotoSheet(finder, s.school.name) { blockId -> finder.cancel(); models.detail.openBlock(blockId) }
     FloatingSegmented(

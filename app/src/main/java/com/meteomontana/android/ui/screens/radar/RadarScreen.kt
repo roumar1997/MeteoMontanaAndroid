@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.radar
 
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.theme.terraFillColor
 
 import androidx.compose.foundation.background
@@ -24,9 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -302,18 +300,18 @@ fun RadarScreen(
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SideButton(Icons.Outlined.Layers, stringResource(R.string.radar_screen_topo_o_satelite),
+            SideButton(CumbreIcons.Layers, stringResource(R.string.radar_screen_topo_o_satelite),
                 tint = if (isSatellite) Terra else MaterialTheme.colorScheme.onSurfaceVariant) {
                 isSatellite = !isSatellite
             }
-            SideButton(Icons.Outlined.Place, stringResource(R.string.radar_screen_v3_ver_u_ocultar_escuelas),
+            SideButton(CumbreIcons.Pin, stringResource(R.string.radar_screen_v3_ver_u_ocultar_escuelas),
                 tint = if (showSchools) Terra else MaterialTheme.colorScheme.onSurfaceVariant) {
                 showSchools = !showSchools
             }
             SideButton(Icons.Outlined.WaterDrop, stringResource(R.string.radar_screen_v3_intensidad_de_la_lluvia),
                 tint = Color(0xFF2B6DE3)) { layersPanel = !layersPanel }
             if (userLoc != null) {
-                SideButton(Icons.Outlined.MyLocation, stringResource(R.string.radar_screen_mi_ubicacion),
+                SideButton(CumbreIcons.Location, stringResource(R.string.radar_screen_mi_ubicacion),
                     tint = Color(0xFF1A56DB)) {
                     mapRef.value?.let { m ->
                         runCatching {

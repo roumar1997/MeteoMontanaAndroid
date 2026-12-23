@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,9 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -116,7 +114,7 @@ private fun SchoolGrades(hits: List<LineSearchHit>, modifier: Modifier = Modifie
 
 @Composable
 private fun Chevron(open: Boolean) = Icon(
-    if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, contentDescription = null,
+    if (open) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown, contentDescription = null,
     tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp)
 )
 

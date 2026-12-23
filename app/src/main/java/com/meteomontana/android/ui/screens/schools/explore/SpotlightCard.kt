@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +63,7 @@ private fun SpotlightRow(title: String, detail: String, onClick: () -> Unit, hit
     }
     if (hit != null) GradePill(hit.grade, lineId = hit.lineId)
     Icon(
-        Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
+        CumbreIcons.ChevronRight, contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp)
     )
 }

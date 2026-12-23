@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import com.meteomontana.android.domain.model.gym.AscentFilter
 import com.meteomontana.android.domain.model.gym.BoardKind
 import com.meteomontana.android.domain.model.gym.GymAscent
@@ -141,12 +138,12 @@ internal fun BoardsSections(
                 Text(list.sumOf { it.count }.toString(), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
                 onAdd?.let { add ->
                     androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Outlined.Add, stringResource(R.string.gym_board_add_cd, boardName(kind)), tint = androidx.compose.ui.graphics.Color.White,
+                        CumbreIcons.Plus, stringResource(R.string.gym_board_add_cd, boardName(kind)), tint = androidx.compose.ui.graphics.Color.White,
                         modifier = Modifier.size(30.dp).clip(CircleShape).background(terraFillColor()).clickable { add(kind) }.padding(6.dp)
                     )
                 }
                 androidx.compose.material3.Icon(
-                    if (open) androidx.compose.material.icons.Icons.Outlined.ExpandLess else androidx.compose.material.icons.Icons.Outlined.ExpandMore,
+                    if (open) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown,
                     stringResource(R.string.gym_board_toggle_cd), tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

@@ -1,12 +1,12 @@
 package com.meteomontana.android.ui.screens.schools
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddLocationAlt
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +30,7 @@ internal fun AportarSheet(
 ) {
     OptionsSheet(stringResource(R.string.contribute_title), onDismiss) {
         AportarOpcion(
-            icono = Icons.Outlined.PhotoCamera,
+            icono = CumbreIcons.Camera,
             titulo = stringResource(R.string.contribute_block),
             detalle = stringResource(R.string.contribute_block_hint),
             onClick = onPiedra

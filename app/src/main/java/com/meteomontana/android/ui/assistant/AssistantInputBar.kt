@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.assistant
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import android.Manifest
@@ -36,35 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.NearMe
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.WbTwilight
-import androidx.compose.material.icons.outlined.ViewInAr
-import androidx.compose.material.icons.outlined.VerticalAlignTop
-import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.WbCloudy
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.FormatListNumbered
-import androidx.compose.material.icons.outlined.Accessibility
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.rotate
@@ -72,9 +45,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -189,7 +160,7 @@ internal fun InputBar(
                 .clickable(enabled = state.canSend, onClick = onSend)
                 .semantics { contentDescription = words.send },
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Outlined.ArrowUpward, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+        ) { Icon(CumbreIcons.Send, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
     }
 }
 
@@ -232,16 +203,16 @@ internal fun StoneCameraButton(vm: AssistantViewModel, enabled: Boolean, words: 
                 .clickable(enabled = enabled) { open = true }
                 .semantics { contentDescription = stoneWords.menuCd },
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Outlined.PhotoCamera, null, tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline) }
+        ) { Icon(CumbreIcons.Camera, null, tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline) }
         com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(stoneWords.takePhoto) },
-                leadingIcon = { Icon(Icons.Outlined.PhotoCamera, null) },
+                leadingIcon = { Icon(CumbreIcons.Camera, null) },
                 onClick = { open = false; source.takePhoto() }
             )
             DropdownMenuItem(
                 text = { Text(stoneWords.pickPhoto) },
-                leadingIcon = { Icon(Icons.Outlined.PhotoLibrary, null) },
+                leadingIcon = { Icon(CumbreIcons.Photos, null) },
                 onClick = { open = false; source.pickPhoto() }
             )
         }

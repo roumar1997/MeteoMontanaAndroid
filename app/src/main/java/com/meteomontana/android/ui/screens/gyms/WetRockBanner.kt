@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +47,6 @@ fun WetRockBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
             stringResource(R.string.gym_wet_banner), modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground
         )
-        Icon(Icons.Outlined.KeyboardArrowRight, null, tint = rain)
+        Icon(CumbreIcons.ChevronRight, null, tint = rain)
     }
 }

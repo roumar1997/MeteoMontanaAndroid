@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,24 +16,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.Reply
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CompareArrows
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.Feedback
@@ -92,7 +78,7 @@ fun HelpButton(topicKey: String, modifier: Modifier = Modifier, compact: Boolean
     if (compact) {
         IconButton(onClick = onClick, modifier = modifier) {
             Icon(
-                Icons.AutoMirrored.Outlined.HelpOutline,
+                CumbreIcons.Help,
                 contentDescription = stringResource(R.string.help_sheet_v2_ayuda_2),
                 tint = tint ?: MaterialTheme.colorScheme.onBackground
             )
@@ -104,25 +90,25 @@ fun HelpButton(topicKey: String, modifier: Modifier = Modifier, compact: Boolean
 }
 
 private fun helpIcon(name: String): ImageVector = when (name) {
-    "filter" -> Icons.Outlined.FilterList
-    "calendar" -> Icons.Outlined.CalendarMonth
+    "filter" -> CumbreIcons.Sliders
+    "calendar" -> CumbreIcons.Calendar
     "star" -> Icons.Outlined.Star
     "compare" -> Icons.Outlined.CompareArrows
-    "map" -> Icons.Outlined.Map
-    "plus" -> Icons.Outlined.AddCircleOutline
-    "clock" -> Icons.Outlined.Schedule
-    "download" -> Icons.Outlined.Download
-    "tick" -> Icons.Outlined.CheckCircle
-    "edit" -> Icons.Outlined.Edit
+    "map" -> CumbreIcons.Map
+    "plus" -> CumbreIcons.PlusCircle
+    "clock" -> CumbreIcons.Clock
+    "download" -> CumbreIcons.Download
+    "tick" -> CumbreIcons.CheckCircle
+    "edit" -> CumbreIcons.Pencil
     "wall" -> Icons.Outlined.ViewColumn
     "book" -> Icons.AutoMirrored.Outlined.MenuBook
-    "person" -> Icons.Outlined.People
-    "bell" -> Icons.Outlined.Notifications
-    "chat" -> Icons.Outlined.ChatBubbleOutline
-    "reply" -> Icons.AutoMirrored.Outlined.Reply
+    "person" -> CumbreIcons.People
+    "bell" -> CumbreIcons.Bell
+    "chat" -> CumbreIcons.Bubble
+    "reply" -> CumbreIcons.Reply
     "wifioff" -> Icons.Outlined.CloudOff
-    "camera" -> Icons.Outlined.PhotoCamera
-    else -> Icons.Outlined.Info
+    "camera" -> CumbreIcons.Camera
+    else -> CumbreIcons.Info
 }
 
 /** Hoja de ayuda: cabecera, intro destacada y filas icono + título + descripción. */
@@ -273,7 +259,7 @@ fun HelpSheet(topicKey: String, onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     Icon(
-                        Icons.Outlined.Info,
+                        CumbreIcons.Info,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)

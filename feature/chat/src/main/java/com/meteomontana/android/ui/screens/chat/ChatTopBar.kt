@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,8 +16,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +57,7 @@ fun ChatTopBar(
         Box(
             Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.background).clickable(onClick = onBack),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(22.dp)) }
+        ) { Icon(CumbreIcons.ChevronLeft, stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(22.dp)) }
         Spacer(Modifier.width(10.dp))
         Row(
             Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).let { m -> if (onTitleClick != null) m.clickable(onClick = onTitleClick) else m },

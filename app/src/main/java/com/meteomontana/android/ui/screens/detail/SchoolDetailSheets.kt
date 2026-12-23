@@ -1,15 +1,10 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.DownloadDone
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -92,15 +87,15 @@ private fun SchoolMenuSheet(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, 
     val school = s.school
     fun go(next: DetailSheet? = null, action: () -> Unit = {}) { ui.sheet = next; action() }
     FloatingSheet(school.name, { ui.sheet = null }) {
-        SheetAction(Icons.Outlined.Forum, stringResource(R.string.fl_menu_chat), { go { exits.onOpenSchoolChat(school.name) } })
+        SheetAction(CumbreIcons.Bubbles, stringResource(R.string.fl_menu_chat), { go { exits.onOpenSchoolChat(school.name) } })
         val here = models.presence.iAmHere
-        SheetAction(Icons.Outlined.Place, stringResource(if (here) R.string.fl_menu_leave else R.string.fl_menu_here),
+        SheetAction(CumbreIcons.Pin, stringResource(if (here) R.string.fl_menu_leave else R.string.fl_menu_here),
             { if (here) go { models.presence.toggle(school.id, models.myUid) } else go(DetailSheet.PRIVACY) },
             detail = models.presence.people.size.takeIf { it > 0 }?.let { stringResource(R.string.fl_here_now, it) })
-        SheetAction(Icons.Outlined.Directions, stringResource(R.string.fl_menu_directions), { go { openDirections(context, school.lat, school.lon) } })
+        SheetAction(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), { go { openDirections(context, school.lat, school.lon) } })
         if (s.approaches.isNotEmpty()) SheetAction(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.fl_menu_approaches),
             { go(DetailSheet.APPROACHES) }, detail = "${s.approaches.size}")
-        SheetAction(Icons.Outlined.IosShare, stringResource(R.string.fl_menu_share), {
+        SheetAction(CumbreIcons.Share, stringResource(R.string.fl_menu_share), {
             go {
                 // Con el tiempo, una imagen; sin él (o si la imagen falla), el texto.
                 val image = s.forecast?.let { f -> runCatching { shareSchoolAsImage(context, school, f) }.isSuccess } ?: false
@@ -108,13 +103,13 @@ private fun SchoolMenuSheet(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, 
             }
         })
         SheetAction(
-            if (s.isSavedOffline) Icons.Outlined.DownloadDone else Icons.Outlined.Download,
+            if (s.isSavedOffline) Icons.Outlined.DownloadDone else CumbreIcons.Download,
             stringResource(if (s.isSavedOffline) R.string.fl_menu_saved else R.string.fl_menu_save), { go { models.detail.toggleSaveOffline() } },
             detail = s.descargaFotos?.let { "${(it * 100).toInt()} %" }
         )
         SheetAction(Icons.Outlined.BugReport, stringResource(if (school.processionaryAlertActive) R.string.fl_menu_caterpillar_alert else R.string.fl_menu_caterpillar),
             { go(DetailSheet.PROCESSIONARY) }, tint = if (school.processionaryAlertActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-        SheetAction(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.fl_help), {
+        SheetAction(CumbreIcons.Help, stringResource(R.string.fl_help), {
             // La primera vez cuenta la pantalla y sigue con la pestaña; luego, solo la pestaña.
             if (guides.startScreenAndTab("detail", tab.guideKey)) go() else { guides.markUsed("detail"); go(DetailSheet.HELP) }
         })

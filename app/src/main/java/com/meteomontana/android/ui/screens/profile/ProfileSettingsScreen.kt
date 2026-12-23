@@ -1,6 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
-import androidx.compose.material.icons.outlined.Language
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.AppText
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
@@ -18,16 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,7 +53,7 @@ internal fun LanguageRow() {
         com.meteomontana.android.util.AppLanguage.ES to stringResource(R.string.language_es),
         com.meteomontana.android.util.AppLanguage.EN to stringResource(R.string.language_en),
     )
-    MenuRow(Icons.Outlined.Language, stringResource(R.string.settings_language)) { open = true }
+    MenuRow(CumbreIcons.Globe, stringResource(R.string.settings_language)) { open = true }
     if (open) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { open = false },
@@ -109,12 +99,12 @@ internal fun LanguageRow() {
 internal fun HomeGymRow(vm: HomeGymViewModel = hiltViewModel()) {
     var picking by remember { mutableStateOf(false) }
     val gym = vm.gym
-    MenuRow(Icons.Outlined.Place, stringResource(R.string.settings_home_gym) + (gym?.let { " · " + it.name } ?: "")) { picking = true }
+    MenuRow(CumbreIcons.Pin, stringResource(R.string.settings_home_gym) + (gym?.let { " · " + it.name } ?: "")) { picking = true }
     if (picking) com.meteomontana.android.ui.screens.gyms.GymPickerSheet(
         onPick = { g, _ -> picking = false; vm.set(g.id) },
         onDismiss = { picking = false }
     )
-    if (gym != null) MenuRow(Icons.Outlined.DeleteOutline, stringResource(R.string.settings_home_gym_clear)) { vm.set(null) }
+    if (gym != null) MenuRow(CumbreIcons.Trash, stringResource(R.string.settings_home_gym_clear)) { vm.set(null) }
 }
 
 /**
@@ -137,7 +127,7 @@ internal fun ProfileSettingsScreen(
         // Cabecera: flecha atrás + "Ajustes".
         Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.profile_screen_atras),
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(R.string.profile_screen_atras),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(stringResource(R.string.profile_settings),
@@ -150,28 +140,28 @@ internal fun ProfileSettingsScreen(
             .verticalScroll(androidx.compose.foundation.rememberScrollState())
             .padding(bottom = 24.dp)) {
             SettingsSectionLabel(stringResource(R.string.profile_section_account))
-            SettingsGroup { MenuRow(Icons.Outlined.Edit, stringResource(R.string.profile_edit), onEdit) }
+            SettingsGroup { MenuRow(CumbreIcons.Pencil, stringResource(R.string.profile_edit), onEdit) }
 
             SettingsSectionLabel(stringResource(R.string.profile_section_activity))
             SettingsGroup {
-                MenuRow(Icons.Outlined.Download, stringResource(R.string.profile_saved_schools), onSavedSchools)
+                MenuRow(CumbreIcons.Download, stringResource(R.string.profile_saved_schools), onSavedSchools)
                 SettingsDivider()
-                MenuRow(Icons.Outlined.Place, stringResource(R.string.profile_my_contributions), onSubmissions)
+                MenuRow(CumbreIcons.Pin, stringResource(R.string.profile_my_contributions), onSubmissions)
                 if (isPrivate) {
                     SettingsDivider()
-                    MenuRow(Icons.Outlined.PersonAdd, stringResource(R.string.profile_follow_requests), onOpenFollowRequests)
+                    MenuRow(CumbreIcons.PersonAdd, stringResource(R.string.profile_follow_requests), onOpenFollowRequests)
                 }
             }
 
             SettingsSectionLabel(stringResource(R.string.profile_section_prefs))
             val ctx = LocalContext.current
             SettingsGroup {
-                MenuRow(Icons.Outlined.Notifications, stringResource(R.string.profile_weather_alert), onWeekendAlert)
+                MenuRow(CumbreIcons.Bell, stringResource(R.string.profile_weather_alert), onWeekendAlert)
                 SettingsDivider()
                 LanguageRow()
                 if (com.meteomontana.android.ui.components.LocalFeatureFlags.current.isGymsEnabled) { SettingsDivider(); HomeGymRow() }
                 SettingsDivider()
-                MenuRow(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(com.meteomontana.android.core.ui.R.string.profile_show_hints)) {
+                MenuRow(CumbreIcons.Help, stringResource(com.meteomontana.android.core.ui.R.string.profile_show_hints)) {
                     com.meteomontana.android.ui.components.resetAllHints(ctx)
                     android.widget.Toast.makeText(ctx, ctx.getString(R.string.profile_screen_v3_pistas_reactivadas), android.widget.Toast.LENGTH_SHORT).show()
                 }
@@ -291,7 +281,7 @@ internal fun MenuRow(
         ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
         Text(label, style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-        Icon(Icons.Outlined.ChevronRight, contentDescription = null,
+        Icon(CumbreIcons.ChevronRight, contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }

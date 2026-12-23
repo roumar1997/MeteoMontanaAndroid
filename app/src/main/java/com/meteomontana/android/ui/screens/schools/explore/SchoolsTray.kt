@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -10,14 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.CloseFullscreen
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -105,10 +99,10 @@ internal fun SchoolsTray(
         },
         mapControls = { collapsed ->
             FloatingMapControls(buildList {
-                if (tray.mapOnly) add(MapControl(Icons.Outlined.CloseFullscreen, stringResource(R.string.fl_back_to_list), { tray.mapOnly = false }))
-                else add(MapControl(Icons.Outlined.OpenInFull, stringResource(R.string.fl_only_map), { tray.mapOnly = true }))
-                if (!collapsed) add(MapControl(Icons.Outlined.Layers, stringResource(R.string.fl_map_layers), { map.satellite = !map.satellite }))
-                add(MapControl(Icons.Outlined.MyLocation, stringResource(R.string.explore_location_button), {
+                if (tray.mapOnly) add(MapControl(CumbreIcons.Shrink, stringResource(R.string.fl_back_to_list), { tray.mapOnly = false }))
+                else add(MapControl(CumbreIcons.Expand, stringResource(R.string.fl_only_map), { tray.mapOnly = true }))
+                if (!collapsed) add(MapControl(CumbreIcons.Layers, stringResource(R.string.fl_map_layers), { map.satellite = !map.satellite }))
+                add(MapControl(CumbreIcons.Location, stringResource(R.string.explore_location_button), {
                     if (location != null) map.flyTo(location.lat, location.lon, minZoom = 9.0) else onRequestLocation()
                 }))
             })
@@ -125,14 +119,14 @@ internal fun SchoolsTray(
             )
             SearchRow(search)
         },
-        miniBar = { FloatingMiniBar(content.countText, content.summary, Icons.Outlined.KeyboardArrowUp, { tray.mapOnly = false }) }
+        miniBar = { FloatingMiniBar(content.countText, content.summary, CumbreIcons.ChevronUp, { tray.mapOnly = false }) }
     ) {
         item(key = "count-pill", contentType = "pill") {
             Box(Modifier.fillMaxWidth().padding(bottom = Floating.Gap), contentAlignment = Alignment.Center) {
                 val hidden = map.hiddenBelow
                 FloatingCountPill(
                     if (hidden > 0) stringResource(R.string.fl_hidden_below, hidden) else content.countText, highlighted = hidden > 0,
-                    icon = Icons.Outlined.KeyboardArrowDown, onClick = { tray.mapOnly = true }
+                    icon = CumbreIcons.ChevronDown, onClick = { tray.mapOnly = true }
                 )
             }
         }
@@ -151,11 +145,11 @@ private fun SearchRow(s: SearchRowState) {
         s.favorites?.let { (on, toggle) ->
             FloatingRoundButton(if (on) Icons.Filled.Star else Icons.Outlined.StarBorder, stringResource(s.favoritesLabel), toggle, active = on)
         }
-        FloatingRoundButton(Icons.Outlined.Tune, stringResource(R.string.fl_filters), s.onFilters, count = s.filterCount)
+        FloatingRoundButton(CumbreIcons.Sliders, stringResource(R.string.fl_filters), s.onFilters, count = s.filterCount)
         s.days?.let { d ->
             FloatingPill(
                 d.label, d.onOpen, active = true, mono = true,
-                trailing = if (d.open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown
+                trailing = if (d.open) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown
             )
         }
     }

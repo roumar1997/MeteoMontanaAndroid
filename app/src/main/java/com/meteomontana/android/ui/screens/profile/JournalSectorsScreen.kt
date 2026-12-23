@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonList
 import com.meteomontana.android.ui.components.SkeletonSchoolRow
 import androidx.compose.ui.unit.sp
@@ -24,8 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -147,7 +146,7 @@ fun JournalSectorsScreen(
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(R.string.journal_sectors_screen_v2_volver),
+                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(R.string.journal_sectors_screen_v2_volver),
                     tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(viewModel.schoolName, style = MaterialTheme.typography.headlineMedium,
@@ -232,7 +231,7 @@ private fun SectorRow(sec: JournalSectorSummary, top: Int, onClick: () -> Unit) 
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             sec.maxGrade?.takeIf { it.isNotBlank() }?.let { com.meteomontana.android.ui.screens.detail.GradePill(it) }
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null,
+            Icon(CumbreIcons.ChevronRight, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
     }

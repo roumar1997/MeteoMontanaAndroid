@@ -1,17 +1,13 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
-import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.Signpost
-import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.LocalParking
-import androidx.compose.material.icons.outlined.Terrain
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,10 +41,10 @@ internal fun openDirections(context: Context, lat: Double, lon: Double) {
 internal fun MapLayersSheet(state: SchoolMapState, onDismiss: () -> Unit) {
     FloatingSheet(stringResource(R.string.fl_layers_title), onDismiss) {
         SheetToggle(Icons.Outlined.LocalParking, stringResource(R.string.fl_layer_parkings), "PARKING" !in state.hiddenTypes) { state.toggleLayer("PARKING") }
-        SheetToggle(Icons.Outlined.Landscape, stringResource(R.string.fl_layer_stones), "BLOCK" !in state.hiddenTypes) { state.toggleLayer("BLOCK") }
+        SheetToggle(CumbreIcons.Mountain, stringResource(R.string.fl_layer_stones), "BLOCK" !in state.hiddenTypes) { state.toggleLayer("BLOCK") }
         SheetToggle(Icons.Outlined.Signpost, stringResource(R.string.fl_layer_sectors), "ZONE" !in state.hiddenTypes) { state.toggleLayer("ZONE") }
         val topo = state.style == MapStyleOption.TOPO
-        SheetToggle(Icons.Outlined.Terrain, stringResource(R.string.fl_layer_topo), topo) {
+        SheetToggle(CumbreIcons.Mountain, stringResource(R.string.fl_layer_topo), topo) {
             state.style = if (topo) MapStyleOption.SATELLITE else MapStyleOption.TOPO
         }
     }
@@ -93,12 +89,12 @@ internal fun MapPlaceSheet(
     val fallback = stringResource(if (place.type == "PARKING") R.string.school_map_view_parking_fallback else R.string.school_map_view_sector_fallback)
     FloatingSheet(place.name.ifBlank { fallback }, close, subtitle) {
         stones.forEach { b ->
-            SheetAction(Icons.Outlined.Landscape, stoneName(b.name), { close(); state.tap(b, blocks) }, detail = AppText.lineCount(b.lines.size, b.discipline))
+            SheetAction(CumbreIcons.Mountain, stoneName(b.name), { close(); state.tap(b, blocks) }, detail = AppText.lineCount(b.lines.size, b.discipline))
         }
         if (approach != null) {
             SheetAction(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.map_card_follow_path), { close(); onFollow(approach) })
         }
-        SheetAction(Icons.Outlined.Directions, stringResource(R.string.map_card_directions), { close(); openDirections(context, place.lat, place.lon) })
+        SheetAction(CumbreIcons.Directions, stringResource(R.string.map_card_directions), { close(); openDirections(context, place.lat, place.lon) })
         if (place.type == "PARKING") SectoresDesdeParking.calcular(place, blocks).forEach { s ->
             SheetAction(Icons.Outlined.Signpost, s.sector.name.ifBlank { stringResource(R.string.school_map_view_sector_fallback) },
                 { state.tap(s.sector, blocks) }, detail = s.distanciaTexto)
@@ -106,7 +102,7 @@ internal fun MapPlaceSheet(
         if (stones.isNotEmpty()) {
             val folded = place.id in state.collapsedSectors
             SheetAction(
-                if (folded) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                if (folded) CumbreIcons.Eye else CumbreIcons.EyeOff,
                 stringResource(if (folded) R.string.map_card_show_stones else R.string.map_card_hide_stones),
                 { close(); state.toggleSectorStones(place.id) }
             )

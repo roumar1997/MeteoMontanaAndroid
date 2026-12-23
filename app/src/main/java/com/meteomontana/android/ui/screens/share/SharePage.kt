@@ -1,7 +1,7 @@
 package com.meteomontana.android.ui.screens.share
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.screens.FullPage
-import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.AutoAwesomeMotion
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.FilterQuality
@@ -28,11 +28,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -194,9 +189,9 @@ private fun ShareTargets(ready: Boolean, layer: GraphicsLayer, content: ShareTex
     var busy by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf(
-            Triple(ShareTarget.INSTAGRAM, Icons.Outlined.AutoAwesomeMotion, "Instagram"), Triple(ShareTarget.WHATSAPP, Icons.AutoMirrored.Outlined.Chat, "WhatsApp"),
-            Triple(ShareTarget.COPY, Icons.Outlined.Link, stringResource(R.string.fl_copy_link)), Triple(ShareTarget.SAVE, Icons.Outlined.FileDownload, stringResource(R.string.fl_share_save)),
-            Triple(ShareTarget.MORE, Icons.Outlined.MoreHoriz, stringResource(R.string.fl_share_more))
+            Triple(ShareTarget.INSTAGRAM, Icons.Outlined.AutoAwesomeMotion, "Instagram"), Triple(ShareTarget.WHATSAPP, CumbreIcons.Bubble, "WhatsApp"),
+            Triple(ShareTarget.COPY, CumbreIcons.Link, stringResource(R.string.fl_copy_link)), Triple(ShareTarget.SAVE, CumbreIcons.Download, stringResource(R.string.fl_share_save)),
+            Triple(ShareTarget.MORE, CumbreIcons.More, stringResource(R.string.fl_share_more))
         ).forEach { (target, icon, label) ->
             val enabled = !busy && (ready || target == ShareTarget.COPY)
             Column(

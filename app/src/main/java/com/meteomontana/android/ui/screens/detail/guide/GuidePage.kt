@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,9 +14,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -148,9 +147,9 @@ private fun GuideFilters(state: SchoolBlocksViewModel.UiState, guide: GuideView?
             Modifier.fillMaxWidth().guideTarget("detail_blocks.filters"),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            FloatingPill(gradeLabel(state, countsBeta = false), onGrade, active = state.grades.isNotEmpty() || state.discipline != null, leading = Icons.Outlined.Tune, minHeight = 36.dp)
+            FloatingPill(gradeLabel(state, countsBeta = false), onGrade, active = state.grades.isNotEmpty() || state.discipline != null, leading = CumbreIcons.Sliders, minHeight = 36.dp)
             FloatingPill(stringResource(R.string.fl_with_beta), { vm.toggleBeta(BetaHeights.ANY) }, active = state.withBeta, leading = Icons.Outlined.PlayCircle, minHeight = 36.dp)
-            FloatingRoundButton(Icons.Outlined.MoreHoriz, stringResource(R.string.fl_more_filters), onMore, active = more > 0, count = more)
+            FloatingRoundButton(CumbreIcons.More, stringResource(R.string.fl_more_filters), onMore, active = more > 0, count = more)
             if (guide != null) Text(
                 pluralStringResource(R.plurals.fl_stones, guide.blockCount, guide.blockCount) + " · " + pluralStringResource(R.plurals.fl_lines, guide.lineCount, guide.lineCount),
                 Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,

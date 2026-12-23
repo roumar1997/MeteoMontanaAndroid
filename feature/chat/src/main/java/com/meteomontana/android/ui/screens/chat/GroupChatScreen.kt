@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.AppText
 import androidx.compose.animation.core.Animatable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,18 +28,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Directions
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Reply
-import androidx.compose.material.icons.outlined.Send
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -76,10 +68,6 @@ import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.usecase.meetups.GetMeetupByConversationUseCase
 import com.meteomontana.android.domain.usecase.meetups.UpdateMyGearUseCase
 import com.meteomontana.android.domain.model.MeetupMember
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.foundation.shape.CircleShape
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
@@ -228,7 +216,7 @@ fun GroupChatScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                     IconButton(onClick = { viewModel.cancelReply() }) {
-                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.group_chat_screen_v2_cancelar_respuesta),
+                        Icon(CumbreIcons.Close, contentDescription = stringResource(R.string.group_chat_screen_v2_cancelar_respuesta),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -289,7 +277,7 @@ fun GroupMessageBubble(
         // El icono de responder asoma SOLO al deslizar (invisible en reposo).
         val replyIconAlpha = (offsetX.value / thresholdPx).coerceIn(0f, 1f)
         if (replyIconAlpha > 0f) {
-            Icon(Icons.Outlined.Reply, contentDescription = null,
+            Icon(CumbreIcons.Reply, contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp)
                     .alpha(replyIconAlpha))

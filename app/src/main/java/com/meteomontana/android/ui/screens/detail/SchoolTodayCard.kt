@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,9 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -151,8 +149,8 @@ private fun Verdict(forecast: Forecast, stage: TodayStage, onStage: ((TodayStage
             }
         }
         if (onStage != null) {
-            if (stage != TodayStage.FOLDED) StageArrow(Icons.Filled.KeyboardArrowDown, stringResource(R.string.fl_card_less)) { onStage(TodayStage.entries[stage.ordinal - 1]) }
-            if (stage != TodayStage.FULL) StageArrow(Icons.Filled.KeyboardArrowUp, stringResource(R.string.fl_card_more)) { onStage(TodayStage.entries[stage.ordinal + 1]) }
+            if (stage != TodayStage.FOLDED) StageArrow(CumbreIcons.ChevronDown, stringResource(R.string.fl_card_less)) { onStage(TodayStage.entries[stage.ordinal - 1]) }
+            if (stage != TodayStage.FULL) StageArrow(CumbreIcons.ChevronUp, stringResource(R.string.fl_card_more)) { onStage(TodayStage.entries[stage.ordinal + 1]) }
         }
     }
 }

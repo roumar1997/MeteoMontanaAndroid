@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -64,7 +63,7 @@ internal fun BoardNamedSection(
         value = query, onValueChange = { query = it.take(BoardProblems.MAX_NAME) }, singleLine = true,
         modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
         placeholder = { Text(stringResource(R.string.gym_board_search_hint, boardName(kind)), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Outlined.Search, null) }
+        leadingIcon = { Icon(CumbreIcons.Search, null) }
     )
     // UNA sola lista «BLOQUES · N» con los de nombre y los sin nombre, del grado mas alto al mas bajo.
     val found = com.meteomontana.android.domain.model.gym.BoardGrades.filter(BoardBlocks.rows(summary, kind, angle, query), grade)

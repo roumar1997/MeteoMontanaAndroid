@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.users
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.dismissKeyboardOnScroll
 import com.meteomontana.android.ui.components.userRing
 import com.meteomontana.android.ui.components.VerifiedCheck
@@ -20,9 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -160,7 +158,7 @@ fun SearchUsersScreen(
             value = q, onValueChange = viewModel::setQuery,
             placeholder = { Text(stringResource(R.string.search_users_hint)) },
             singleLine = true,
-            leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.Search, contentDescription = null,
+            leadingIcon = { Icon(CumbreIcons.Search, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             shape = CircleShape,
             colors = androidx.compose.material3.TextFieldDefaults.colors(

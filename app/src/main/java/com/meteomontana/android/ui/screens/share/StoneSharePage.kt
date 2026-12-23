@@ -1,16 +1,10 @@
 package com.meteomontana.android.ui.screens.share
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material.icons.outlined.CropPortrait
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,14 +65,14 @@ internal fun StoneSharePage(block: Block, line: BlockLine?, school: String, sect
         ShareChoices(
             listOf(ShareLook.MAP to stringResource(R.string.fl_share_map), ShareLook.PHOTO to stringResource(R.string.fl_share_photo), ShareLook.CLASSIC to stringResource(R.string.fl_share_classic))
                 .filter { photos > 0 || it.first != ShareLook.PHOTO }, look,
-            icon = { when (it) { ShareLook.MAP -> Icons.Outlined.Map; ShareLook.PHOTO -> Icons.Outlined.Image; ShareLook.CLASSIC -> Icons.Outlined.CropPortrait } }
+            icon = { when (it) { ShareLook.MAP -> CumbreIcons.Map; ShareLook.PHOTO -> CumbreIcons.Photo; ShareLook.CLASSIC -> Icons.Outlined.CropPortrait } }
         ) { look = it }
         ShareChoices(listOf(ShareFormat.STORY to stringResource(R.string.fl_share_story), ShareFormat.POST to stringResource(R.string.fl_share_post)), format) { format = it }
         if (chosen != null) ShareChoices(
             listOf(false to stringResource(if (block.discipline.equals("ROUTE", true)) R.string.fl_share_this_route else R.string.fl_share_this_boulder), true to stringResource(R.string.fl_whole_stone)), whole
         ) { whole = it }
         if (whole && photos > 1) ShareChoices(listOf<Pair<Int?, String>>(null to stringResource(R.string.fl_share_all_photos)) + (0 until photos).map { it to stringResource(R.string.fl_photo_number, it + 1) }, face) { face = it }
-        if (person != null && look != ShareLook.CLASSIC) ShareChip(stringResource(R.string.fl_share_my_name), named, if (named) Icons.Outlined.Check else Icons.Outlined.Person) { named = !named }
+        if (person != null && look != ShareLook.CLASSIC) ShareChip(stringResource(R.string.fl_share_my_name), named, if (named) CumbreIcons.Check else CumbreIcons.Person) { named = !named }
     }) {
         when (look) {
             ShareLook.MAP -> MapStoneCard(shot, format)

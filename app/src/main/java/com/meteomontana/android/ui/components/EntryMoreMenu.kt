@@ -1,14 +1,11 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,18 +39,18 @@ fun EntryMoreMenu(
             Modifier.size(36.dp).clip(CircleShape).background(cumbrePillBg()).clickable { open = true },
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.MoreHoriz, contentDescription = stringResource(R.string.journal_more_options),
+            Icon(CumbreIcons.More, contentDescription = stringResource(R.string.journal_more_options),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
         CumbreDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (onEdit != null) DropdownMenuItem(
                 text = { Text(editLabel) },
-                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null, tint = Terra) },
+                leadingIcon = { Icon(CumbreIcons.Pencil, contentDescription = null, tint = Terra) },
                 onClick = { open = false; onEdit() }
             )
             if (onDelete != null) DropdownMenuItem(
                 text = { Text(deleteLabel, color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(CumbreIcons.Trash, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                 onClick = { open = false; onDelete() }
             )
         }

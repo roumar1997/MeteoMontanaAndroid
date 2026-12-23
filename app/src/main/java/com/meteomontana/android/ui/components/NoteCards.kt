@@ -1,8 +1,8 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.outlined.Close
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
@@ -23,9 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,7 +64,7 @@ internal fun NoteCard(n: Note, onPhotoClick: () -> Unit, onVote: (Int) -> Unit,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             if (canReport) {
-                Icon(Icons.Outlined.Flag, stringResource(R.string.notes_section_v2_denunciar),
+                Icon(CumbreIcons.Flag, stringResource(R.string.notes_section_v2_denunciar),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.clip(CircleShape).clickable(onClick = onReport).padding(11.dp).size(18.dp))
             }
@@ -127,7 +124,7 @@ internal fun NoteComposer(schoolName: String?, onPublish: (String, FileRef?) -> 
         }
         photoUri?.let { AttachedPhoto(it) { photoUri = null } }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            FloatingHeaderIcon(Icons.Outlined.PhotoCamera, stringResource(R.string.notes_add_photo), { photoLauncher.launch("image/*") })
+            FloatingHeaderIcon(CumbreIcons.Camera, stringResource(R.string.notes_add_photo), { photoLauncher.launch("image/*") })
             Spacer(Modifier.weight(1f))
             val ready = text.isNotBlank()
             FloatingTextButton(stringResource(R.string.fl_save_note), enabled = ready) {
@@ -146,7 +143,7 @@ private fun AttachedPhoto(uri: android.net.Uri, onRemove: () -> Unit) {
             modifier = Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp))
         )
         Icon(
-            Icons.Outlined.Close, stringResource(R.string.sguide_clear), tint = Color.White,
+            CumbreIcons.Close, stringResource(R.string.sguide_clear), tint = Color.White,
             modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable(onClick = onRemove).padding(6.dp)
         )
     }

@@ -180,3 +180,6 @@ la maqueta y la app sigue funcionando entera al acabarla. A `main` va todo junto
 - El globo de **comentarios** lleva su número y se pone terracota si hay alguno.
 - **Hecho**: tocar uno ya hecho abre la misma página para corregirlo, con «Quitar de mi diario».
 - **Paridad absoluta**: iconos, textos, medidas y colores iguales en iOS y Android.
+- **Todos los iconos, como los del iPhone** (compartir, chats, perfil, avisos, mapa…). En Android salen de `CumbreIcons`
+  (`core:designsystem`), dibujados por nosotros con la misma forma porque los de Apple no se pueden usar fuera de sus sistemas.
+  Icono nuevo en Android: se añade ahí con el nombre de su gemelo de iOS, no se coge de Material.
