@@ -4,7 +4,6 @@ import com.meteomontana.android.ui.meetups.parseGear
 import com.meteomontana.android.util.AppText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.util.Geo
 import com.meteomontana.android.domain.model.FeatureDisabledException
 import com.meteomontana.android.domain.model.Meetup
 import com.meteomontana.android.domain.model.CreateMeetupRequest
@@ -20,6 +19,8 @@ import com.meteomontana.android.domain.model.MeetupAlertState
 import com.meteomontana.android.domain.usecase.meetups.ReportMeetupUseCase
 import com.meteomontana.android.domain.usecase.meetups.SetMeetupAlertUseCase
 import com.meteomontana.android.domain.usecase.meetups.LeaveMeetupUseCase
+import com.meteomontana.android.domain.usecase.meetups.MeetupListing
+import com.meteomontana.android.domain.usecase.meetups.MeetupSpot
 import com.meteomontana.android.domain.usecase.meetups.UpdateMeetupUseCase
 import com.meteomontana.android.domain.usecase.meetups.UpdateMyGearUseCase
 import com.meteomontana.android.domain.usecase.schools.GetRangeScoresUseCase
@@ -135,6 +136,11 @@ class MeetupsViewModel @Inject constructor(
             try { val me = getMyProfile(); _myGender.value = me.gender; _myMochila.value = me.gearJson }
             catch (_: Exception) {}
         }
+        refreshLocation()
+    }
+
+    /** Al abrir y cuando se acaba de dar el permiso. */
+    fun refreshLocation() {
         viewModelScope.launch {
             try {
                 val loc = locationProvider.current()
@@ -158,6 +164,17 @@ class MeetupsViewModel @Inject constructor(
             } catch (e: Exception) {
                 _list.update { it.copy(isLoading = false, error = e.message) }
             }
+        }
+    }
+
+    /** Al volver a la lista (tras crear, apuntarse o borrar una): se pone al día sin vaciarla ni avisar si falla. */
+    fun refreshQuietly() {
+        val now = _list.value
+        if (now.isLoading) return
+        viewModelScope.launch {
+            val fresh = runCatching { getMeetups.execute(now.filterSchoolId, now.filterDate, now.filterRelation) }.getOrNull() ?: return@launch
+            // Si entretanto se ha cambiado un filtro, esta respuesta ya no vale.
+            _list.update { if (it.filterSchoolId == now.filterSchoolId && it.filterRelation == now.filterRelation) it.copy(meetups = fresh, error = null) else it }
         }
     }
 
@@ -469,12 +486,14 @@ class MeetupsViewModel @Inject constructor(
     fun getUserLat(): Double? = _userLat.value
     fun getUserLon(): Double? = _userLon.value
 
+    private fun listing() = MeetupListing(gymCoords().mapValues { (_, c) -> MeetupSpot(c.first, c.second) })
+
+    fun spotOf(meetup: Meetup): MeetupSpot? = listing().spotOf(meetup)
+
     fun distanceToMeetup(meetup: Meetup): Double? {
-        val uLat = _userLat.value ?: return null
-        val uLon = _userLon.value ?: return null
-        val sLat = meetup.schoolLat ?: return null
-        val sLon = meetup.schoolLon ?: return null
-        return Geo.haversineKm(uLat, uLon, sLat, sLon)
+        val lat = _userLat.value ?: return null
+        val lon = _userLon.value ?: return null
+        return listing().distanceKm(meetup, MeetupSpot(lat, lon))
     }
 
     // ── Scores de días para el formulario de crear quedada ─────────────────

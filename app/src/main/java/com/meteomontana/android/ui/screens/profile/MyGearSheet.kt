@@ -1,7 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
 
-import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +19,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,18 +29,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.CumbreSheetHeader
+import com.meteomontana.android.ui.components.floating.CumbreSwitch
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.buildGearJson
 import com.meteomontana.android.ui.meetups.gearItemsForDiscipline
 import com.meteomontana.android.ui.meetups.isBooleanGearKey
 import com.meteomontana.android.ui.meetups.parseGear
 import com.meteomontana.android.ui.theme.EyebrowTextStyle
 import com.meteomontana.android.ui.theme.Spacing
-import androidx.compose.ui.res.stringResource
-import com.meteomontana.android.R
 
 /**
  * "Mi material" como hoja propia, colgada del icono de mochila del perfil.
@@ -122,10 +122,7 @@ fun MyGearSheet(
                             modifier = Modifier.weight(1f)
                         )
                         if (isBooleanGearKey(key)) {
-                            Switch(
-                                checked = (gear[key] ?: 0) > 0,
-                                onCheckedChange = { gear[key] = if (it) 1 else 0 }
-                            )
+                            CumbreSwitch((gear[key] ?: 0) > 0, { gear[key] = if (it) 1 else 0 })
                         } else {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

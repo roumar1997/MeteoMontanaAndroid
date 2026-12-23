@@ -124,8 +124,8 @@ fun PinMap(
     LaunchedEffect(state.map, frameKey, frame != null) {
         if (state.map == null || frame == null || state.fittedKey == frameKey) return@LaunchedEffect
         val first = state.fittedKey == null
-        // Con una cámara ya guardada (volver a la pantalla) se respeta dónde estaba el usuario.
-        if (first && state.savedCamera != null) { state.fittedKey = frameKey; return@LaunchedEffect }
+        // Al volver a la pantalla no se encuadra otra vez ([PinMapState.fittedKey] sobrevive): se respeta dónde estaba el usuario.
+        // Una cámara guardada sin haber encuadrado nunca es solo la de arranque, de antes de que llegaran los datos.
         state.fittedKey = frameKey
         state.fit(frame, animate = !first)
     }

@@ -244,4 +244,34 @@
     <string name="fl_done_on">Hecho el %s</string>
     <string name="fl_done_onsight">a vista</string>
     <string name="fl_done_flash">al flash</string>
+
+    <!-- Quedadas -->
+    <plurals name="fl_meetups"><item quantity="one">%1$d quedada</item><item quantity="other">%1$d quedadas</item></plurals>
+    <string name="fl_meetups_none">Sin quedadas</string>
+    <string name="fl_meetups_next">La próxima: %1$s, %2$s</string>
+    <string name="fl_meetups_create">Crear</string>
+    <string name="fl_meetups_rope">Cordada</string>
+    <string name="fl_meetups_more_days">+%1$d días</string>
+    <string name="fl_meetups_who">Quién puede ir</string>
+    <string name="fl_meetups_kind">Modalidad</string>
+    <string name="fl_meetups_days">Días</string>
+    <string name="fl_meetups_any_day">Cualquier día</string>
+    <string name="fl_meetups_any">Cualquiera</string>
+    <string name="fl_meetup_when">Cuándo</string>
+    <string name="fl_meetup_details">Detalles</string>
+    <string name="fl_meetup_gear">Material</string>
+    <string name="fl_meetup_gear_none">Esta quedada no pide nada concreto. Puedes decir qué llevas tú.</string>
+    <string name="fl_meetup_people_of">%1$d de %2$d personas</string>
+    <string name="fl_meetup_join">Apuntarme</string>
+    <string name="fl_meetup_joining">Apuntándote…</string>
+    <string name="fl_meetup_leave">Salir</string>
+    <string name="fl_meetup_chat">Chat</string>
+    <string name="fl_meetup_is_full">Está llena</string>
+    <string name="fl_meetup_day_score">Nota %1$d</string>
+    <string name="fl_meetup_someone">Alguien</string>
+    <string name="fl_meetup_change_place">Toca para cambiarlo</string>
+    <string name="fl_meetup_grade_hint">Toca el más bajo y el más alto.</string>
+    <string name="fl_next">Siguiente</string>
+    <string name="fl_meetup_creating">Creando…</string>
+    <string name="fl_save">Guardar</string>
 </resources>

@@ -1,275 +1,181 @@
 package com.meteomontana.android.ui.screens.meetups
 
-import com.meteomontana.android.ui.meetups.EditGearDialog
-import com.meteomontana.android.ui.components.SkeletonList
-import com.meteomontana.android.ui.components.SkeletonCard
-import com.meteomontana.android.ui.components.SkeletonPersonRow
-import androidx.compose.foundation.background
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.auth.FirebaseAuth
-import com.meteomontana.android.ui.screens.chat.openDirections
-import com.meteomontana.android.ui.screens.gyms.GymActionPill
-import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Spacing
+import com.meteomontana.android.domain.model.Meetup
+import com.meteomontana.android.domain.model.MeetupGearStatus
+import com.meteomontana.android.domain.model.MeetupMember
+import com.meteomontana.android.ui.components.SkeletonCard
+import com.meteomontana.android.ui.components.SkeletonList
+import com.meteomontana.android.ui.components.floating.ConfirmSheet
+import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
+import com.meteomontana.android.ui.components.floating.FloatingTextButton
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.WideButtonLook
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.meetups.EditGearDialog
+import com.meteomontana.android.ui.screens.FloatingPage
+import com.meteomontana.android.ui.screens.PageCard
+import com.meteomontana.android.ui.screens.schools.map.openDirections
+import com.meteomontana.android.ui.share.shareMeetup
+import com.meteomontana.android.ui.theme.Sans
 
-@OptIn(ExperimentalLayoutApi::class)
+/** A dónde se sale desde una quedada. */
+data class MeetupExits(
+    val onBack: () -> Unit, val onChat: (String) -> Unit, val onSchool: (String) -> Unit, val onGym: (Long) -> Unit,
+    val onProfile: (String) -> Unit, val onEditProfile: () -> Unit
+)
+
+/** La hoja abierta encima de la ficha: como mucho una. */
+private sealed interface MeetupSheet {
+    data object Gear : MeetupSheet
+    data object Description : MeetupSheet
+    data object Report : MeetupSheet
+    data object Leave : MeetupSheet
+    data object Delete : MeetupSheet
+    data class Kick(val member: MeetupMember) : MeetupSheet
+}
+
+/** Una quedada por dentro: dónde, cuándo, qué material hay o falta y quién va. */
 @Composable
-fun MeetupDetailScreen(
-    meetupId: String,
-    onBack: () -> Unit = {},
-    onOpenChat: (String) -> Unit = {},
-    onOpenSchool: (String) -> Unit = {},
-    onOpenProfile: (String) -> Unit = {},
-    onEditProfile: () -> Unit = {},
-    viewModel: MeetupsViewModel = hiltViewModel()
-) {
+fun MeetupDetailScreen(meetupId: String, exits: MeetupExits, viewModel: MeetupsViewModel = hiltViewModel()) {
     val state by viewModel.detailState.collectAsStateWithLifecycle()
     val genderGate by viewModel.genderGate.collectAsStateWithLifecycle()
-    if (genderGate) {
-        GenderGateDialog(onEditProfile = onEditProfile, onDismiss = { viewModel.clearGenderGate() })
-    }
-    val savingDescription by viewModel.savingDescription.collectAsStateWithLifecycle()
-    val dayScores by viewModel.dayScores.collectAsStateWithLifecycle()
-    val myUid = FirebaseAuth.getInstance().currentUser?.uid
-    var showReportDialog by remember { mutableStateOf(false) }
-    var reportDone by remember { mutableStateOf(false) }
-    var showEditDescription by remember { mutableStateOf(false) }
-    var showEditGear by remember { mutableStateOf(false) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    var showLeaveConfirm by remember { mutableStateOf(false) }
+    val scores by viewModel.dayScores.collectAsStateWithLifecycle()
+    val myGear by viewModel.myMochila.collectAsStateWithLifecycle()
+    val myUid = remember { FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }
     val context = LocalContext.current
+    var sheet by remember { mutableStateOf<MeetupSheet?>(null) }
 
     LaunchedEffect(meetupId) { viewModel.loadMeetup(meetupId) }
     LaunchedEffect(state.meetup?.schoolId, state.meetup?.days) {
         val m = state.meetup ?: return@LaunchedEffect
-        if (m.schoolId.isNotBlank() && m.days.isNotEmpty())
-            viewModel.loadMeetupDayScores(m.schoolId, m.days.toSet())
+        if (m.schoolId.isNotBlank() && m.days.isNotEmpty()) viewModel.loadMeetupDayScores(m.schoolId, m.days.toSet())
     }
+    LaunchedEffect(state.error) {
+        val error = state.error ?: return@LaunchedEffect
+        if (state.meetup != null) { Toast.makeText(context, error, Toast.LENGTH_LONG).show(); viewModel.clearError() }
+    }
+    if (genderGate) GenderGateDialog(onEditProfile = exits.onEditProfile, onDismiss = viewModel::clearGenderGate)
 
-    Column(Modifier.fillMaxSize()) {
-        // Diálogos
-        if (showEditGear) {
-            state.meetup?.let { m ->
-                EditGearDialog(
-                    discipline = m.discipline,
-                    gym = m.isGymMeetup,
-                    placeName = m.placeName ?: m.schoolName,
-                    members = m.members,
-                    myUid = myUid,
-                    currentGearJson = m.members.firstOrNull { it.uid == myUid }?.gearJson,
-                    onDismiss = { showEditGear = false },
-                    onSave = { json ->
-                        viewModel.updateMyGear(meetupId, json)
-                        showEditGear = false
-                    }
+    val meetup = state.meetup?.let { MeetupGearStatus.withMochilas(it, mapOf(myUid to myGear)) }
+    if (meetup == null) {
+        FloatingPage(stringResource(R.string.meetup_detail_title), exits.onBack) {
+            if (state.isLoading) SkeletonList(count = 3, dividers = false) { SkeletonCard() }
+            else if (state.error != null) PageCard {
+                SheetNote(stringResource(R.string.meetup_detail_screen_v2_no_se_pudo_cargar_la))
+                FloatingTextButton(stringResource(R.string.common_retry)) { viewModel.loadMeetup(meetupId) }
+            }
+        }
+        return
+    }
+    val mine = meetup.creatorUid == myUid
+    val inside = mine || meetup.joined
+    FloatingPage(
+        meetup.name, exits.onBack,
+        actions = {
+            FloatingHeaderIcon(CumbreIcons.Share, stringResource(com.meteomontana.android.core.ui.R.string.common_share), {
+                shareMeetup(
+                    context, meetup.name, meetup.placeName ?: meetup.schoolName, meetup.days, meetup.discipline, meetup.memberCount, meetup.memberLimit,
+                    state.inviteLink
                 )
-            }
-        }
-        if (showEditDescription) {
-            EditDescriptionDialog(
-                initial = state.meetup?.description ?: "", saving = savingDescription,
-                onDismiss = { showEditDescription = false },
-                onSave = { viewModel.updateDescription(meetupId, it.ifBlank { null }); showEditDescription = false }
-            )
-        }
-        if (showReportDialog) {
-            ReportMeetupDialog(
-                onDismiss = { showReportDialog = false },
-                onReport = { reason ->
-                    viewModel.report(meetupId, state.meetup?.creatorUid, reason, null,
-                        onSuccess = { reportDone = true })
-                    showReportDialog = false
-                }
-            )
-        }
-        if (showDeleteConfirm) {
-            AlertDialog(
-                onDismissRequest = { showDeleteConfirm = false },
-                title = { Text(stringResource(R.string.meetup_detail_delete)) },
-                text = { Text(stringResource(R.string.meetup_detail_delete_confirm)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showDeleteConfirm = false
-                        viewModel.deleteMeetup(meetupId) { onBack() }
-                    }) { Text(stringResource(R.string.meetup_detail_screen_v2_eliminar), color = MaterialTheme.colorScheme.error) }
-                },
-                dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.common_cancel)) } }
-            )
-        }
-        if (showLeaveConfirm) {
-            AlertDialog(
-                onDismissRequest = { showLeaveConfirm = false },
-                title = { Text(stringResource(R.string.meetup_detail_screen_v2_salir_de_la_quedada)) },
-                text = { Text(stringResource(R.string.meetup_detail_screen_seguro_que_quieres_salir)) },
-                confirmButton = {
-                    TextButton(onClick = { showLeaveConfirm = false; viewModel.leave(meetupId) }) {
-                        Text(stringResource(R.string.meetup_detail_screen_v2_salir), color = MaterialTheme.colorScheme.error)
-                    }
-                },
-                dismissButton = { TextButton(onClick = { showLeaveConfirm = false }) { Text(stringResource(R.string.common_cancel).uppercase()) } }
-            )
-        }
-        if (reportDone) {
-            LaunchedEffect(Unit) { kotlinx.coroutines.delay(3000); reportDone = false }
-            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer)
-                .padding(Spacing.sm), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.meetup_detail_report_done), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
-        }
+            })
+            if (!mine) FloatingHeaderIcon(CumbreIcons.Flag, stringResource(R.string.common_report), { sheet = MeetupSheet.Report })
+        },
+        footer = { MeetupFooter(meetup, mine, state, viewModel, exits.onChat) { sheet = MeetupSheet.Leave } }
+    ) {
+        MeetupPhoto(meetup)
+        MeetupPlaceCard(meetup, viewModel.distanceToMeetup(meetup), meetup.days.firstNotNullOfOrNull { scores[it] }, onOpen = {
+            meetup.gymId?.let(exits.onGym) ?: exits.onSchool(meetup.schoolId)
+        }, onDirections = { lat, lon -> openDirections(context, lat, lon) }, spot = viewModel.spotOf(meetup))
+        MeetupWhenCard(meetup, scores)
+        MeetupDescriptionCard(meetup.description, editable = mine) { sheet = MeetupSheet.Description }
+        MeetupGearCard(meetup, inside) { sheet = MeetupSheet.Gear }
+        MeetupPeopleCard(meetup, myUid, onProfile = exits.onProfile, onKick = { m: MeetupMember -> sheet = MeetupSheet.Kick(m) }.takeIf { mine })
+        if (mine) Text(
+            stringResource(R.string.meetup_detail_delete), Modifier.fillMaxWidth().clickable { sheet = MeetupSheet.Delete }.padding(12.dp),
+            color = MaterialTheme.colorScheme.error, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.Center
+        )
+    }
+    MeetupSheets(sheet, meetup, myUid, viewModel, exits.onBack) { sheet = null }
+}
 
-        when {
-            state.isLoading && state.meetup == null -> {
-                Column { SkeletonList(count = 1, dividers = false) { SkeletonCard() }; SkeletonList(count = 5) { SkeletonPersonRow(avatar = 36.dp) } }
-            }
-            state.meetup == null -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.meetup_detail_screen_v2_no_se_pudo_cargar_la))
-                        Spacer(Modifier.height(Spacing.sm))
-                        TextButton(onClick = { viewModel.loadMeetup(meetupId) }) { Text(stringResource(R.string.common_retry)) }
-                    }
-                }
-            }
-            else -> {
-                val myMochila by viewModel.myMochila.collectAsStateWithLifecycle()
-                val meetup = com.meteomontana.android.domain.model.MeetupGearStatus.withMochilas(state.meetup!!, mapOf((myUid ?: "") to myMochila))
-                val isCreator = meetup.creatorUid == myUid
-                val canChat = isCreator || meetup.joined
-                Column(Modifier.fillMaxSize()) {
-                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item {
-                            MeetupHero(
-                                meetup, canChat = canChat && meetup.conversationId.isNotBlank(), canReport = !isCreator,
-                                onBack = onBack, onChat = { onOpenChat(meetup.conversationId) }, onReport = { showReportDialog = true },
-                                onDirections = if (meetup.schoolLat != null && meetup.schoolLon != null) ({
-                                    openDirections(context, meetup.schoolLat!!, meetup.schoolLon!!, meetup.placeName ?: meetup.schoolName)
-                                }) else null,
-                                onShare = {
-                                    com.meteomontana.android.ui.share.shareMeetup(
-                                        context, meetup.name, meetup.placeName ?: meetup.schoolName, meetup.days, meetup.discipline,
-                                        meetup.memberCount, meetup.memberLimit, state.inviteLink)
-                                }
-                            )
-                        }
-                        item { MeetupChips(meetup) }
-                        item { DaysRow(meetup.days, dayScores) }
-                        item { DescriptionCard(meetup.description, isCreator) { showEditDescription = true } }
-                        if (meetup.gearCoverage.isNotEmpty()) item {
-                            GearSemaphore(meetup, canEdit = canChat) { showEditGear = true }
-                        }
-                        item {
-                            ParticipantsCard(
-                                meetup, myUid, canKick = isCreator, canEditGear = canChat,
-                                onOpenProfile = onOpenProfile, onKick = { viewModel.kick(meetupId, it) }, onEditGear = { showEditGear = true }
-                            )
-                        }
-                        item {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                if (canChat && meetup.conversationId.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    GymActionPill(stringResource(R.string.meetup_chat_n, meetup.memberCount), { onOpenChat(meetup.conversationId) }, Modifier.weight(1.4f), primary = true)
-                                    if (!isCreator) GymActionPill(stringResource(R.string.meetup_detail_screen_v2_salir), { showLeaveConfirm = true }, Modifier.weight(1f), enabled = !state.leaving)
-                                }
-                                meetup.schoolName?.takeIf { !meetup.isGymMeetup }?.let {
-                                    GymActionPill(stringResource(R.string.common_view_school), { onOpenSchool(meetup.schoolId) }, Modifier.fillMaxWidth())
-                                }
-                                if (isCreator) Text(
-                                    stringResource(R.string.meetup_detail_delete), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth().clickable { showDeleteConfirm = true }.padding(Spacing.sm)
-                                )
-                            }
-                        }
-                        item { Spacer(Modifier.height(80.dp)) }
-                    }
-                    // ── UNIRME fijo (siempre visible, sin scroll) ──
-                    if (!isCreator && !meetup.joined) {
-                        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
-                            when {
-                                meetup.isFull -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant).padding(Spacing.sm), contentAlignment = Alignment.Center) {
-                                    Text(stringResource(R.string.meetup_detail_screen_v2_aforo_completo), style = EyebrowTextStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                meetup.privacy == "WOMEN" && viewModel.myGender.collectAsStateWithLifecycle().value != "WOMAN" -> {
-                                    Text(stringResource(R.string.meetup_detail_screen_solo_pueden_unirse_personas),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                else -> Box(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(com.meteomontana.android.ui.theme.terraFillColor())
-                                        .clickable(enabled = !state.joining) { viewModel.join(meetupId) }.padding(vertical = 15.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (state.joining) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White)
-                                    else Text(stringResource(R.string.meetup_detail_join), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+/** Apuntarse, o el chat y salir si ya se está dentro. */
+@Composable
+private fun MeetupFooter(
+    meetup: Meetup, mine: Boolean, state: MeetupDetailUiState, viewModel: MeetupsViewModel, onChat: (String) -> Unit, onLeave: () -> Unit
+) {
+    val gender by viewModel.myGender.collectAsStateWithLifecycle()
+    when {
+        mine || meetup.joined -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!mine) WideButton(
+                stringResource(R.string.fl_meetup_leave), onLeave, Modifier.weight(1f), WideButtonLook.Soft, enabled = !state.leaving
+            )
+            if (meetup.conversationId.isNotBlank()) WideButton(
+                stringResource(R.string.fl_meetup_chat), { onChat(meetup.conversationId) }, Modifier.weight(1f), icon = CumbreIcons.Bubbles
+            )
         }
-
-        state.error?.let { err ->
-            LaunchedEffect(err) { kotlinx.coroutines.delay(3000); viewModel.clearError() }
-            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer)
-                .padding(Spacing.sm), contentAlignment = Alignment.Center) {
-                Text(err, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer)
-            }
-        }
+        meetup.isFull -> WideButton(stringResource(R.string.fl_meetup_is_full), {}, Modifier.fillMaxWidth(), WideButtonLook.Soft, enabled = false)
+        meetup.privacy == "WOMEN" && gender != "WOMAN" -> SheetNote(stringResource(R.string.meetup_detail_screen_solo_pueden_unirse_personas))
+        else -> WideButton(
+            stringResource(if (state.joining) R.string.fl_meetup_joining else R.string.fl_meetup_join), { viewModel.join(meetup.id) }, Modifier.fillMaxWidth(),
+            enabled = !state.joining, icon = CumbreIcons.Plus
+        )
     }
 }
 
 @Composable
-internal fun InfoRow(icon: @Composable () -> Unit, content: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        icon()
-        content()
+private fun MeetupSheets(sheet: MeetupSheet?, meetup: Meetup, myUid: String, viewModel: MeetupsViewModel, onDeleted: () -> Unit, close: () -> Unit) {
+    val context = LocalContext.current
+    val reported = stringResource(R.string.meetup_detail_report_done)
+    when (sheet) {
+        null -> Unit
+        MeetupSheet.Gear -> EditGearDialog(
+            discipline = meetup.discipline, gym = meetup.isGymMeetup, placeName = meetup.placeName ?: meetup.schoolName, members = meetup.members, myUid = myUid,
+            currentGearJson = meetup.members.firstOrNull { it.uid == myUid }?.gearJson, onDismiss = close,
+            onSave = { viewModel.updateMyGear(meetup.id, it); close() }
+        )
+        MeetupSheet.Description -> EditDescriptionSheet(meetup.description.orEmpty(), close) { viewModel.updateDescription(meetup.id, it.ifBlank { null }); close() }
+        MeetupSheet.Report -> ReportMeetupSheet(close) { reason ->
+            viewModel.report(meetup.id, meetup.creatorUid, reason, null, onSuccess = { Toast.makeText(context, reported, Toast.LENGTH_SHORT).show() })
+            close()
+        }
+        MeetupSheet.Leave -> ConfirmSheet(
+            stringResource(R.string.meetup_detail_screen_v2_salir_de_la_quedada), stringResource(R.string.meetup_detail_screen_seguro_que_quieres_salir),
+            stringResource(R.string.fl_meetup_leave), { viewModel.leave(meetup.id) }, close
+        )
+        MeetupSheet.Delete -> ConfirmSheet(
+            stringResource(R.string.meetup_detail_delete), stringResource(R.string.meetup_detail_delete_confirm),
+            stringResource(R.string.meetup_detail_screen_v2_eliminar), { viewModel.deleteMeetup(meetup.id, onDeleted) }, close
+        )
+        is MeetupSheet.Kick -> ConfirmSheet(
+            stringResource(R.string.meetup_detail_screen_v2_expulsar_participante),
+            stringResource(R.string.meetup_detail_screen_v2_expulsar_a_1_s, sheet.member.displayName ?: sheet.member.username ?: ""),
+            stringResource(R.string.meetup_detail_kick), { viewModel.kick(meetup.id, sheet.member.uid) }, close
+        )
     }
 }
-
-internal fun detailScoreColor(score: Int): Color = when {
-    score >= 80 -> Color(0xFF22C55E); score >= 60 -> Color(0xFFF59E0B)
-    score >= 40 -> Color(0xFFEF4444); else -> Color(0xFF6B7280)
-}
-
-// ── Gear helpers ────────────────────────────────────────────────────────────
-

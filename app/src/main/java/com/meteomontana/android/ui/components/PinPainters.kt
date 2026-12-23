@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.toColorInt
+import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.gym.GymKind
 import com.meteomontana.android.ui.components.pinmap.CLUSTER_PREFIX
 import com.meteomontana.android.ui.components.pinmap.PinPainter
@@ -33,9 +34,11 @@ object PinKey {
 
     fun gym(kind: GymKind, selected: Boolean, label: String? = null) =
         listOf("gym", kind.name, selected, label.orEmpty()).joinToString(SEP)
+
+    fun meetups(count: Int, gym: Boolean, selected: Boolean) = listOf("meetups", count, gym, selected).joinToString(SEP)
 }
 
-/** Dibuja los puntos de Escuelas, Vías y Rocódromos. */
+/** Dibuja los puntos de Escuelas, Vías, Rocódromos y Quedadas. */
 class SchoolsPinPainter(private val context: Context) : PinPainter {
     private val k = context.resources.displayMetrics.density
     private val sans: Typeface = runCatching {
@@ -49,8 +52,38 @@ class SchoolsPinPainter(private val context: Context) : PinPainter {
             "school" -> school(p[1].toIntOrNull(), p[2].toBoolean(), p[3].toBoolean(), p[4].ifEmpty { null })
             "lines" -> filled(p[1], scoreColor(p[2].toIntOrNull() ?: 0).toArgb(), p[3].toBoolean())
             "gym" -> gym(GymKind.valueOf(p[1]), p[2].toBoolean(), p[3].ifEmpty { null })
+            "meetups" -> meetups(p[1], p[2].toBoolean(), p[3].toBoolean())
             else -> null
         }
+    }
+
+    /** Píldora con el icono y cuántas quedadas hay en ese sitio: roca en terracota, rocódromo en azul. */
+    private fun meetups(count: String, gym: Boolean, selected: Boolean): Bitmap {
+        val color = (if (gym) RAIN else TERRA).toColorInt()
+        val icon = 16f * k
+        val textSize = 13f * k
+        val h = (if (selected) 38f else 32f) * k
+        val pad = 7f * k
+        val label = paintText(textSize, android.graphics.Color.BLACK).measureText(count)
+        val w = max(38f * k, icon + 3f * k + label + 18f * k)
+        val bmp = Bitmap.createBitmap((w + pad * 2).toInt(), (h + pad * 2).toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val box = RectF(pad, pad, pad + w, pad + h)
+        val border = 2.5f * k
+        val shadow = fill(color).apply { setShadowLayer(4f * k, 0f, k, android.graphics.Color.argb(115, 0, 0, 0)) }
+        if (selected) shadow.color = android.graphics.Color.WHITE
+        c.drawRoundRect(box, h / 2f, h / 2f, shadow)
+        box.inset(border, border)
+        c.drawRoundRect(box, box.height() / 2f, box.height() / 2f, fill(if (selected) color else android.graphics.Color.WHITE))
+        val left = pad + (w - icon - 3f * k - label) / 2f
+        val top = pad + (h - icon) / 2f
+        ContextCompat.getDrawable(context, if (gym) R.drawable.ic_gym else R.drawable.ic_groups)?.mutate()?.apply {
+            setTint(if (selected) android.graphics.Color.WHITE else color)
+            setBounds(left.toInt(), top.toInt(), (left + icon).toInt(), (top + icon).toInt())
+            draw(c)
+        }
+        text(c, count, left + icon + 3f * k + label / 2f, pad + h / 2f, textSize, if (selected) android.graphics.Color.WHITE else INK.toColorInt())
+        return bmp
     }
 
     private fun school(score: Int?, wet: Boolean, selected: Boolean, label: String?): Bitmap = disc(if (selected) 46f else 34f, label) { c, x, y, r ->

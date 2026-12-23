@@ -78,6 +78,13 @@ class SheetChrome {
     var bubbleLift by androidx.compose.runtime.mutableStateOf(0.dp)
     var bubbleHidden by androidx.compose.runtime.mutableStateOf(false)
 
+    private var liftOwner: Any? = null
+
+    /** El pie de una página sube la burbuja [height]. Al cambiar de página la nueva manda: [release] de la vieja no le quita lo suyo. */
+    fun lift(owner: Any, height: androidx.compose.ui.unit.Dp) { liftOwner = owner; bubbleLift = height }
+
+    fun release(owner: Any) { if (liftOwner === owner) { liftOwner = null; bubbleLift = 0.dp } }
+
     fun reset() { mapBehindClock = false; bubbleLift = 0.dp; bubbleHidden = false }
 }
 

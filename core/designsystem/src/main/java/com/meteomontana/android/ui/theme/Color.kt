@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
@@ -82,7 +84,7 @@ fun inkButtonColor(): Color =
 // CUMBRE — dark mode
 // =============================================================================
 val BgDark      = Color(0xFF15140F)
-val PaperDark   = Color(0xFF1D1C17)
+val PaperDark   = Color(0xFF2B2921)   // más claro que la tarjeta (#211F19): encima van píldoras y campos.
 val Paper2Dark  = Color(0xFF211F19)
 
 val InkDark     = Color(0xFFECE7D8)
@@ -133,3 +135,11 @@ val GymFreeFillDark      = Color(0xFF3F6B4A)
 /** Azul de «roca mojada» (anillo, gota y etiqueta MOJADA de escuelas); en oscuro se aclara para leerse. */
 val RainBlue = Color(0xFF2563C7)
 val RainBlueDark = Color(0xFF7BA3EE)
+
+/** Terracota suave: el fondo de las etiquetas que destacan y de los iconos redondos. */
+@Composable
+fun softTerraColor(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF45250F) else TerraBg
+
+/** El texto o el icono encima de [softTerraColor]. */
+@Composable
+fun onSoftTerraColor(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFF0A27A) else Terra

@@ -1,41 +1,25 @@
 package com.meteomontana.android.ui.screens.meetups
 
-import com.meteomontana.android.ui.icons.CumbreIcons
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
@@ -43,8 +27,9 @@ import com.meteomontana.android.domain.model.FeatureKey
 import com.meteomontana.android.domain.model.MeetupDraft
 import com.meteomontana.android.ui.components.FeatureOffNotice
 import com.meteomontana.android.ui.components.LocalFeatureFlags
-import com.meteomontana.android.ui.screens.gyms.GymActionPill
-import com.meteomontana.android.ui.theme.Spacing
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.screens.FloatingPage
+import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.util.AppText
 import kotlinx.serialization.json.Json
 
@@ -87,7 +72,7 @@ fun CreateMeetupScreen(
     val dayScores by viewModel.dayScores.collectAsStateWithLifecycle()
     val schoolResults by viewModel.schoolResults.collectAsStateWithLifecycle()
 
-    var draftState = rememberSaveable(saver = DraftSaver) { mutableStateOf(MeetupDraft()) }
+    val draftState = rememberSaveable(saver = DraftSaver) { mutableStateOf(MeetupDraft()) }
     var draft by draftState
     var step by rememberSaveable { mutableIntStateOf(1) }
     var submitting by remember { mutableStateOf(false) }
@@ -122,61 +107,29 @@ fun CreateMeetupScreen(
     val goBack = { if (step > 1) step -= 1 else onBack() }
     BackHandler(enabled = step > 1) { step -= 1 }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            IconButton(onClick = goBack) { Icon(CumbreIcons.ChevronLeft, stringResource(com.meteomontana.android.feature.chat.R.string.common_back)) }
-            Text(
-                stringResource(R.string.create_meetup_title), modifier = Modifier.weight(1f),
-                fontFamily = com.meteomontana.android.ui.theme.Serif, fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineSmall
-            )
-        }
-        if (paused != null) {
-            FeatureOffNotice(paused.message, Modifier.padding(Spacing.md))
-            return@Column
-        }
+    val submit = {
+        submitting = true
+        viewModel.create(
+            draft.toRequest(defaultName), onSuccess = { meetup -> submitting = false; onCreated(meetup.id) }, onError = { submitting = false }
+        )
+    }
+    FloatingPage(stringResource(R.string.create_meetup_title), goBack, footer = if (paused != null) null else ({
+        if (step < LAST_STEP) WideButton(stringResource(R.string.fl_next), { step += 1 }, Modifier.fillMaxWidth(), enabled = draft.canAdvance(step))
+        else WideButton(
+            stringResource(if (submitting) R.string.fl_meetup_creating else R.string.meetups_create), submit, Modifier.fillMaxWidth(),
+            enabled = !submitting && !uploadingPhoto && draft.canAdvance(1)
+        )
+    })) {
+        if (paused != null) return@FloatingPage FeatureOffNotice(paused.message)
         WizardProgress(step)
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
-        ) {
+        // Cada paso empieza arriba.
+        key(step) {
             when (step) {
                 1 -> MeetupPlaceStep(draft, { draft = it }, schoolResults, { viewModel.searchSchools(it) }, dayScores, placeLocked)
                 2 -> MeetupDetailsStep(draft) { draft = it }
                 else -> MeetupFinalStep(draft, { draft = it }, uploadingPhoto, { photoPicker.launch("image/*") }, defaultName)
             }
-            createError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         }
-        // SIN navigationBarsPadding: esta pantalla vive dentro del overlay, y el overlay YA reserva abajo la cápsula
-        // de pestañas más la barra del sistema (reservarlo otra vez dejaba un hueco muerto, Redmi Note 12).
-        HorizontalDivider()
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (step > 1) GymActionPill(stringResource(R.string.mw_back), { step -= 1 }, Modifier.weight(0.45f))
-            if (step < LAST_STEP) {
-                GymActionPill(
-                    stringResource(R.string.mw_next), { step += 1 }, Modifier.weight(1f), primary = true,
-                    enabled = draft.canAdvance(step)
-                )
-            } else {
-                GymActionPill(
-                    if (submitting) "…" else stringResource(R.string.create_meetup_create), enabled = !submitting && draft.canAdvance(1),
-                    onClick = {
-                        submitting = true
-                        viewModel.create(
-                            draft.toRequest(defaultName),
-                            onSuccess = { meetup -> submitting = false; onCreated(meetup.id) },
-                            onError = { submitting = false }
-                        )
-                    },
-                    modifier = Modifier.weight(1f), primary = true
-                )
-            }
-        }
+        createError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontFamily = Sans, fontSize = 13.5.sp) }
     }
 }

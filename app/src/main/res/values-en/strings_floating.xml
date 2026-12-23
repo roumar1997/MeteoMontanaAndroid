@@ -243,4 +243,34 @@
     <string name="fl_done_on">Sent on %s</string>
     <string name="fl_done_onsight">onsight</string>
     <string name="fl_done_flash">flash</string>
+
+    <!-- Meetups -->
+    <plurals name="fl_meetups"><item quantity="one">%1$d meetup</item><item quantity="other">%1$d meetups</item></plurals>
+    <string name="fl_meetups_none">No meetups</string>
+    <string name="fl_meetups_next">Next: %1$s, %2$s</string>
+    <string name="fl_meetups_create">Create</string>
+    <string name="fl_meetups_rope">Rope team</string>
+    <string name="fl_meetups_more_days">+%1$d days</string>
+    <string name="fl_meetups_who">Who can go</string>
+    <string name="fl_meetups_kind">Discipline</string>
+    <string name="fl_meetups_days">Days</string>
+    <string name="fl_meetups_any_day">Any day</string>
+    <string name="fl_meetups_any">Any</string>
+    <string name="fl_meetup_when">When</string>
+    <string name="fl_meetup_details">Details</string>
+    <string name="fl_meetup_gear">Gear</string>
+    <string name="fl_meetup_gear_none">This meetup does not ask for anything. You can say what you bring.</string>
+    <string name="fl_meetup_people_of">%1$d of %2$d people</string>
+    <string name="fl_meetup_join">Join</string>
+    <string name="fl_meetup_joining">Joining…</string>
+    <string name="fl_meetup_leave">Leave</string>
+    <string name="fl_meetup_chat">Chat</string>
+    <string name="fl_meetup_is_full">It is full</string>
+    <string name="fl_meetup_day_score">Score %1$d</string>
+    <string name="fl_meetup_someone">Someone</string>
+    <string name="fl_meetup_change_place">Tap to change it</string>
+    <string name="fl_meetup_grade_hint">Tap the lowest and the highest.</string>
+    <string name="fl_next">Next</string>
+    <string name="fl_meetup_creating">Creating…</string>
+    <string name="fl_save">Save</string>
 </resources>

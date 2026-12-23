@@ -30,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.meteomontana.android.ui.components.floating.CumbreSwitch
 import com.meteomontana.android.core.ui.R
 import com.meteomontana.android.domain.usecase.help.GuideCatalog
 import com.meteomontana.android.domain.usecase.help.GuideStep
@@ -298,6 +298,6 @@ fun GuidesToggleRow(modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             Text(stringResource(R.string.guides_toggle_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp)
         }
-        Switch(checked = on, onCheckedChange = { on = it; controller.enabled = it })
+        CumbreSwitch(on, { on = it; controller.enabled = it })
     }
 }

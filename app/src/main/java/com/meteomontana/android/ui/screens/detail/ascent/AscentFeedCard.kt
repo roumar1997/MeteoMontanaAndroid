@@ -1,6 +1,5 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
-import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -23,7 +22,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,12 +48,13 @@ import com.meteomontana.android.data.local.saveCelebrationToGallery
 import com.meteomontana.android.ui.components.CumbreDropdownMenu
 import com.meteomontana.android.ui.components.FeatureOffNotice
 import com.meteomontana.android.ui.components.MentionSuggestions
+import com.meteomontana.android.ui.components.floating.CumbreSwitch
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.guide.guideTarget
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.screens.detail.stone.SheetField
 import com.meteomontana.android.ui.theme.Sans
-import com.meteomontana.android.ui.theme.terraFillColor
 import java.io.File
 
 /** La foto y si sale en el feed. El texto solo aparece si se va a publicar. */
@@ -70,13 +68,7 @@ internal fun AscentFeedCard(form: AscentForm, canShare: Boolean, offMessage: Str
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             RowLabel(CumbreIcons.Stack, stringResource(R.string.fl_share_feed), Modifier.weight(1f))
-            Switch(
-                form.share, onCheckedChange = null, enabled = canShare,
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = terraFillColor(), checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.outline, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent
-                )
-            )
+            CumbreSwitch(form.share, onChange = null, enabled = canShare)
         }
         if (!canShare) FeatureOffNotice(offMessage, Modifier.padding(bottom = 10.dp))
         else if (form.photo != null && !form.share) SheetNote(stringResource(R.string.fl_photo_needs_feed))

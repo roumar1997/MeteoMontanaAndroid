@@ -194,8 +194,7 @@ fun MainScreen(
         sheetEntry?.destination?.route in setOf(Routes.CHAT, Routes.GROUP_CHAT, Routes.SCHOOL_CHAT, com.meteomontana.android.ui.navigation.GymNav.CHAT)
     // Mientras se enseña la bienvenida no hay barra de pestañas ni burbuja: taparían "Ahora no" y el interruptor.
     var onboardingActive by remember { androidx.compose.runtime.mutableStateOf(false) }
-    var meetupsFiltering by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val showBottomBar = currentRoute == TABS_HOST && !sheetShowsChat && !onboardingActive && !meetupsFiltering
+    val showBottomBar = currentRoute == TABS_HOST && !sheetShowsChat && !onboardingActive
 
     Scaffold(
         bottomBar = {
@@ -238,10 +237,11 @@ fun MainScreen(
         val online by hiltViewModel<com.meteomontana.android.ui.components.NetworkBannerViewModel>().isOnline.collectAsStateWithLifecycle()
         val inTabs = currentRoute == TABS_HOST
         val statusTop = if (inTabs && online) padding.calculateTopPadding() else 0.dp
-        fun mapBehindClock(route: String) = route == Tab.Schools.route || (route == Tab.Weather.route && weatherShowsRadar)
+        fun trayTab(route: String) = route == Tab.Schools.route || route == Tab.Meetups.route
+        fun mapBehindClock(route: String) = trayTab(route) || (route == Tab.Weather.route && weatherShowsRadar)
         val sheetChrome = remember { com.meteomontana.android.ui.components.SheetChrome() }
         com.meteomontana.android.ui.components.floating.StatusBarOverMap(
-            active = inTabs && online && !onboardingActive && if (sheetVisible) sheetChrome.mapBehindClock else selectedTab == Tab.Schools.route
+            active = inTabs && online && !onboardingActive && if (sheetVisible) sheetChrome.mapBehindClock else trayTab(selectedTab)
         )
         val effectivePadding = when {
             armazonConMaterial -> androidx.compose.foundation.layout.PaddingValues(
@@ -287,6 +287,8 @@ fun MainScreen(
                     // dejar al final para que su última fila no quede debajo de
                     // la cápsula. Ver LocalTabBarInset.
                     val bubbleLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
+                    // Cada bandeja sube la burbuja por su cuenta: las dos siguen vivas al cambiar de pestaña.
+                    val meetupsLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
                     androidx.compose.runtime.CompositionLocalProvider(
                         com.meteomontana.android.ui.components.LocalBubbleLift provides bubbleLift,
                         com.meteomontana.android.ui.components.LocalSheetChrome provides sheetChrome,
@@ -444,16 +446,15 @@ fun MainScreen(
                 }
                         tabContainer(Tab.Meetups.route) {
                     com.meteomontana.android.ui.guide.GuideHost("meetups") {
+                    androidx.compose.runtime.CompositionLocalProvider(com.meteomontana.android.ui.components.LocalBubbleLift provides meetupsLift) {
                     MeetupsScreen(
-                        onMeetupClick = { id -> openSheet(Routes.meetupDetail(id)) },
-                        onOpenChat = { convId -> openSheet(Routes.groupChat(convId)) },
-                        onCreateMeetup = { openSheet(Routes.CREATE_MEETUP) },
-                        onOpenAlert = { openSheet(Routes.MEETUP_ALERT) },
-                        // Recarga el estado de la alerta al reaparecer la pestaña sin
-                        // overlay (al cerrar la hoja de alerta) → icono siempre real.
-                        visible = selectedTab == Tab.Meetups.route && !sheetVisible,
-                        onFiltersOpen = { meetupsFiltering = it }
+                        com.meteomontana.android.ui.screens.meetups.MeetupsActions(
+                            onOpen = { id -> openSheet(Routes.meetupDetail(id)) }, onCreate = { openSheet(Routes.CREATE_MEETUP) },
+                            onAlert = { openSheet(Routes.MEETUP_ALERT) }, onEditProfile = { openSheet(Routes.EDIT_PROFILE) }
+                        ),
+                        visible = selectedTab == Tab.Meetups.route && !sheetVisible
                     )
+                    }
                     }
                 }
                         // ── Overlay estilo Apple, DENTRO del contenido ──
@@ -524,8 +525,8 @@ fun MainScreen(
                         }
                         // Burbuja del asistente: abajo a la derecha, por encima de las pestañas y de lo que se abra
                         // encima (también se ve en la ficha de una escuela). Se esconde en los chats, donde estorba.
-                        val lift = if (sheetVisible) sheetChrome.bubbleLift else if (selectedTab == Tab.Schools.route) bubbleLift.value else 0.dp
-                        if (!sheetShowsChat && !(sheetVisible && sheetChrome.bubbleHidden) && !onboardingActive && !meetupsFiltering && hasAssistantAccess && assistantSwitchedOn) {
+                        val lift = if (sheetVisible) sheetChrome.bubbleLift else if (selectedTab == Tab.Meetups.route) meetupsLift.value else if (selectedTab == Tab.Schools.route) bubbleLift.value else 0.dp
+                        if (!sheetShowsChat && !(sheetVisible && sheetChrome.bubbleHidden) && !onboardingActive && hasAssistantAccess && assistantSwitchedOn) {
                             com.meteomontana.android.ui.assistant.AssistantBubble(
                                 viewModel = assistantVm,
                                 onOpenTarget = { schoolId, viaId -> openSheet(Routes.schoolDetail(schoolId, viaId = viaId)) },

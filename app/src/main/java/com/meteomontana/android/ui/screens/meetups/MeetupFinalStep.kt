@@ -1,98 +1,88 @@
 package com.meteomontana.android.ui.screens.meetups
 
-import com.meteomontana.android.ui.icons.CumbreIcons
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.MeetupDraft
-import com.meteomontana.android.ui.components.CumbreChip
-import com.meteomontana.android.ui.theme.terraFillColor
+import com.meteomontana.android.ui.components.floating.ChoicePill
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.WideButtonLook
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.meetups.formatWeekday
+import com.meteomontana.android.ui.screens.PageCard
+import com.meteomontana.android.ui.screens.detail.stone.SheetField
+import com.meteomontana.android.ui.theme.Sans
 
-/**
- * Paso 3 de 3: Material y detalles. Baldosas de material (de dos en dos), mensaje, quién puede unirse (tres chips),
- * nombre con la foto al lado y el resumen. Sin scroll en una pantalla normal. El límite de participantes ya no se
- * pregunta: «¿Cuántos buscáis?» del paso anterior lo cubre.
- */
+private const val MAX_MESSAGE = 300
+
+/** Paso 3 de 3: material, mensaje, quién puede ir, nombre y foto; al final, cómo queda. */
 @Composable
 internal fun MeetupFinalStep(
-    draft: MeetupDraft,
-    onDraft: (MeetupDraft) -> Unit,
-    uploadingPhoto: Boolean,
-    onPickPhoto: () -> Unit,
-    defaultName: String
+    draft: MeetupDraft, onDraft: (MeetupDraft) -> Unit, uploadingPhoto: Boolean, onPickPhoto: () -> Unit, defaultName: String
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        WizardQuestion(stringResource(R.string.mw_step3_q))
-        if (com.meteomontana.android.domain.model.MeetupGearItem.forPlace(draft.discipline, draft.placeIsGym).isNotEmpty()) {
-            WizardEyebrow(stringResource(R.string.mw_gear_tap))
-            GearTiles(draft, onDraft)
+    WizardQuestion(stringResource(R.string.mw_step3_q))
+    MeetupGearPicker(draft, onDraft)
+    PageCard(stringResource(R.string.mw_who_joins)) {
+        Pills {
+            listOf(
+                "OPEN" to R.string.create_meetup_privacy_open, "FOLLOWERS" to R.string.create_meetup_privacy_followers, "WOMEN" to R.string.create_meetup_privacy_women
+            ).forEach { (key, label) -> ChoicePill(stringResource(label), draft.privacy == key, { onDraft(draft.copy(privacy = key)) }) }
         }
-        WizardEyebrow(stringResource(R.string.mw_message))
-        OutlinedTextField(
-            value = draft.description.orEmpty(), onValueChange = { onDraft(draft.copy(description = it.take(300).ifBlank { null })) },
-            placeholder = { Text(stringResource(R.string.mw_message_hint), maxLines = 1) },
-            modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 3, shape = RoundedCornerShape(16.dp)
+        val who = when (draft.privacy) {
+            "FOLLOWERS" -> R.string.mw_privacy_followers_sub
+            "WOMEN" -> R.string.mw_privacy_women_sub
+            else -> R.string.mw_privacy_open_sub
+        }
+        SheetNote(stringResource(who))
+    }
+    PageCard(stringResource(R.string.mw_message)) {
+        SheetField(
+            draft.description.orEmpty(), { onDraft(draft.copy(description = it.take(MAX_MESSAGE).ifBlank { null })) }, stringResource(R.string.mw_message_hint),
+            maxLines = 5
         )
-        WizardEyebrow(stringResource(R.string.mw_who_joins))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PrivacyChip("OPEN", R.string.create_meetup_privacy_open, draft, onDraft)
-            PrivacyChip("FOLLOWERS", R.string.create_meetup_privacy_followers, draft, onDraft)
-            PrivacyChip("WOMEN", R.string.create_meetup_privacy_women, draft, onDraft)
-        }
-        WizardEyebrow(stringResource(R.string.mw_name_label))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = draft.name, onValueChange = { onDraft(draft.copy(name = it)) },
-                placeholder = { Text(defaultName, maxLines = 1) },
-                modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(16.dp)
+    }
+    PageCard(stringResource(R.string.mw_name_label)) {
+        SheetField(draft.name, { onDraft(draft.copy(name = it)) }, defaultName)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            draft.photoUrl?.let {
+                AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)))
+            }
+            WideButton(
+                stringResource(if (draft.photoUrl == null) R.string.mw_photo_add else R.string.mw_photo_change), onPickPhoto, Modifier.weight(1f),
+                WideButtonLook.Soft, enabled = !uploadingPhoto, icon = CumbreIcons.Camera
             )
-            PhotoButton(draft.photoUrl != null, uploadingPhoto, onPickPhoto)
+            if (uploadingPhoto) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
         }
-        MeetupSummaryCard(draft)
     }
+    MeetupSummaryCard(draft)
 }
 
+/** Lo que se va a crear, en dos líneas. */
 @Composable
-private fun PrivacyChip(key: String, title: Int, draft: MeetupDraft, onDraft: (MeetupDraft) -> Unit) {
-    CumbreChip(stringResource(title), draft.privacy == key, { onDraft(draft.copy(privacy = key)) })
-}
-
-/** Foto del grupo en un botón cuadrado junto al nombre: vacío con la cámara, con foto un check. */
-@Composable
-private fun PhotoButton(hasPhoto: Boolean, uploading: Boolean, onPick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Box(
-        Modifier.size(56.dp).clip(shape).border(1.dp, if (hasPhoto) terraFillColor() else MaterialTheme.colorScheme.outline, shape)
-            .background(MaterialTheme.colorScheme.surface).clickable(onClick = onPick),
-        contentAlignment = Alignment.Center
-    ) {
-        if (uploading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-        else Icon(
-            if (hasPhoto) CumbreIcons.CheckCircle else CumbreIcons.Camera, stringResource(R.string.mw_photo_add),
-            tint = if (hasPhoto) terraFillColor() else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+private fun MeetupSummaryCard(draft: MeetupDraft) = PageCard(stringResource(R.string.mw_summary)) {
+    val days = draft.days.sorted().map { formatWeekday(it) }.joinToString(", ")
+    Text(
+        listOf(draft.placeName, days).filter { it.isNotBlank() }.joinToString(" · "), Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onBackground,
+        fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp
+    )
+    val people = "${draft.partners} ${pluralStringResource(R.plurals.mw_people, draft.partners)}"
+    SheetNote(listOfNotNull(draft.discipline?.let { disciplineLabel(it) }, people, gradeRange(draft.gradeMin, draft.gradeMax)).joinToString(" · "))
 }

@@ -3,7 +3,6 @@ package com.meteomontana.android.ui.screens.schools.explore
 import com.meteomontana.android.ui.components.FloatingSearchField
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,16 +26,15 @@ import androidx.compose.ui.unit.dp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.ui.components.SchoolsPinPainter
+import com.meteomontana.android.ui.components.TrayCountPill
+import com.meteomontana.android.ui.components.TrayMapControls
 import com.meteomontana.android.ui.components.dismissKeyboardOnScroll
 import com.meteomontana.android.ui.components.floating.Floating
-import com.meteomontana.android.ui.components.floating.FloatingCountPill
-import com.meteomontana.android.ui.components.floating.FloatingMapControls
 import com.meteomontana.android.ui.components.floating.FloatingMiniBar
 import com.meteomontana.android.ui.components.floating.FloatingPill
 import com.meteomontana.android.ui.components.floating.FloatingRoundButton
 import com.meteomontana.android.ui.components.floating.FloatingSegment
 import com.meteomontana.android.ui.components.floating.FloatingSegmented
-import com.meteomontana.android.ui.components.floating.MapControl
 import com.meteomontana.android.ui.components.floating.MapTrayScaffold
 import com.meteomontana.android.ui.components.floating.MapTrayState
 import com.meteomontana.android.ui.components.pinmap.PinMap
@@ -99,14 +97,7 @@ internal fun SchoolsTray(
             )
         },
         mapControls = { collapsed ->
-            FloatingMapControls(buildList {
-                if (tray.mapOnly) add(MapControl(CumbreIcons.Shrink, stringResource(R.string.fl_back_to_list), { tray.mapOnly = false }))
-                else add(MapControl(CumbreIcons.Expand, stringResource(R.string.fl_only_map), { tray.mapOnly = true }))
-                if (!collapsed) add(MapControl(CumbreIcons.Layers, stringResource(R.string.fl_map_layers), { map.satellite = !map.satellite }))
-                add(MapControl(CumbreIcons.Location, stringResource(R.string.explore_location_button), {
-                    if (location != null) map.flyTo(location.lat, location.lon, minZoom = 9.0) else onRequestLocation()
-                }))
-            })
+            TrayMapControls(tray, map, location?.lat, location?.lon, collapsed, onRequestLocation)
         },
         header = header,
         controls = {
@@ -123,13 +114,7 @@ internal fun SchoolsTray(
         miniBar = { FloatingMiniBar(content.countText, content.summary, CumbreIcons.ChevronUp, { tray.mapOnly = false }) }
     ) {
         item(key = "count-pill", contentType = "pill") {
-            Box(Modifier.fillMaxWidth().padding(bottom = Floating.Gap), contentAlignment = Alignment.Center) {
-                val hidden = map.hiddenBelow
-                FloatingCountPill(
-                    if (hidden > 0) stringResource(R.string.fl_hidden_below, hidden) else content.countText, highlighted = hidden > 0,
-                    icon = CumbreIcons.ChevronDown, onClick = { tray.mapOnly = true }
-                )
-            }
+            TrayCountPill(content.countText, tray, map)
         }
         content.lead.forEach { lead -> trayItem(lead.key, "lead") { lead.content() } }
         content.cards(this)

@@ -150,10 +150,6 @@
     <string name="gear_crashpad">Crashpads</string>
     <string name="gear_crashpads">Crashpads</string>
     <string name="gear_ropes">Cuerdas</string>
-    <string name="meetup_detail_material">MATERIAL</string>
-    <string name="meetup_detail_no_material">Nadie ha indicado material todavía. Pulsa abajo para añadir el tuyo.</string>
-    <string name="meetup_detail_no_gear">sin material</string>
-    <string name="meetup_detail_edit_gear">Editar mi material</string>
     <string name="w_less">Menos</string>
     <string name="w_more">Más</string>
     <string name="meetup_gear_sheet_title">¿Qué llevas tú?</string>
@@ -216,4 +212,10 @@
     <string name="here_privacy_ok">Entendido, estoy aquí</string>
     <string name="fl_stone_n">Piedra %1$s</string>
     <string name="fl_help">Ayuda</string>
+    <string name="gear_one_crashpad">crashpad</string>
+    <string name="gear_many_crashpads">crashpads</string>
+    <string name="gear_one_quickdraw">cinta</string>
+    <string name="gear_many_quickdraws">cintas</string>
+    <string name="gear_one_rope">cuerda</string>
+    <string name="gear_many_ropes">cuerdas</string>
 </resources>

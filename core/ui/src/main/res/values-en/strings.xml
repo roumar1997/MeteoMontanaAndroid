@@ -150,10 +150,6 @@
     <string name="gear_crashpad">Crashpads</string>
     <string name="gear_crashpads">Crashpads</string>
     <string name="gear_ropes">Ropes</string>
-    <string name="meetup_detail_material">GEAR</string>
-    <string name="meetup_detail_no_material">No one has listed gear yet. Tap below to add yours.</string>
-    <string name="meetup_detail_no_gear">no gear</string>
-    <string name="meetup_detail_edit_gear">Edit my gear</string>
     <string name="w_less">Less</string>
     <string name="w_more">More</string>
     <string name="meetup_gear_sheet_title">What are you bringing?</string>
@@ -216,4 +212,10 @@
     <string name="here_privacy_ok">Got it, I’m here</string>
     <string name="fl_stone_n">Rock %1$s</string>
     <string name="fl_help">Help</string>
+    <string name="gear_one_crashpad">crashpad</string>
+    <string name="gear_many_crashpads">crashpads</string>
+    <string name="gear_one_quickdraw">quickdraw</string>
+    <string name="gear_many_quickdraws">quickdraws</string>
+    <string name="gear_one_rope">rope</string>
+    <string name="gear_many_ropes">ropes</string>
 </resources>

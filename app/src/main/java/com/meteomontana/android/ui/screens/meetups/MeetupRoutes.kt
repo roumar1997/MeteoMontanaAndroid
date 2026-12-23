@@ -16,11 +16,11 @@ fun NavGraphBuilder.meetupRoutes(nav: Navigator) {
     ) { entry ->
         MeetupDetailScreen(
             meetupId = entry.arguments?.getString("meetupId") ?: "",
-            onBack = nav::back,
-            onOpenChat = { convId -> nav.navigate(Destination.GroupChat(convId)) },
-            onOpenSchool = { id -> nav.navigate(Destination.SchoolDetail(id)) },
-            onOpenProfile = { uid -> nav.navigate(Destination.PublicProfile(uid)) },
-            onEditProfile = { nav.navigate(Destination.EditProfile) }
+            exits = MeetupExits(
+                onBack = nav::back, onChat = { nav.navigate(Destination.GroupChat(it)) }, onSchool = { nav.navigate(Destination.SchoolDetail(it)) },
+                onGym = { nav.navigate(Destination.GymDetail(it)) }, onProfile = { nav.navigate(Destination.PublicProfile(it)) },
+                onEditProfile = { nav.navigate(Destination.EditProfile) }
+            )
         )
     }
     composable(

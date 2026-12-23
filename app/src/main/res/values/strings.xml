@@ -273,66 +273,32 @@
     <string name="meetups_create">Crear quedada</string>
     <string name="meetups_empty">Sin quedadas activas</string>
     <string name="meetups_empty_filters">Sin quedadas con estos filtros</string>
-    <string name="meetups_view_map">VER MAPA DE QUEDADAS</string>
-    <string name="meetups_hide_map">OCULTAR MAPA</string>
-    <string name="meetups_filter_all">Todos</string>
     <string name="meetups_filter_following">Seguidos</string>
-    <string name="meetups_filter_women">No mixto</string>
-    <string name="meetups_filter_open">Abierto</string>
     <string name="meetups_filter_school">Escuela</string>
-    <string name="meetups_filter_clear">Quitar filtro</string>
-    <string name="meetups_alert">Alertas de quedadas</string>
-    <string name="meetups_joined">Unido</string>
-    <string name="meetups_full">Completa</string>
-    <string name="meetups_members">%d miembros</string>
-    <string name="meetups_spots_left">%d plazas libres</string>
+    <string name="meetups_joined">Apuntado</string>
+    <string name="meetups_full">Llena</string>
 
     <!-- Meetup detail -->
     <string name="meetup_detail_title">Quedada</string>
-    <string name="meetup_detail_organized_by">ORGANIZA</string>
-    <string name="meetup_detail_details">DETALLES</string>
     <string name="meetup_detail_description_hint">Añade detalles: material, nivel, punto de encuentro…</string>
-    <string name="meetup_detail_no_material_chat">Sin material indicado</string>
-    <string name="meetup_detail_add_gear">+ Añadir</string>
-    <string name="meetup_detail_participants">PARTICIPANTES</string>
-    <string name="meetup_detail_join">UNIRSE A LA QUEDADA</string>
-    <string name="meetup_detail_leave">SALIR DE LA QUEDADA</string>
-    <string name="meetup_detail_leave_confirm">¿Seguro que quieres salir de esta quedada?</string>
     <string name="meetup_detail_delete">Eliminar quedada</string>
     <string name="meetup_detail_delete_confirm">Se eliminará la quedada y su chat de grupo. ¿Continuar?</string>
-    <string name="meetup_detail_women_gate">Solo pueden unirse personas con género Mujer. Ve a Perfil → Editar perfil → Género.</string>
-    <string name="meetup_detail_follow_gate">Solo puedes unirte si sigues al organizador o te sigue.</string>
-    <string name="meetup_detail_full">La quedada está completa.</string>
     <string name="meetup_detail_kick">Expulsar</string>
-    <string name="meetup_detail_report_reason_spam">Spam</string>
     <string name="meetup_detail_report_reason_inappropriate">Contenido inapropiado</string>
     <string name="meetup_detail_report_reason_harassment">Acoso</string>
-    <string name="meetup_detail_report_reason_other">Otro</string>
     <string name="meetup_detail_report_done">Denuncia enviada</string>
 
     <!-- Create meetup -->
     <string name="create_meetup_title">Nueva quedada</string>
-    <string name="create_meetup_name">Nombre de la quedada</string>
-    <string name="create_meetup_school">Escuela</string>
     <string name="create_meetup_school_search">Buscar escuela…</string>
-    <string name="create_meetup_days">Días</string>
-    <string name="create_meetup_privacy">Privacidad</string>
     <string name="create_meetup_privacy_open">Abierta</string>
     <string name="create_meetup_privacy_followers">Seguidos/Seguidores</string>
     <string name="create_meetup_privacy_women">No mixto</string>
-    <string name="create_meetup_limit">Límite de plazas</string>
-    <string name="create_meetup_no_limit">Sin límite</string>
-    <string name="create_meetup_photo">Foto de la quedada</string>
-    <string name="create_meetup_create">CREAR QUEDADA</string>
 
     <!-- Meetup alert -->
     <string name="meetup_alert_title">Alertas de quedadas</string>
-    <string name="meetup_alert_enabled">Alertas activadas</string>
-    <string name="meetup_alert_days">Te avisamos cuando alguien cree una quedada estos días:</string>
 
     <!-- Gear items -->
-    <string name="gear_cintas">Cintas</string>
-    <string name="gear_cuerda">Cuerdas</string>
 
     <!-- Submit school -->
     <string name="submit_school_title">Proponer escuela</string>
@@ -498,7 +464,6 @@
 
     <!-- Share -->
     <string name="share_school_prefix">Mira esta escuela de escalada en Cumbre:</string>
-    <string name="share_meetup_prefix">¡Quedada para escalar!</string>
     <string name="share_download">Descarga la app:</string>
     <string name="a11y_toggle_theme">Cambiar entre tema claro y oscuro</string>
     <string name="a11y_fullscreen_map">Mapa a pantalla completa</string>
@@ -560,16 +525,11 @@
     <string name="school_detail_screen_quitar_de_favoritos">Quitar de favoritos</string>
     <string name="school_detail_screen_anadir_a_favoritos">Añadir a favoritos</string>
     <string name="school_detail_screen_sin_conexion">● SIN CONEXIÓN</string>
-    <string name="create_meetup_screen_anadir_foto">AÑADIR FOTO</string>
     <string name="gender_gate_dialog_quedadas_no_mixto">Quedadas «No Mixto»</string>
     <string name="meetup_alert_screen_recibe_una_notificacion_cuando">Recibe una notificación cuando se cree una quedada que te interese</string>
-    <string name="meetup_alert_screen_avisame_solo_de_una">Avísame solo de una escuela en concreto, o de cualquiera</string>
     <string name="meetup_alert_screen_necesitas_indicar_tu_genero">Necesitas indicar tu género como Mujer en tu perfil para usar este filtro.</string>
-    <string name="meetup_alert_screen_avisame_solo_de_quedadas">Avísame solo de quedadas a menos de X km de mi ubicación</string>
-    <string name="meetup_alert_screen_avisame_si_la_quedada">Avísame si la quedada incluye alguno de estos días (vacío = cualquier día)</string>
     <string name="meetup_detail_screen_seguro_que_quieres_salir">¿Seguro que quieres salir? Puede que no puedas volver a unirte.</string>
     <string name="meetup_detail_screen_solo_pueden_unirse_personas">Solo pueden unirse personas con género Mujer en su perfil.\nVe a Perfil → Editar perfil → Género.</string>
-    <string name="meetups_map_panel_topografico_satelite">Topográfico/Satélite</string>
     <string name="notifications_screen_borrar_todas">¿Borrar todas?</string>
     <string name="notifications_screen_se_eliminaran_todas_tus">Se eliminarán todas tus notificaciones. No se puede deshacer.</string>
     <string name="add_block_sheet_anadir_bloque">Añadir bloque</string>
@@ -802,53 +762,28 @@
     <string name="school_detail_screen_v2_error_1_s">Error: %1$s</string>
     <string name="login_screen_v2_al_continuar_aceptas_los_terminos">Al continuar aceptas los términos y la política de privacidad.</string>
     <string name="login_screen_v2_meteomontana">MeteoMontana</string>
-    <string name="create_meetup_screen_v2_sin_resultados">Sin resultados</string>
-    <string name="create_meetup_screen_v2_ej_zarzalejo_pedriza">Ej. Zarzalejo, Pedriza…</string>
-    <string name="create_meetup_screen_v2_buscar_escuela">Buscar escuela</string>
-    <string name="create_meetup_screen_v2_quedada_no_mixto_solo_pueden">Quedada No Mixto: solo pueden participar personas con género Mujer en su perfil. Si no lo tienes configurado, ve a Perfil → Editar perfil → Género.</string>
-    <string name="create_meetup_screen_v2_ej_quedar_en_pedriza">Ej. Quedar en Pedriza</string>
-    <string name="create_meetup_screen_v2_foto_de_la_quedada">Foto de la quedada</string>
     <string name="gender_gate_dialog_v2_entendido">Entendido</string>
     <string name="gender_gate_dialog_v2_editar_perfil">Editar perfil</string>
     <string name="gender_gate_dialog_v2_las_quedadas_no_mixto_son">Las quedadas «No Mixto» son solo para perfiles con género Mujer. Si eres mujer y aún no lo has indicado, ponlo en tu perfil y podrás crearlas y unirte.</string>
-    <string name="meetup_alert_screen_v2_sin_resultados">Sin resultados</string>
-    <string name="meetup_alert_screen_v2_ej_zarzalejo_pedriza">Ej. Zarzalejo, Pedriza…</string>
-    <string name="meetup_alert_screen_v2_buscar_escuela">Buscar escuela</string>
     <string name="meetup_alert_screen_v2_activar_alertas">Activar alertas</string>
-    <string name="meetup_detail_screen_v2_indica_el_material_que_llevas">Indica el material que llevas a la quedada</string>
     <string name="meetup_detail_screen_v2_selecciona_el_motivo">Selecciona el motivo:</string>
     <string name="meetup_detail_screen_v2_denunciar_quedada">Denunciar quedada</string>
     <string name="meetup_detail_screen_v2_material_nivel_punto_de_encuentro">Material, nivel, punto de encuentro, hora…</string>
     <string name="meetup_detail_screen_v2_detalles_de_la_quedada">Detalles de la quedada</string>
-    <string name="meetup_detail_screen_v2_expulsar">EXPULSAR</string>
     <string name="meetup_detail_screen_v2_expulsar_a_1_s">¿Expulsar a %1$s?</string>
     <string name="meetup_detail_screen_v2_expulsar_participante">Expulsar participante</string>
-    <string name="meetup_detail_screen_v2_aforo_completo">AFORO COMPLETO</string>
-    <string name="meetup_detail_screen_v2_eres_el_organizador">Eres el organizador</string>
     <string name="meetup_detail_screen_v2_no_se_pudo_cargar_la">No se pudo cargar la quedada</string>
-    <string name="meetup_detail_screen_v2_salir">SALIR</string>
     <string name="meetup_detail_screen_v2_salir_de_la_quedada">Salir de la quedada</string>
     <string name="meetup_detail_screen_v2_eliminar">Eliminar</string>
     <string name="meetups_map_panel_v2_modalidad">MODALIDAD</string>
     <string name="meetups_map_panel_v2_dist">DIST.</string>
     <string name="meetups_map_panel_v2_ver">VER</string>
-    <string name="meetups_map_panel_v2_1_s_quedada_2_s">%1$s quedada%2$s activa%3$s</string>
-    <string name="meetups_map_panel_v2_cerrar_pantalla_completa">Cerrar pantalla completa</string>
-    <string name="meetups_map_panel_v2_ver_2">VER</string>
-    <string name="meetups_map_panel_v2_1_s_quedada_2_s_2">%1$s quedada%2$s activa%3$s</string>
-    <string name="meetups_map_panel_v2_pantalla_completa">Pantalla completa</string>
-    <string name="meetups_map_panel_v2_no_hay_quedadas_con_ubicacion">No hay quedadas con ubicación para mostrar en el mapa</string>
-    <string name="meetups_map_panel_v2_1_s_escuela_2_s">%1$s escuela%2$s</string>
     <string name="meetups_screen_v2_sin_resultados">Sin resultados</string>
     <string name="meetups_screen_v2_ej_zarzalejo_pedriza">Ej. Zarzalejo, Pedriza…</string>
     <string name="meetups_screen_v2_buscar_escuela">Buscar escuela</string>
-    <string name="meetups_screen_v2_entendido">ENTENDIDO</string>
-    <string name="meetups_screen_v2_para_ver_y_participar_en">Para ver y participar en quedadas No Mixto necesitas indicar tu género como Mujer en tu perfil.\n\nVe a Perfil → Editar perfil → Género.</string>
-    <string name="meetups_screen_v2_quedadas_no_mixto">Quedadas No Mixto</string>
     <string name="meetups_screen_v2_crea_una_para_quedar_a">Crea una para quedar a escalar</string>
     <string name="meetups_screen_v2_no_se_pudo_cargar">No se pudo cargar</string>
     <string name="meetups_offline">Sin conexión. Las quedadas se cargarán cuando vuelvas a tener cobertura</string>
-    <string name="meetups_screen_v2_crear_quedada">Crear quedada</string>
     <string name="meetups_screen_v2_configurar_alertas">Configurar alertas</string>
     <string name="meetups_screen_v2_recargar">Recargar</string>
     <string name="notifications_screen_v2_borrar">Borrar</string>
@@ -948,7 +883,6 @@
     <string name="favorites_widget_v2_marca_favoritas">Marca escuelas favoritas en la app</string>
     <string name="map_mini_cards_v3_ver_piedras">VER PIEDRAS</string>
     <string name="map_mini_cards_v3_ocultar_piedras">OCULTAR PIEDRAS</string>
-    <string name="meetup_alert_screen_v3_cualquier_escuela">Cualquier escuela</string>
     <string name="meetup_alert_screen_v3_guardar_alerta">GUARDAR ALERTA</string>
     <string name="meetup_alert_screen_v3_desactivar_alerta">DESACTIVAR ALERTA</string>
     <string name="common_saving_caps">GUARDANDO…</string>
@@ -1039,17 +973,7 @@
     <string name="school_detail_screen_v3_toca_una_piedra_en_el">Toca una piedra en el mapa para ver sus bloques o vías. El círculo ○ marca un ascenso como hecho y lo guarda en tu diario.</string>
     <string name="school_detail_screen_v3_despliega_el_mapa_de_abajo">Despliega el mapa de abajo y usa + PROPONER para añadir piedras, parkings o sectores que falten. Un admin lo revisa.</string>
     <string name="school_detail_screen_v3_toca_arriba_para_guardar_esta">Toca ↓ (arriba) para guardar esta escuela y verla sin conexión, incluyendo el mapa y las piedras.</string>
-    <string name="create_meetup_screen_v3_limite_de_participantes_opcional">LÍMITE DE PARTICIPANTES (opcional)</string>
-    <string name="create_meetup_screen_v3_disciplina_opcional">DISCIPLINA (opcional)</string>
-    <string name="create_meetup_screen_v3_dias_elige_uno_o_varios">DÍAS (elige uno o varios)</string>
-    <string name="create_meetup_screen_v3_foto_del_grupo_opcional">FOTO DEL GRUPO (opcional)</string>
-    <string name="meetup_alert_screen_v3_dias">DÍAS</string>
     <string name="meetup_alert_screen_v3_sin_limite">Sin límite</string>
-    <string name="meetup_alert_screen_v3_no_mixto">No mixto</string>
-    <string name="meetup_alert_screen_v3_tipo_de_quedada">TIPO DE QUEDADA</string>
-    <string name="meetup_alert_screen_v3_quitar_filtro_de_escuela">Quitar filtro de escuela</string>
-    <string name="meetup_detail_screen_v3_sin_detalles">Sin detalles</string>
-    <string name="meetup_detail_screen_v3_anade_detalles_material_nivel_hora">Añade detalles (material, nivel, hora...)</string>
     <string name="notifications_screen_v3_aqui_te_avisaremos_de_nuevos">Aquí te avisaremos de nuevos seguidores, solicitudes, mensajes y novedades de tus propuestas.</string>
     <string name="add_block_sheet_v3_notas_opcional">NOTAS (opcional)</string>
     <string name="add_block_sheet_v3_sector_opcional">SECTOR (opcional)</string>
@@ -1143,17 +1067,10 @@
     <string name="school_detail_screen_v4_indice">📊 Índice *</string>
     <string name="school_detail_screen_v4_hace_h">hace %1$s h</string>
     <string name="school_detail_screen_v4_hace_min">hace %1$s min</string>
-    <string name="meetups_map_panel_v4_tu_ubicacion">Tu ubicación</string>
     <string name="meetups_map_panel_v4_ver_mapa_de_quedadas">VER MAPA DE QUEDADAS</string>
     <string name="meetups_map_panel_v4_ocultar_mapa">OCULTAR MAPA</string>
     <string name="meetups_screen_v4_bloque_via">Bloque + Vía</string>
-    <string name="meetups_screen_v4_no_mixto">No mixto</string>
     <string name="meetups_screen_v4_cualquier_dia">Cualquier día</string>
-    <string name="meetups_screen_v4_dias">DÍAS</string>
-    <string name="meetups_screen_v4_tipo_de_grupo">TIPO DE GRUPO</string>
-    <string name="meetups_screen_v4_toca_la_campana_de_arriba">🔔 Toca la campana de arriba para crear ALERTAS: te avisamos cuando alguien cree una quedada en los días, escuela o distancia que te interesan.</string>
-    <string name="meetups_screen_v4_crea_quedadas_filtra_por_dia">Crea quedadas, filtra por día o distancia, y toca una quedada para ver su detalle o entrar al chat si ya estás unido.</string>
-    <string name="meetups_screen_v4_quedar_a_escalar">Quedar a escalar</string>
     <string name="meetups_view_model_v4_para_filtrar_por_no_mixto">Para filtrar por No Mixto necesitas indicar tu género como Mujer en tu perfil.</string>
     <string name="meetups_view_model_v4_error_al_crear_la_quedada">Error al crear la quedada</string>
     <string name="meetups_view_model_v4_la_quedada_esta_completa">La quedada está completa.</string>
@@ -1202,7 +1119,6 @@
     <string name="w_precip_caps">PRECIPITACIONES</string>
     <string name="w_storms_caps">TORMENTAS</string>
     <string name="w_temps_caps">TEMPERATURAS</string>
-    <string name="w_all_caps">TODAS</string>
     <string name="school_map_orientation_short">ORIENT.</string>
     <string name="school_map_view_sector_fallback">Sector</string>
     <string name="school_map_view_parking_fallback">Parking</string>
@@ -1221,11 +1137,7 @@
     <string name="w_send_caps">ENVIAR</string>
     <string name="w_privacy_caps">PRIVACIDAD</string>
     <string name="w_any">Cualquiera</string>
-    <string name="w_both">Ambas</string>
     <string name="w_discipline_caps">MODALIDAD</string>
-    <string name="w_discipline2_caps">DISCIPLINA</string>
-    <string name="w_open_pl">Abiertas</string>
-    <string name="w_open">Abierta</string>
     <string name="w_following">Siguiendo</string>
     <string name="w_date_caps">FECHA</string>
     <string name="w_grade_caps">GRADO</string>
@@ -1313,7 +1225,6 @@
     <string name="welcome_scale_fair">50–69 regular</string>
     <string name="welcome_scale_bad">&lt;50 mal día</string>
     <string name="welcome_location_note">Usamos tu ubicación solo para ordenar las escuelas por cercanía y centrar el mapa. Se queda en tu móvil.</string>
-    <string name="meetups_active_count">%1$d activas</string>
     <string name="schools_filters_with_count">FILTROS (%1$d)</string>
     <string name="schools_summary_upto_km">Hasta %1$d km</string>
     <string name="schools_summary_any_distance">Cualquier distancia</string>
@@ -1711,9 +1622,6 @@
     <string name="gym_disc_outdoor">Muro al aire libre</string>
     <string name="create_meetup_place_school">Escuela</string>
     <string name="create_meetup_place_gym">Rocódromo</string>
-    <string name="create_meetup_gym_search">Buscar rocódromo…</string>
-    <string name="create_meetup_gym_search_title">Buscar rocódromo</string>
-    <string name="create_meetup_grade_label">GRADO ORIENTATIVO (OPCIONAL)</string>
     <string name="create_meetup_rope_team">Cordada (1 persona)</string>
     <string name="gym_open_always">Abierto · 24 h</string>
     <plurals name="gym_see_results">
@@ -1765,9 +1673,7 @@
     <string name="gym_here_join">Unirme</string>
     <string name="gym_here_leave">Ya no estoy</string>
     <string name="gym_here_error">No se pudo actualizar «Aquí»</string>
-    <string name="gym_create_meetup">Crear quedada aquí</string>
     <string name="gym_meetup_default_name">Quedada en %1$s</string>
-    <string name="gym_meetup_place_label">Rocódromo</string>
     <string name="gym_fix_cta">¿Algo no es así? Corregir</string>
     <string name="gym_fix_title">Corregir datos</string>
     <string name="gym_fix_what">¿Qué no es correcto?</string>
@@ -1804,52 +1710,32 @@
     <string name="mw_step2_q">¿Qué vais\na hacer?</string>
     <string name="mw_step3_q">Material y detalles</string>
     <string name="mw_place_school_hint">Busca escuela o zona</string>
-    <string name="mw_nearby">Cerca de ti</string>
-    <string name="mw_results">Resultados</string>
     <string name="mw_no_results">Sin resultados</string>
     <string name="mw_when">¿Cuándo?</string>
-    <string name="mw_next">SIGUIENTE →</string>
-    <string name="mw_back">← ATRÁS</string>
     <string name="mw_boulder_title">Bloque</string>
-    <string name="mw_boulder_sub">Crashpad y a probar.</string>
     <string name="mw_route_title">Vía</string>
-    <string name="mw_route_sub">Con cuerda.</string>
     <string name="mw_partners_q">¿Cuántos buscáis?</string>
     <string name="mw_rope_team_hint">Vía de cordada · busco 1 compañero</string>
-    <string name="mw_grade">Grado orientativo</string>
-    <string name="mw_grade_hint">Opcional. Vale para roca y rocódromo.</string>
-    <string name="mw_gear">Material mínimo</string>
-    <string name="mw_gear_hint">Lo que tiene que haber entre los apuntados. Opcional.</string>
     <string name="mw_summary">Resumen</string>
     <string name="mw_privacy_open_sub">Cualquiera de Cumbre</string>
     <string name="mw_privacy_followers_sub">Gente a la que sigues</string>
     <string name="mw_privacy_women_sub">Solo mujeres y personas no binarias</string>
-    <string name="mw_limit">Límite de participantes</string>
-    <string name="mw_limit_max">como máximo</string>
     <string name="mw_photo_add">Añadir foto (opcional)</string>
     <string name="mw_photo_change">Cambiar foto</string>
     <string name="mw_name_label">Nombre (opcional)</string>
-    <string name="meetup_facts_rope_team">Vía de cordada</string>
     <string name="meetup_facts_level">Nivel %1$s</string>
-    <string name="meetup_gear_title">Material mínimo</string>
     <string name="meetup_gear_missing">Falta material: si puedes, llévalo.</string>
     <string name="meetup_gear_ok">El material está cubierto.</string>
-    <string name="meetup_full_chip">Completa</string>
     <plurals name="meetup_spots_left">
         <item quantity="one">Queda %1$d plaza</item>
         <item quantity="other">Quedan %1$d plazas</item>
     </plurals>
-    <string name="meetup_chip_going_of">%1$d de %2$d</string>
     <plurals name="meetup_chip_going">
         <item quantity="one">%1$d persona</item>
         <item quantity="other">%1$d personas</item>
     </plurals>
-    <string name="meetup_gear_group">Material del grupo</string>
-    <string name="meetup_gear_covered">%1$d de %2$d cubierto</string>
     <string name="meetup_detail_organized_by_short">Organiza</string>
-    <string name="meetups_radius_chip">Radio %1$d km</string>
     <string name="gym_train_edit_day">Editar este día</string>
-    <string name="meetup_chat_n">Abrir chat · %1$d</string>
     <plurals name="gym_stats_visits">
         <item quantity="one">%1$d sesión</item>
         <item quantity="other">%1$d sesiones</item>
@@ -1887,7 +1773,6 @@
         <item quantity="one">hace %1$d mes</item>
         <item quantity="other">hace %1$d meses</item>
     </plurals>
-    <string name="meetup_open_chat">Chat de la quedada</string>
     <string name="gym_train_title">Rocódromo</string>
     <string name="gym_train_week">Semana</string>
     <string name="gym_train_month">Mes</string>
@@ -2013,8 +1898,6 @@
     <string name="gym_sheet_remove_workout">Quitar entreno</string>
     <string name="mw_modality_both">Modalidad · puedes marcar las dos</string>
     <string name="mw_grade_group">Grado del grupo</string>
-    <string name="mw_grade_range">de %1$s a %2$s</string>
-    <string name="mw_both_title">Bloque y vía</string>
     <string name="mw_gear_tap">Material mínimo · toca lo que haga falta</string>
     <string name="mw_message">Mensaje</string>
     <string name="mw_message_hint">Cuenta qué planeáis (opcional)</string>
@@ -2068,8 +1951,6 @@
     <string name="profile_card_gyms">Rocódromos</string>
     <string name="profile_card_ascents">Ascensiones</string>
     <string name="profile_card_max">Máximo</string>
-    <string name="meetup_rope_route_label">Vía de cordada</string>
-    <string name="meetup_list_material">Material</string>
     <string name="gym_order_cats">Categorías</string>
     <string name="gym_order_gyms">Rocódromos</string>
     <string name="gym_order_gyms_hint">Los favoritos van primero hasta que los ordenes a mano.</string>
@@ -2179,7 +2060,6 @@
     <string name="propose_guide_draw_body">Pulsa «Dibujar líneas», debajo de la lista, y marca por dónde va sobre la foto.</string>
     <string name="propose_guide_send_title">ENVIAR</string>
     <string name="propose_guide_send_body">Ya está. Revísalo y pulsa Enviar, arriba. Un admin lo revisa antes de publicarlo.</string>
-    <string name="meetups_sheet_see">VER %1$d QUEDADAS</string>
     <string name="photo_source_title">¿CÓMO QUIERES LA FOTO?</string>
     <string name="photo_source_camera">Hacer foto ahora</string>
     <string name="photo_source_gallery">Elegir de galería</string>

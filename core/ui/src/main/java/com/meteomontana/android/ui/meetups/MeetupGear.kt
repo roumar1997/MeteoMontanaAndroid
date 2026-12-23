@@ -1,39 +1,28 @@
 package com.meteomontana.android.ui.meetups
 
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.util.AppText
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.meteomontana.android.domain.model.MeetupMember
-import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.core.ui.R
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
+import com.meteomontana.android.domain.model.MeetupMember
+import com.meteomontana.android.ui.components.floating.CumbreSwitch
+import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.theme.Spacing
+import com.meteomontana.android.util.AppText
 
 // Material de una quedada: leer y sumar el de cada persona, la sección, el diálogo para editarlo y sus controles.
 
@@ -65,10 +54,10 @@ fun gearItemsForDiscipline(discipline: String?): List<Pair<String, String>> = wh
 }
 
 fun gearLabel(key: String, count: Int = 2): String = when (key) {
-    "crashpads" -> if (count == 1) "crashpad" else "crashpads"
-    "cintas" -> if (count == 1) "cinta" else "cintas"
-    "cuerda" -> if (count == 1) "cuerda" else "cuerdas"
-    "grigri" -> "gri-gri"
+    "crashpads" -> AppText.get(if (count == 1) R.string.gear_one_crashpad else R.string.gear_many_crashpads)
+    "cintas" -> AppText.get(if (count == 1) R.string.gear_one_quickdraw else R.string.gear_many_quickdraws)
+    "cuerda" -> AppText.get(if (count == 1) R.string.gear_one_rope else R.string.gear_many_ropes)
+    "grigri" -> AppText.get(R.string.gear_grigri).lowercase()
     else -> key
 }
 
@@ -106,87 +95,6 @@ fun totalGearSummary(members: List<MeetupMember>): String {
 
 // ── Gear section composable ─────────────────────────────────────────────────
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun GearSection(
-    meetup: com.meteomontana.android.domain.model.Meetup,
-    myUid: String?,
-    isCreator: Boolean,
-    onEditGear: () -> Unit
-) {
-    val totals = totalGear(meetup.members)
-
-    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        // Eyebrow
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Icon(CumbreIcons.Backpack, null, Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.meetup_detail_material), style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        // Total pills
-        if (totals.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                totals.forEach { (key, count) ->
-                    Row(
-                        modifier = Modifier.clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("$count", style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        Text(gearLabel(key, count), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        } else {
-            Text(stringResource(R.string.meetup_detail_no_material),
-                style = MaterialTheme.typography.bodySmall,
-                fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        // Per-member breakdown
-        meetup.members.forEach { member ->
-            val gear = gearSummaryText(member.gearJson)
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                MemberAvatar(member.photoUrl, 28.dp)
-                Text(member.displayName ?: member.username ?: member.uid.take(6),
-                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f, fill = false))
-                if (gear.isNotEmpty()) {
-                    Text(gear, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    Text(stringResource(R.string.meetup_detail_no_gear), style = MaterialTheme.typography.bodySmall,
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
-                }
-            }
-        }
-
-        // Edit button (only if joined or creator)
-        if (meetup.joined || isCreator) {
-            OutlinedButton(
-                onClick = onEditGear,
-                shape = RoundedCornerShape(2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(CumbreIcons.Pencil, null, Modifier.size(16.dp))
-                Spacer(Modifier.size(6.dp))
-                Text(stringResource(R.string.meetup_detail_edit_gear), style = MaterialTheme.typography.labelMedium)
-            }
-        }
-    }
-}
-
 /** Sí/no para material que no se cuenta (cuerda, grigri): lo llevas o no. */
 @Composable
 fun GearToggle(label: String, checked: Boolean, onToggle: () -> Unit) {
@@ -197,7 +105,7 @@ fun GearToggle(label: String, checked: Boolean, onToggle: () -> Unit) {
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = { onToggle() })
+        CumbreSwitch(checked, { onToggle() })
     }
 }
 

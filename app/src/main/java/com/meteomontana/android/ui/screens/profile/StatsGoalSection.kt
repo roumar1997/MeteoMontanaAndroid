@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.components.floating.CumbreSwitch
 import com.meteomontana.android.ui.components.achievementText
 import com.meteomontana.android.ui.components.tierColor
 import androidx.compose.foundation.background
@@ -334,7 +335,7 @@ private fun TierFilterBar(items: List<Achievement>, selected: Int?, onSelect: (I
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.ach_filter_only_got), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f))
-        androidx.compose.material3.Switch(checked = onlyGot, onCheckedChange = onOnlyGot)
+        CumbreSwitch(onlyGot, onOnlyGot)
     }
 }
 

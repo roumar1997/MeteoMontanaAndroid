@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.components.floating.CumbreSwitch
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.SkeletonList
 import com.meteomontana.android.ui.components.SkeletonSchoolRow
@@ -28,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -252,7 +252,7 @@ fun WeekendAlertScreen(
                 Text(stringResource(R.string.weekend_alert_screen_v2_activada_2), style = EyebrowTextStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f))
-                Switch(checked = s.enabled, onCheckedChange = viewModel::setEnabled)
+                CumbreSwitch(s.enabled, viewModel::setEnabled)
             }
 
             Spacer(Modifier.height(Spacing.lg))
@@ -272,7 +272,7 @@ fun WeekendAlertScreen(
                 Text(stringResource(R.string.weekend_alert_screen_v2_activada), style = EyebrowTextStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f))
-                Switch(checked = s.optimalEnabled, onCheckedChange = viewModel::setOptimalEnabled)
+                CumbreSwitch(s.optimalEnabled, viewModel::setOptimalEnabled)
             }
             if (s.optimalEnabled) {
                 Spacer(Modifier.height(Spacing.sm))

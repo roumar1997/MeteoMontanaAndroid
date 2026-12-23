@@ -1,7 +1,5 @@
 package com.meteomontana.android.ui.screens.detail
 
-import com.meteomontana.android.ui.components.EasyGrade
-import com.meteomontana.android.ui.components.GradePill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -41,6 +38,9 @@ import com.meteomontana.android.domain.usecase.schools.BetaHeights
 import com.meteomontana.android.domain.util.StoneFilter
 import com.meteomontana.android.domain.util.gradeArgb
 import com.meteomontana.android.domain.util.isStone
+import com.meteomontana.android.ui.components.EasyGrade
+import com.meteomontana.android.ui.components.GradePill
+import com.meteomontana.android.ui.components.floating.CumbreSwitch
 import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.FloatingFilterSheet
 import com.meteomontana.android.ui.components.floating.FloatingSegment
@@ -48,7 +48,6 @@ import com.meteomontana.android.ui.components.floating.FloatingSegmented
 import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
-import com.meteomontana.android.ui.theme.terraFillColor
 import com.meteomontana.android.util.AppText
 
 /** Cuántas vías se enseñan dentro de la hoja; el resto se ve en el mapa y en la guía. */
@@ -143,8 +142,7 @@ private fun BetaSwitch(on: Boolean, onToggle: () -> Unit) {
             Text(stringResource(R.string.fl_with_beta_title), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp))
             Text(stringResource(R.string.fl_with_beta_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp))
         }
-        Switch(on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = terraFillColor(), checkedThumbColor = Color.White,
-            uncheckedTrackColor = MaterialTheme.colorScheme.outline, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent))
+        CumbreSwitch(on, onChange = null)
     }
 }
 

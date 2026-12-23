@@ -126,11 +126,11 @@ object GuideCatalog {
         ),
         "meetups" to listOf(
             GuideStep("meetups.create", "Crea una quedada",
-                "Con + eliges escuela, días, privacidad y plazas, y la gente se une."),
+                "Con «+ Crear» eliges sitio, días y quién puede ir, y la gente se apunta."),
             GuideStep("meetups.alert", "Alertas",
                 "La campana te avisa cuando alguien crea una quedada en los días, la escuela o la distancia que te interesan."),
             GuideStep("meetups.filters", "Filtra",
-                "FILTROS deja solo las quedadas de ciertos días, distancia o tipo de grupo, y se guardan para la próxima vez.")
+                "El botón de filtros deja solo las quedadas de ciertos días, distancia o tipo de grupo, y se guardan para la próxima vez.")
         ),
         "profile" to listOf(
             GuideStep("profile.diary", "Tu diario",
@@ -227,11 +227,11 @@ object GuideCatalog {
         ),
         "meetups" to listOf(
             GuideStep("meetups.create", "Create a meetup",
-                "With + you choose the crag, days, privacy and places, and people join."),
+                "With “+ Create” you choose place, days and who can go, and people join."),
             GuideStep("meetups.alert", "Alerts",
                 "The bell tells you when someone creates a meetup on the days, crag or distance you care about."),
             GuideStep("meetups.filters", "Filter",
-                "FILTERS keeps only meetups on certain days, distance or group type, and remembers them for next time.")
+                "The filter button keeps only meetups on certain days, distance or group type, and remembers them for next time.")
         ),
         "profile" to listOf(
             GuideStep("profile.diary", "Your logbook",
