@@ -1,5 +1,6 @@
 package com.meteomontana.android.data.repository
 
+import com.meteomontana.android.domain.model.OfflineException
 import com.meteomontana.android.data.api.KtorFeedApi
 import com.meteomontana.android.data.api.dto.FeedPostDto
 import com.meteomontana.android.data.api.dto.PublishFeedRequest
@@ -42,7 +43,7 @@ class KtorFeedRepository(
         }
         val sinRedConocida = networkMonitor?.isOnlineNow() == false
         val page = try {
-            if (sinRedConocida) error("Sin conexión") else api.getFeed(scope, before, limit, uid)
+            if (sinRedConocida) throw OfflineException() else api.getFeed(scope, before, limit, uid)
         } catch (t: Throwable) {
             // Sin red: última primera página buena de este scope, si existe.
             val cached = runCatching {

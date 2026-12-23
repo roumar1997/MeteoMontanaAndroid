@@ -1,20 +1,16 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.components.floating.SheetField
 import com.meteomontana.android.ui.icons.CumbreIcons
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,8 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,7 +43,6 @@ import com.meteomontana.android.ui.components.PersonAvatar
 import com.meteomontana.android.ui.components.ReportDialog
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetNote
-import com.meteomontana.android.ui.components.floating.floatingCardColor
 import com.meteomontana.android.ui.components.relativeTime
 import com.meteomontana.android.ui.theme.Sans
 
@@ -121,28 +114,5 @@ private fun CommentField(blockId: String, lineId: String, vm: LineCommentsViewMo
                 if (ok) draft = "" else android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_LONG).show()
             }
         }) { Icon(CumbreIcons.Send, stringResource(R.string.line_comments_section_v2_enviar), Modifier.size(21.dp), tint = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
-    }
-}
-
-/** Campo de texto en píldora, como todos los de las hojas. */
-@Composable
-internal fun SheetField(
-    value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, maxLines: Int = 1, onCard: Boolean = false,
-    leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null
-) {
-    val ink = MaterialTheme.colorScheme.onBackground
-    val style = TextStyle(fontFamily = Sans, fontSize = 15.sp, color = ink)
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (onCard) floatingCardColor() else MaterialTheme.colorScheme.surface)
-            .defaultMinSize(minHeight = 46.dp).padding(start = 16.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        leading?.invoke()
-        BasicTextField(
-            value, onChange, Modifier.weight(1f).padding(vertical = 10.dp), textStyle = style, singleLine = maxLines == 1, maxLines = maxLines, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
-        ) { field ->
-            Box { if (value.isEmpty()) Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, style = style.copy(color = Color.Unspecified)); field() }
-        }
-        trailing?.invoke()
     }
 }

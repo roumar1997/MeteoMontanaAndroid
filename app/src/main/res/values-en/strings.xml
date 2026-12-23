@@ -15,7 +15,7 @@
     <string name="feed_kind_project_done">PROJECT SENT</string>
     <string name="feed_kind_new_block">NEW BOULDER</string>
     <string name="feed_empty_following">You aren\'t following anyone yet.\nFollow other climbers to see their activity here.</string>
-    <string name="feed_empty_following_cta">SEARCH USERS</string>
+    <string name="feed_empty_following_cta">Search users</string>
     <string name="feed_empty_all">No activity yet.\nTick a climb and start the feed.</string>
     <string name="feed_like">Like</string>
     <string name="feed_comments_title">Comments</string>
@@ -52,8 +52,8 @@
     <string name="feed_pref_never">Never</string>
     <string name="feed_post_title">Post</string>
     <string name="feed_post_gone">This post no longer exists</string>
-    <string name="feed_report_post">REPORT POST</string>
-    <string name="feed_report_comment">REPORT COMMENT</string>
+    <string name="feed_report_post">Report post</string>
+    <string name="feed_report_comment">Report comment</string>
     <string name="feed_report">Report</string>
     <string name="weather_toggle_weather">WEATHER</string>
     <string name="weather_toggle_radar">RADAR</string>
@@ -64,7 +64,7 @@
     <string name="feed_share_stories">STORIES</string>
     <string name="feed_posts_section">Posts</string>
     <string name="feed_posts_empty">No posts yet.</string>
-    <string name="feed_load_more">LOAD MORE</string>
+    <string name="feed_load_more">Load more</string>
     <string name="feed_my_posts_section">My posts</string>
     <string name="feed_add_celebration_photo">Add celebration photo</string>
     <string name="feed_take_photo">Take photo</string>
@@ -85,7 +85,7 @@
     <string name="submissions_tab_contributions">CONTRIBUTIONS</string>
     <string name="submissions_empty_proposals">No proposals yet</string>
     <string name="submissions_empty_contributions">No contributions yet</string>
-    <string name="submissions_empty_message">From a school map (+ PROPOSE) or with "+ Submit school" you can propose parkings, boulders, sectors or new schools. You\'ll see their status here.</string>
+    <string name="submissions_empty_message">What you propose shows up here with its status: stones, parkings, sectors, corrections or new schools.</string>
     <!-- Tipo de inicio (mismas claves que el editor de topos) -->
     <string name="line_variant_hint">Variant (optional)</string>
     <string name="force_update_eyebrow">UPDATE REQUIRED</string>
@@ -189,7 +189,7 @@
     <string name="common_offline">OFFLINE</string>
     <string name="common_ok">OK</string>
     <string name="common_report">Report</string>
-    <string name="common_retry">RETRY</string>
+    <string name="common_retry">Retry</string>
     <string name="common_search">Search</string>
     <string name="common_view_school">View school</string>
     <string name="common_yes">Yes</string>
@@ -208,7 +208,7 @@
     <string name="contribute_block_hint">The photo tells us which school it was taken at</string>
     <string name="contribute_school">A new school</string>
     <string name="contribute_school_hint">If the place isn\'t in the catalog</string>
-    <string name="contribute_title">CONTRIBUTE TO THE CATALOG</string>
+    <string name="contribute_title">Contribute to the catalog</string>
     <string name="create_meetup_privacy_followers">Followed/Followers</string>
     <string name="create_meetup_privacy_open">Open</string>
     <string name="create_meetup_privacy_women">Women only</string>
@@ -348,7 +348,7 @@
     <string name="propose_undo">UNDO</string>
     <string name="propose_view_my">VIEW MY PROPOSALS</string>
     <string name="saved_schools_empty">You haven\'t saved any school offline yet.</string>
-    <string name="schools_clear_filters">CLEAR FILTERS</string>
+    <string name="schools_clear_filters">Clear filters</string>
     <string name="schools_compare">COMPARE</string>
     <string name="schools_contribute">+ Contribute</string>
     <string name="schools_count">%d schools</string>
@@ -529,7 +529,7 @@
     <string name="boulder_form_dialog_numbering_note">No. = position on the wall (%1$s). Reorder with ▲▼.</string>
     <string name="approaches_title">APPROACHES</string>
     <string name="approaches_default_name">Approach</string>
-    <string name="beta_report_title">REPORT BETA LINK</string>
+    <string name="beta_report_title">Report beta link</string>
 
     <!-- Segunda pasada exhaustiva (Alvaro, 2026-09-17): textos sin tilde que la primera busqueda no detecto -->
     <string name="approaches_section_v2_seguir">FOLLOW</string>
@@ -552,7 +552,7 @@
     <string name="grade_filter_bar_v2_quitar_todo">CLEAR ALL</string>
     <string name="grade_filter_bar_v2_filtrar_por_grado">FILTER BY GRADE</string>
     <string name="hourly_heatmap_v2_ventana_optima">OPTIMAL WINDOW</string>
-    <string name="line_comments_section_v2_denunciar_comentario">REPORT COMMENT</string>
+    <string name="line_comments_section_v2_denunciar_comentario">Report comment</string>
     <string name="line_comments_section_v2_enviar">Send</string>
     <string name="line_comments_section_v2_denunciar">Report</string>
     <string name="line_comments_section_v2_borrar">Delete</string>
@@ -567,7 +567,7 @@
     <string name="notes_section_v2_foto_de_la_nota">Note photo</string>
     <string name="notes_section_v2_denunciar">Report</string>
     <string name="notes_section_v2_foto_de_la_nota_tocar">Note photo — tap to zoom</string>
-    <string name="notes_section_v2_denunciar_nota">REPORT NOTE</string>
+    <string name="notes_section_v2_denunciar_nota">Report note</string>
     <string name="notes_section_v2_sin_notas_aun_se_el">No notes yet. Be the first!</string>
     <string name="notes_section_v2_notas_comunitarias">COMMUNITY NOTES</string>
     <string name="processionary_info_sheet_v2_las_he_visto_antes_de">\"I\'ve seen them early\" turns the warning on even outside their typical season — it turns off by itself in a few weeks if no one else confirms it.</string>
@@ -580,7 +580,7 @@
     <string name="processionary_info_sheet_v2_las_he_visto_antes_de_2">I\'ve seen them early</string>
     <string name="processionary_info_sheet_v2_epoca_habitual_de_diciembre_a">Typical season: December to May (approximate).</string>
     <string name="processionary_info_sheet_v2_procesionaria_del_pino">Pine processionary</string>
-    <string name="report_dialog_v2_cancelar">CANCEL</string>
+    <string name="report_dialog_v2_cancelar">Cancel</string>
     <string name="school_map_v2_descartar">DISCARD</string>
     <string name="school_map_v2_guardar">SAVE</string>
     <string name="school_map_v2_descartar_2">DISCARD</string>
@@ -799,7 +799,7 @@
     <string name="submit_school_screen_v2_ej_la_pedriza">e.g.: La Pedriza</string>
     <string name="community_screen_v2_aportes">CONTRIBUTIONS</string>
     <string name="community_screen_v2_aun_no_hay_contribuciones_aprobadas">No contributions approved yet.\nBe the first to propose something!</string>
-    <string name="community_screen_v2_reintentar">RETRY</string>
+    <string name="community_screen_v2_reintentar">Retry</string>
     <string name="community_screen_v2_mayores_contribuidores">TOP CONTRIBUTORS</string>
     <string name="follow_requests_screen_v2_no_tienes_solicitudes_pendientes">You don\'t have any pending requests.</string>
     <string name="follow_requests_screen_v2_error_1_s">Error: %1$s</string>
@@ -809,7 +809,7 @@
     <string name="public_profile_screen_v2_sigue_a_este_usuario_para">Follow this user to see their profile.</string>
     <string name="public_profile_screen_v2_perfil_privado">Private profile</string>
     <string name="public_profile_screen_v2_te_sigue">Follows you</string>
-    <string name="public_profile_screen_v2_denunciar_usuario">REPORT USER</string>
+    <string name="public_profile_screen_v2_denunciar_usuario">Report user</string>
     <string name="public_profile_screen_v2_error_1_s">Error: %1$s</string>
     <string name="public_profile_screen_v2_denunciar_usuario_2">Report user</string>
     <string name="public_profile_screen_v2_opciones">Options</string>
@@ -1216,8 +1216,8 @@
     <string name="blocks_count_other">%1$d ROUTES</string>
     <string name="blocks_repeated_hint">✓ = people who have sent it</string>
     <string name="blocks_no_sector">No sector</string>
-    <string name="notes_order_most_voted">MOST VOTED</string>
-    <string name="notes_order_least_voted">LEAST VOTED</string>
+    <string name="notes_order_most_voted">Most voted</string>
+    <string name="notes_order_least_voted">Least voted</string>
     <string name="height_prefer_not">Prefer not to say</string>
     <string name="height_prompt_title">First, your height</string>
     <string name="height_prompt_body">That way your vote counts with people your height. We keep it in your pack and never show it to anyone.</string>
@@ -1458,10 +1458,10 @@
     <string name="report_reason_false_info">False or dangerous information</string>
     <string name="report_reason_other">Other reason</string>
     <string name="report_details_hint">Tell us what happened (optional)</string>
-    <string name="report_send">SEND</string>
+    <string name="report_send">Send</string>
     <string name="report_sent_title">Thanks for letting us know</string>
     <string name="report_sent_body">The Cumbre team will review it and let you know once it has been reviewed. Meanwhile you will not see it.</string>
-    <string name="report_ok">GOT IT</string>
+    <string name="report_ok">Got it</string>
     <string name="notif_team_title">Cumbre team</string>
     <string name="feature_off_eyebrow">PAUSED</string>
     <string name="feature_off_message">This feature is paused for a moment. We\'re fixing it — try again shortly.</string>
@@ -1993,15 +1993,15 @@
     <string name="schools_sheet_clear">CLEAR</string>
     <string name="schools_sheet_close">Close filters</string>
     <string name="propose_guide_step">STEP %1$d OF %2$d · %3$s</string>
-    <string name="propose_guide_photo_title">THE PHOTO</string>
-    <string name="propose_guide_photo_body">Take a photo of the boulder or pick one from your gallery.</string>
-    <string name="propose_guide_data_title">NAME AND GRADE</string>
-    <string name="propose_guide_data_body">Open your climb and give it a name and a grade. Use “Add” for more.</string>
-    <string name="propose_guide_draw_title">DRAW THE LINE</string>
-    <string name="propose_guide_draw_body">Tap “Draw lines”, below the list, and mark where it goes on the photo.</string>
-    <string name="propose_guide_send_title">SEND</string>
-    <string name="propose_guide_send_body">All set. Check it and tap Send at the top. An admin reviews it before it goes live.</string>
-    <string name="photo_source_title">HOW DO YOU WANT THE PHOTO?</string>
+    <string name="propose_guide_photo_title">A photo is missing</string>
+    <string name="propose_guide_photo_body">Take one now or pick it from your gallery.</string>
+    <string name="propose_guide_data_title">Name and grade</string>
+    <string name="propose_guide_data_body">Give the line a name or a grade. You can add more.</string>
+    <string name="propose_guide_draw_title">Draw the line</string>
+    <string name="propose_guide_draw_body">Tap the photo and mark where it goes.</string>
+    <string name="propose_guide_send_title">All set</string>
+    <string name="propose_guide_send_body">Check it and send it.</string>
+    <string name="photo_source_title">How do you want the photo?</string>
     <string name="photo_source_camera">Take photo now</string>
     <string name="photo_source_gallery">Pick from gallery</string>
     <string name="submit_school_paste">Coordinates</string>
@@ -2012,7 +2012,7 @@
     <string name="submit_school_paste_paste">Paste</string>
     <string name="submit_school_paste_change">CHANGE</string>
     <string name="map_pick_search">Search a town or a place</string>
-    <string name="map_pick_use">USE THIS POINT</string>
+    <string name="map_pick_use">Use this spot</string>
     <string name="map_pick_here">I\'m here</string>
     <string name="map_pick_map">On the map</string>
     <string name="map_pick_none">I can\'t find that place</string>

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.screens.propose.ProposalState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.DisposableEffect
 import com.meteomontana.android.ui.screens.detail.SchoolTab
@@ -47,7 +48,7 @@ internal class SchoolMapState {
     var stone by mutableStateOf<Block?>(null)
     var stoneLine by mutableStateOf<String?>(null)
 
-    val proposal = ProposalMapBridge()
+    val proposal = ProposalState()
     val edit = WallEditState()
 
     /** Por dónde iba leyendo cada pestaña. */
@@ -58,7 +59,7 @@ internal class SchoolMapState {
 
     /** Se está colocando o trazando algo: fuera todo lo que tape el mapa. */
     val placing: Boolean
-        get() = proposal.waitingMapTap || proposal.correctionMode || proposal.wallTracing || proposal.photoConfirm != null || edit.tracing
+        get() = proposal.onMap || edit.tracing
 
     fun viewHolder(): androidx.compose.runtime.MutableState<MapView?> = viewRef
 
@@ -70,6 +71,9 @@ internal class SchoolMapState {
     fun visible(blocks: List<Block>): List<Block> = blocks.filter { b ->
         b.type.uppercase() !in hiddenTypes && !(b.type == "BLOCK" && b.sectorBlockId != null && b.sectorBlockId in collapsedSectors)
     }
+
+    /** Cierra el editor y vuelve a la ficha de la que se vino. */
+    fun closeEdit() { stone = edit.target; stoneLine = edit.openLineId; edit.close() }
 
     /** Vuelve a la escuela entera. */
     fun frameSchool(blocks: List<Block>) {

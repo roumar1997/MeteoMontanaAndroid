@@ -142,7 +142,8 @@ private fun DrawScope.drawShareTopo(lines: List<StoneLine>, focus: String?) {
         renderTopo(
             data, size.width, size.height, badgeR = 9f * u * big to 7.4f * u * big, badgeTextPx = 10f * u * big to 3.5f * u * big,
             startR = 10.5f * u * big to 8.8f * u * big, startTextPx = 7f * u * big to 2.5f * u * big, dashPx = 12f * u to 9f * u, stripePx = 22f * u,
-            fanSpacingPx = 22f * u to 25f * u, english = java.util.Locale.getDefault().language == "en", firstNumber = which.first().number
+            fanSpacingPx = 22f * u to 25f * u, english = java.util.Locale.getDefault().language == "en", firstNumber = which.first().number,
+            numberStep = if (which.size > 1 && which[1].number < which[0].number) -1 else 1
         ).forEach { drawOp(it, drawContext.canvas.nativeCanvas) }
     }
     if (target == null) { paint(lines, 3f); return }

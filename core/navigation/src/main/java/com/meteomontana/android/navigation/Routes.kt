@@ -32,8 +32,6 @@ object Routes {
         "school-chat/$schoolId?name=" + android.net.Uri.encode(schoolName)
     const val GROUP_CHAT = "group-chats/{convId}"
     fun groupChat(convId: String) = "group-chats/$convId"
-    const val TOPO_EDITOR = "topo/{blockId}"
-    fun topoEditor(blockId: String) = "topo/$blockId"
     const val JOURNAL_STATS = "journal/stats?uid={uid}&tab={tab}"
     /** G: estadísticas propias (uid=null) o de OTRO usuario (perfil público
      *  o seguimiento aceptado — la privacidad la impone el backend). */

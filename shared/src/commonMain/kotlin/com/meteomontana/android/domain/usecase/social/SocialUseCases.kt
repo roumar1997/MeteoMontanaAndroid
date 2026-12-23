@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.usecase.social
 
+import com.meteomontana.android.domain.model.OfflineException
 import com.meteomontana.android.domain.repository.ProfileCache
 import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.PublicProfile
@@ -23,7 +24,7 @@ class GetPublicProfileUseCase(
     @Throws(Exception::class)
     suspend operator fun invoke(uid: String): PublicProfile {
         if (networkMonitor?.isOnlineNow() == false) {
-            return cache?.load(uid) ?: error("Sin conexión")
+            return cache?.load(uid) ?: throw OfflineException()
         }
         return try {
             val fresh = repo.getUserProfile(uid)

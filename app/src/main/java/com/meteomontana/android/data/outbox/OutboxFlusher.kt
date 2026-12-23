@@ -111,7 +111,8 @@ class OutboxFlusher @Inject constructor(
                             discipline = q.discipline,
                             geometry = q.geometry,
                             path = q.pathJson,
-                            direction = q.direction
+                            direction = q.direction,
+                            orientationsJson = q.orientationsJson
                         )
                         submitContribution(q.schoolId, req)
                         // Limpia las fotos copiadas — ya viven en Storage.

@@ -4,8 +4,6 @@ import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.PhotoRatios
 import androidx.compose.foundation.layout.fillMaxSize
 import com.meteomontana.android.ui.components.TopoFill
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +94,7 @@ private fun StonePhotos(faces: List<GuideFace>, name: String, onOpen: (GuideFace
         TopoFill(
             face.photo!!, lines,
             Modifier.fillMaxSize().clickable(onClickLabel = label) { onOpen(face) },
-            firstNumber = photos[i].firstNumber, onRatio = { ratios[i] = it }
+            firstNumber = photos[i].firstNumber, numberStep = photos[i].step, onRatio = { ratios[i] = it }
         )
     }
 }

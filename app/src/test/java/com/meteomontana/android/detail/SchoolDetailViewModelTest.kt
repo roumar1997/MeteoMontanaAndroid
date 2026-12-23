@@ -1,5 +1,7 @@
 package com.meteomontana.android.detail
 
+import com.meteomontana.android.EsTextSource
+import com.meteomontana.android.util.toUserMessage
 import androidx.lifecycle.SavedStateHandle
 import com.meteomontana.android.data.api.dto.ContributionRequest
 import com.meteomontana.android.domain.model.FavoriteSchool
@@ -47,6 +49,8 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SchoolDetailViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -188,7 +192,7 @@ class SchoolDetailViewModelTest {
 
         val s = vm.uiState.value as SchoolDetailUiState.Success
         assertNull(s.forecast)
-        assertEquals("forecast caído", s.forecastError)
+        assertEquals(RuntimeException("forecast caído").toUserMessage(), s.forecastError)
     }
 
     @Test fun `load con escuela inexistente produce Error`() = runTest {
@@ -198,7 +202,7 @@ class SchoolDetailViewModelTest {
 
         val state = vm.uiState.value
         assertTrue(state is SchoolDetailUiState.Error)
-        assertEquals("not found", (state as SchoolDetailUiState.Error).message)
+        assertEquals(RuntimeException("not found").toUserMessage(), (state as SchoolDetailUiState.Error).message)
     }
 
     @Test fun `isFavorite true cuando la escuela está en favoritos`() = runTest {
@@ -267,7 +271,7 @@ class SchoolDetailViewModelTest {
         coVerify { submitContribution(schoolId, req) }
     }
 
-    @Test fun `submitBoulderContribution sin foto no llama a storage`() = runTest {
+    @Test fun `submitBoulderFacesContribution sin foto no llama a storage`() = runTest {
         val captured = slot<ContributionRequest>()
         coEvery { submitContribution(eq(schoolId), capture(captured)) } returns dummyContribution()
 
@@ -275,8 +279,8 @@ class SchoolDetailViewModelTest {
         advanceUntilIdle()
 
         val bloques = listOf(BoulderBloqueForm(name = "Directa", grade = "6c", startType = "PIE"))
-        val result = vm.submitBoulderContribution(
-            lat = 40.0, lon = -3.0, name = "La Piedra", bloques = bloques, photoRef = null
+        val result = vm.submitBoulderFacesContribution(
+            lat = 40.0, lon = -3.0, name = "La Piedra", faces = listOf(com.meteomontana.android.ui.screens.detail.BoulderFaceForm(bloques = bloques))
         )
 
         assertTrue(result.isSuccess)
@@ -287,7 +291,7 @@ class SchoolDetailViewModelTest {
         assertNotNull(captured.captured.bloquesJson)
     }
 
-    @Test fun `submitAddLinesContribution incluye targetBlockId y omite foto`() = runTest {
+    @Test fun `submitBoulderCorrections incluye targetBlockId y omite foto`() = runTest {
         val captured = slot<ContributionRequest>()
         coEvery { submitContribution(eq(schoolId), capture(captured)) } returns dummyContribution()
 
@@ -295,7 +299,7 @@ class SchoolDetailViewModelTest {
         advanceUntilIdle()
 
         val bloques = listOf(BoulderBloqueForm(name = "Variante", grade = "7a", startType = "SIT"))
-        val result = vm.submitAddLinesContribution(
+        val result = vm.submitBoulderCorrections(
             targetBlockId = "b1", targetLat = 40.0, targetLon = -3.0, bloques = bloques
         )
 

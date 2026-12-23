@@ -91,7 +91,8 @@ internal class StoneHost(
     val onRate: suspend (String, Int) -> RatingResult?,
     /** null = la piedra entera, con todas sus líneas. */
     val onShare: (BlockLine?) -> Unit,
-    val onEdit: () -> Unit, val onAssignSector: ((String) -> Unit)?
+    /** null = la piedra entera; con una línea, el editor se abre por ella. */
+    val onEdit: (BlockLine?) -> Unit, val onAssignSector: ((String) -> Unit)?
 )
 
 /** Qué hoja hay abierta y de qué línea. */
@@ -143,13 +144,13 @@ internal fun StonePage(
             StoneAspectCard(pages, community.aspects, community.sun) { sheet = StoneSheet.Aspect(it); community.votes.loadSun(block.id, it) }
         }
         Box(Modifier.fillMaxWidth().height(bars.top + 6.dp + Floating.HeaderHeight / 2).background(MaterialTheme.colorScheme.background))
-        StoneHeader(block, sectors, host, Modifier.padding(top = bars.top + 6.dp).padding(horizontal = Floating.Side)) { sheet = StoneSheet.Sector }
+        StoneHeader(block, sectors, host, Modifier.padding(top = bars.top + 6.dp).padding(horizontal = Floating.Side), onEdit = { host.onEdit(block.lines.firstOrNull { it.id == selected }) }) { sheet = StoneSheet.Sector }
     }
     StoneSheets(sheet, block, sectors, journal, community, host) { sheet = it }
 }
 
 @Composable
-private fun StoneHeader(block: Block, sectors: List<Block>, host: StoneHost, modifier: Modifier, onSector: () -> Unit) {
+private fun StoneHeader(block: Block, sectors: List<Block>, host: StoneHost, modifier: Modifier, onEdit: () -> Unit, onSector: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     FloatingHeader(modifier) {
         BackIcon(host.onClose)
@@ -159,7 +160,7 @@ private fun StoneHeader(block: Block, sectors: List<Block>, host: StoneHost, mod
         Box {
             FloatingHeaderIcon(CumbreIcons.More, stringResource(R.string.fl_menu), { menu = true })
             CumbreDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem({ Text(stringResource(if (block.lines.isEmpty()) R.string.fl_add_lines else R.string.fl_edit_lines)) }, { menu = false; host.onEdit() })
+                DropdownMenuItem({ Text(stringResource(if (block.lines.isEmpty()) R.string.fl_add_lines else R.string.fl_edit_lines)) }, { menu = false; onEdit() })
                 if (host.onAssignSector != null && sectors.isNotEmpty()) DropdownMenuItem(
                     { Text(stringResource(if (block.sectorBlockId == null) R.string.fl_put_sector else R.string.fl_change_sector)) }, { menu = false; onSector() }
                 )

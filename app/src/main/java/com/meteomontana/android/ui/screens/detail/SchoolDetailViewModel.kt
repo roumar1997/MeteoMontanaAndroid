@@ -192,6 +192,9 @@ class SchoolDetailViewModel @Inject constructor(
         load()
     }
 
+    /** Lo que propone un admin o alguien de confianza se publica al momento: hay que recargar para verlo. */
+    fun showIfPublished() { if (com.meteomontana.android.domain.usecase.contributions.ContributionOutcome.publishedDirectly) load() }
+
     fun load() {
         // PREVIEW instantánea desde disco (si la escuela ya se visitó): la ficha
         // abre al momento con lo cacheado y la red la sustituye al llegar —
@@ -405,19 +408,12 @@ class SchoolDetailViewModel @Inject constructor(
         lat: Double, lon: Double, name: String?,
         sectorBlockId: String?, discipline: String, geometry: String,
         pathJson: String?, direction: String,
-        faces: List<com.meteomontana.android.data.outbox.QueuedFace>
+        faces: List<com.meteomontana.android.data.outbox.QueuedFace>,
+        orientationsJson: String? = null
     ) = contributions.queueBoulderOffline(
         schoolId, lat, lon, name, sectorBlockId, discipline, geometry,
-        pathJson, direction, faces
+        pathJson, direction, faces, orientationsJson
     )
-
-    suspend fun submitBoulderContribution(
-        lat: Double, lon: Double,
-        name: String?,
-        bloques: List<BoulderBloqueForm>,
-        photoRef: FileRef?,
-        sectorBlockId: String? = null
-    ): Result<Unit> = contributions.submitBoulder(schoolId, lat, lon, name, bloques, photoRef, sectorBlockId)
 
     suspend fun submitBoulderFacesContribution(
         lat: Double, lon: Double,
@@ -441,13 +437,6 @@ class SchoolDetailViewModel @Inject constructor(
         sectorBlockId: String
     ): Result<Unit> = contributions.submitAssignSector(schoolId, targetBlockId, targetLat, targetLon, sectorBlockId)
 
-    suspend fun submitAddLinesContribution(
-        targetBlockId: String,
-        targetLat: Double,
-        targetLon: Double,
-        bloques: List<BoulderBloqueForm>
-    ): Result<Unit> = contributions.submitAddLines(schoolId, targetBlockId, targetLat, targetLon, bloques)
-
     /** Sube una foto de piedra (cara nueva) y devuelve su URL. */
     suspend fun uploadBoulderPhoto(ref: FileRef): Result<String> =
         contributions.uploadBoulderPhoto(schoolId, ref)
@@ -462,16 +451,6 @@ class SchoolDetailViewModel @Inject constructor(
         direction: String = "LTR"
     ): Result<Unit> = contributions.submitBoulderCorrections(
         schoolId, targetBlockId, targetLat, targetLon, bloques, geometry, path, direction
-    )
-
-    suspend fun submitEditLineContribution(
-        targetBlockId: String,
-        targetLineId: String,
-        targetLat: Double,
-        targetLon: Double,
-        bloque: BoulderBloqueForm
-    ): Result<Unit> = contributions.submitEditLine(
-        schoolId, targetBlockId, targetLineId, targetLat, targetLon, bloque
     )
 
     /** Valora una vía (1-5 estrellas). Devuelve el resultado actualizado o null si falla. */

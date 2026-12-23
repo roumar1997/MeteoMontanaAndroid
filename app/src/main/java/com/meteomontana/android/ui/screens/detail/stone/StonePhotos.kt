@@ -34,8 +34,6 @@ import com.meteomontana.android.ui.components.PhotoCarousel
 import com.meteomontana.android.ui.components.TopoPhotoViewer
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.toTopoLines
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import com.meteomontana.android.ui.theme.Sans
 
 /** Las fotos de la piedra con sus líneas: se pasan con el dedo y se amplían con dos. La línea elegida va gruesa y el resto fino. */
@@ -58,7 +56,7 @@ internal fun StonePhotos(faces: List<StoneFace>, pager: PagerState, selected: St
         val face = shown[i]
         TopoPhotoViewer(
             face.photo!!, remember(face) { face.lines.map { it.line }.toTopoLines() }, Modifier.fillMaxSize(),
-            focusedIndex = face.lines.indexOfFirst { it.line.id == selected }.takeIf { it >= 0 }, firstNumber = photos[i].firstNumber,
+            focusedIndex = face.lines.indexOfFirst { it.line.id == selected }.takeIf { it >= 0 }, firstNumber = photos[i].firstNumber, numberStep = photos[i].step,
             onRatio = { ratios[i] = it }
         )
     }

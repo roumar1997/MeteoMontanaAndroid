@@ -1,44 +1,38 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.components.floating.SheetField
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.meteomontana.android.ui.components.MiniSatellite
+import com.meteomontana.android.ui.components.floating.ChoicePill
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.screens.meetups.Pills
+import com.meteomontana.android.ui.screens.propose.FieldLabel
+import com.meteomontana.android.ui.theme.Sans
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,14 +42,6 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.gym.Gym
 import com.meteomontana.android.domain.model.gym.GymKind
 import com.meteomontana.android.domain.model.gym.GymReportIssue
-import com.meteomontana.android.ui.components.CumbreChip
-import com.meteomontana.android.ui.components.CumbreSheetShape
-import com.meteomontana.android.ui.components.cumbreSheetSurface
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.ui.theme.Terra
-import com.meteomontana.android.ui.theme.TerraBg
 import kotlinx.coroutines.delay
 
 private val issueLabels = mapOf(
@@ -72,7 +58,6 @@ private val issueLabels = mapOf(
 /**
  * «Corregir datos» (maqueta): chips de lo que falla, comentario, foto opcional y «Enviar». Lo recibe un admin.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun GymReportSheet(gym: Gym, onDismiss: () -> Unit, viewModel: GymReportViewModel = hiltViewModel()) {
     var issues by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -88,48 +73,30 @@ fun GymReportSheet(gym: Gym, onDismiss: () -> Unit, viewModel: GymReportViewMode
         if (scaleGrades) com.meteomontana.android.domain.model.gym.GymScaleType.GRADES else com.meteomontana.android.domain.model.gym.GymScaleType.COLORS, picked
     )
 
-    ModalBottomSheet(
-        onDismissRequest = { viewModel.reset(); onDismiss() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        shape = CumbreSheetShape
-    ) {
-        Column(
-            Modifier.fillMaxWidth().cumbreSheetSurface().verticalScroll(rememberScrollState()).padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
-            Text(stringResource(R.string.gym_fix_title), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp,
-                color = MaterialTheme.colorScheme.onBackground)
-            Text(gym.name, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Eyebrow(stringResource(R.string.gym_fix_what))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                issueLabels.forEach { (issue, label) ->
-                    CumbreChip(stringResource(label), issue.code in issues, {
-                        issues = if (issue.code in issues) issues - issue.code else issues + issue.code
-                    })
-                }
+    FloatingSheet(
+        stringResource(R.string.gym_fix_title), onDismiss = { viewModel.reset(); onDismiss() }, subtitle = gym.name,
+        footer = {
+            SendBlock(status, enabled = (issues.isNotEmpty() || comment.isNotBlank()) && (!wantsScale || proposal != null)) {
+                viewModel.sendCorrection(
+                    gym.id, issues.mapNotNull { GymReportIssue.fromCode(it) }.toSet(), comment, photoUri, scale = if (wantsScale) proposal else null
+                )
             }
-            if (wantsScale) GymScaleEditor(scaleGrades, { scaleGrades = it }, picked, { picked = it })
-            Eyebrow(stringResource(R.string.gym_comment))
-            CommentField(comment, { comment = it }, stringResource(R.string.gym_comment_hint))
-            PhotoRow(photoUri, pickPhoto)
-            SendBlock(
-                status = status,
-                enabled = (issues.isNotEmpty() || comment.isNotBlank()) && (!wantsScale || proposal != null),
-                onSend = {
-                    viewModel.sendCorrection(
-                        gym.id, issues.mapNotNull { GymReportIssue.fromCode(it) }.toSet(), comment, photoUri,
-                        scale = if (wantsScale) proposal else null
-                    )
-                }
-            )
-            Spacer(Modifier.height(Spacing.xl))
         }
+    ) {
+        FieldLabel(stringResource(R.string.gym_fix_what))
+        Pills {
+            issueLabels.forEach { (issue, label) ->
+                ChoicePill(stringResource(label), issue.code in issues, { issues = if (issue.code in issues) issues - issue.code else issues + issue.code })
+            }
+        }
+        if (wantsScale) GymScaleEditor(scaleGrades, { scaleGrades = it }, picked, { picked = it })
+        FieldLabel(stringResource(R.string.gym_comment))
+        SheetField(comment, { comment = it }, stringResource(R.string.gym_comment_hint), maxLines = 6)
+        PhotoRow(photoUri, pickPhoto)
     }
 }
 
 /** «Añadir un muro que falta»: nombre, tipo, modalidad y el punto del mapa. Se publica tras revisión. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NewGymSheet(lat: Double, lon: Double, onDismiss: () -> Unit, viewModel: GymReportViewModel = hiltViewModel()) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -142,41 +109,28 @@ fun NewGymSheet(lat: Double, lon: Double, onDismiss: () -> Unit, viewModel: GymR
     LaunchedEffect(Unit) { viewModel.reset() }
     CloseWhenSent(status, onDismiss)
 
-    ModalBottomSheet(
-        onDismissRequest = { viewModel.reset(); onDismiss() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        shape = CumbreSheetShape
+    FloatingSheet(
+        stringResource(R.string.gym_new_title), onDismiss = { viewModel.reset(); onDismiss() },
+        footer = { SendBlock(status, enabled = name.isNotBlank()) { viewModel.sendNewGym(name, lat, lon, kind, boulder, rope, photoUri) } }
     ) {
-        Column(
-            Modifier.fillMaxWidth().cumbreSheetSurface().verticalScroll(rememberScrollState()).padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
-            Text(stringResource(R.string.gym_new_title), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp,
-                color = MaterialTheme.colorScheme.onBackground)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CumbreChip(stringResource(R.string.gym_new_kind_free), kind == GymKind.FREE, { kind = GymKind.FREE })
-                CumbreChip(stringResource(R.string.gym_new_kind_municipal), kind == GymKind.MUNICIPAL, { kind = GymKind.MUNICIPAL })
-                CumbreChip(stringResource(R.string.gym_new_kind_commercial), kind == GymKind.COMMERCIAL, { kind = GymKind.COMMERCIAL })
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CumbreChip(stringResource(R.string.gym_disc_boulder), boulder, { boulder = !boulder })
-                CumbreChip(stringResource(R.string.gym_disc_rope), rope, { rope = !rope })
-            }
-            Eyebrow(stringResource(R.string.gym_new_name))
-            CommentField(name, { name = it }, stringResource(R.string.gym_new_name_hint), singleLine = true)
-            Text(
-                stringResource(R.string.gym_new_place_here, "%.5f, %.5f".format(lat, lon)),
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(stringResource(R.string.gym_new_place_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            PhotoRow(photoUri, pickPhoto)
-            SendBlock(
-                status = status, enabled = name.isNotBlank(),
-                onSend = { viewModel.sendNewGym(name, lat, lon, kind, boulder, rope, photoUri) }
-            )
-            Spacer(Modifier.height(Spacing.xl))
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MiniSatellite(lat, lon, side = 60.dp, zoom = 17)
+            SheetNote(stringResource(R.string.gym_new_place_note))
         }
+        FieldLabel(stringResource(R.string.gym_new_name))
+        SheetField(name, { name = it }, stringResource(R.string.gym_new_name_hint))
+        FieldLabel(stringResource(R.string.sb_gym_kind))
+        Pills {
+            ChoicePill(stringResource(R.string.gym_new_kind_free), kind == GymKind.FREE, { kind = GymKind.FREE })
+            ChoicePill(stringResource(R.string.gym_new_kind_municipal), kind == GymKind.MUNICIPAL, { kind = GymKind.MUNICIPAL })
+            ChoicePill(stringResource(R.string.gym_new_kind_commercial), kind == GymKind.COMMERCIAL, { kind = GymKind.COMMERCIAL })
+        }
+        FieldLabel(stringResource(R.string.sb_gym_climb))
+        Pills {
+            ChoicePill(stringResource(R.string.gym_disc_boulder), boulder, { boulder = !boulder })
+            ChoicePill(stringResource(R.string.gym_disc_rope), rope, { rope = !rope })
+        }
+        PhotoRow(photoUri, pickPhoto)
     }
 }
 
@@ -187,54 +141,32 @@ private fun CloseWhenSent(status: ReportStatus, onDismiss: () -> Unit) {
     LaunchedEffect(status) { if (status == ReportStatus.SENT) { delay(1500); dismiss() } }
 }
 
+/** La foto elegida, a la vista, para no mandar otra sin querer. */
 @Composable
-private fun Eyebrow(text: String) {
-    Text(text.uppercase(), style = EyebrowTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = Spacing.sm))
+private fun PhotoRow(photoUri: String?, onPick: () -> Unit) = Row(
+    Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+) {
+    if (photoUri != null) AsyncImage(photoUri, null, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+    ChoicePill(stringResource(if (photoUri == null) R.string.gym_add_photo else R.string.gym_change_photo), false, onPick)
+    if (photoUri == null) Text(stringResource(R.string.gym_optional), color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Sans, fontSize = 13.sp)
 }
 
+/** «Enviar», quién lo mira y cómo ha ido. */
 @Composable
-private fun CommentField(value: String, onChange: (String) -> Unit, hint: String, singleLine: Boolean = false) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, singleLine = singleLine,
-        placeholder = { Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-        minLines = if (singleLine) 1 else 3,
-        shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()
+private fun SendBlock(status: ReportStatus, enabled: Boolean, onSend: () -> Unit) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val sending = status == ReportStatus.SENDING
+    WideButton(
+        stringResource(if (sending) R.string.pr_sending else R.string.gym_send), onSend, Modifier.fillMaxWidth(), enabled = enabled && !sending && status != ReportStatus.SENT
     )
-}
-
-@Composable
-private fun PhotoRow(photoUri: String?, onPick: () -> Unit) {
-    Row(Modifier.padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CumbreChip(
-            stringResource(if (photoUri == null) R.string.gym_add_photo else R.string.gym_change_photo), photoUri != null, onPick
-        )
-        Text(stringResource(R.string.gym_optional), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val note = when (status) {
+        ReportStatus.SENT -> R.string.gym_sent
+        ReportStatus.FAILED -> R.string.gym_send_error
+        else -> R.string.gym_review_note
     }
-}
-
-/** Botón «Enviar», su nota («La revisará un admin») y el resultado (enviado / error). */
-@Composable
-private fun SendBlock(status: ReportStatus, enabled: Boolean, onSend: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = Spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        val sending = status == ReportStatus.SENDING
-        val canSend = enabled && !sending && status != ReportStatus.SENT
-        GymActionPill(
-            text = stringResource(R.string.gym_send), onClick = onSend,
-            modifier = Modifier.fillMaxWidth(), primary = true, enabled = canSend
-        )
-        if (sending) CircularProgressIndicator(Modifier.padding(top = Spacing.sm).height(20.dp))
-        val note = when (status) {
-            ReportStatus.SENT -> R.string.gym_sent
-            ReportStatus.FAILED -> R.string.gym_send_error
-            else -> R.string.gym_review_note
-        }
-        Text(
-            stringResource(note), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
-            color = if (status == ReportStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    Text(
+        stringResource(note), Modifier.padding(top = 6.dp), textAlign = TextAlign.Center, fontFamily = Sans, fontSize = 13.sp,
+        color = if (status == ReportStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 /**

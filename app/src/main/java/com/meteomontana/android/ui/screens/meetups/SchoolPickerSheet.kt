@@ -32,9 +32,12 @@ private const val MIN_QUERY = 2
 
 /** Elegir una escuela escribiendo su nombre: en los filtros y en los avisos de quedadas. */
 @Composable
-internal fun SchoolPickerSheet(results: List<School>, onQuery: (String) -> Unit, onPick: (School) -> Unit, onDismiss: () -> Unit) {
+internal fun SchoolPickerSheet(
+    results: List<School>, onQuery: (String) -> Unit, onPick: (School) -> Unit, onDismiss: () -> Unit,
+    title: String = stringResource(R.string.meetups_screen_v2_buscar_escuela), note: String? = null
+) {
     var query by rememberSaveable { mutableStateOf("") }
-    FloatingSheet(stringResource(R.string.meetups_screen_v2_buscar_escuela), onDismiss) {
+    FloatingSheet(title, onDismiss, subtitle = note) {
         FloatingSearchField(
             query, { query = it; onQuery(it) }, stringResource(R.string.meetups_screen_v2_ej_zarzalejo_pedriza), Modifier.fillMaxWidth(), onPage = true
         )

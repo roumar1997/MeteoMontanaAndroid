@@ -43,7 +43,7 @@ import com.meteomontana.android.domain.util.TopoCamera
  * - un toque suelto → añade un punto ([onTap]);
  * - **dos dedos → ampliar y mover**, y el trazo en curso se CANCELA. Sin esa
  *   cancelación, cada vez que fueras a ampliar quedaría una rayita basura;
- * - doble toque → ampliar ahí / volver a la vista completa.
+ * - doble toque → ampliar ahí / volver a la vista completa (solo al mirar, no al dibujar).
  *
  * Todo lo que sale de aquí va en **coordenadas de la foto (0..1)**, nunca en
  * píxeles: es lo que permite dibujar medio trazo ampliado y el resto alejado.
@@ -172,7 +172,8 @@ fun TopoZoomBox(
                 val w = viewSize.width.toFloat()
                 val h = viewSize.height.toFloat()
                 detectTapGestures(
-                    onDoubleTap = { p -> setCamera(camera.toggleZoomAt(p.x, p.y, w, h)) },
+                    // Dibujando punto a punto, dos toques seguidos son dos puntos: ahí solo se amplía con dos dedos.
+                    onDoubleTap = if (editable) null else ({ p -> setCamera(camera.toggleZoomAt(p.x, p.y, w, h)) }),
                     // onTap solo se dispara cuando ha pasado el margen del doble
                     // toque: por eso el foco vive aquí y no en el bucle de arriba.
                     onTap = { p ->

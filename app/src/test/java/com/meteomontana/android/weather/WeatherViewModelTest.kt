@@ -1,5 +1,6 @@
 package com.meteomontana.android.weather
 
+import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.domain.model.Current
 import com.meteomontana.android.domain.model.Forecast
 import com.meteomontana.android.domain.model.UserLocation
@@ -34,6 +35,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeatherViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val d = StandardTestDispatcher()
     private lateinit var getForecast: GetForecastUseCase

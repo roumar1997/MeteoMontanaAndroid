@@ -2,25 +2,31 @@ package com.meteomontana.android.ui.screens.detail.stone
 
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
+import com.meteomontana.android.domain.util.LineNumbering
 import com.meteomontana.android.ui.components.CarouselPhoto
 
 /** Una línea de la piedra: su número en toda la piedra y su posición dentro de su foto (la que usa el diario si no tiene nombre). */
 internal data class StoneLine(val line: BlockLine, val number: Int, val indexInFace: Int)
 
 /** Una foto de la piedra (o las líneas que no tienen ninguna) con sus líneas ya numeradas. */
-internal data class StoneFace(val photo: String?, val lines: List<StoneLine>)
+internal data class StoneFace(val photo: String?, val lines: List<StoneLine>, val step: Int = 1)
 
 /** Las fotos de la piedra en el orden en que se pusieron; los números siguen de una a otra, igual que en la guía. */
 internal fun stoneFaces(block: Block): List<StoneFace> {
-    var next = 1
-    return block.facesOrDerived().sortedBy { it.sortOrder }.map { face ->
-        StoneFace(face.photoPath?.takeIf { it.isNotBlank() }, face.lines.mapIndexed { i, line -> StoneLine(line, next++, i) })
+    val faces = block.facesOrDerived().sortedBy { it.sortOrder }
+    val counts = faces.map { it.lines.size }
+    val descending = LineNumbering.descends(block)
+    return faces.mapIndexed { f, face ->
+        StoneFace(
+            face.photoPath?.takeIf { it.isNotBlank() },
+            face.lines.mapIndexed { i, line -> StoneLine(line, LineNumbering.number(counts, f, i, descending), i) }, LineNumbering.step(descending)
+        )
     }.filter { it.photo != null || it.lines.isNotEmpty() }
 }
 
 /** Las que tienen foto, listas para el carrusel. */
 internal fun List<StoneFace>.photos(): List<CarouselPhoto> =
-    filter { it.photo != null }.map { CarouselPhoto(it.photo, it.lines.firstOrNull()?.number ?: 1, it.lines.size) }
+    filter { it.photo != null }.map { CarouselPhoto(it.photo, it.lines.firstOrNull()?.number ?: 1, it.lines.size, it.step) }
 
 /** En qué página del carrusel está esa línea; null si su cara no tiene foto. */
 internal fun List<StoneFace>.pageOf(lineId: String?): Int? =

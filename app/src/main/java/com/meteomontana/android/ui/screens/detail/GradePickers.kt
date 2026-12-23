@@ -1,7 +1,6 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.meteomontana.android.ui.screens.detail
 
-import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,11 +20,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.meteomontana.android.domain.util.GradeRange
+import com.meteomontana.android.ui.components.floating.ChoicePill
+import com.meteomontana.android.ui.components.startTypeLabel
+import com.meteomontana.android.ui.screens.meetups.Pills
 import com.meteomontana.android.ui.theme.Spacing
 import com.meteomontana.android.ui.theme.gradeChipColor
 import com.meteomontana.android.ui.theme.gradeStyle
-import androidx.compose.ui.res.stringResource
-import com.meteomontana.android.R
 
 /**
  * Selector de grado como GRID DE CHIPS de un toque — sustituye al desplegable
@@ -65,7 +65,7 @@ fun GradeChipsGrid(
                     .background(bg)
                     .then(
                         if (sel) Modifier.border(2.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(9.dp))
-                        else Modifier.border(1.dp, gs.stroke.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
+                        else Modifier.border(1.dp, if (gs.dark) MaterialTheme.colorScheme.outline else gs.stroke.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
                     )
                     .clickable { onSelect(GradeRange.toggle(selected, grade)) }
                     .defaultMinSize(minWidth = 40.dp)
@@ -78,45 +78,11 @@ fun GradeChipsGrid(
     }
 }
 
-/** Códigos de tipo de inicio (los que viajan al backend) → etiqueta legible.
- *  Antes se mostraban las siglas a pelo (PIE/SIT/LANCE/TRAV) sin explicación. */
-val START_TYPE_LABELS = listOf(
-    "PIE" to AppText.get(R.string.grade_pickers_v3_de_pie),
-    "SIT" to AppText.get(R.string.w_sit_start),
-    "SEMI" to "Semi-sit",
-    "LANCE" to AppText.get(R.string.w_dyno),
-    "TRAV" to AppText.get(R.string.grade_pickers_v3_travesia)
-)
+/** Siglas de inicio que viajan al proponer. */
+private val START_TYPES = listOf("PIE", "SIT", "SEMI", "LANCE", "TRAV")
 
-/** Chips de tipo de inicio con nombre completo. Tocar el seleccionado lo quita. */
+/** Cómo se sale de la línea. Tocar el elegido lo quita. */
 @Composable
-fun StartTypeChips(
-    selected: String?,
-    onSelect: (String?) -> Unit
-) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        START_TYPE_LABELS.forEach { (code, label) ->
-            val sel = selected == code
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(
-                        if (sel) MaterialTheme.colorScheme.onBackground
-                        else MaterialTheme.colorScheme.surface
-                    )
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(9.dp))
-                    .clickable { onSelect(if (sel) null else code) }
-                    .padding(horizontal = Spacing.sm, vertical = 7.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(label, style = MaterialTheme.typography.labelLarge,
-                    color = if (sel) MaterialTheme.colorScheme.background
-                            else MaterialTheme.colorScheme.onSurface)
-            }
-        }
-    }
+fun StartTypeChips(selected: String?, onSelect: (String?) -> Unit) = Pills {
+    START_TYPES.forEach { code -> ChoicePill(startTypeLabel(code).orEmpty(), code == selected, { onSelect(if (code == selected) null else code) }) }
 }

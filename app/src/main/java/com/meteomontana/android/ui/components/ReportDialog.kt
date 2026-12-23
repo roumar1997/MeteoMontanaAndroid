@@ -1,18 +1,22 @@
 package com.meteomontana.android.ui.components
 
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import kotlinx.coroutines.async
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.SheetToggle
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.SheetField
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.ChoicePill
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,17 +24,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.data.api.KtorModerationApi
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.ui.theme.Terra
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,17 +64,15 @@ class ModerationViewModel @Inject constructor(
         }
     }
 
-    fun report(targetType: String, targetId: String, reason: String,
-               details: String? = null, alsoBlockUid: String? = null) {
-        _hiddenIds.value = _hiddenIds.value + "$targetType:$targetId"
-        viewModelScope.launch {
-            runCatching { api.report(targetType, targetId, reason, details) }
-            alsoBlockUid?.let { uid ->
-                runCatching { api.blockUser(uid) }
-                _blocked.value = _blocked.value + uid
-            }
-        }
-    }
+    /** Si ha llegado al servidor. Sigue aunque se cierre la hoja, y lo denunciado solo se esconde cuando ha llegado. */
+    suspend fun report(targetType: String, targetId: String, reason: String, details: String? = null, alsoBlockUid: String? = null): Boolean =
+        viewModelScope.async {
+            runCatching {
+                api.report(targetType, targetId, reason, details)
+                alsoBlockUid?.let { uid -> api.blockUser(uid); _blocked.value += uid }
+                _hiddenIds.value += "$targetType:$targetId"
+            }.isSuccess
+        }.await()
 
     fun block(uid: String) {
         viewModelScope.launch {
@@ -104,110 +100,49 @@ private val REPORT_REASONS = listOf(
 )
 
 /**
- * Hoja de denuncia: eliges el motivo, cuentas qué pasa si quieres, puedes bloquear al autor de paso y ENVIAR. Después
- * se dice qué pasa ahora (lo revisa el equipo y te avisamos). Igual que ReportSheet de iOS.
+ * Denunciar: qué pasa, algún detalle si se quiere y, de paso, bloquear a quien lo puso. Solo dice «Gracias por avisar»
+ * cuando la denuncia ha llegado. Igual que ReportSheet de iOS.
  */
 @Composable
 fun ReportDialog(
     title: String,
-    /** @nombre del autor (para el botón de bloquear); null = sin esa opción. */
+    /** Nombre del autor (para bloquearle); null = sin esa opción. */
     authorLabel: String?,
-    onReport: (reason: String, alsoBlock: Boolean, details: String?) -> Unit,
+    /** Devuelve si ha llegado al servidor. */
+    onReport: suspend (reason: String, alsoBlock: Boolean, details: String?) -> Boolean,
     onDismiss: () -> Unit
 ) {
     var reason by remember { mutableStateOf<String?>(null) }
     var details by remember { mutableStateOf("") }
     var alsoBlock by remember { mutableStateOf(false) }
-    var sent by remember { mutableStateOf(false) }
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-                .padding(Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (sent) {
-                Text(stringResource(R.string.report_sent_title), style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface)
-                Text(stringResource(R.string.report_sent_body), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(Spacing.xs))
-                ReportButton(stringResource(R.string.report_ok), filled = true, onClick = onDismiss)
-                return@Column
-            }
-            Text(title, style = EyebrowTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.report_why), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface)
-            REPORT_REASONS.forEach { (code, label) ->
-                val on = reason == code
-                Box(
-                    modifier = Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (on) Terra.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface)
-                        .border(1.dp, if (on) Terra else MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
-                        .clickable { reason = code }
-                        .padding(horizontal = Spacing.md, vertical = 10.dp)
-                ) {
-                    Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
-                        color = if (on) Terra else MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            if (reason != null) {
-                androidx.compose.material3.OutlinedTextField(
-                    value = details, onValueChange = { details = it.take(500) },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.report_details_hint)) },
-                    minLines = 2, maxLines = 4
-                )
-            }
-            if (authorLabel != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { alsoBlock = !alsoBlock }
-                        .padding(vertical = Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    Text(if (alsoBlock) "☑" else "☐",
-                        color = if (alsoBlock) Terra else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.report_dialog_also_block, authorLabel),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (alsoBlock) Terra else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Text(stringResource(R.string.report_dialog_un_admin_lo_revisara),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                ReportButton(stringResource(R.string.report_dialog_v2_cancelar), filled = false,
-                    modifier = Modifier.weight(1f), onClick = onDismiss)
-                ReportButton(stringResource(R.string.report_send), filled = true, enabled = reason != null,
-                    modifier = Modifier.weight(1f)) {
-                    reason?.let { onReport(it, alsoBlock, details.trim().ifBlank { null }); sent = true }
-                }
-            }
+    var step by remember { mutableStateOf(ReportStep.Writing) }
+    val scope = rememberCoroutineScope()
+    if (step == ReportStep.Sent) {
+        FloatingSheet(stringResource(R.string.report_sent_title), onDismiss, footer = { WideButton(stringResource(R.string.report_ok), onDismiss, Modifier.fillMaxWidth()) }) {
+            SheetNote(stringResource(R.string.report_sent_body))
         }
+        return
+    }
+    val sending = step == ReportStep.Sending
+    FloatingSheet(title, onDismiss, subtitle = stringResource(R.string.report_why), footer = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (step == ReportStep.Failed) Text(stringResource(R.string.report_failed), color = MaterialTheme.colorScheme.error, fontFamily = Sans, fontSize = 13.5.sp)
+            WideButton(stringResource(if (sending) R.string.pr_sending else R.string.report_send), {
+                val chosen = reason ?: return@WideButton
+                step = ReportStep.Sending
+                scope.launch { step = if (onReport(chosen, alsoBlock, details.trim().ifBlank { null })) ReportStep.Sent else ReportStep.Failed }
+            }, Modifier.fillMaxWidth(), enabled = reason != null && !sending)
+        }
+    }) {
+        FlowRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            REPORT_REASONS.forEach { (code, label) -> ChoicePill(stringResource(label), reason == code, { reason = code }) }
+        }
+        SheetField(details, { details = it.take(MAX_DETAILS) }, stringResource(R.string.report_details_hint), maxLines = 5)
+        if (authorLabel != null) SheetToggle(CumbreIcons.PersonRemove, stringResource(R.string.report_dialog_also_block, authorLabel), alsoBlock) { alsoBlock = !alsoBlock }
+        SheetNote(stringResource(R.string.report_dialog_un_admin_lo_revisara), Modifier.padding(top = 8.dp))
     }
 }
 
-@Composable
-private fun ReportButton(text: String, filled: Boolean, modifier: Modifier = Modifier.fillMaxWidth(),
-                         enabled: Boolean = true, onClick: () -> Unit) {
-    val clear = androidx.compose.ui.graphics.Color.Transparent
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (filled) Terra.copy(alpha = if (enabled) 1f else 0.35f) else clear)
-            .border(1.dp, if (filled) clear else MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 11.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text, style = EyebrowTextStyle,
-            color = if (filled) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+private enum class ReportStep { Writing, Sending, Sent, Failed }
+
+private const val MAX_DETAILS = 500

@@ -19,7 +19,12 @@ sealed interface MySubmissionsUiState {
     data class Success(
         val submissions: List<Submission>,
         val contributions: List<Contribution>
-    ) : MySubmissionsUiState
+    ) : MySubmissionsUiState {
+        /** Escuelas nuevas y cambios, juntos y con lo último arriba. */
+        internal val all: List<Proposal> =
+            (submissions.distinctBy { it.id }.map(Proposal::NewSchool) + contributions.distinctBy { it.id }.map(Proposal::Change))
+                .sortedByDescending { it.createdAt.orEmpty() }
+    }
     data class Error(val message: String) : MySubmissionsUiState
 }
 

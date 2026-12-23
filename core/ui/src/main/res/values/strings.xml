@@ -72,20 +72,11 @@
     <string name="w_good_caps">BUENO</string>
     <string name="w_fair_caps">REGULAR</string>
     <string name="w_poor_caps">MALO</string>
-    <string name="error_message_v4_el_servidor_no_responde_esta">El servidor no responde. ¿Está el back arrancado?</string>
-    <string name="error_message_v4_no_se_puede_conectar_al">No se puede conectar al servidor.</string>
-    <string name="error_message_v4_sin_conexion_a_internet">Sin conexión a internet.</string>
-    <string name="error_message_v4_sesion_expirada_vuelve_a_iniciar">Sesión expirada. Vuelve a iniciar sesión.</string>
-    <string name="error_message_v4_sin_permiso_para_esta_accion">Sin permiso para esta acción.</string>
-    <string name="error_message_v4_recurso_no_encontrado">Recurso no encontrado.</string>
-    <string name="error_message_v4_error_http">Error HTTP %1$s</string>
-    <string name="error_message_v4_error_interno_del_servidor">Error interno del servidor.</string>
-    <string name="error_message_v4_error_desconocido">Error desconocido</string>
     <string name="topo_editor_start_sit">Sentado</string>
     <string name="topo_editor_start_semi">Semi-sit</string>
-    <string name="topo_editor_start_stand">Pie</string>
+    <string name="topo_editor_start_stand">De pie</string>
     <string name="topo_editor_start_jump">Lance</string>
-    <string name="topo_editor_start_trav">Trav.</string>
+    <string name="topo_editor_start_trav">Travesía</string>
     <string name="share_utils_v3_compartir_condiciones">Compartir condiciones</string>
     <string name="share_conditions_image_v2_condiciones_de_escalada">CONDICIONES DE ESCALADA</string>
     <string name="share_conditions_image_v2_1_s_c_2_s">%1$s°C · %2$s%% hum · %3$s km/h</string>
@@ -218,4 +209,12 @@
     <string name="gear_many_quickdraws">cintas</string>
     <string name="gear_one_rope">cuerda</string>
     <string name="gear_many_ropes">cuerdas</string>
+    <string name="error_slow">El servidor está tardando demasiado. Prueba otra vez en un momento.</string>
+    <string name="error_offline">No hay conexión. Prueba otra vez cuando tengas cobertura.</string>
+    <string name="error_session">La sesión ha caducado. Vuelve a entrar.</string>
+    <string name="error_not_allowed">No puedes hacer esto con tu cuenta.</string>
+    <string name="error_gone">Esto ya no existe.</string>
+    <string name="error_too_many">Vas muy rápido. Espera un momento y prueba otra vez.</string>
+    <string name="error_server">Algo ha fallado en el servidor. Prueba otra vez en un momento.</string>
+    <string name="error_unknown">Algo ha fallado. Prueba otra vez.</string>
 </resources>

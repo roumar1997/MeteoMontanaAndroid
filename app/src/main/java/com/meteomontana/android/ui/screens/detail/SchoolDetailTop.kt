@@ -125,7 +125,7 @@ internal fun SchoolMapTop(
                 MapChipsState(gradeLabel(guide), guide.stoneFilter.isActive || guide.withBeta, s.forecast?.current, windOn, aspect, aspects.isNotEmpty(), presence.people.size),
                 MapChipsActions(
                     onGrade = { ui.sheet = DetailSheet.GRADE }, onWind = onWind, onAspect = { ui.sheet = DetailSheet.ASPECT },
-                    onPeople = { ui.sheet = DetailSheet.PEOPLE }, onPropose = { ui.map.proposal.proposeOpen = true }
+                    onPeople = { ui.sheet = DetailSheet.PEOPLE }, onPropose = { ui.map.proposal.start() }
                 )
             ) { restrictions?.let { RestrictionsPill(it.restrictions) { ui.sheet = DetailSheet.RESTRICTIONS } } }
         }

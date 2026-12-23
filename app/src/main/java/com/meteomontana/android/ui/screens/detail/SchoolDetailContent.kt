@@ -46,8 +46,11 @@ import com.meteomontana.android.ui.components.rememberUserLocation
 import com.meteomontana.android.ui.screens.approach.ApproachFollowScreen
 import com.meteomontana.android.ui.screens.schools.map.MapOverlays
 import com.meteomontana.android.ui.screens.schools.map.PointedStoneCard
+import com.meteomontana.android.ui.screens.propose.PlacingBar
+import com.meteomontana.android.ui.screens.propose.placingStep
+import com.meteomontana.android.ui.screens.propose.wallEditStep
 import com.meteomontana.android.ui.screens.schools.map.ProposalFlow
-import com.meteomontana.android.ui.screens.schools.map.ProposalFlowBanners
+import com.meteomontana.android.ui.screens.schools.map.rememberMoveSender
 import com.meteomontana.android.ui.screens.schools.map.SchoolMapCanvas
 import com.meteomontana.android.ui.screens.schools.map.SchoolMapState
 import com.meteomontana.android.ui.screens.schools.map.StoneFlows
@@ -102,7 +105,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     val guideActions = rememberGuideActions(s.school, s.blocks, viewModel, models.blocks) { tab = SchoolTab.MAP }
 
     FollowRequests(s.blocks, models.detail, map) { tab = SchoolTab.MAP }
-    LaunchedEffect(map.placing, map.proposal.proposeOpen) { if (map.placing) tab = SchoolTab.MAP }
+    LaunchedEffect(map.placing) { if (map.placing) tab = SchoolTab.MAP }
     BackHandler(enabled = tab != SchoolTab.MAP && ui.sheet == null) { tab = SchoolTab.MAP }
     BackHandler(enabled = tab == SchoolTab.MAP && stage == TodayStage.FULL) { stage = TodayStage.HOURS }
 
@@ -111,7 +114,8 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     var topHeight by remember { mutableStateOf(0.dp) }
     var cardHeight by remember { mutableStateOf(0.dp) }
     val onMap = tab == SchoolTab.MAP
-    ReportChrome(onMap, cardHeight, expanded = stage == TodayStage.FULL, hidden = map.placing)
+    // Con una piedra abierta el mapa está tapado: ni hora en blanco ni burbuja subida.
+    ReportChrome(onMap && map.stone == null, cardHeight, expanded = stage == TodayStage.FULL, hidden = map.placing)
 
     Box(Modifier.fillMaxSize()) {
         // Tapado por otra pestaña, el mapa ni se toca ni lo lee el lector de pantalla.
@@ -124,7 +128,8 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
             GuidePage(models.blocks, s.school.name, hours, ui.guideList, guideActions) { ui.sheet = DetailSheet.GRADE }
         }
         if (map.placing) {
-            Box(Modifier.align(Alignment.TopCenter).padding(top = bars.top)) { ProposalFlowBanners(map.proposal, map.edit) }
+            PlacingOnMap(map, viewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = bars.bottom + Floating.Gap)
+                .onSizeChanged { cardHeight = with(density) { it.height.toDp() } + Floating.Gap })
         } else {
             Column(
                 Modifier.fillMaxWidth().onSizeChanged { topHeight = with(density) { it.height.toDp() } }.padding(top = bars.top + 6.dp),
@@ -149,9 +154,18 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     }
 
     StoneFlows(map, s.blocks, s.school, s.forecast?.current?.score, guide.stoneFilter, viewModel, exits.onMyProposals)
-    ProposalFlow(map.proposal, s.school, viewModel, exits.onMyProposals)
+    ProposalFlow(map.proposal, s.school, s.blocks, viewModel, exits.onMyProposals)
     SchoolDetailSheets(s, ui, models, tab, user, hours, exits)
     ui.following?.let { a -> ApproachFollowScreen(approach = a, schoolName = s.school.name, onDismiss = { ui.following = null }) }
+}
+
+/** Señalando algo en el mapa: la tarjeta que dice qué tocar. «Atrás» cancela. */
+@Composable
+private fun PlacingOnMap(map: SchoolMapState, viewModel: SchoolDetailViewModel, modifier: Modifier) {
+    val (sending, sendMove) = rememberMoveSender(map.proposal, viewModel)
+    val step = (if (map.edit.tracing) wallEditStep(map.edit) else placingStep(map.proposal, sending, sendMove)) ?: return
+    BackHandler(onBack = step.onCancel)
+    PlacingBar(step, modifier)
 }
 
 /** El sector de la guía que esté abierto, por encima de todo. */

@@ -60,24 +60,31 @@ internal fun SchoolMapCanvas(
     val heading = rememberDeviceHeading()
     val schoolMarker = remember(school.id, school.name) { schoolMarker(school) }
     val markers = remember(blocks, schoolMarker, state.collapsedSectors, state.hiddenTypes) { listOf(schoolMarker) + state.visible(blocks) }
-    val wall = if (state.edit.tracing) state.edit.preview else state.proposal.wallPreview
+    val wall = if (state.edit.tracing) state.edit.preview else state.proposal.wall
     val scene = rememberUpdatedState(Scene(markers, user, heading, wall))
     val allBlocks = rememberUpdatedState(blocks)
 
     fun paint(map: MapLibreMap) {
         val s = scene.value
-        placer.place(context, map, s.markers, state.proposal.correctionGhost, s.user, s.wall, s.headingDeg) { tapped ->
-            if (state.proposal.correctionMode) state.proposal.handleMarkerTapForCorrection(tapped) else state.tap(tapped, allBlocks.value)
+        placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg) { tapped ->
+            // Señalando algo, tocar una piedra es señalar ahí: abrir su ficha taparía lo que se está haciendo.
+            when {
+                state.edit.tracing -> state.edit.addPoint(tapped.lat, tapped.lon)
+                state.proposal.onMap -> state.proposal.tapMarker(tapped, SchoolMapState.SCHOOL_MARKER)
+                else -> state.tap(tapped, allBlocks.value)
+            }
         }
     }
 
-    LaunchedEffect(state.map, state.proposal.correctionGhost, markers, wall, user, heading) { state.map?.let(::paint) }
+    LaunchedEffect(state.map, state.proposal.ghost, markers, wall, user, heading) { state.map?.let(::paint) }
     RepaintOnZoom(state.map, isEmpty = { scene.value.markers.isEmpty() }, paint = ::paint)
     MapViewLifecycleEffect(remember(state) { state.viewHolder() }) { state.map = null }
 
     val density = LocalDensity.current
     val frame = with(density) { MapFrame(insets.top.roundToPx(), insets.bottom.roundToPx(), 40.dp.roundToPx()) }
     var framed by remember(state.map) { mutableStateOf(false) }
+    // Colocando algo, el mapa no se mueve solo: se perdería el sitio que se estaba mirando.
+    LaunchedEffect(state.placing) { if (state.placing) state.handled = true }
     LaunchedEffect(state.map, frame) {
         val map = state.map ?: return@LaunchedEffect
         state.frame = frame
@@ -96,9 +103,9 @@ internal fun SchoolMapCanvas(
     LaunchedEffect(state.style) {
         state.map?.setStyle(Style.Builder().fromJson(styleJsonFor(state.style))) { state.map?.let(::paint) }
     }
-    LaunchedEffect(state.proposal.photoConfirm, state.map) {
-        // La estrella puede caer fuera de la vista y entonces no hay nada que juzgar.
-        state.proposal.photoConfirm?.let { (lat, lon) -> state.flyTo(lat, lon, 17.5) }
+    LaunchedEffect(state.proposal.photoPlace, state.map) {
+        // Puede caer fuera de la vista, y entonces no hay nada que juzgar.
+        state.proposal.photoPlace?.let { (lat, lon) -> state.flyTo(lat, lon, 17.5) }
     }
 
     Box(modifier) {
@@ -137,7 +144,7 @@ private fun createMapView(context: Context, state: SchoolMapState, school: Schoo
                 val flow = state.proposal
                 when {
                     state.edit.tracing -> { state.edit.addPoint(point.latitude, point.longitude); true }
-                    flow.waitingMapTap || flow.correctionMode || flow.wallTracing -> { flow.handleMapTap(point.latitude, point.longitude); true }
+                    flow.onMap -> { flow.tapMap(point.latitude, point.longitude); true }
                     else -> { state.pointed = null; false }
                 }
             }

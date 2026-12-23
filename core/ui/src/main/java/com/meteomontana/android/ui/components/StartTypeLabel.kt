@@ -18,8 +18,11 @@ val START_TYPE_LABELS = listOf(
 )
 
 /** Recurso de la etiqueta del tipo de inicio, o null si no se reconoce. */
-fun startTypeLabelRes(startType: String?): Int? =
-    START_TYPE_LABELS.firstOrNull { it.first.equals(startType, ignoreCase = true) }?.second
+fun startTypeLabelRes(startType: String?): Int? {
+    // Al proponer viajan las siglas que se dibujan en la foto; el servidor las guarda con su nombre inglés.
+    val code = when (startType?.uppercase()) { "PIE" -> "STAND"; "LANCE" -> "JUMP"; else -> startType?.uppercase() }
+    return START_TYPE_LABELS.firstOrNull { it.first == code }?.second
+}
 
 /** Etiqueta traducida del tipo de inicio ("Sentado", "Pie"…), o null. */
 @Composable

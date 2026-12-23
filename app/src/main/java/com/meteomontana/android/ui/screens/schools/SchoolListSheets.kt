@@ -1,9 +1,12 @@
 package com.meteomontana.android.ui.screens.schools
 
+import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddLocationAlt
@@ -28,19 +31,11 @@ internal fun AportarSheet(
     onPiedra: () -> Unit,
     onEscuela: () -> Unit
 ) {
-    OptionsSheet(stringResource(R.string.contribute_title), onDismiss) {
-        AportarOpcion(
-            icono = CumbreIcons.Camera,
-            titulo = stringResource(R.string.contribute_block),
-            detalle = stringResource(R.string.contribute_block_hint),
-            onClick = onPiedra
-        )
-        AportarOpcion(
-            icono = Icons.Outlined.AddLocationAlt,
-            titulo = stringResource(R.string.contribute_school),
-            detalle = stringResource(R.string.contribute_school_hint),
-            onClick = onEscuela
-        )
+    FloatingSheet(stringResource(R.string.contribute_title), onDismiss) {
+        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OptionCard(CumbreIcons.Camera, stringResource(R.string.contribute_block), stringResource(R.string.contribute_block_hint), onPiedra)
+            OptionCard(Icons.Outlined.AddLocationAlt, stringResource(R.string.contribute_school), stringResource(R.string.contribute_school_hint), onEscuela)
+        }
     }
 }
 

@@ -176,7 +176,7 @@ class BoulderDraftStore(private val context: Context) {
 
 /** ¿Tiene el borrador algo que merezca la pena guardar? */
 fun BoulderDraftStore.Draft.tieneContenido(): Boolean =
-    name.isNotBlank() ||
+    name.isNotBlank() || path.isNotEmpty() ||
         faces.any { cara ->
             cara.photoUri != null ||
                 cara.bloques.any { it.name.isNotBlank() || it.grade != null || it.linePath.isNotEmpty() }

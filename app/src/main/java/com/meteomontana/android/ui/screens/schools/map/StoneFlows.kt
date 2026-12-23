@@ -1,11 +1,19 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import androidx.compose.ui.res.stringResource
+import com.meteomontana.android.domain.usecase.contributions.ContributionOutcome
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.screens.propose.EditStonePage
+import com.meteomontana.android.ui.screens.propose.KeepDraftSheet
+import com.meteomontana.android.ui.screens.propose.ProposalSender
+import com.meteomontana.android.ui.screens.propose.ResumeDraftSheet
+import com.meteomontana.android.ui.screens.propose.SendResult
+import com.meteomontana.android.ui.screens.propose.Sending
+import com.meteomontana.android.ui.screens.propose.SentSheet
 import com.meteomontana.android.ui.screens.detail.ascent.AscentHost
 import com.meteomontana.android.ui.screens.detail.ascent.PendingAscent
 import com.meteomontana.android.ui.screens.detail.ascent.ascentsByLine
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
@@ -27,14 +34,9 @@ import com.meteomontana.android.ui.screens.detail.stone.StoneJournal
 import com.meteomontana.android.ui.screens.detail.stone.StonePage
 import com.meteomontana.android.ui.screens.detail.stone.StonePlace
 import com.meteomontana.android.domain.util.StoneFilter
-import com.meteomontana.android.ui.screens.detail.CumbreSuccessDialog
-import com.meteomontana.android.ui.screens.detail.AddLinesFlow
 import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
-import com.meteomontana.android.ui.screens.detail.EditLineFlow
 import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
-import com.meteomontana.android.ui.screens.detail.initialEditFaces
 import com.meteomontana.android.ui.screens.detail.matchedLineIds
-import com.meteomontana.android.util.AppText
 import kotlinx.coroutines.launch
 
 /**
@@ -51,29 +53,33 @@ internal fun StoneFlows(
     viewModel: SchoolDetailViewModel,
     onMyProposals: () -> Unit
 ) {
+    val context = LocalContext.current
     OpenRequestedStone(state, blocks, viewModel)
     var pendingTick by remember { mutableStateOf<PendingAscent?>(null) }
-    var successMessage by remember { mutableStateOf<String?>(null) }
+    var sent by remember { mutableStateOf<Boolean?>(null) }
+    var failed by remember { mutableStateOf(false) }
     // Cambios que se quedaron a medias la última vez que se cerró el editor sin enviar.
     var draft by remember { mutableStateOf<EditBlockDraftStore.Draft?>(null) }
 
-    state.stone?.let { block ->
-        OpenStone(state, block, blocks, school, todayScore, filter, viewModel, onTick = { pendingTick = it }, onDraft = { draft = it }, onMessage = { successMessage = it })
+    state.stone?.let { opened ->
+        // Al editarla o cambiarla de sector la escuela se recarga: la ficha abierta enseña lo nuevo.
+        val block = blocks.firstOrNull { it.id == opened.id } ?: opened
+        OpenStone(
+            state, block, blocks, school, todayScore, filter, viewModel, onTick = { pendingTick = it }, onDraft = { draft = it },
+            onSector = { result -> if (result is SendResult.Failed) failed = true else sent = result is SendResult.Queued }
+        )
     }
     pendingTick?.let { pt -> AscentHost(pt, viewModel) { pendingTick = null } }
 
-    draft?.let { DraftDialog(state.edit, it) { draft = null } }
     // El editor y el aviso del borrador son dos ventanas: a la vez, una taparía a la otra.
-    if (draft == null && !state.edit.tracing) {
-        state.edit.target?.let { block -> StoneEditor(state, block, viewModel) { successMessage = submitSuccessText() } }
-    }
-    state.edit.editingLine?.let { (block, line) ->
-        val close = { state.edit.editingLine = null; state.stone = null }
-        EditLineFlow(block = block, line = line, viewModel = viewModel, onDismiss = close, onSuccess = { close(); successMessage = submitSuccessText() })
-    }
-    if (successMessage != null) {
-        CumbreSuccessDialog(onClose = { successMessage = null }, onMyProposals = { successMessage = null; onMyProposals() })
-    }
+    val pending = draft
+    if (pending != null) ResumeDraftSheet(
+        onResume = { state.edit.resume(pending); draft = null }, onDiscard = { EditBlockDraftStore.clear(context, pending.blockId); draft = null },
+        onDismiss = { draft = null; state.closeEdit() }
+    ) else if (!state.edit.tracing) state.edit.target?.let { block -> StoneEditor(state, block, viewModel) { sent = it } }
+    LaunchedEffect(sent) { if (sent == false) viewModel.showIfPublished() }
+    sent?.let { queued -> SentSheet(queued, ContributionOutcome.publishedDirectly, { sent = null }) { sent = null; onMyProposals() } }
+    if (failed) FloatingSheet(stringResource(R.string.pr_not_sent), { failed = false }) { SheetNote(stringResource(R.string.pr_send_error)) }
 }
 
 /** Piedras pedidas desde fuera (feed, diario, buscador, enlaces): por piedra o por vía. El id manda; el nombre es el respaldo. */
@@ -113,7 +119,7 @@ private fun OpenStone(
     viewModel: SchoolDetailViewModel,
     onTick: (PendingAscent) -> Unit,
     onDraft: (EditBlockDraftStore.Draft) -> Unit,
-    onMessage: (String) -> Unit
+    onSector: (SendResult) -> Unit
 ) {
     val context = LocalContext.current
     val scope = viewModel.viewModelScope
@@ -143,17 +149,18 @@ private fun OpenStone(
         onProject = { line, index, on -> scope.launch { viewModel.toggleProject(block, line, index, school.name, sector, markProject = on) } },
         onRate = { lineId, stars -> (if (stars > 0) viewModel.rateLine(block.id, lineId, stars) else viewModel.unrateLine(block.id, lineId)).getOrNull() },
         onShare = { line -> sharing = StoneToShare(line) },
-        onEdit = {
+        onEdit = { line ->
             // El editor sustituye a la ficha; si quedó algo a medias la última vez, se pregunta.
-            state.edit.openFor(block)
+            state.edit.openFor(block, line?.id)
             close()
             EditBlockDraftStore.load(context, block.id)?.let(onDraft)
         },
         onAssignSector = if (sectors.isEmpty()) null else { sectorId ->
             close()
             scope.launch {
-                val r = viewModel.submitAssignSectorContribution(block.id, block.lat, block.lon, sectorId)
-                onMessage(if (r.isSuccess) submitSuccessText() else AppText.get(R.string.school_map_v3_no_se_pudo_enviar_la, r.exceptionOrNull()?.message ?: "error"))
+                // Lo guarda él solo si no hay cobertura: entonces no está enviado, está esperando.
+                val online = viewModel.isOnline()
+                onSector(viewModel.submitAssignSectorContribution(block.id, block.lat, block.lon, sectorId).fold({ if (online) SendResult.Sent else SendResult.Queued }, { SendResult.Failed() }))
             }
         }
     )
@@ -164,72 +171,20 @@ private fun OpenStone(
 /** Qué se comparte: una línea o, con null, la piedra entera. */
 private class StoneToShare(val line: BlockLine?)
 
-/** «Tienes cambios sin enviar»: seguir con ellos o tirarlos. */
+/** Editar la piedra. Se esconde mientras se traza el muro en el mapa: lo editado vive en [SchoolMapState.edit]. */
 @Composable
-private fun DraftDialog(edit: WallEditState, draft: EditBlockDraftStore.Draft, onClose: () -> Unit) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.school_map_v2_tienes_cambios_sin_enviar)) },
-        text = { Text(stringResource(R.string.school_map_dejaste_esta_piedra_a)) },
-        confirmButton = {
-            TextButton(onClick = {
-                // Del borrador solo salen las vías y las fotos del móvil. La foto ya subida se coge siempre de la piedra
-                // de ahora: la guardada es una dirección firmada que caduca en una hora y saldría en negro.
-                val current = edit.target?.let(::initialEditFaces).orEmpty()
-                edit.faces = draft.faces.mapIndexed { i, face -> face.copy(existingPhotoPath = current.getOrNull(i)?.existingPhotoPath) }
-                onClose()
-            }) { Text(stringResource(R.string.school_map_v2_continuar_editando)) }
-        },
-        dismissButton = {
-            TextButton(onClick = { EditBlockDraftStore.clear(context, draft.blockId); onClose() }) { Text(stringResource(R.string.school_map_v2_descartar_2)) }
-        }
-    )
-}
-
-/** Añadir vías o editar la piedra. Se esconde mientras se traza el muro en el mapa: lo editado vive en [SchoolMapState.edit]. */
-@Composable
-private fun StoneEditor(state: SchoolMapState, block: Block, viewModel: SchoolDetailViewModel, onSent: () -> Unit) {
+private fun StoneEditor(state: SchoolMapState, block: Block, viewModel: SchoolDetailViewModel, onSent: (queued: Boolean) -> Unit) {
     val context = LocalContext.current
     val edit = state.edit
-    var askToSave by remember { mutableStateOf(false) }
-    val close = { edit.target = null; state.stone = null }
-    AddLinesFlow(
-        block = block,
-        viewModel = viewModel,
-        faces = edit.faces,
-        onFacesChange = { edit.faces = it },
-        selectedFace = edit.selectedFace,
-        onSelectedFaceChange = { edit.selectedFace = it },
-        geometry = edit.geometry,
-        onGeometryChange = { edit.geometry = it },
-        direction = edit.direction,
-        onDirectionChange = { edit.direction = it },
-        tracedPath = edit.tracedPath,
-        onTraceWall = { edit.startTracing(); state.stone = null },
-        onDismiss = { if (EditBlockDraftStore.tieneContenido(edit.faces)) askToSave = true else close() },
-        onSuccess = { EditBlockDraftStore.clear(context, block.id); close(); onSent() }
+    val sending = remember(block.id) { Sending(viewModel.viewModelScope) }
+    val sender = remember(viewModel, context) { ProposalSender(viewModel, context) }
+    var leaving by remember { mutableStateOf(false) }
+    EditStonePage(
+        edit, block, sending, onLeave = { if (edit.changed) leaving = true else state.closeEdit() },
+        onSend = { sending.run({ queued -> EditBlockDraftStore.clear(context, block.id); state.closeEdit(); onSent(queued) }) { sender.sendEdit(block, edit) } }
     )
-    if (!askToSave) return
-    AlertDialog(
-        onDismissRequest = { askToSave = false },
-        title = { Text(stringResource(R.string.school_map_guardar_para_terminar_luego)) },
-        text = { Text(stringResource(R.string.school_map_se_queda_guardado_en)) },
-        confirmButton = {
-            TextButton(onClick = { EditBlockDraftStore.save(context, block.id, edit.faces); askToSave = false; close() }) {
-                Text(stringResource(R.string.school_map_v2_guardar))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { EditBlockDraftStore.clear(context, block.id); askToSave = false; close() }) {
-                Text(stringResource(R.string.school_map_v2_descartar))
-            }
-        }
+    if (leaving) KeepDraftSheet(
+        onKeep = { EditBlockDraftStore.save(context, block.id, edit.faces, edit.geometry, edit.direction, edit.tracedPath); leaving = false; state.closeEdit() },
+        onDiscard = { EditBlockDraftStore.clear(context, block.id); leaving = false; state.closeEdit() }, onDismiss = { leaving = false }
     )
 }
-
-/** Texto tras enviar: las personas de confianza publican directo; el resto espera revisión. */
-internal fun submitSuccessText(): String = AppText.get(
-    if (com.meteomontana.android.domain.usecase.contributions.ContributionOutcome.publishedDirectly) R.string.school_map_v3_publicado_de_confianza
-    else R.string.school_map_v3_propuesta_enviada_un_admin_la
-)

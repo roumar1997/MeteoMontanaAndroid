@@ -9,8 +9,6 @@ import com.meteomontana.android.ui.components.blockBitmap
 import com.meteomontana.android.ui.components.blockKindBitmap
 import com.meteomontana.android.ui.components.userDotBitmap
 import com.meteomontana.android.util.AppText
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.alpha
@@ -40,7 +38,7 @@ internal class MarkerPlacer {
         ctx: android.content.Context,
         map: MapLibreMap,
         blocks: List<Block>,
-        ghost: com.meteomontana.android.ui.screens.detail.CorrectionGhost? = null,
+        ghost: com.meteomontana.android.ui.screens.propose.CorrectionGhost? = null,
         userLoc: com.meteomontana.android.domain.model.UserLocation? = null,
         wallPreview: List<Pair<Double, Double>> = emptyList(),
         headingDeg: Float? = null,
@@ -145,7 +143,13 @@ internal class MarkerPlacer {
             map.addMarker(
                 MarkerOptions()
                     .position(LatLng(ghost.newLat, ghost.newLon))
-                    .icon(cachedIcon(iconFactory, "ghost") { pinBitmap(ctx, R.drawable.ic_map_pin, 52) })
+                    .icon(cachedIcon(iconFactory, "ghost:${ghost.type}") {
+                        when (ghost.type) {
+                            "PARKING" -> pinBitmap(ctx, R.drawable.ic_map_parking, 52)
+                            "ZONE" -> pinBitmap(ctx, R.drawable.ic_map_sector, 54)
+                            else -> pinBitmap(ctx, R.drawable.ic_map_pin, 52)
+                        }
+                    })
                     .title(AppText.get(R.string.marker_placer_v4_nueva_posicion))
             )
         }

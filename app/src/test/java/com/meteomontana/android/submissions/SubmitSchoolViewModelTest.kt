@@ -1,5 +1,6 @@
 package com.meteomontana.android.submissions
 
+import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.data.api.dto.SubmitSchoolRequest
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.usecase.schools.GetSchoolsUseCase
@@ -28,6 +29,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SubmitSchoolViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val d = StandardTestDispatcher()
     private lateinit var submit: SubmitSchoolUseCase

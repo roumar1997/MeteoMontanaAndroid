@@ -1,5 +1,6 @@
 package com.meteomontana.android.profile
 
+import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.data.api.dto.UpdateProfileRequest
 import com.meteomontana.android.data.auth.AuthManager
 import com.meteomontana.android.data.local.ProfileCache
@@ -34,6 +35,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val d = StandardTestDispatcher()
 

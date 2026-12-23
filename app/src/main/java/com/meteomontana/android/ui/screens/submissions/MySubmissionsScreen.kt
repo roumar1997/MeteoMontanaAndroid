@@ -1,236 +1,145 @@
 package com.meteomontana.android.ui.screens.submissions
 
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.components.SkeletonList
-import com.meteomontana.android.ui.components.SkeletonGradeRow
 import androidx.compose.foundation.background
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddLocationAlt
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Contribution
 import com.meteomontana.android.domain.model.Submission
+import com.meteomontana.android.ui.components.EmptyState
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.floatingCard
+import com.meteomontana.android.ui.components.okColor
+import com.meteomontana.android.ui.components.relativeTime
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.screens.FloatingPage
+import com.meteomontana.android.ui.screens.meetups.MeetupTag
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.theme.onSoftTerraColor
+import com.meteomontana.android.ui.theme.softTerraColor
 
+/** Todo lo que he propuesto, lo más nuevo primero: qué es, en qué escuela y cómo va. */
 @Composable
-fun MySubmissionsScreen(
-    onBack: () -> Unit,
-    viewModel: MySubmissionsViewModel = hiltViewModel()
-) {
+fun MySubmissionsScreen(onBack: () -> Unit, viewModel: MySubmissionsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(com.meteomontana.android.feature.chat.R.string.common_back),
-                    tint = MaterialTheme.colorScheme.onBackground)
-            }
-            Text(stringResource(R.string.profile_my_contributions), style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground)
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-        // Conmutador segmented PROPUESTAS ⇄ CONTRIBUCIONES (mismo patrón visual
-        // que el toggle TIEMPO ⇄ RADAR). PROPUESTAS = escuelas nuevas
-        // (submissions); CONTRIBUCIONES = mejoras de escuelas (contributions).
-        var showContributions by androidx.compose.runtime.saveable.rememberSaveable {
-            androidx.compose.runtime.mutableStateOf(false)
-        }
-        SubmissionsToggle(
-            showContributions = showContributions,
-            onSelect = { showContributions = it },
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
-
+    FloatingPage(stringResource(R.string.sb_my_proposals), onBack) {
         when (val s = state) {
-            MySubmissionsUiState.Loading -> SkeletonList(count = 6) { SkeletonGradeRow() }
-            is MySubmissionsUiState.Error -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text(s.message, color = MaterialTheme.colorScheme.error)
+            MySubmissionsUiState.Loading -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator() }
+            is MySubmissionsUiState.Error -> Column(Modifier.fillMaxWidth().padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                Text(s.message, color = MaterialTheme.colorScheme.error, style = TextStyle(fontFamily = Sans, fontSize = 14.sp))
+                WideButton(stringResource(R.string.sb_retry), viewModel::load)
             }
             is MySubmissionsUiState.Success -> {
-                val empty = if (showContributions) s.contributions.isEmpty() else s.submissions.isEmpty()
-                if (empty) {
-                    com.meteomontana.android.ui.components.EmptyState(
-                        icon = Icons.Outlined.AddLocationAlt,
-                        title = stringResource(
-                            if (showContributions) R.string.submissions_empty_contributions
-                            else R.string.submissions_empty_proposals
-                        ),
-                        message = stringResource(R.string.submissions_empty_message)
-                    )
-                } else {
-                    LazyColumn {
-                        if (showContributions) {
-                            items(s.contributions.distinctBy { it.id }, key = { "c:" + it.id }) { c ->
-                                ContributionRow(c)
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                            }
-                        } else {
-                            items(s.submissions.distinctBy { it.id }, key = { "s:" + it.id }) { sub ->
-                                SubmissionRow(sub)
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                            }
-                        }
-                    }
-                }
+                if (s.all.isEmpty()) EmptyState(CumbreIcons.Pin, stringResource(R.string.submissions_empty_proposals), stringResource(R.string.submissions_empty_message))
+                s.all.forEach { ProposalRow(it) }
             }
         }
     }
 }
 
-/** Cápsula segmented PROPUESTAS ⇄ CONTRIBUCIONES (patrón WeatherRadarToggle). */
+/** Una propuesta, sea una escuela nueva o un cambio dentro de una que ya existe. */
+internal sealed interface Proposal {
+    val status: String
+    val createdAt: String?
+    val reason: String?
+
+    data class NewSchool(val value: Submission) : Proposal {
+        override val status get() = value.status
+        override val createdAt get() = value.createdAt
+        override val reason get() = value.reviewReason
+    }
+
+    data class Change(val value: Contribution) : Proposal {
+        override val status get() = value.status
+        override val createdAt get() = value.createdAt
+        override val reason get() = value.reviewReason
+    }
+}
+
 @Composable
-private fun SubmissionsToggle(
-    showContributions: Boolean,
-    onSelect: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp))
-        ) {
-            @Composable
-            fun segment(label: String, active: Boolean, onClick: () -> Unit) {
-                Text(
-                    label,
-                    style = com.meteomontana.android.ui.theme.EyebrowTextStyle,
-                    color = if (active) androidx.compose.ui.graphics.Color.White
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .background(
-                            if (active) MaterialTheme.colorScheme.primary
-                            else androidx.compose.ui.graphics.Color.Transparent
-                        )
-                        .clickable(onClick = onClick)
-                        .padding(horizontal = 18.dp, vertical = 9.dp)
-                )
+private fun ProposalRow(p: Proposal) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().floatingCard().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(softTerraColor()), contentAlignment = Alignment.Center) {
+            Icon(proposalIcon(p), null, Modifier.size(21.dp), tint = onSoftTerraColor())
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(proposalTitle(p), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp, lineHeight = 19.sp))
+            Text(proposalPlace(p), color = muted, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 17.sp))
+            p.reason?.takeIf { it.isNotBlank() }?.let {
+                Text(stringResource(R.string.my_submissions_screen_v2_motivo_1_s, it), color = MaterialTheme.colorScheme.error, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 17.sp))
             }
-            segment(stringResource(R.string.submissions_tab_proposals), !showContributions) { onSelect(false) }
-            segment(stringResource(R.string.submissions_tab_contributions), showContributions) { onSelect(true) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusTag(p.status)
+                p.createdAt?.let { Text(relativeTime(it), color = muted, style = TextStyle(fontFamily = Sans, fontSize = 12.sp)) }
+            }
         }
     }
 }
 
 @Composable
-private fun SubmissionRow(s: Submission) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.padding(end = 8.dp)) {
-            Text(
-                s.proposedName,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                buildString {
-                    s.proposedRockType?.let { append(it.uppercase()) }
-                    s.proposedRegion?.let {
-                        if (this.isNotEmpty()) append(" · ")
-                        append(it)
-                    }
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            s.reviewReason?.let { reason ->
-                Text(stringResource(R.string.my_submissions_screen_v2_motivo_1_s_2, reason),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error)
-            }
-        }
-        StatusChip(s.status)
-    }
+private fun StatusTag(status: String) = when (status) {
+    "APPROVED" -> MeetupTag(stringResource(R.string.w_approved), okColor(), okColor().copy(alpha = 0.15f))
+    "REJECTED" -> MeetupTag(stringResource(R.string.w_rejected), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.error.copy(alpha = 0.12f))
+    else -> MeetupTag(stringResource(R.string.w_pending), onSoftTerraColor(), softTerraColor())
+}
+
+private fun proposalIcon(p: Proposal): ImageVector = when (p) {
+    is Proposal.NewSchool -> CumbreIcons.Plus
+    is Proposal.Change -> if (ProposalType.of(p.value).isCorrection) CumbreIcons.Pencil else CumbreIcons.Pin
 }
 
 @Composable
-private fun ContributionRow(c: Contribution) {
-    val typeLabel = when (c.type) {
-        "PARKING"              -> "Parking"
-        "BOULDER"              -> when {
-            !c.targetLineId.isNullOrBlank() -> stringResource(R.string.my_submissions_screen_v3_corregir_via)
-            !c.targetBlockId.isNullOrBlank() -> stringResource(R.string.my_submissions_screen_v3_anadir_vias)
-            else                             -> stringResource(R.string.my_submissions_screen_v3_piedra_nueva)
-        }
-        "SECTOR"               -> "Sector"
-        "POSITION_CORRECTION"  -> stringResource(R.string.my_submissions_screen_v3_mover_ubicacion)
-        else                   -> c.type
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.padding(end = 8.dp).weight(1f)) {
-            Text(typeLabel,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground)
-            Text(c.schoolName,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            c.name?.takeIf { it.isNotBlank() }?.let {
-                Text(it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface)
-            }
-            c.reviewReason?.let { reason ->
-                Text(stringResource(R.string.my_submissions_screen_v2_motivo_1_s, reason),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error)
-            }
-        }
-        StatusChip(c.status)
-    }
+private fun proposalTitle(p: Proposal): String = when (p) {
+    is Proposal.NewSchool -> stringResource(R.string.sb_type_school)
+    is Proposal.Change -> stringResource(ProposalType.of(p.value).label)
 }
 
-@Composable
-private fun StatusChip(status: String) {
-    val (label, bg, fg) = when (status) {
-        "APPROVED" -> Triple(stringResource(R.string.w_approved), MaterialTheme.colorScheme.secondary, androidx.compose.ui.graphics.Color.White)
-        "REJECTED" -> Triple(stringResource(R.string.w_rejected), MaterialTheme.colorScheme.error, androidx.compose.ui.graphics.Color.White)
-        else       -> Triple(stringResource(R.string.w_pending), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-    }
-    val shape = RoundedCornerShape(2.dp)
-    Box(
-        modifier = Modifier
-            .clip(shape)
-            .background(bg, shape)
-            .border(1.dp, bg, shape)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-    ) {
-        Text(label, color = fg, style = MaterialTheme.typography.labelLarge)
+/** El nombre de lo propuesto, si lo tiene, y dónde está. */
+private fun proposalPlace(p: Proposal): String = when (p) {
+    is Proposal.NewSchool -> listOfNotNull(p.value.proposedName, p.value.proposedRegion)
+    is Proposal.Change -> listOfNotNull(p.value.name, p.value.schoolName)
+}.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(" · ")
+
+/** Qué cambia cada propuesta. El servidor usa «BOULDER» para tres cosas distintas, según a qué apunte. */
+internal enum class ProposalType(val label: Int, val isCorrection: Boolean = false) {
+    Stone(R.string.my_submissions_screen_v3_piedra_nueva), Lines(R.string.sb_type_lines), Line(R.string.sb_type_line, true),
+    Parking(R.string.pr_new_parking), Sector(R.string.pr_new_sector), Position(R.string.pr_fix_position, true),
+    Name(R.string.pr_fix_name, true), Style(R.string.pr_fix_style, true), InSector(R.string.sb_type_in_sector, true), Other(R.string.sb_type_other);
+
+    companion object {
+        fun of(c: Contribution): ProposalType = when (c.type) {
+            "BOULDER" -> if (!c.targetLineId.isNullOrBlank()) Line else if (!c.targetBlockId.isNullOrBlank()) Lines else Stone
+            "PARKING" -> Parking
+            "SECTOR" -> Sector
+            "POSITION_CORRECTION" -> Position
+            "SCHOOL_NAME_CORRECTION" -> Name
+            "SCHOOL_STYLE_CORRECTION" -> Style
+            "ASSIGN_SECTOR" -> InSector
+            else -> Other
+        }
     }
 }

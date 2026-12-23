@@ -51,13 +51,14 @@ class SchoolContributionSender @Inject constructor(
         lat: Double, lon: Double, name: String?,
         sectorBlockId: String?, discipline: String, geometry: String,
         pathJson: String?, direction: String,
-        faces: List<QueuedFace>
+        faces: List<QueuedFace>,
+        orientationsJson: String? = null
     ) {
         val q = QueuedBoulder(
             schoolId = schoolId, lat = lat, lon = lon, name = name,
             sectorBlockId = sectorBlockId, discipline = discipline,
             geometry = geometry, pathJson = pathJson, direction = direction,
-            faces = faces
+            faces = faces, orientationsJson = orientationsJson
         )
         outboxRepo.enqueue(
             OutboxType.CONTRIBUTION_BOULDER, schoolId,
@@ -89,37 +90,6 @@ class SchoolContributionSender @Inject constructor(
             outboxJson.encodeToString(
                 com.meteomontana.android.data.outbox.QueuedBlockEdit.serializer(), q)
         )
-    }
-
-    suspend fun submitBoulder(
-        schoolId: String,
-        lat: Double, lon: Double,
-        name: String?,
-        bloques: List<BoulderBloqueForm>,
-        photoRef: FileRef?,
-        sectorBlockId: String? = null
-    ): Result<Unit> = runCatching {
-        val photoUrl = if (photoRef != null) {
-            val bytes = fileReader.readImageCompressed(photoRef)
-            photoUploader.uploadBoulderPhoto(bytes, "image/jpeg", schoolId)
-        } else null
-
-        val req = ContributionRequest(
-            type = "BOULDER",
-            name = name?.takeIf { it.isNotBlank() },
-            lat = lat,
-            lon = lon,
-            notes = null,
-            description = null,
-            proposedLat = null, proposedLon = null,
-            correctionReason = null, targetBlockId = null, targetLineId = null,
-            sectorBlockId = sectorBlockId,
-            photoUrl = photoUrl,
-            bloquesJson = bloques.toBloquesJson(),
-            topoLinesJson = null
-        )
-        submitContributionUseCase(schoolId, req)
-        Unit
     }
 
     /**
@@ -205,32 +175,6 @@ class SchoolContributionSender @Inject constructor(
         Unit
     }
 
-    suspend fun submitAddLines(
-        schoolId: String,
-        targetBlockId: String,
-        targetLat: Double,
-        targetLon: Double,
-        bloques: List<BoulderBloqueForm>
-    ): Result<Unit> = runCatching {
-        val req = ContributionRequest(
-            type = "BOULDER",
-            name = null,
-            lat = targetLat,
-            lon = targetLon,
-            notes = null,
-            description = null,
-            proposedLat = null, proposedLon = null,
-            correctionReason = null,
-            targetBlockId = targetBlockId,
-            targetLineId = null,
-            photoUrl = null,
-            bloquesJson = bloques.toBloquesJson(),
-            topoLinesJson = null
-        )
-        submitContributionUseCase(schoolId, req)
-        Unit
-    }
-
     /** Sube una foto de piedra (cara nueva) y devuelve su URL. */
     suspend fun uploadBoulderPhoto(schoolId: String, ref: FileRef): Result<String> = runCatching {
         val bytes = fileReader.readImageCompressed(ref)
@@ -264,31 +208,4 @@ class SchoolContributionSender @Inject constructor(
         Unit
     }
 
-    /** Corrección de una vía existente: actualiza nombre/grado/tipo/línea de targetLineId. */
-    suspend fun submitEditLine(
-        schoolId: String,
-        targetBlockId: String,
-        targetLineId: String,
-        targetLat: Double,
-        targetLon: Double,
-        bloque: BoulderBloqueForm
-    ): Result<Unit> = runCatching {
-        val req = ContributionRequest(
-            type = "BOULDER",
-            name = null,
-            lat = targetLat,
-            lon = targetLon,
-            notes = null,
-            description = null,
-            proposedLat = null, proposedLon = null,
-            correctionReason = null,
-            targetBlockId = targetBlockId,
-            targetLineId = targetLineId,
-            photoUrl = null,
-            bloquesJson = listOf(bloque).toBloquesJson(),
-            topoLinesJson = null
-        )
-        submitContributionUseCase(schoolId, req)
-        Unit
-    }
 }

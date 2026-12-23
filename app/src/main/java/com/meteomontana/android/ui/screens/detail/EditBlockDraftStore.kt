@@ -2,6 +2,7 @@ package com.meteomontana.android.ui.screens.detail
 
 import android.content.Context
 import android.net.Uri
+import com.meteomontana.android.domain.usecase.map.MapGeometry
 import androidx.compose.ui.geometry.Offset
 import androidx.core.net.toUri
 import org.json.JSONArray
@@ -28,7 +29,11 @@ internal object EditBlockDraftStore {
     data class Draft(
         val blockId: String,
         val faces: List<EditFace>,
-        val savedAt: Long
+        val savedAt: Long,
+        /** Forma, sentido y trazado del muro; null en borradores de antes de guardarlos. */
+        val geometry: String? = null,
+        val direction: String? = null,
+        val path: List<Pair<Double, Double>>? = null
     )
 
     private const val CARPETA = "borradores-edicion-piedra"
@@ -41,24 +46,10 @@ internal object EditBlockDraftStore {
     private fun fichero(context: Context, blockId: String): File =
         File(carpeta(context), "${seguro(blockId)}.json")
 
-    /**
-     * Copia la foto elegida a la carpeta de la app y devuelve SU uri.
-     *
-     * Se llama al ELEGIRLA, no al guardar: el Uri que da el selector del
-     * sistema solo se puede leer mientras vive el proceso, así que guardarlo
-     * tal cual significa perder la foto en cuanto el móvil mate la app.
-     * null si no se pudo copiar (y entonces se usa el Uri original).
-     */
-    fun copiarFotoLocal(context: Context, uri: Uri): Uri? = runCatching {
-        val destino = File(carpeta(context), "elegida-${System.currentTimeMillis()}.jpg")
-        val entrada = context.contentResolver.openInputStream(uri) ?: return@runCatching null
-        entrada.use { e -> destino.outputStream().use { e.copyTo(it) } }
-        if (destino.length() > 0L) destino.toUri() else null
-    }.getOrNull().also {
-        if (it == null) android.util.Log.w("Cumbre", "No se pudo copiar la foto elegida: $uri")
-    }
-
-    fun save(context: Context, blockId: String, faces: List<EditFace>) {
+    fun save(
+        context: Context, blockId: String, faces: List<EditFace>,
+        geometry: String? = null, direction: String? = null, path: List<Pair<Double, Double>>? = null
+    ) {
         val facesJson = JSONArray()
         faces.forEachIndexed { i, face ->
             val obj = JSONObject()
@@ -111,6 +102,9 @@ internal object EditBlockDraftStore {
         raiz.put("blockId", blockId)
         raiz.put("faces", facesJson)
         raiz.put("savedAt", System.currentTimeMillis())
+        raiz.put("geometry", geometry ?: JSONObject.NULL)
+        raiz.put("direction", direction ?: JSONObject.NULL)
+        raiz.put("path", path?.toPathJson() ?: JSONObject.NULL)
         runCatching { fichero(context, blockId).writeText(raiz.toString()) }
     }
 
@@ -162,26 +156,15 @@ internal object EditBlockDraftStore {
                 bloques = bloques
             )
         }
-        Draft(blockId, faces, raiz.optLong("savedAt", 0))
+        Draft(
+            blockId, faces, raiz.optLong("savedAt", 0), raiz.textoONull("geometry"), raiz.textoONull("direction"),
+            raiz.textoONull("path")?.let { json -> MapGeometry.parseWallPath(json).map { it.lat to it.lon } }
+        )
     }.getOrNull()
 
     fun clear(context: Context, blockId: String) {
         runCatching { fichero(context, blockId).delete() }
         val prefijo = "${seguro(blockId)}-cara"
         carpeta(context).listFiles()?.forEach { f -> if (f.name.startsWith(prefijo)) f.delete() }
-    }
-
-    /**
-     * ¿Hay algo local que merezca la pena guardar? Al EDITAR una piedra ya
-     * existente siempre hay al menos una vía con nombre/grado (viene del
-     * servidor) — no vale mirar solo si hay foto nueva, si no cancelar tras
-     * editar SOLO el nombre o el grado de una vía no ofrecía guardar nada
-     * (Rodrigo, 2026-08-22: "no sale nada de guardar editando"). Foto nueva
-     * O cualquier vía con datos cuenta como contenido.
-     */
-    fun tieneContenido(faces: List<EditFace>): Boolean = faces.any { face ->
-        face.newPhotoUri != null || face.bloques.any {
-            it.name.isNotBlank() || it.grade != null || it.linePath.isNotEmpty()
-        }
     }
 }

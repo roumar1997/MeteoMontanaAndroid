@@ -45,7 +45,9 @@ data class QueuedBoulder(
     val geometry: String,
     val pathJson: String?,
     val direction: String,
-    val faces: List<QueuedFace>
+    val faces: List<QueuedFace>,
+    /** Hacia dónde mira la piedra y cada foto. Con valor por defecto: hay piedras guardadas de antes de llevarlo. */
+    val orientationsJson: String? = null
 )
 
 /**

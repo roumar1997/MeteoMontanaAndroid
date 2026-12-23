@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components.floating
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.meteomontana.android.ui.components.SheetSystemBars
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
@@ -51,10 +53,12 @@ fun FloatingSheet(
     content: @Composable ColumnScope.() -> Unit
 ) {
     ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // Con el teclado abierto o mucho contenido, llega hasta la hora, no por debajo de ella.
+        modifier = Modifier.statusBarsPadding(), onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = null
     ) {
+        SheetSystemBars()
         Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding()) {
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)

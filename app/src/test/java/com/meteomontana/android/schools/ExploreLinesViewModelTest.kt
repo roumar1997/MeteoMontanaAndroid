@@ -1,5 +1,6 @@
 package com.meteomontana.android.schools
 
+import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.domain.model.LineExploreCriteria
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.usecase.schools.ExploreLinesUseCase
@@ -29,6 +30,8 @@ import org.junit.Test
 /** Pestaña «Vías/Bloques»: qué se pide al servidor y cómo se ordena, separado de la lista de escuelas. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExploreLinesViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val dispatcher = StandardTestDispatcher()
     private val exploreLines: ExploreLinesUseCase = mockk()

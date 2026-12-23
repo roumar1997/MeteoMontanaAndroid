@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.domain.model.OfflineException
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.data.saved.SavedSchoolRepository
 import com.meteomontana.android.domain.model.School
@@ -15,7 +16,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
-import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
 
 /**
@@ -121,7 +121,7 @@ class SchoolDetailLoader @Inject constructor(
         val cachedSnapshot = runCatching { savedSchoolRepo.loadOffline(schoolId) }.getOrNull()
         val schoolFromNet = runCatching {
             if (cachedSnapshot != null && !networkMonitor.isOnline.value) {
-                error("Sin conexión")
+                throw OfflineException()
             } else if (cachedSnapshot != null) {
                 withTimeoutOrNull(8_000) { getSchoolById(schoolId) }
                     ?: error("Sin respuesta del servidor a tiempo")

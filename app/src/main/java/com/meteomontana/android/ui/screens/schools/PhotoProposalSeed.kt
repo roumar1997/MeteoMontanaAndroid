@@ -22,9 +22,9 @@ class PhotoProposalSeed @Inject constructor() {
         val schoolId: String,
         /** Uri de la foto, como texto (se reconstruye al usarla). */
         val photoUri: String,
-        /** Dónde se hizo la foto, según su EXIF. */
-        val lat: Double,
-        val lon: Double,
+        /** Dónde se hizo la foto; null si la foto no lo dice y hay que señalarlo a mano. */
+        val lat: Double?,
+        val lon: Double?,
         /** Orientación sugerida por el rumbo de la cámara, si la foto lo traía. */
         val aspect: String?
     )

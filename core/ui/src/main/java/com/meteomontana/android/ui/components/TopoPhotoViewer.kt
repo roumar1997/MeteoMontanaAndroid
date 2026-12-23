@@ -48,10 +48,11 @@ fun TopoPhotoViewer(
     focusedIndex: Int? = null,
     /** Número de la primera línea (piedras con varias fotos). */
     firstNumber: Int = 1,
+    numberStep: Int = 1,
     onRatio: (Float) -> Unit = {}
 ) {
     TopoZoomBox(modifier, editable = false) { camera ->
-        TopoFill(photoUrl, lines, Modifier.fillMaxSize(), focusedIndex, firstNumber, zoom = { camera.strokeFactor() }, onRatio = onRatio)
+        TopoFill(photoUrl, lines, Modifier.fillMaxSize(), focusedIndex, firstNumber, numberStep, zoom = { camera.strokeFactor() }, onRatio = onRatio)
     }
 }
 
@@ -66,6 +67,7 @@ fun TopoFill(
     modifier: Modifier = Modifier,
     focusedIndex: Int? = null,
     firstNumber: Int = 1,
+    numberStep: Int = 1,
     /** Cuánto se encoge el trazo por la ampliación (1 = sin ampliar). */
     zoom: () -> Float = { 1f },
     /** Ancho entre alto de la foto, en cuanto se sabe. */
@@ -89,7 +91,7 @@ fun TopoFill(
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                 onSuccess = { state -> topoAspectRatio(state.result.drawable.intrinsicWidth, state.result.drawable.intrinsicHeight).let { ratio = it; onRatio(it) } }
             )
-            if (at != null && points.isNotEmpty()) Canvas(Modifier.fillMaxSize()) { drawTopo(lines, focusedIndex, firstNumber, zoom()) }
+            if (at != null && points.isNotEmpty()) Canvas(Modifier.fillMaxSize()) { drawTopo(lines, focusedIndex, firstNumber, numberStep, zoom()) }
         }
     }
 }
@@ -108,7 +110,7 @@ private fun BlurredBackdrop(url: String) {
 private const val BLUR_SIDE = 14
 
 /** Las líneas sobre la foto. Los tamaños se dividen por la ampliación: el trazo mide siempre lo mismo en pantalla. */
-private fun DrawScope.drawTopo(lines: List<TopoLine>, focused: Int?, firstNumber: Int, zoom: Float) {
+fun DrawScope.drawTopo(lines: List<TopoLine>, focused: Int?, firstNumber: Int, numberStep: Int, zoom: Float) {
     val d = density
     val u = d * zoom
     val data = lines.mapIndexed { i, l ->
@@ -121,7 +123,7 @@ private fun DrawScope.drawTopo(lines: List<TopoLine>, focused: Int?, firstNumber
         dashPx = 12f * u to 9f * u, stripePx = 22f * u,
         // SIN la ampliación: si el abanico encoge al ampliar, los números se juntan y parece que la línea se desliza.
         fanSpacingPx = (9f * d * 2f + 4f) to (10.5f * d * 2f + 4f),
-        english = java.util.Locale.getDefault().language == "en", firstNumber = firstNumber
+        english = java.util.Locale.getDefault().language == "en", firstNumber = firstNumber, numberStep = numberStep
     )
     ops.forEach { drawOp(it, drawContext.canvas.nativeCanvas) }
 }

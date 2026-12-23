@@ -28,10 +28,6 @@ sealed interface Destination {
     data class SchoolChat(val schoolId: String, val schoolName: String) : Destination {
         override val route get() = Routes.schoolChat(schoolId, schoolName)
     }
-    /** El editor de topos va a pantalla completa (fuera del overlay). */
-    data class TopoEditor(val blockId: String) : Destination {
-        override val route get() = Routes.topoEditor(blockId)
-    }
     data object MySubmissions : Destination { override val route = Routes.MY_SUBMISSIONS }
     data object SavedSchools : Destination { override val route = Routes.SAVED_SCHOOLS }
 

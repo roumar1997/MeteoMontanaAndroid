@@ -1,5 +1,6 @@
 package com.meteomontana.android.gyms
 
+import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.domain.model.gym.Gym
 import com.meteomontana.android.domain.model.gym.GymDiscipline
 import com.meteomontana.android.domain.model.gym.GymKind
@@ -34,6 +35,8 @@ import org.junit.Test
 /** Capa de rocódromos de Escuelas: selector, filtros, favoritos y fallo sin red. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GymsViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val dispatcher = StandardTestDispatcher()
     private val cached = mockk<GetCachedGymsUseCase>()

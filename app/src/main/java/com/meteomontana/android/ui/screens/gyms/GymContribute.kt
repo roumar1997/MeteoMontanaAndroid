@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.components.floating.ChoicePill
+import com.meteomontana.android.ui.screens.propose.FieldLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -35,9 +36,6 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.gym.Gym
 import com.meteomontana.android.domain.model.gym.GymReportIssue
 import com.meteomontana.android.domain.model.gym.GymScalePresets
-import com.meteomontana.android.ui.components.CumbreChip
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Spacing
 import com.meteomontana.android.ui.theme.terraFillColor
 
 /**
@@ -79,11 +77,11 @@ internal fun GymScaleEditor(
     picked: List<String>,
     onPicked: (List<String>) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = Spacing.xs)) {
-        Text(stringResource(R.string.gym_scale_title).uppercase(), style = EyebrowTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(stringResource(R.string.gym_scale_title))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CumbreChip(stringResource(R.string.gym_scale_colors), !grades, { onGrades(false) })
-            CumbreChip(stringResource(R.string.gym_scale_grades), grades, { onGrades(true) })
+            ChoicePill(stringResource(R.string.gym_scale_colors), !grades, { onGrades(false) })
+            ChoicePill(stringResource(R.string.gym_scale_grades), grades, { onGrades(true) })
         }
         if (!grades) {
             Text(stringResource(R.string.gym_scale_pick), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

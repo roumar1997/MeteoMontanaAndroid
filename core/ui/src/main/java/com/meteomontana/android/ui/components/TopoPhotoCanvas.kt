@@ -95,7 +95,8 @@ fun TopoPhotoCanvas(
     lines: List<TopoLine>,
     modifier: Modifier = Modifier,
     /** Número de la primera línea (piedras con varias fotos). */
-    firstNumber: Int = 1
+    firstNumber: Int = 1,
+    numberStep: Int = 1
 ) {
     var ratio by remember(photoUrl) { mutableStateOf(4f / 3f) }
     var loaded by remember(photoUrl) { mutableStateOf(false) }
@@ -137,7 +138,7 @@ fun TopoPhotoCanvas(
                     dashPx = 12f * d to 9f * d,
                     stripePx = 22f * d,
                     english = java.util.Locale.getDefault().language == "en",
-                    firstNumber = firstNumber
+                    firstNumber = firstNumber, numberStep = numberStep
                 )
                 val nc = drawContext.canvas.nativeCanvas
                 ops.forEach { op -> drawOp(op, nc) }

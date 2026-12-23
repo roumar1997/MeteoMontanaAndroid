@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.components.floating.SheetField
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,7 +15,6 @@ import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.WideButton
 import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.screens.detail.stone.SheetField
 
 /** Escribir los detalles de la quedada: hora, punto de encuentro, nivel… */
 @Composable

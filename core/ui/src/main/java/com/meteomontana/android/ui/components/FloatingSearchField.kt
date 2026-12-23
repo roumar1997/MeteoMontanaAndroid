@@ -19,8 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -37,7 +35,7 @@ import com.meteomontana.android.ui.theme.Sans
 
 /** Buscador flotante: misma altura que los botones redondos que lleva al lado. [onPage]: sin mapa detrás, en papel y sin sombra. */
 @Composable
-fun FloatingSearchField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, onPage: Boolean = false) {
+fun FloatingSearchField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, onPage: Boolean = false, onSearch: () -> Unit = {}) {
     val closeKeyboard = rememberKeyboardDismisser()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val style = TextStyle(fontFamily = Sans, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground)
@@ -50,7 +48,7 @@ fun FloatingSearchField(value: String, onChange: (String) -> Unit, placeholder: 
         BasicTextField(
             value, onChange, Modifier.weight(1f).padding(vertical = 9.dp), singleLine = true, textStyle = style,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { closeKeyboard() }),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { closeKeyboard(); onSearch() }),
             decorationBox = { field ->
                 Box {
                     if (value.isEmpty()) Text(placeholder, style = style, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -13,7 +13,6 @@ import com.meteomontana.android.domain.port.PhotoUploader
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateMyProfileUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,29 +75,17 @@ class EditProfileViewModel @Inject constructor(
                 log.i("compressed ${bytes.size}B in ${System.currentTimeMillis() - t0}ms")
 
                 // 2) Subida a Firebase Storage con timeout 30s.
-                val url = try {
-                    withTimeout(30_000) {
-                        photoUploader.uploadProfilePhoto(bytes, "image/jpeg")
-                    }
-                } catch (e: TimeoutCancellationException) {
-                    error("Subida a Storage tardó >30s. Revisa reglas de Storage y conexión WiFi.")
-                }
+                val url = withTimeout(30_000) { photoUploader.uploadProfilePhoto(bytes, "image/jpeg") }
                 log.i("storage upload ok url=$url")
 
                 // 3) PUT /api/me con la photoUrl — timeout 15s.
-                val updated = try {
-                    withTimeout(15_000) {
-                        updateMyProfile(UpdateProfileRequest(photoUrl = url))
-                    }
-                } catch (e: TimeoutCancellationException) {
-                    error("Backend tardó >15s en /me. Verifica que esté arrancado.")
-                }
+                val updated = withTimeout(15_000) { updateMyProfile(UpdateProfileRequest(photoUrl = url)) }
                 log.i("PUT /me ok photoUrl=${updated.photoUrl}")
 
                 _state.value = EditState.Editing(updated, uploadingPhoto = false)
             } catch (t: Throwable) {
                 log.e("uploadPhoto failed", t)
-                _state.value = EditState.Error("Foto: ${t.message ?: t.javaClass.simpleName}")
+                _state.value = EditState.Error(t.toUserMessage())
             }
         }
     }

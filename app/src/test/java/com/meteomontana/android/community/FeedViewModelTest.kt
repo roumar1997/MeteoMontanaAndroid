@@ -1,5 +1,6 @@
 package com.meteomontana.android.community
 
+import com.meteomontana.android.EsTextSource
 import android.content.Context
 import android.content.SharedPreferences
 import com.meteomontana.android.domain.model.FeedAuthor
@@ -44,6 +45,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FeedViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val testDispatcher = StandardTestDispatcher()
 

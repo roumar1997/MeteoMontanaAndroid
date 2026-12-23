@@ -12,12 +12,8 @@ import androidx.compose.runtime.setValue
  */
 @Stable
 class BoulderDraft {
-    /** Se está proponiendo una piedra (y no un parking o un sector). */
-    var mode by mutableStateOf(false)
     var name by mutableStateOf("")
     var faces by mutableStateOf(listOf(BoulderFaceForm()))
-    /** Cara cuyo editor de líneas está abierto. */
-    var topoFaceIdx by mutableStateOf<Int?>(null)
     var sectorBlockId by mutableStateOf<String?>(null)
     /** BOULDER (bloque) / ROUTE (vía). */
     var discipline by mutableStateOf("BOULDER")
@@ -32,13 +28,7 @@ class BoulderDraft {
 
     /** Sigue con un borrador guardado a medias. */
     fun restore(d: BoulderDraftStore.Draft) {
-        mode = true; name = d.name; faces = d.faces; sectorBlockId = d.sectorBlockId; discipline = d.discipline
+        name = d.name; faces = d.faces; sectorBlockId = d.sectorBlockId; discipline = d.discipline
         geometry = d.geometry; direction = d.direction; orientation = d.orientation; path = d.path
-    }
-
-    /** Empieza una piedra nueva (la orientación y la cara abierta se conservan, como antes). */
-    fun startNew() {
-        mode = true; faces = listOf(BoulderFaceForm()); name = ""; sectorBlockId = null; discipline = "BOULDER"
-        geometry = "POINT"; direction = "LTR"; path = emptyList()
     }
 }

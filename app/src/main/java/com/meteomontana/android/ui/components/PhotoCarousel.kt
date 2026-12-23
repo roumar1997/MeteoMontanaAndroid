@@ -46,10 +46,10 @@ import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import kotlinx.coroutines.launch
 
-/** Una foto del carrusel y qué líneas lleva: de la [firstNumber] en adelante, [count] líneas. */
-data class CarouselPhoto(val url: String?, val firstNumber: Int, val count: Int) {
+/** Una foto del carrusel y qué líneas lleva: desde la [firstNumber], [count] líneas; con [step] -1, contando hacia atrás. */
+data class CarouselPhoto(val url: String?, val firstNumber: Int, val count: Int, val step: Int = 1) {
     /** «4» o «4–6». */
-    val numbers: String get() = if (count > 1) "$firstNumber–${firstNumber + count - 1}" else "$firstNumber"
+    val numbers: String get() = (firstNumber + (count - 1).coerceAtLeast(0) * step).let { last -> if (count > 1) "${minOf(firstNumber, last)}–${maxOf(firstNumber, last)}" else "$firstNumber" }
 }
 
 /** Lo que se supone de una foto hasta que llega: la mayoría son verticales de móvil. */

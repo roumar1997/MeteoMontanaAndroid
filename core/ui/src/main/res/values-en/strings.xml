@@ -72,20 +72,11 @@
     <string name="w_good_caps">GOOD</string>
     <string name="w_fair_caps">FAIR</string>
     <string name="w_poor_caps">POOR</string>
-    <string name="error_message_v4_el_servidor_no_responde_esta">The server is not responding. Try again in a moment.</string>
-    <string name="error_message_v4_no_se_puede_conectar_al">Cannot connect to the server.</string>
-    <string name="error_message_v4_sin_conexion_a_internet">No internet connection.</string>
-    <string name="error_message_v4_sesion_expirada_vuelve_a_iniciar">Session expired. Sign in again.</string>
-    <string name="error_message_v4_sin_permiso_para_esta_accion">You don\'t have permission for this action.</string>
-    <string name="error_message_v4_recurso_no_encontrado">Resource not found.</string>
-    <string name="error_message_v4_error_http">HTTP error %1$s</string>
-    <string name="error_message_v4_error_interno_del_servidor">Internal server error.</string>
-    <string name="error_message_v4_error_desconocido">Unknown error</string>
     <string name="topo_editor_start_sit">Sit</string>
     <string name="topo_editor_start_semi">Semi-sit</string>
     <string name="topo_editor_start_stand">Stand</string>
     <string name="topo_editor_start_jump">Dyno</string>
-    <string name="topo_editor_start_trav">Trav.</string>
+    <string name="topo_editor_start_trav">Traverse</string>
     <string name="share_utils_v3_compartir_condiciones">Share conditions</string>
     <string name="share_conditions_image_v2_condiciones_de_escalada">CLIMBING CONDITIONS</string>
     <string name="share_conditions_image_v2_1_s_c_2_s">%1$s°C · %2$s%% hum · %3$s km/h</string>
@@ -218,4 +209,12 @@
     <string name="gear_many_quickdraws">quickdraws</string>
     <string name="gear_one_rope">rope</string>
     <string name="gear_many_ropes">ropes</string>
+    <string name="error_slow">The server is taking too long. Try again in a moment.</string>
+    <string name="error_offline">No connection. Try again when you have signal.</string>
+    <string name="error_session">Your session has expired. Sign in again.</string>
+    <string name="error_not_allowed">You can’t do this with your account.</string>
+    <string name="error_gone">This no longer exists.</string>
+    <string name="error_too_many">Too fast. Wait a moment and try again.</string>
+    <string name="error_server">Something failed on the server. Try again in a moment.</string>
+    <string name="error_unknown">Something went wrong. Try again.</string>
 </resources>

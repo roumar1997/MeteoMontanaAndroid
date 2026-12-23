@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.components.floating.SheetField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +29,6 @@ import com.meteomontana.android.ui.components.floating.WideButtonLook
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.formatWeekday
 import com.meteomontana.android.ui.screens.PageCard
-import com.meteomontana.android.ui.screens.detail.stone.SheetField
 import com.meteomontana.android.ui.theme.Sans
 
 private const val MAX_MESSAGE = 300

@@ -74,27 +74,21 @@ data class AdminRenameResult(val moderation: UserModerationDto?, val error: Stri
 
 class KtorModerationApi(private val client: HttpClient) {
 
-    // OJO Kotlin/Native: con expectSuccess=true, un 409 (ya denunciado / ya
-    // bloqueado) lanza una excepción NO declarada @Throws → CRASHEA iOS al
-    // cruzar a Swift (y en Android caía en un catch mudo). Todas estas
-    // acciones son idempotentes, así que tragamos el error: denunciar/bloquear
-    // dos veces = ya estaba hecho.
-    suspend fun report(targetType: String, targetId: String, reason: String, details: String? = null) {
-        try {
-            client.post("reports") {
-                contentType(ContentType.Application.Json)
-                setBody(ReportRequest(targetType, targetId, reason, details?.takeIf { it.isNotBlank() }))
-            }
-        } catch (_: Throwable) { /* ya denunciado / sin red: idempotente */ }
+    // Denunciar o bloquear dos veces da igual ([alreadyDoneIsFine]), pero si no llega al servidor hay que decirlo: antes
+    // se callaba y la app contestaba «Gracias por avisar» sin haber mandado nada.
+    @Throws(Exception::class)
+    suspend fun report(targetType: String, targetId: String, reason: String, details: String? = null) = alreadyDoneIsFine {
+        client.post("reports") {
+            contentType(ContentType.Application.Json)
+            setBody(ReportRequest(targetType, targetId, reason, details?.takeIf { it.isNotBlank() }))
+        }
     }
 
-    suspend fun blockUser(uid: String) {
-        try { client.post("users/$uid/block") } catch (_: Throwable) {}
-    }
+    @Throws(Exception::class)
+    suspend fun blockUser(uid: String) = alreadyDoneIsFine { client.post("users/$uid/block") }
 
-    suspend fun unblockUser(uid: String) {
-        try { client.delete("users/$uid/block") } catch (_: Throwable) {}
-    }
+    @Throws(Exception::class)
+    suspend fun unblockUser(uid: String) = alreadyDoneIsFine { client.delete("users/$uid/block") }
 
     /** Uids que tengo bloqueados (para pintar "Desbloquear" y filtrar en local). */
     suspend fun getBlocked(): Set<String> =

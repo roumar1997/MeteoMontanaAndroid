@@ -1,5 +1,7 @@
 package com.meteomontana.android.schools
 
+import com.meteomontana.android.EsTextSource
+import com.meteomontana.android.util.toUserMessage
 import app.cash.turbine.test
 import com.meteomontana.android.domain.port.LocationProvider
 import com.meteomontana.android.domain.model.UserLocation
@@ -42,6 +44,8 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SchoolListViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -280,7 +284,7 @@ class SchoolListViewModelTest {
 
         val state = vm.uiState.value
         assertTrue("debe ser Error, fue $state", state is SchoolListUiState.Error)
-        assertEquals("boom", (state as SchoolListUiState.Error).message)
+        assertEquals(RuntimeException("boom").toUserMessage(), (state as SchoolListUiState.Error).message)
     }
 
     @Test fun `unreadCount se actualiza desde getMyNotifications`() = runTest {

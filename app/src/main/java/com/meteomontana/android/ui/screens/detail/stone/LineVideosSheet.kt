@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.components.floating.SheetField
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.foundation.background

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.util.toUserMessage
 import com.meteomontana.android.ui.meetups.parseGear
 import com.meteomontana.android.util.AppText
 import androidx.lifecycle.ViewModel
@@ -37,7 +38,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
 
 /** Aviso de función en pausa; [message] null = el texto de siempre. */
@@ -162,7 +162,7 @@ class MeetupsViewModel @Inject constructor(
                 val result = getMeetups.execute(schoolId, date, relation)
                 _list.update { it.copy(meetups = result, isLoading = false) }
             } catch (e: Exception) {
-                _list.update { it.copy(isLoading = false, error = e.message) }
+                _list.update { it.copy(isLoading = false, error = e.toUserMessage()) }
             }
         }
     }
@@ -192,7 +192,7 @@ class MeetupsViewModel @Inject constructor(
                     _detail.update { it.copy(inviteLink = link) }
                 }
             } catch (e: Exception) {
-                _detail.update { it.copy(isLoading = false, error = e.message) }
+                _detail.update { it.copy(isLoading = false, error = e.toUserMessage()) }
             }
         }
     }
@@ -228,7 +228,7 @@ class MeetupsViewModel @Inject constructor(
                             AppText.get(R.string.meetups_view_model_v4_solo_puedes_unirte_si_sigues)
                         e.message?.contains("MEETUP_FULL") == true ->
                             AppText.get(R.string.meetups_view_model_v4_la_quedada_esta_completa)
-                        else -> e.message
+                        else -> e.toUserMessage()
                     }
                     _detail.update { it.copy(joining = false, error = msg) }
                 }
@@ -251,7 +251,7 @@ class MeetupsViewModel @Inject constructor(
                     })
                 }
             } catch (e: Exception) {
-                _detail.update { it.copy(meetup = prev, leaving = false, error = e.message) }
+                _detail.update { it.copy(meetup = prev, leaving = false, error = e.toUserMessage()) }
             }
         }
     }
@@ -270,7 +270,7 @@ class MeetupsViewModel @Inject constructor(
                     s.copy(meetups = s.meetups.map { m -> if (m.id == meetupId) updated else m })
                 }
             } catch (e: Exception) {
-                _detail.update { it.copy(error = e.message) }
+                _detail.update { it.copy(error = e.toUserMessage()) }
             } finally {
                 _savingDescription.value = false
             }
@@ -284,7 +284,7 @@ class MeetupsViewModel @Inject constructor(
                 // Refrescar detalle
                 loadMeetup(meetupId)
             } catch (e: Exception) {
-                _detail.update { it.copy(error = e.message) }
+                _detail.update { it.copy(error = e.toUserMessage()) }
             }
         }
     }
@@ -296,7 +296,7 @@ class MeetupsViewModel @Inject constructor(
                 _list.update { s -> s.copy(meetups = s.meetups.filter { it.id != meetupId }) }
                 onSuccess()
             } catch (e: Exception) {
-                _detail.update { it.copy(error = e.message) }
+                _detail.update { it.copy(error = e.toUserMessage()) }
             }
         }
     }
@@ -321,7 +321,7 @@ class MeetupsViewModel @Inject constructor(
                 if (e.message?.contains("GENDER_REQUIRED") == true) {
                     _genderGate.value = true   // RC3: diálogo con CTA a Editar perfil
                 } else {
-                    _createError.value = e.message ?: AppText.get(R.string.meetups_view_model_v4_error_al_crear_la_quedada)
+                    _createError.value = e.toUserMessage()
                 }
                 onError()
             }
@@ -335,7 +335,7 @@ class MeetupsViewModel @Inject constructor(
                 reportMeetup.execute(meetupId, reportedUid, reason, context)
                 onSuccess()
             } catch (e: Exception) {
-                _detail.update { it.copy(error = e.message) }
+                _detail.update { it.copy(error = e.toUserMessage()) }
             }
         }
     }
@@ -355,7 +355,7 @@ class MeetupsViewModel @Inject constructor(
     fun toggleAlert(enabled: Boolean, daysCsv: String? = null) {
         viewModelScope.launch {
             try { _alertState.value = setMeetupAlert.execute(enabled = enabled, daysCsv = daysCsv) }
-            catch (e: Exception) { _list.update { it.copy(error = e.message) } }
+            catch (e: Exception) { _list.update { it.copy(error = e.toUserMessage()) } }
         }
     }
 
@@ -383,7 +383,7 @@ class MeetupsViewModel @Inject constructor(
             } catch (e: Exception) {
                 _alertError.value = if (e.message?.contains("GENDER_REQUIRED") == true)
                     AppText.get(R.string.meetups_view_model_v4_para_filtrar_por_no_mixto)
-                else e.message
+                else e.toUserMessage()
             }
         }
     }
@@ -432,7 +432,7 @@ class MeetupsViewModel @Inject constructor(
                     s.copy(meetups = s.meetups.map { m -> if (m.id == meetupId) updated else m })
                 }
             } catch (e: Exception) {
-                _detail.update { it.copy(error = e.message) }
+                _detail.update { it.copy(error = e.toUserMessage()) }
             }
         }
     }

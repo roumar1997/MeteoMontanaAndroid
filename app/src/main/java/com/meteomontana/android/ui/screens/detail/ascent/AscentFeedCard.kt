@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import com.meteomontana.android.ui.components.floating.SheetField
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -53,7 +54,6 @@ import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.screens.detail.stone.SheetField
 import com.meteomontana.android.ui.theme.Sans
 import java.io.File
 

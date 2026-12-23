@@ -1,27 +1,28 @@
 package com.meteomontana.android.util
 
-import com.meteomontana.android.util.AppText
-import io.ktor.client.plugins.ClientRequestException
-import io.ktor.client.plugins.ServerResponseException
-import java.net.ConnectException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
-import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.core.ui.R
+import com.meteomontana.android.domain.model.FeatureDisabledException
+import com.meteomontana.android.domain.model.OfflineException
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.ResponseException
+import java.io.IOException
+import kotlinx.coroutines.TimeoutCancellationException
 
-/**
- * Convierte cualquier excepción de red/HTTP en un mensaje legible.
- */
-fun Throwable.toUserMessage(): String = when (this) {
-    is SocketTimeoutException -> AppText.get(R.string.error_message_v4_el_servidor_no_responde_esta)
-    is ConnectException       -> AppText.get(R.string.error_message_v4_no_se_puede_conectar_al)
-    is UnknownHostException   -> AppText.get(R.string.error_message_v4_sin_conexion_a_internet)
-    is ClientRequestException -> when (response.status.value) {
-        401 -> AppText.get(R.string.error_message_v4_sesion_expirada_vuelve_a_iniciar)
-        403 -> AppText.get(R.string.error_message_v4_sin_permiso_para_esta_accion)
-        404 -> AppText.get(R.string.error_message_v4_recurso_no_encontrado)
-        else -> AppText.get(R.string.error_message_v4_error_http, response.status.value)
+/** Lo que ha fallado, dicho para quien usa la app. El texto técnico del error (en inglés, con direcciones) no se enseña nunca. */
+fun Throwable.toUserMessage(): String = (this as? FeatureDisabledException)?.message ?: AppText.get(userMessageRes())
+
+internal fun Throwable.userMessageRes(): Int = when (this) {
+    is HttpRequestTimeoutException, is ConnectTimeoutException, is SocketTimeoutException, is TimeoutCancellationException -> R.string.error_slow
+    is OfflineException, is IOException -> R.string.error_offline
+    is ResponseException -> when (response.status.value) {
+        401 -> R.string.error_session
+        403 -> R.string.error_not_allowed
+        404 -> R.string.error_gone
+        429 -> R.string.error_too_many
+        in 500..599 -> R.string.error_server
+        else -> R.string.error_unknown
     }
-    is ServerResponseException -> AppText.get(R.string.error_message_v4_error_interno_del_servidor)
-    else -> message ?: AppText.get(R.string.error_message_v4_error_desconocido)
+    else -> R.string.error_unknown
 }

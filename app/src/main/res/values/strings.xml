@@ -5,7 +5,7 @@
     <!-- Common -->
     <string name="common_cancel">Cancelar</string>
     <string name="common_delete">Eliminar</string>
-    <string name="common_retry">REINTENTAR</string>
+    <string name="common_retry">Reintentar</string>
     <string name="common_search">Buscar</string>
     <string name="common_report">Denunciar</string>
     <string name="common_error">Error</string>
@@ -44,7 +44,7 @@
     <string name="feed_kind_project_done">PROYECTO CONSEGUIDO</string>
     <string name="feed_kind_new_block">PIEDRA NUEVA</string>
     <string name="feed_empty_following">Aún no sigues a nadie.\nSigue a otros escaladores para ver su actividad aquí.</string>
-    <string name="feed_empty_following_cta">BUSCAR USUARIOS</string>
+    <string name="feed_empty_following_cta">Buscar usuarios</string>
     <string name="feed_empty_all">Todavía no hay actividad.\nMarca un ascenso como hecho y estrena el feed.</string>
     <string name="feed_like">Me gusta</string>
     <string name="feed_comments_title">Comentarios</string>
@@ -81,8 +81,8 @@
     <string name="feed_pref_never">Nunca</string>
     <string name="feed_post_title">Publicación</string>
     <string name="feed_post_gone">La publicación ya no existe</string>
-    <string name="feed_report_post">DENUNCIAR PUBLICACIÓN</string>
-    <string name="feed_report_comment">DENUNCIAR COMENTARIO</string>
+    <string name="feed_report_post">Denunciar publicación</string>
+    <string name="feed_report_comment">Denunciar comentario</string>
     <string name="feed_report">Denunciar</string>
     <string name="weather_toggle_weather">TIEMPO</string>
     <string name="weather_toggle_radar">RADAR</string>
@@ -93,7 +93,7 @@
     <string name="feed_share_stories">HISTORIAS</string>
     <string name="feed_posts_section">Publicaciones</string>
     <string name="feed_posts_empty">Sin publicaciones todavía.</string>
-    <string name="feed_load_more">CARGAR MÁS</string>
+    <string name="feed_load_more">Cargar más</string>
     <string name="feed_my_posts_section">Mis publicaciones</string>
     <string name="feed_add_celebration_photo">Añadir foto de celebración</string>
     <string name="feed_take_photo">Hacer foto</string>
@@ -105,7 +105,7 @@
     <string name="submissions_tab_contributions">CONTRIBUCIONES</string>
     <string name="submissions_empty_proposals">Sin propuestas todavía</string>
     <string name="submissions_empty_contributions">Sin contribuciones todavía</string>
-    <string name="submissions_empty_message">Desde el mapa de una escuela (+ PROPONER) o con "+ Enviar escuela" puedes proponer parkings, piedras, sectores o escuelas nuevas. Aquí verás su estado.</string>
+    <string name="submissions_empty_message">Lo que propongas saldrá aquí con su estado: piedras, parkings, sectores, correcciones o escuelas nuevas.</string>
 
     <!-- Login -->
     <string name="login_title">CUMBRE</string>
@@ -122,7 +122,7 @@
     <string name="schools_submit">+ Enviar escuela</string>
     <string name="schools_submit_block">+ Enviar piedra</string>
     <string name="schools_contribute">+ Aportar</string>
-    <string name="contribute_title">APORTAR AL CATÁLOGO</string>
+    <string name="contribute_title">Aportar al catálogo</string>
     <string name="contribute_block">Una piedra, desde una foto</string>
     <string name="contribute_block_hint">La foto dice en qué escuela se hizo</string>
     <string name="contribute_school">Una escuela nueva</string>
@@ -142,7 +142,7 @@
     <string name="schools_sort_score">Mejor score</string>
     <string name="schools_sort_distance">Más cercanas</string>
     <string name="schools_empty">No hay escuelas con estos filtros</string>
-    <string name="schools_clear_filters">QUITAR FILTROS</string>
+    <string name="schools_clear_filters">Quitar filtros</string>
     <string name="schools_compare">COMPARAR</string>
     <string name="schools_selected">%d SELECCIONADAS</string>
     <string name="schools_rock_dry">SECA</string>
@@ -588,7 +588,7 @@
     <string name="boulder_form_dialog_numbering_note">Nº = posición en el muro (%1$s). Reordena con ▲▼.</string>
     <string name="approaches_title">APROXIMACIONES</string>
     <string name="approaches_default_name">Aproximación</string>
-    <string name="beta_report_title">DENUNCIAR ENLACE DE BETA</string>
+    <string name="beta_report_title">Denunciar enlace de beta</string>
 
     <!-- Segunda pasada exhaustiva (Alvaro, 2026-09-17): textos sin tilde que la primera busqueda no detecto -->
     <string name="approaches_section_v2_seguir">SEGUIR</string>
@@ -611,7 +611,7 @@
     <string name="grade_filter_bar_v2_quitar_todo">QUITAR TODO</string>
     <string name="grade_filter_bar_v2_filtrar_por_grado">FILTRAR POR GRADO</string>
     <string name="hourly_heatmap_v2_ventana_optima">VENTANA ÓPTIMA</string>
-    <string name="line_comments_section_v2_denunciar_comentario">DENUNCIAR COMENTARIO</string>
+    <string name="line_comments_section_v2_denunciar_comentario">Denunciar comentario</string>
     <string name="line_comments_section_v2_enviar">Enviar</string>
     <string name="line_comments_section_v2_denunciar">Denunciar</string>
     <string name="line_comments_section_v2_borrar">Borrar</string>
@@ -626,7 +626,7 @@
     <string name="notes_section_v2_foto_de_la_nota">Foto de la nota</string>
     <string name="notes_section_v2_denunciar">Denunciar</string>
     <string name="notes_section_v2_foto_de_la_nota_tocar">Foto de la nota — tocar para ampliar</string>
-    <string name="notes_section_v2_denunciar_nota">DENUNCIAR NOTA</string>
+    <string name="notes_section_v2_denunciar_nota">Denunciar nota</string>
     <string name="notes_section_v2_sin_notas_aun_se_el">Sin notas aún. ¡Sé el primero!</string>
     <string name="notes_section_v2_notas_comunitarias">NOTAS COMUNITARIAS</string>
     <string name="processionary_info_sheet_v2_las_he_visto_antes_de">\"Las he visto antes de tiempo\" activa el aviso aunque no sea su época típica — se apaga sola en unas semanas si nadie más la confirma.</string>
@@ -639,7 +639,7 @@
     <string name="processionary_info_sheet_v2_las_he_visto_antes_de_2">Las he visto antes de tiempo</string>
     <string name="processionary_info_sheet_v2_epoca_habitual_de_diciembre_a">Época habitual: de diciembre a mayo (orientativo).</string>
     <string name="processionary_info_sheet_v2_procesionaria_del_pino">Procesionaria del pino</string>
-    <string name="report_dialog_v2_cancelar">CANCELAR</string>
+    <string name="report_dialog_v2_cancelar">Cancelar</string>
     <string name="school_map_v2_descartar">DESCARTAR</string>
     <string name="school_map_v2_guardar">GUARDAR</string>
     <string name="school_map_v2_descartar_2">DESCARTAR</string>
@@ -858,7 +858,7 @@
     <string name="submit_school_screen_v2_ej_la_pedriza">ej: La Pedriza</string>
     <string name="community_screen_v2_aportes">APORTES</string>
     <string name="community_screen_v2_aun_no_hay_contribuciones_aprobadas">Aún no hay contribuciones aprobadas.\n¡Sé el primero en proponer algo!</string>
-    <string name="community_screen_v2_reintentar">REINTENTAR</string>
+    <string name="community_screen_v2_reintentar">Reintentar</string>
     <string name="community_screen_v2_mayores_contribuidores">MAYORES CONTRIBUIDORES</string>
     <string name="follow_requests_screen_v2_no_tienes_solicitudes_pendientes">No tienes solicitudes pendientes.</string>
     <string name="follow_requests_screen_v2_error_1_s">Error: %1$s</string>
@@ -868,7 +868,7 @@
     <string name="public_profile_screen_v2_sigue_a_este_usuario_para">Sigue a este usuario para ver su perfil.</string>
     <string name="public_profile_screen_v2_perfil_privado">Perfil privado</string>
     <string name="public_profile_screen_v2_te_sigue">Te sigue</string>
-    <string name="public_profile_screen_v2_denunciar_usuario">DENUNCIAR USUARIO</string>
+    <string name="public_profile_screen_v2_denunciar_usuario">Denunciar usuario</string>
     <string name="public_profile_screen_v2_error_1_s">Error: %1$s</string>
     <string name="public_profile_screen_v2_denunciar_usuario_2">Denunciar usuario</string>
     <string name="public_profile_screen_v2_opciones">Opciones</string>
@@ -1275,8 +1275,8 @@
     <string name="blocks_count_other">%1$d VÍAS</string>
     <string name="blocks_repeated_hint">✓ = personas que la han hecho</string>
     <string name="blocks_no_sector">Sin sector</string>
-    <string name="notes_order_most_voted">MÁS VOTADAS</string>
-    <string name="notes_order_least_voted">MENOS VOTADAS</string>
+    <string name="notes_order_most_voted">Más votadas</string>
+    <string name="notes_order_least_voted">Menos votadas</string>
     <string name="height_prefer_not">Prefiero no decirlo</string>
     <string name="height_prompt_title">Antes, tu altura</string>
     <string name="height_prompt_body">Así tu voto cuenta con los que miden como tú. La guardamos en tu mochilita y no se muestra a nadie.</string>
@@ -1517,10 +1517,10 @@
     <string name="report_reason_false_info">Información falsa o peligrosa</string>
     <string name="report_reason_other">Otro motivo</string>
     <string name="report_details_hint">Cuéntanos qué pasa (opcional)</string>
-    <string name="report_send">ENVIAR</string>
+    <string name="report_send">Enviar</string>
     <string name="report_sent_title">Gracias por avisar</string>
     <string name="report_sent_body">Lo revisará el equipo de Cumbre y te avisaremos cuando esté revisado. Mientras tanto, ya no lo verás.</string>
-    <string name="report_ok">ENTENDIDO</string>
+    <string name="report_ok">Entendido</string>
     <string name="notif_team_title">Equipo Cumbre</string>
     <string name="feature_off_eyebrow">EN PAUSA</string>
     <string name="feature_off_message">Esta función está en pausa un momento. Lo estamos arreglando; vuelve a probar en un rato.</string>
@@ -2052,15 +2052,15 @@
     <string name="schools_sheet_clear">LIMPIAR</string>
     <string name="schools_sheet_close">Cerrar filtros</string>
     <string name="propose_guide_step">PASO %1$d DE %2$d · %3$s</string>
-    <string name="propose_guide_photo_title">LA FOTO</string>
-    <string name="propose_guide_photo_body">Haz una foto de la piedra o elígela de la galería.</string>
-    <string name="propose_guide_data_title">NOMBRE Y GRADO</string>
-    <string name="propose_guide_data_body">Abre tu ascenso y ponle nombre y grado. Con «Añadir» puedes meter más.</string>
-    <string name="propose_guide_draw_title">DIBUJA LA LÍNEA</string>
-    <string name="propose_guide_draw_body">Pulsa «Dibujar líneas», debajo de la lista, y marca por dónde va sobre la foto.</string>
-    <string name="propose_guide_send_title">ENVIAR</string>
-    <string name="propose_guide_send_body">Ya está. Revísalo y pulsa Enviar, arriba. Un admin lo revisa antes de publicarlo.</string>
-    <string name="photo_source_title">¿CÓMO QUIERES LA FOTO?</string>
+    <string name="propose_guide_photo_title">Falta la foto</string>
+    <string name="propose_guide_photo_body">Hazla ahora o elígela de la galería.</string>
+    <string name="propose_guide_data_title">Nombre y grado</string>
+    <string name="propose_guide_data_body">Ponle nombre o grado a la línea. Puedes añadir más.</string>
+    <string name="propose_guide_draw_title">Dibuja la línea</string>
+    <string name="propose_guide_draw_body">Pulsa la foto y marca por dónde va.</string>
+    <string name="propose_guide_send_title">Todo listo</string>
+    <string name="propose_guide_send_body">Revísalo y envíalo.</string>
+    <string name="photo_source_title">¿Cómo quieres la foto?</string>
     <string name="photo_source_camera">Hacer foto ahora</string>
     <string name="photo_source_gallery">Elegir de galería</string>
     <string name="submit_school_paste">Coordenadas</string>
@@ -2071,7 +2071,7 @@
     <string name="submit_school_paste_paste">Pegar</string>
     <string name="submit_school_paste_change">CAMBIAR</string>
     <string name="map_pick_search">Busca un pueblo o un lugar</string>
-    <string name="map_pick_use">USAR ESTE PUNTO</string>
+    <string name="map_pick_use">Usar este punto</string>
     <string name="map_pick_here">Estoy aquí</string>
     <string name="map_pick_map">En el mapa</string>
     <string name="map_pick_none">No encuentro ese sitio</string>

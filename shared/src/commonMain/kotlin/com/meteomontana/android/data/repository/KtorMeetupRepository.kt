@@ -1,5 +1,6 @@
 package com.meteomontana.android.data.repository
 
+import com.meteomontana.android.domain.model.OfflineException
 import com.meteomontana.android.data.api.KtorMeetupApi
 import com.meteomontana.android.data.api.dto.CreateMeetupRequestDto
 import com.meteomontana.android.data.api.dto.MeetupAlertDto
@@ -47,7 +48,7 @@ class KtorMeetupRepository(
             return result
         }
         if (networkMonitor?.isOnlineNow() == false) {
-            return fromCache().ifEmpty { throw IllegalStateException("Sin conexión") }
+            return fromCache().ifEmpty { throw OfflineException() }
         }
         return try {
             val dtos = api.getMeetups(schoolId, date, relation)

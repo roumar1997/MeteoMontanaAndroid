@@ -1,0 +1,76 @@
+package com.meteomontana.android.ui.screens.schools.map
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.usecase.map.MapGeometry
+import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
+import com.meteomontana.android.ui.screens.detail.EditFace
+import com.meteomontana.android.ui.screens.detail.initialEditFaces
+import com.meteomontana.android.ui.screens.detail.toPathJson
+import com.meteomontana.android.ui.screens.propose.isBlank
+
+/** Una piedra que se está editando. Vive con el mapa, no con la página, para no perder nada mientras se traza el muro. */
+@Stable
+internal class WallEditState {
+    var target by mutableStateOf<Block?>(null)
+    var faces by mutableStateOf<List<EditFace>>(emptyList())
+    var geometry by mutableStateOf("POINT")
+    var direction by mutableStateOf("LTR")
+    /** Línea por la que se abre el editor. */
+    var openLineId: String? = null
+        private set
+    /** El muro vuelto a trazar, o null si sigue el que tenía. */
+    var tracedPath by mutableStateOf<List<Pair<Double, Double>>?>(null)
+    /** Se está trazando en el mapa: la página se aparta. */
+    var tracing by mutableStateOf(false)
+        private set
+    var preview by mutableStateOf<List<Pair<Double, Double>>>(emptyList())
+        private set
+    private var original: List<EditFace> = emptyList()
+
+    /** Se abre ya relleno: hacerlo en un efecto enseñaría un instante la página vacía. */
+    fun openFor(block: Block, lineId: String? = null) {
+        original = initialEditFaces(block)
+        faces = original
+        geometry = block.shape()
+        direction = block.side()
+        openLineId = lineId
+        tracedPath = null; tracing = false; preview = emptyList()
+        target = block
+    }
+
+    /** Recupera lo que se dejó a medias. Las fotos ya subidas se cogen de la piedra: las direcciones guardadas caducan en una hora. */
+    fun resume(draft: EditBlockDraftStore.Draft) {
+        val photos = original.flatMap { f -> f.bloques.mapNotNull { it.existingLineId }.map { id -> id to f.existingPhotoPath } }.toMap()
+        faces = draft.faces.mapIndexed { i, face ->
+            // Las fotos pueden estar en otro orden que en la piedra: manda la de sus líneas.
+            val own = face.bloques.firstNotNullOfOrNull { photos[it.existingLineId] } ?: face.existingPhotoPath?.let { original.getOrNull(i)?.existingPhotoPath }
+            face.copy(existingPhotoPath = own)
+        }
+        draft.geometry?.let { geometry = it }
+        draft.direction?.let { direction = it }
+        tracedPath = draft.path?.takeIf { it.size >= 2 }
+    }
+
+    /** Hay algo distinto de lo que tiene la piedra: solo entonces se puede enviar y se pregunta al salir. Las líneas en blanco no cuentan. */
+    val changed: Boolean
+        get() = target?.let { faces.map { f -> f.copy(bloques = f.bloques.filterNot { it.isBlank }) } != original || geometry != it.shape() || direction != it.side() || tracedPath != null } ?: false
+
+    /** El trazado que se manda; null si no es un muro. */
+    val pathJson: String? get() = if (geometry != "LINE") null else tracedPath?.toPathJson() ?: target?.path
+
+    val wallPoints: Int get() = tracedPath?.size ?: MapGeometry.parseWallPath(target?.path).size
+
+    fun startTracing() { preview = emptyList(); tracing = true }
+    fun addPoint(lat: Double, lon: Double) { preview = preview + (lat to lon) }
+    fun undoPoint() { preview = preview.dropLast(1) }
+    fun finishTracing() { tracedPath = preview; tracing = false }
+    fun cancelTracing() { tracing = false }
+    fun close() { target = null; tracing = false }
+
+    private fun Block.shape() = geometry.uppercase().ifBlank { "POINT" }
+    private fun Block.side() = direction.uppercase().ifBlank { "LTR" }
+}

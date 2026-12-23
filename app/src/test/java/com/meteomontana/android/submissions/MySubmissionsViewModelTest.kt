@@ -1,5 +1,6 @@
 package com.meteomontana.android.submissions
 
+import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.domain.usecase.contributions.GetMyContributionsUseCase
 import com.meteomontana.android.domain.usecase.submissions.GetMySubmissionsUseCase
 import com.meteomontana.android.ui.screens.submissions.MySubmissionsUiState
@@ -26,6 +27,8 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MySubmissionsViewModelTest {
+    init { EsTextSource.install() }
+
 
     private val d = StandardTestDispatcher()
     private lateinit var getSubs: GetMySubmissionsUseCase

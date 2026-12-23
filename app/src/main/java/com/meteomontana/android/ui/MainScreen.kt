@@ -31,17 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.meteomontana.android.navigation.Routes
 import com.meteomontana.android.navigation.Tab
 import com.meteomontana.android.ui.screens.profile.ProfileScreen
 import com.meteomontana.android.ui.screens.schools.SchoolListScreen
-import com.meteomontana.android.ui.screens.topo.TopoEditorScreen
 import com.meteomontana.android.ui.screens.meetups.MeetupsScreen
 import com.meteomontana.android.ui.components.LocalChromeTreatment
 import com.meteomontana.android.ui.components.cumbreBackdrop
@@ -538,12 +535,6 @@ fun MainScreen(
                         }
                     }
                     }
-                }
-                composable(
-                    route = Routes.TOPO_EDITOR,
-                    arguments = listOf(navArgument("blockId") { type = NavType.StringType })
-                ) {
-                    TopoEditorScreen(onBack = { navController.popBackStack() })
                 }
             }
         }
