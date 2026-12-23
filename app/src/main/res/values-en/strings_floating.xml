@@ -207,4 +207,42 @@
     <string name="fl_share_all_photos">All photos</string>
     <string name="fl_share_my_name">With my name</string>
     <string name="fl_share_text">🧗 %1$s\n📍 %2$s\n👉 See it on Cumbre: %3$s</string>
+    <!-- "Sent" page -->
+    <string name="fl_ascent_edit">Edit</string>
+    <string name="fl_ascent_save">Save</string>
+    <string name="fl_ascent_save_share">Save and post</string>
+    <string name="fl_ascent_remove">Remove from my logbook</string>
+    <string name="fl_ascent_saved">Saved to your logbook</string>
+    <string name="fl_ascent_saved_feed">In your logbook and on the feed</string>
+    <string name="fl_ascent_changed">Changed</string>
+    <string name="fl_ascent_save_failed">Couldn\'t save it. Try again.</string>
+    <string name="fl_optional">optional</string>
+    <string name="fl_when">When</string>
+    <string name="fl_other_day">Another day</string>
+    <string name="fl_how">How did it go?</string>
+    <string name="fl_flash">Flash</string>
+    <string name="fl_how_onsight">First try, without seeing the beta</string>
+    <string name="fl_how_flash">First try, having seen the beta</string>
+    <string name="fl_how_numbers">The numbers are attempts</string>
+    <string name="fl_five_or_more">5 or more attempts</string>
+    <string name="fl_clear">Clear</string>
+    <plurals name="fl_attempts"><item quantity="one">%d attempt</item><item quantity="other">%d attempts</item></plurals>
+    <string name="fl_grade_you_give">What grade do you give it?</string>
+    <string name="fl_other_grade">Other</string>
+    <string name="fl_less">Less</string>
+    <string name="fl_your_height">How tall are you?</string>
+    <string name="fl_height_none">I\'d rather not say</string>
+    <string name="fl_height_why">Asked only once. It helps show which problems suit each height.</string>
+    <string name="fl_height_needed">Needed to vote on the grade. Asked only once, and you can choose not to say.</string>
+    <string name="fl_add_photo">Add photo</string>
+    <string name="fl_photo_set">Photo added</string>
+    <string name="fl_remove_photo">Remove photo</string>
+    <string name="fl_photo_needs_feed">The photo is only saved if you share it on the feed.</string>
+    <string name="fl_share_feed">Share on the feed</string>
+    <string name="fl_caption_hint">Say something, if you like</string>
+    <string name="fl_done_today">Sent today</string>
+    <string name="fl_done_yesterday">Sent yesterday</string>
+    <string name="fl_done_on">Sent on %s</string>
+    <string name="fl_done_onsight">onsight</string>
+    <string name="fl_done_flash">flash</string>
 </resources>

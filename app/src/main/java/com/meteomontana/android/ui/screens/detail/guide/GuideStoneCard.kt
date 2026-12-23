@@ -1,17 +1,16 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.components.PhotoRatios
+import androidx.compose.foundation.layout.fillMaxSize
 import com.meteomontana.android.ui.components.TopoFill
-import com.meteomontana.android.ui.components.photoFrameRatio
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -91,14 +90,14 @@ private fun StonePhotos(faces: List<GuideFace>, name: String, onOpen: (GuideFace
         var next = 1
         faces.map { f -> CarouselPhoto(f.photo, next, f.lines.size).also { next += f.lines.size } }.filter { it.url != null }
     }
-    var ratio by remember(shown) { mutableStateOf<Float?>(null) }
-    PhotoCarousel(photos, rememberPagerState { photos.size }, Modifier.padding(bottom = 4.dp)) { i ->
+    val ratios = remember(shown) { PhotoRatios() }
+    PhotoCarousel(photos, rememberPagerState { photos.size }, Modifier.padding(bottom = 4.dp), ratios) { i ->
         val face = shown[i]
         val lines = remember(face.id) { face.lines.map { h -> TopoLine(null, h.grade, h.startType, parseLineStroke(h.linePath).points) } }
         TopoFill(
             face.photo!!, lines,
-            Modifier.fillMaxWidth().aspectRatio(photoFrameRatio(ratio)).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = label) { onOpen(face) },
-            firstNumber = photos[i].firstNumber, onRatio = { if (i == 0) ratio = it }
+            Modifier.fillMaxSize().clickable(onClickLabel = label) { onOpen(face) },
+            firstNumber = photos[i].firstNumber, onRatio = { ratios[i] = it }
         )
     }
 }

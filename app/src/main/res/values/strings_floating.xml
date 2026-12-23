@@ -208,4 +208,42 @@
     <string name="fl_share_all_photos">Todas las fotos</string>
     <string name="fl_share_my_name">Con mi nombre</string>
     <string name="fl_share_text">🧗 %1$s\n📍 %2$s\n👉 Míralo en Cumbre: %3$s</string>
+    <!-- Página «Hecho» -->
+    <string name="fl_ascent_edit">Editar</string>
+    <string name="fl_ascent_save">Guardar</string>
+    <string name="fl_ascent_save_share">Guardar y publicar</string>
+    <string name="fl_ascent_remove">Quitar de mi diario</string>
+    <string name="fl_ascent_saved">Apuntado en tu diario</string>
+    <string name="fl_ascent_saved_feed">En tu diario y en el feed</string>
+    <string name="fl_ascent_changed">Cambiado</string>
+    <string name="fl_ascent_save_failed">No se ha podido guardar. Prueba otra vez.</string>
+    <string name="fl_optional">opcional</string>
+    <string name="fl_when">Cuándo</string>
+    <string name="fl_other_day">Otro día</string>
+    <string name="fl_how">¿Cómo te salió?</string>
+    <string name="fl_flash">Flash</string>
+    <string name="fl_how_onsight">A la primera y sin ver la beta</string>
+    <string name="fl_how_flash">A la primera, con la beta vista</string>
+    <string name="fl_how_numbers">Los números son los intentos</string>
+    <string name="fl_five_or_more">5 o más intentos</string>
+    <string name="fl_clear">Quitar</string>
+    <plurals name="fl_attempts"><item quantity="one">%d intento</item><item quantity="other">%d intentos</item></plurals>
+    <string name="fl_grade_you_give">¿Qué grado le das?</string>
+    <string name="fl_other_grade">Otro</string>
+    <string name="fl_less">Menos</string>
+    <string name="fl_your_height">¿Cuánto mides?</string>
+    <string name="fl_height_none">Prefiero no decirlo</string>
+    <string name="fl_height_why">Se pregunta una vez. Ayuda a saber qué bloques le van mejor a cada altura.</string>
+    <string name="fl_height_needed">Hace falta para votar el grado. Se pregunta una vez y puedes no decirlo.</string>
+    <string name="fl_add_photo">Añadir foto</string>
+    <string name="fl_photo_set">Foto puesta</string>
+    <string name="fl_remove_photo">Quitar foto</string>
+    <string name="fl_photo_needs_feed">La foto solo se guarda si compartes en el feed.</string>
+    <string name="fl_share_feed">Compartir en el feed</string>
+    <string name="fl_caption_hint">Cuenta algo, si quieres</string>
+    <string name="fl_done_today">Hecho hoy</string>
+    <string name="fl_done_yesterday">Hecho ayer</string>
+    <string name="fl_done_on">Hecho el %s</string>
+    <string name="fl_done_onsight">a vista</string>
+    <string name="fl_done_flash">al flash</string>
 </resources>

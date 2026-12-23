@@ -116,7 +116,7 @@ private fun VotesSoFar(s: GradeSummary) {
     }
 }
 
-private fun gradeFill(grade: String): Color = gradeArgb(grade).let { (argb, _, easy) -> if (easy) EasyGrade else Color(argb.toInt()) }
+internal fun gradeFill(grade: String): Color = gradeArgb(grade).let { (argb, _, easy) -> if (easy) EasyGrade else Color(argb.toInt()) }
 
 /** Todos los grados con su color; el elegido (o los dos) queda encendido y el resto se apaga. */
 @Composable

@@ -107,9 +107,6 @@ private fun BlurredBackdrop(url: String) {
 
 private const val BLUR_SIDE = 14
 
-/** Forma del hueco según la foto: cuadrado para las verticales, más apaisado para las apaisadas. */
-fun photoFrameRatio(photo: Float?): Float = (photo ?: 1f).coerceIn(1f, 1.4f)
-
 /** Las líneas sobre la foto. Los tamaños se dividen por la ampliación: el trazo mide siempre lo mismo en pantalla. */
 private fun DrawScope.drawTopo(lines: List<TopoLine>, focused: Int?, firstNumber: Int, zoom: Float) {
     val d = density

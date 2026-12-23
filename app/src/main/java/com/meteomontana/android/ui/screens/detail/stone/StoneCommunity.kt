@@ -40,7 +40,7 @@ internal class StoneCommunity(
         .sortedWith(compareByDescending<LineComment> { it.upvotesCount - it.downvotesCount }.thenByDescending { it.createdAt ?: "" })
 
     fun marks(line: BlockLine, journal: StoneJournal, stars: LineStars) = LineMarks(
-        done = line.id in journal.done, project = line.id in journal.projects, stars = stars,
+        done = line.id in journal.done, ascent = journal.ascents[line.id], project = line.id in journal.projects, stars = stars,
         videos = allLinks.count { it.lineId == line.id }, comments = allComments.count { it.lineId == line.id },
         badge = badges[line.id], voted = badges[line.id]?.mine != null
     )

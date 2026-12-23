@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.components.ProjectIcons
+import com.meteomontana.android.ui.screens.detail.ascent.ascentSummary
+import com.meteomontana.android.domain.model.JournalSession
+import com.meteomontana.android.ui.guide.guideTarget
 import androidx.compose.material.icons.outlined.VideoCall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,10 +26,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
@@ -61,7 +63,7 @@ import com.meteomontana.android.ui.theme.Sans
 
 /** Lo que cambia de una línea según quién mira: hecha, proyecto, notas, vídeos y comentarios. */
 internal data class LineMarks(
-    val done: Boolean, val project: Boolean, val stars: LineStars, val videos: Int, val comments: Int, val badge: GradeBadge?, val voted: Boolean
+    val done: Boolean, val ascent: JournalSession?, val project: Boolean, val stars: LineStars, val videos: Int, val comments: Int, val badge: GradeBadge?, val voted: Boolean
 )
 
 /** Nota media y la mía. */
@@ -75,7 +77,7 @@ internal class LineActions(
 
 /** Una línea en dos filas: qué es, su grado y el ✓; debajo, estrellas, vídeos, comentarios, proyecto y compartir. Nada se despliega. */
 @Composable
-internal fun StoneLineRow(item: StoneLine, marks: LineMarks, selected: Boolean, dimmed: Boolean, actions: LineActions) {
+internal fun StoneLineRow(item: StoneLine, marks: LineMarks, selected: Boolean, dimmed: Boolean, guided: Boolean, actions: LineActions) {
     val line = item.line
     val bar = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
     Column(
@@ -97,13 +99,15 @@ internal fun StoneLineRow(item: StoneLine, marks: LineMarks, selected: Boolean, 
                     LineFacts(line, marks)
                 }
             }
-            GradeToVote(line.grade, marks, actions.onVote)
-            TickCircle(marks.done, actions.onTick)
+            Row(if (guided) Modifier.guideTarget("detail_stone.done") else Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                GradeToVote(line.grade, marks, actions.onVote)
+                TickCircle(marks.done, actions.onTick)
+            }
         }
         line.lineDescription?.takeIf { it.isNotBlank() }?.let {
             Text(it, Modifier.padding(start = 34.dp, top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 18.sp))
         }
-        LineTools(marks, actions)
+        Box(if (guided) Modifier.guideTarget("detail_stone.tools") else Modifier) { LineTools(marks, actions) }
     }
 }
 
@@ -113,7 +117,7 @@ private fun LineFacts(line: BlockLine, marks: LineMarks) {
     val facts = listOfNotNull(line.variant?.takeIf { it.isNotBlank() }, startTypeLabel(line.startType)).joinToString(" · ")
     val style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp)
     if (marks.done) Text(
-        listOf(stringResource(R.string.fl_done), facts).filter { it.isNotEmpty() }.joinToString(" · "),
+        listOf(ascentSummary(marks.ascent), facts).filter { it.isNotEmpty() }.joinToString(" · "),
         color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF8FB47A) else Color(0xFF3F6B4A), style = style.copy(fontWeight = FontWeight.SemiBold)
     ) else if (facts.isNotEmpty()) Text(facts, color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
 }
@@ -160,9 +164,9 @@ private fun LineTools(marks: LineMarks, actions: LineActions) {
         StarsRow(marks.stars, actions.onRate)
         Row {
             Tool(if (marks.videos > 0) Icons.Outlined.PlayCircle else Icons.Outlined.VideoCall, stringResource(R.string.fl_videos), marks.videos, if (marks.videos > 0) terra else soft, actions.onVideos)
-            Tool(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.fl_comments), marks.comments, soft, actions.onComments)
-            if (!marks.done) Tool(if (marks.project) Icons.Filled.Flag else Icons.Outlined.Flag, stringResource(if (marks.project) R.string.fl_project_on else R.string.fl_project), 0, if (marks.project) terra else soft, actions.onProject)
-            Tool(Icons.Outlined.Share, stringResource(R.string.fl_share_line), 0, soft, actions.onShare)
+            Tool(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.fl_comments), marks.comments, if (marks.comments > 0) terra else soft, actions.onComments)
+            if (!marks.done) Tool(if (marks.project) ProjectIcons.Filled else ProjectIcons.Outlined, stringResource(if (marks.project) R.string.fl_project_on else R.string.fl_project), 0, if (marks.project) terra else soft, actions.onProject)
+            Tool(Icons.Outlined.IosShare, stringResource(R.string.fl_share_line), 0, soft, actions.onShare)
         }
     }
 }

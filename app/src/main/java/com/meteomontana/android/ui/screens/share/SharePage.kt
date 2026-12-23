@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.share
 
+import com.meteomontana.android.ui.screens.FullPage
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.AutoAwesomeMotion
 import androidx.compose.ui.graphics.TransformOrigin
@@ -16,20 +17,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.List
@@ -79,16 +76,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Precision
 import com.meteomontana.android.R
-import com.meteomontana.android.ui.components.DialogSystemBars
-import com.meteomontana.android.ui.screens.detail.BackIcon
-import com.meteomontana.android.ui.screens.schools.explore.rowTitle
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.terraFillColor
@@ -140,25 +132,13 @@ internal fun ShareImage(
 /** Pantalla de compartir: la imagen tal como va a salir, lo que se puede cambiar ([options]) y a dónde mandarla. */
 @Composable
 internal fun SharePage(format: ShareFormat, content: ShareText, onDismiss: () -> Unit, options: @Composable ColumnScope.() -> Unit, card: @Composable () -> Unit) {
-    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        DialogSystemBars()
-        val layer = rememberGraphicsLayer()
-        val loads = remember { ShareLoads() }
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding()) {
-            Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                BackIcon(onDismiss)
-                Text(stringResource(R.string.fl_share_title), color = MaterialTheme.colorScheme.onBackground, style = rowTitle(20))
-            }
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CompositionLocalProvider(LocalShareLoads provides loads) { SharePreview(format, layer, card) }
-                Spacer(Modifier.height(2.dp))
-                options()
-                ShareTargets(loads.ready, layer, content)
-            }
-        }
+    val layer = rememberGraphicsLayer()
+    val loads = remember { ShareLoads() }
+    FullPage(stringResource(R.string.fl_share_title), onDismiss) {
+        CompositionLocalProvider(LocalShareLoads provides loads) { SharePreview(format, layer, card) }
+        Spacer(Modifier.height(2.dp))
+        options()
+        ShareTargets(loads.ready, layer, content)
     }
 }
 

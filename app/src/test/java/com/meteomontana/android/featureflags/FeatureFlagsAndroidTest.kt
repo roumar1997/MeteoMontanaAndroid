@@ -9,7 +9,6 @@ import com.meteomontana.android.domain.model.CreateMeetupRequest
 import com.meteomontana.android.domain.model.FeatureDisabledException
 import com.meteomontana.android.domain.model.FeatureKey
 import com.meteomontana.android.domain.usecase.feed.PublishFeedPostUseCase
-import com.meteomontana.android.ui.components.effectiveShare
 import com.meteomontana.android.ui.screens.detail.TickFeedPublisher
 import com.meteomontana.android.ui.screens.meetups.MeetupsViewModel
 import io.mockk.coEvery
@@ -83,12 +82,6 @@ class FeatureFlagsAndroidTest {
     @Test fun `con todo encendido no hay aviso`() = runTest {
         val vm = meetupsVm(); advanceUntilIdle()
         assertNull(vm.createPaused.value)
-    }
-
-    @Test fun `el interruptor de compartir nunca esta encendido con publicar en pausa`() {
-        assertTrue(effectiveShare(share = true, publishEnabled = true))
-        assertFalse(effectiveShare(share = true, publishEnabled = false))
-        assertFalse(effectiveShare(share = false, publishEnabled = true))
     }
 
     @Test fun `publicar con 503 FEATURE_DISABLED avisa con el mensaje del servidor y no como fallo generico`() = runTest {

@@ -9,9 +9,11 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.journal.journalViaKey
 import com.meteomontana.android.domain.model.JournalSession
+import com.meteomontana.android.domain.model.gym.StyleAttempts
 import com.meteomontana.android.domain.port.NetworkMonitor
 import com.meteomontana.android.domain.usecase.journal.CreateJournalEntryUseCase
 import com.meteomontana.android.domain.usecase.journal.DeleteJournalEntryUseCase
+import com.meteomontana.android.domain.usecase.journal.EditAscentUseCase
 import com.meteomontana.android.domain.usecase.journal.GetMyJournalUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +39,7 @@ class JournalTickController @Inject constructor(
     private val getMyJournal: GetMyJournalUseCase,
     private val createJournalEntry: CreateJournalEntryUseCase,
     private val deleteJournalEntry: DeleteJournalEntryUseCase,
+    private val editAscent: EditAscentUseCase,
     private val journalDoneStore: JournalDoneStore,
     private val journalProjectStore: JournalProjectStore,
     private val outboxRepo: OutboxRepository,
@@ -131,6 +134,12 @@ class JournalTickController @Inject constructor(
             .map { entryKey(it.schoolId, it.lineId, it.blockName) }.toSet() - pendingDelete
         journalDoneStore.sync(serverDoneKeys, pendingCreateDone)
         journalProjectStore.sync(serverProjectKeys, pendingCreateProject)
+    }
+
+    /** Cambia el día y cómo salió un ascenso ya apuntado. */
+    suspend fun edit(entry: JournalSession, date: String, style: StyleAttempts): Result<Unit> = runCatching {
+        editAscent(entry, date, style)
+        refresh()
     }
 
     /**

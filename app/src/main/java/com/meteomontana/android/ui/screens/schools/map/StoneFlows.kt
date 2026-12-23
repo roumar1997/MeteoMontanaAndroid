@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.screens.detail.ascent.AscentHost
+import com.meteomontana.android.ui.screens.detail.ascent.PendingAscent
+import com.meteomontana.android.ui.screens.detail.ascent.ascentsByLine
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,8 +31,6 @@ import com.meteomontana.android.ui.screens.detail.CumbreSuccessDialog
 import com.meteomontana.android.ui.screens.detail.AddLinesFlow
 import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
 import com.meteomontana.android.ui.screens.detail.EditLineFlow
-import com.meteomontana.android.ui.screens.detail.PendingTick
-import com.meteomontana.android.ui.screens.detail.PendingTickSheet
 import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
 import com.meteomontana.android.ui.screens.detail.initialEditFaces
 import com.meteomontana.android.ui.screens.detail.matchedLineIds
@@ -51,7 +52,7 @@ internal fun StoneFlows(
     onMyProposals: () -> Unit
 ) {
     OpenRequestedStone(state, blocks, viewModel)
-    var pendingTick by remember { mutableStateOf<PendingTick?>(null) }
+    var pendingTick by remember { mutableStateOf<PendingAscent?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
     // Cambios que se quedaron a medias la última vez que se cerró el editor sin enviar.
     var draft by remember { mutableStateOf<EditBlockDraftStore.Draft?>(null) }
@@ -59,7 +60,7 @@ internal fun StoneFlows(
     state.stone?.let { block ->
         OpenStone(state, block, blocks, school, todayScore, filter, viewModel, onTick = { pendingTick = it }, onDraft = { draft = it }, onMessage = { successMessage = it })
     }
-    pendingTick?.let { pt -> PendingTickSheet(pt, viewModel) { pendingTick = null } }
+    pendingTick?.let { pt -> AscentHost(pt, viewModel) { pendingTick = null } }
 
     draft?.let { DraftDialog(state.edit, it) { draft = null } }
     // El editor y el aviso del borrador son dos ventanas: a la vez, una taparía a la otra.
@@ -110,7 +111,7 @@ private fun OpenStone(
     todayScore: Int?,
     filter: StoneFilter,
     viewModel: SchoolDetailViewModel,
-    onTick: (PendingTick) -> Unit,
+    onTick: (PendingAscent) -> Unit,
     onDraft: (EditBlockDraftStore.Draft) -> Unit,
     onMessage: (String) -> Unit
 ) {
@@ -121,7 +122,10 @@ private fun OpenStone(
     // Lo hecho y lo que está en proyecto, según el diario (y lo que espera a tener conexión).
     val doneKeys by viewModel.doneViaKeys.collectAsStateWithLifecycle()
     val projectKeys by viewModel.projectViaKeys.collectAsStateWithLifecycle()
-    val journal = remember(block, doneKeys, projectKeys) { StoneJournal(matchedLineIds(block, doneKeys), matchedLineIds(block, projectKeys)) }
+    val entries by viewModel.myJournal.collectAsStateWithLifecycle()
+    val journal = remember(block, doneKeys, projectKeys, entries) {
+        StoneJournal(matchedLineIds(block, doneKeys), matchedLineIds(block, projectKeys), ascentsByLine(block, entries))
+    }
     val matching = remember(block, filter) { if (filter.picksLines) block.lines.filter { filter.matches(block, it) }.map { it.id }.toSet() else null }
     var sharing by remember { mutableStateOf<StoneToShare?>(null) }
     val close = { state.stone = null; state.stoneLine = null }
@@ -130,8 +134,10 @@ private fun OpenStone(
         onSchool = close,
         onShowOnMap = { close(); viewModel.focusBlock(block.id) },
         onTick = { line, index, done ->
-            // Marcar abre siempre la hoja (cuándo, cómo, si se comparte); quitar va directo, que ya se ha preguntado.
-            if (done) onTick(PendingTick(block, line, index, school.name, sector, wasProject = line.id in journal.projects))
+            // Marcar abre siempre la página «Hecho», y tocar una hecha, la misma para corregirla; quitar va directo, que ya se ha preguntado.
+            if (done) onTick(PendingAscent(
+                block, line, index, school.name, sector, wasProject = line.id in journal.projects, entry = journal.ascents[line.id].takeIf { line.id in journal.done }
+            ))
             else scope.launch { viewModel.toggleLine(block, line, index, school.name, sector, markDone = false) }
         },
         onProject = { line, index, on -> scope.launch { viewModel.toggleProject(block, line, index, school.name, sector, markProject = on) } },

@@ -65,13 +65,10 @@
     <string name="feed_posts_section">Posts</string>
     <string name="feed_posts_empty">No posts yet.</string>
     <string name="feed_load_more">LOAD MORE</string>
-    <string name="feed_caption_hint">Add a description (optional)</string>
     <string name="feed_my_posts_section">My posts</string>
     <string name="feed_add_celebration_photo">Add celebration photo</string>
-    <string name="feed_retake_celebration_photo">RETAKE PHOTO</string>
     <string name="feed_take_photo">Take photo</string>
     <string name="feed_pick_from_gallery">Gallery</string>
-    <string name="feed_pick_from_gallery_caps">GALLERY</string>
     <string name="feed_photo_failed">The photo was not saved. Try again or pick it from the gallery.</string>
     <string name="feed_celebration_photo">Celebration photo</string>
     <string name="feed_photo_upload_failed">The photo could not be uploaded; posted without it</string>
@@ -1052,7 +1049,6 @@
     <string name="community_vote_view_model_v4_solo_puede_votar_el_grado">Only people who have it in their logbook can vote on the grade</string>
     <string name="feed_publish_sheet_v4_al_flash">Flash</string>
     <string name="feed_publish_sheet_v4_a_vista">Onsight</string>
-    <string name="feed_publish_sheet_v4_otra_fecha">Other date…</string>
     <string name="forecast_body_v4_mayormente_nublado">Mostly cloudy</string>
     <string name="forecast_body_v4_parcialmente_nublado">Partly cloudy</string>
     <string name="marker_placer_v4_nueva_posicion">New position</string>
@@ -1281,14 +1277,7 @@
     <string name="filter_beta_video">Video only</string>
     <string name="filter_beta_sends">Sends only</string>
 
-    <string name="ascent_height_ask">Want to add your height?</string>
-    <string name="ascent_height_hint">Help the community: people your height will see how many climbers like them send each climb. It is saved to your profile, no need to set it there.</string>
 
-    <string name="ascent_height_share_why">Sharing it helps many more people: the more heights we have, the clearer it is which lines suit someone your height.</string>    <string name="ascent_height_change">CHANGE</string>
-    <string name="ascent_height_none">You prefer not to say your height</string>
-    <string name="ascent_height_short">You are shorter than 1.70</string>
-    <string name="ascent_height_tall">You are taller than 1.70</string>
-    <string name="ascent_height">YOUR HEIGHT</string>
     <string name="map_card_open_stone">Open boulder</string>
     <string name="map_card_stone_lines">Rock · %1$s</string>
     <string name="detail_tab_routes">ROUTES</string>
@@ -1499,20 +1488,10 @@
     <string name="search_users_following">Following</string>
     <string name="search_users_requested">Requested</string>
     <string name="ascent_when">WHEN</string>
-    <string name="ascent_style">STYLE · OPTIONAL</string>
     <string name="ascent_onsight">Onsight</string>
     <string name="ascent_onsight_sub">First try, no beta</string>
     <string name="ascent_flash">Flash</string>
     <string name="ascent_flash_sub">First try, with beta</string>
-    <string name="ascent_grade_title">WHAT GRADE DO YOU GIVE IT? · OPTIONAL</string>
-    <string name="ascent_grade_hint_free">Tap only if you want to vote a grade. If you\'re torn between two, tap the one next to it too.</string>
-    <string name="ascent_grade_hint_setter">It\'s rated %1$s. Tap only if you think it\'s a different grade. If you\'re torn between two, tap the one next to it too.</string>
-    <string name="ascent_other_grade">OTHER GRADE…</string>
-    <string name="ascent_less">LESS</string>
-    <string name="ascent_share_title">Share to Community</string>
-    <string name="ascent_share_sub">People who follow you will see it in the feed</string>
-    <string name="ascent_save_diary">SAVE TO MY LOGBOOK</string>
-    <string name="ascent_save_publish">SAVE AND POST</string>
     <string name="projects_tab_boulders">Boulders</string>
     <string name="projects_tab_routes">Routes</string>
     <string name="projects_empty_boulders">You have no boulder projects yet</string>
@@ -2105,10 +2084,6 @@
     <string name="attempts_hint">Anyone viewing your profile will see it</string>
     <string name="flash_badge">FLASH</string>
     <string name="onsight_badge">ONSIGHT</string>
-    <string name="ascent_flash_pill">FLASH</string>
-    <string name="ascent_how_title">How did it go?</string>
-    <string name="ascent_how_attempts">attempts</string>
-    <string name="ascent_how_hint">Onsight and Flash = first try. Anyone viewing your profile will see it</string>
     <string name="attempts_pill">🎯 %1$d ATTEMPTS</string>
     <plurals name="attempts_n">
         <item quantity="one">%1$d attempt</item>

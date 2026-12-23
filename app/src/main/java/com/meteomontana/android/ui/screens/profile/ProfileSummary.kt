@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.components.ProjectIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.Newspaper
@@ -103,7 +103,7 @@ internal fun ProfileMiniTiles(
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
         MiniTile(Icons.Outlined.Newspaper, Purple, stringResource(R.string.feed_posts_section), posts, onPosts, Modifier.weight(1f), compact)
         MiniTile(Icons.Outlined.Landscape, Ok, stringResource(R.string.profile_schools), schools, onSchools, Modifier.weight(1f), compact)
-        if (onProjects != null) MiniTile(Icons.Outlined.Flag, terraFillColor(), stringResource(R.string.profile_projects), projects, onProjects, Modifier.weight(1f), compact)
+        if (onProjects != null) MiniTile(ProjectIcons.Outlined, terraFillColor(), stringResource(R.string.profile_projects), projects, onProjects, Modifier.weight(1f), compact)
         if (showBoards && onBoards != null) MiniTile(Icons.Outlined.GridView, RainBlue, stringResource(R.string.profile_boards), boards, onBoards, Modifier.weight(1f), compact)
     }
 }

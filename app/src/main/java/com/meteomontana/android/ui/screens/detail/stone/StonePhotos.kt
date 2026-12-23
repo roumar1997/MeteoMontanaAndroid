@@ -1,10 +1,11 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.components.PhotoRatios
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,10 +37,8 @@ import com.meteomontana.android.ui.components.PhotoCarousel
 import com.meteomontana.android.ui.components.TopoPhotoViewer
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.toTopoLines
-import com.meteomontana.android.ui.components.photoFrameRatio
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import com.meteomontana.android.ui.theme.Sans
 
 /** Las fotos de la piedra con sus líneas: se pasan con el dedo y se amplían con dos. La línea elegida va gruesa y el resto fino. */
@@ -57,15 +56,13 @@ internal fun StonePhotos(faces: List<StoneFace>, pager: PagerState, selected: St
         }
         return
     }
-    var ratio by remember(faces) { mutableStateOf<Float?>(null) }
-    PhotoCarousel(photos, pager) { i ->
+    val ratios = remember(faces) { PhotoRatios() }
+    PhotoCarousel(photos, pager, ratios = ratios) { i ->
         val face = shown[i]
         TopoPhotoViewer(
-            face.photo!!, remember(face) { face.lines.map { it.line }.toTopoLines() },
-            Modifier.fillMaxWidth().aspectRatio(photoFrameRatio(ratio)).clip(RoundedCornerShape(16.dp)),
+            face.photo!!, remember(face) { face.lines.map { it.line }.toTopoLines() }, Modifier.fillMaxSize(),
             focusedIndex = face.lines.indexOfFirst { it.line.id == selected }.takeIf { it >= 0 }, firstNumber = photos[i].firstNumber,
-            // El hueco se queda con la forma de la primera foto: si cambiara al pasarlas, saltaría toda la pantalla.
-            onRatio = { if (i == 0) ratio = it }
+            onRatio = { ratios[i] = it }
         )
     }
 }

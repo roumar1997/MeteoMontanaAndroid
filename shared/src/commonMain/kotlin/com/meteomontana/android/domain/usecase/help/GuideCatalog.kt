@@ -23,7 +23,7 @@ object GuideCatalog {
 
     /** Claves de todas las guías (para tests y para saber qué pantallas tienen guía). */
     val KEYS: List<String> = listOf(
-        "schools", "detail", "detail_map", "detail_blocks", "detail_weather", "detail_notes",
+        "schools", "detail", "detail_map", "detail_blocks", "detail_weather", "detail_notes", "detail_stone", "ascent",
         "weather", "community", "meetups", "profile"
     )
 
@@ -77,6 +77,22 @@ object GuideCatalog {
                 "FILTROS: uno o varios grados, y los ascensos con vídeo de beta para +1,70 o −1,70 (o las dos)."),
             GuideStep("detail_blocks.podium", "Las más repetidas",
                 "El podio son los 3 ascensos que más gente ha hecho. Debajo, el resto por sectores: toca un sector para abrirlo.")
+        ),
+        "detail_stone" to listOf(
+            GuideStep("detail_stone.photo", "La foto y sus líneas",
+                "La que miras sale gruesa. Toca el nombre de otra para cambiar. Amplía con dos dedos."),
+            GuideStep("detail_stone.done", "Hecho y grado",
+                "Toca el círculo y queda en tu diario. Toca la pastilla del grado para votar otro."),
+            GuideStep("detail_stone.tools", "Estrellas, vídeos y más",
+                "Valora, mira la beta, comenta, guárdalo como proyecto o comparte solo esa línea.")
+        ),
+        "ascent" to listOf(
+            GuideStep("ascent.how", "¿Cómo te salió?",
+                "A vista, al flash o en cuántos intentos. Es opcional."),
+            GuideStep("ascent.grade", "Tu opinión del grado",
+                "Toca solo si te parece otro. Si dudas entre dos seguidos, toca los dos."),
+            GuideStep("ascent.share", "El feed",
+                "Apagado, solo queda en tu diario. Encendido, lo ve quien te sigue. Recuerda lo último que elegiste.")
         ),
         "detail_weather" to listOf(
             GuideStep("detail_weather.heat", "El día de un vistazo",
@@ -162,6 +178,22 @@ object GuideCatalog {
                 "FILTERS: one or more grades, and climbs with a beta video for +1.70 m or −1.70 m (or both)."),
             GuideStep("detail_blocks.podium", "Most repeated",
                 "The podium is the 3 climbs most people have done. Below, the rest by sector: tap a sector to open it.")
+        ),
+        "detail_stone" to listOf(
+            GuideStep("detail_stone.photo", "The photo and its lines",
+                "The one you are looking at is drawn thicker. Tap another name to switch. Pinch to zoom in."),
+            GuideStep("detail_stone.done", "Done and grade",
+                "Tap the circle to save it to your logbook. Tap the grade to vote for a different one."),
+            GuideStep("detail_stone.tools", "Stars, videos and more",
+                "Rate it, watch the beta, comment, save it as a project or share just that line.")
+        ),
+        "ascent" to listOf(
+            GuideStep("ascent.how", "How did it go?",
+                "Onsight, flash or how many attempts. It is optional."),
+            GuideStep("ascent.grade", "Your take on the grade",
+                "Only tap if you think it is different. Torn between two in a row? Tap both."),
+            GuideStep("ascent.share", "The feed",
+                "Off, it stays in your logbook. On, your followers see it. It remembers your last choice.")
         ),
         "detail_weather" to listOf(
             GuideStep("detail_weather.heat", "The day at a glance",

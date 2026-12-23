@@ -1,14 +1,11 @@
 package com.meteomontana.android.ui.screens.profile
 
-import com.meteomontana.android.util.CalendarLabels
 import com.meteomontana.android.util.AppText
-import com.meteomontana.android.ui.theme.terraFillColor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,12 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.meteomontana.android.ui.theme.Ok
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -97,7 +91,7 @@ fun StatsScreen(
                 // C6: compartir como imagen (formato historia, estilo Wrapped).
                 state.summary?.takeIf { state.isOwn }?.let { sum ->
                     androidx.compose.material3.Icon(
-                        Icons.Outlined.Share,
+                        Icons.Outlined.IosShare,
                         contentDescription = stringResource(com.meteomontana.android.core.ui.R.string.stats_screen_compartir_estadisticas),
                         tint = Terra,
                         modifier = Modifier.clickable {

@@ -171,6 +171,12 @@ la maqueta y la app sigue funcionando entera al acabarla. A `main` va todo junto
 
 - **Al compartir, la línea lleva siempre su número arriba y su salida abajo** (PIE, SIT…), en las tres imágenes, con una
   línea o con la piedra entera, y también al compartir desde el feed.
-- **Las fotos de las piedras no llevan franjas negras.** El hueco toma la forma de la foto (cuadrado para las verticales,
-  hasta 1,4 para las apaisadas) y la foto lo llena centrada en sus líneas. Si llenarlo cortara alguna línea, la foto sale
-  entera sobre ella misma desenfocada. Vale para la piedra, la guía por sectores e iOS (`placePhoto` / `TopoFill`).
+- **Las fotos de las piedras van enteras, a todo el ancho y con su altura real**: ni recortadas, ni con franjas, ni con
+  fondo desenfocado. Al pasar de una a otra, la altura acompaña al dedo. Vale para la piedra y la guía por sectores.
+- **El sector va en grande** debajo de la foto; la escuela y la roca, en pequeño debajo.
+- **Compartir** es el cuadrado con la flecha hacia arriba en las dos apps (`IosShare` / `square.and.arrow.up`).
+- **Proyecto** es una P en un círculo, hueca o rellena (`ProjectIcons` / `p.circle` y `p.circle.fill`). La bandera se queda solo
+  para denunciar.
+- El globo de **comentarios** lleva su número y se pone terracota si hay alguno.
+- **Hecho**: tocar uno ya hecho abre la misma página para corregirlo, con «Quitar de mi diario».
+- **Paridad absoluta**: iconos, textos, medidas y colores iguales en iOS y Android.

@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.screens.detail.ascent.UnmarkDialog
+import com.meteomontana.android.domain.model.JournalSession
+import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.screens.detail.BackIcon
 import com.meteomontana.android.util.AppText
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -30,14 +33,12 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -55,12 +56,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
@@ -92,8 +90,8 @@ import kotlinx.coroutines.launch
 /** Dónde está la piedra, para la línea de debajo de la foto. */
 internal data class StonePlace(val school: String, val sector: String?, val rock: String?)
 
-/** Lo del diario: qué líneas están hechas y cuáles en proyecto. */
-internal data class StoneJournal(val done: Set<String>, val projects: Set<String>)
+/** Lo del diario: qué líneas están hechas, cuáles en proyecto y cuándo y cómo salió cada una (si el diario ya ha llegado). */
+internal data class StoneJournal(val done: Set<String>, val projects: Set<String>, val ascents: Map<String, JournalSession> = emptyMap())
 
 /** Lo que la piedra pide a la escuela. [onTick] y [onProject] reciben la posición de la línea dentro de su foto. */
 internal class StoneHost(
@@ -143,7 +141,7 @@ internal fun StonePage(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             StoneRestriction(block)
-            StonePhotos(faces, pager, selected)
+            Box(Modifier.guideTarget("detail_stone.photo")) { StonePhotos(faces, pager, selected) }
             StonePlaceRow(block, place, host)
             if (block.lines.isNotEmpty()) StoneLines(
                 block, faces, selected, matching, journal, community, host,
@@ -165,7 +163,7 @@ private fun StoneHeader(block: Block, sectors: List<Block>, host: StoneHost, mod
     FloatingHeader(modifier) {
         BackIcon(host.onClose)
         Box(Modifier.weight(1f)) { FitText(stoneName(block.name), MaterialTheme.colorScheme.onBackground, rowTitle(20)) }
-        if (block.lines.isNotEmpty()) FloatingHeaderIcon(Icons.Outlined.Share, stringResource(R.string.fl_share_stone), { host.onShare(null) })
+        if (block.lines.isNotEmpty()) FloatingHeaderIcon(Icons.Outlined.IosShare, stringResource(R.string.fl_share_stone), { host.onShare(null) })
         HelpIcon("detail_stone")
         Box {
             FloatingHeaderIcon(Icons.Outlined.MoreVert, stringResource(R.string.fl_menu), { menu = true })
@@ -200,20 +198,19 @@ private fun StoneRestriction(block: Block) {
     if (open) RestrictionsSheet(items, ui.blocks) { open = false }
 }
 
-/** «Zarzalejo · Mundo al revés · Granito», el mapa y cómo llegar. */
+/** El sector en grande, la escuela y la roca debajo, el mapa y cómo llegar. */
 @Composable
 private fun StonePlaceRow(block: Block, place: StonePlace, host: StoneHost) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        val rest = listOfNotNull(place.sector, place.rock).joinToString("") { " · $it" }
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)) { append(place.school) }
-                append(rest)
-            },
-            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(onClick = host.onSchool).padding(vertical = 10.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 14.sp, lineHeight = 18.sp)
-        )
+        Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(onClick = host.onSchool).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            // El sector es lo que hace falta para llegar: va grande. Sin él, manda la escuela.
+            Text(place.sector ?: place.school, color = MaterialTheme.colorScheme.onBackground, style = rowTitle(18))
+            val rest = listOfNotNull(place.school.takeIf { place.sector != null }, place.rock)
+            if (rest.isNotEmpty()) Text(rest.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.5.sp))
+        }
         FloatingHeaderIcon(Icons.Outlined.Map, stringResource(R.string.fl_see_on_map), host.onShowOnMap)
         FloatingHeaderIcon(Icons.Outlined.Directions, stringResource(R.string.fl_menu_directions), {
             val uri = android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${block.lat},${block.lon}")
@@ -243,10 +240,10 @@ private fun StoneLines(
                 val videos = VideosOf(line, line.name.ifBlank { stoneName(block.name) }, face.photo)
                 val stars = ratings[line.id] ?: LineStars(line.avgStars, line.myStars ?: 0)
                 val marks = community.marks(line, journal, stars)
-                StoneLineRow(item, marks, line.id == selected, dimmed = matching != null && line.id !in matching, LineActions(
+                StoneLineRow(item, marks, line.id == selected, dimmed = matching != null && line.id !in matching, guided = item.number == 1, LineActions(
                     onSelect = { onSelect(line.id) },
                     onVote = { community.votes.loadGrade(line.id); onSheet(StoneSheet.Vote(line)) },
-                    onTick = { if (marks.done) onSheet(StoneSheet.Unmark(line, item.indexInFace)) else host.onTick(line, item.indexInFace, true) },
+                    onTick = { if (marks.done && marks.ascent == null) onSheet(StoneSheet.Unmark(line, item.indexInFace)) else host.onTick(line, item.indexInFace, true) },
                     onRate = { n ->
                         ratings[line.id] = LineStars(stars.average ?: n.toFloat(), n)
                         scope.launch { ratings[line.id] = host.onRate(line.id, n)?.let { LineStars(it.avgStars, it.myStars) } ?: stars }
@@ -308,11 +305,3 @@ private fun StoneSheets(sheet: StoneSheet?, block: Block, sectors: List<Block>, 
         StoneSheet.Sector -> BlockSectorPickerDialog(block, sectors, onPick = { close(); host.onAssignSector?.invoke(it) }, onDismiss = close)
     }
 }
-
-/** Quitar un «Hecho» borra esa entrada del diario: se pregunta. */
-@Composable
-private fun UnmarkDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
-    onDismissRequest = onDismiss, title = { Text(stringResource(R.string.sguide_unmark_title)) },
-    confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.sguide_unmark), color = MaterialTheme.colorScheme.error) } },
-    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
-)

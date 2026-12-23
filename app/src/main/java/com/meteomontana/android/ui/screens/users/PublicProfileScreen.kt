@@ -2,15 +2,12 @@ package com.meteomontana.android.ui.screens.users
 
 import com.meteomontana.android.ui.components.SkeletonProfile
 import com.meteomontana.android.ui.components.userRing
-import com.meteomontana.android.ui.components.VerifiedCheck
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.HowToReg
-import com.meteomontana.android.ui.theme.inkButtonColor
-import com.meteomontana.android.util.toUserMessage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.Image
@@ -35,11 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,34 +47,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
 import com.meteomontana.android.R
-import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.JournalStats
-import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.model.SchoolStats
-import com.meteomontana.android.domain.usecase.journal.GetUserStatsUseCase
-import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
-import com.meteomontana.android.domain.usecase.social.FollowUserUseCase
-import com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase
-import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
-import com.meteomontana.android.domain.usecase.social.UnfollowUserUseCase
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @Composable
 fun PublicProfileScreen(

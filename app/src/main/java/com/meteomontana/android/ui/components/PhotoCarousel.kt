@@ -1,5 +1,12 @@
 package com.meteomontana.android.ui.components
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import kotlin.math.abs
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,17 +52,41 @@ data class CarouselPhoto(val url: String?, val firstNumber: Int, val count: Int)
     val numbers: String get() = if (count > 1) "$firstNumber–${firstNumber + count - 1}" else "$firstNumber"
 }
 
-/** Varias fotos de la misma piedra: se pasan con el dedo o tocando su miniatura, que dice qué líneas lleva. Con una sola, solo la foto. */
+/** Lo que se supone de una foto hasta que llega: la mayoría son verticales de móvil. */
+private const val UNKNOWN_RATIO = 0.75f
+
+/** La forma de cada foto (ancho entre alto), que solo se sabe al cargarla. */
+@Stable
+class PhotoRatios {
+    private val known = mutableStateMapOf<Int, Float>()
+    operator fun get(page: Int): Float = known[page] ?: UNKNOWN_RATIO
+    operator fun set(page: Int, ratio: Float) { known[page] = ratio }
+
+    /** La forma del hueco mientras se pasa de una a otra: crece o encoge con el dedo. */
+    fun between(page: Int, offset: Float): Float {
+        val next = if (offset < 0) page - 1 else page + 1
+        val from = 1 / get(page)
+        return 1 / (from + (1 / get(next) - from) * abs(offset))
+    }
+}
+
+/**
+ * Las fotos de una piedra, a todo el ancho y cada una con su altura: ni se recortan ni llevan nada alrededor. Se pasan con el
+ * dedo o tocando su miniatura, que dice qué líneas lleva. Con una sola, solo la foto.
+ */
 @Composable
-fun PhotoCarousel(photos: List<CarouselPhoto>, pager: PagerState, modifier: Modifier = Modifier, page: @Composable (Int) -> Unit) {
+fun PhotoCarousel(photos: List<CarouselPhoto>, pager: PagerState, modifier: Modifier = Modifier, ratios: PhotoRatios = remember(photos) { PhotoRatios() }, page: @Composable (Int) -> Unit) {
     if (photos.size == 1) {
-        Box(modifier) { page(0) }
+        Box(modifier.fillMaxWidth().aspectRatio(ratios[0]).clip(PhotoShape)) { page(0) }
         return
     }
     val scope = rememberCoroutineScope()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box {
-            HorizontalPager(pager, pageSpacing = 8.dp) { page(it) }
+            HorizontalPager(
+                pager, Modifier.fillMaxWidth().aspectRatio(ratios.between(pager.currentPage, pager.currentPageOffsetFraction)).clip(PhotoShape),
+                pageSpacing = 8.dp, verticalAlignment = Alignment.Top
+            ) { i -> Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).fillMaxWidth().aspectRatio(ratios[i]).clip(PhotoShape)) { page(i) } }
             Text(
                 stringResource(R.string.fl_photo_n_of, pager.currentPage + 1, photos.size),
                 Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -82,3 +113,5 @@ private fun CarouselThumb(photo: CarouselPhoto, on: Boolean, onClick: () -> Unit
         )
     }
 }
+
+private val PhotoShape = RoundedCornerShape(16.dp)

@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Directions
-import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Signpost
 import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.LocalParking
 import androidx.compose.material.icons.outlined.Terrain
@@ -46,7 +46,7 @@ internal fun MapLayersSheet(state: SchoolMapState, onDismiss: () -> Unit) {
     FloatingSheet(stringResource(R.string.fl_layers_title), onDismiss) {
         SheetToggle(Icons.Outlined.LocalParking, stringResource(R.string.fl_layer_parkings), "PARKING" !in state.hiddenTypes) { state.toggleLayer("PARKING") }
         SheetToggle(Icons.Outlined.Landscape, stringResource(R.string.fl_layer_stones), "BLOCK" !in state.hiddenTypes) { state.toggleLayer("BLOCK") }
-        SheetToggle(Icons.Outlined.Flag, stringResource(R.string.fl_layer_sectors), "ZONE" !in state.hiddenTypes) { state.toggleLayer("ZONE") }
+        SheetToggle(Icons.Outlined.Signpost, stringResource(R.string.fl_layer_sectors), "ZONE" !in state.hiddenTypes) { state.toggleLayer("ZONE") }
         val topo = state.style == MapStyleOption.TOPO
         SheetToggle(Icons.Outlined.Terrain, stringResource(R.string.fl_layer_topo), topo) {
             state.style = if (topo) MapStyleOption.SATELLITE else MapStyleOption.TOPO
@@ -100,7 +100,7 @@ internal fun MapPlaceSheet(
         }
         SheetAction(Icons.Outlined.Directions, stringResource(R.string.map_card_directions), { close(); openDirections(context, place.lat, place.lon) })
         if (place.type == "PARKING") SectoresDesdeParking.calcular(place, blocks).forEach { s ->
-            SheetAction(Icons.Outlined.Flag, s.sector.name.ifBlank { stringResource(R.string.school_map_view_sector_fallback) },
+            SheetAction(Icons.Outlined.Signpost, s.sector.name.ifBlank { stringResource(R.string.school_map_view_sector_fallback) },
                 { state.tap(s.sector, blocks) }, detail = s.distanciaTexto)
         }
         if (stones.isNotEmpty()) {

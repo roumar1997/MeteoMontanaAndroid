@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.components.ProjectIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.Landscape
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -90,7 +90,7 @@ fun StatsHubScreen(
                     ClimbGradientCard(state, state.rockMax, onStats = {}, onSessions = { tab = HubTab.GYM }, onGyms = { tab = HubTab.GYM }, onAscents = { tab = HubTab.GYM })
                     if (uid == null || uid == myUid) {
                         ProfileLinkRow(androidx.compose.material.icons.Icons.Outlined.Landscape, com.meteomontana.android.ui.theme.Ok, stringResource(R.string.stats_hub_open_schools), state.schools.takeIf { it > 0 }, onOpenAllSchools)
-                        ProfileLinkRow(androidx.compose.material.icons.Icons.Outlined.Flag, com.meteomontana.android.ui.theme.terraFillColor(), stringResource(R.string.stats_hub_open_projects), null, onOpenProjects)
+                        ProfileLinkRow(ProjectIcons.Outlined, com.meteomontana.android.ui.theme.terraFillColor(), stringResource(R.string.stats_hub_open_projects), null, onOpenProjects)
                     }
                     Box(Modifier.padding(bottom = com.meteomontana.android.ui.components.LocalTabBarInset.current))
                 }

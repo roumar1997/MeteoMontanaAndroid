@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
 
 /**
@@ -58,6 +57,10 @@ class CommunityVoteViewModel @Inject constructor(
     /** Mi altura (más o menos de 1,70 m), privada; null = todavía no la he elegido. */
     private val _myHeight = MutableStateFlow<HeightGroup?>(null)
     val myHeight: StateFlow<HeightGroup?> = _myHeight
+
+    /** true solo cuando el servidor confirma que nunca la ha dicho: sin saberlo no se pregunta. */
+    private val _heightMissing = MutableStateFlow(false)
+    val heightMissing: StateFlow<Boolean> = _heightMissing
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
@@ -108,7 +111,7 @@ class CommunityVoteViewModel @Inject constructor(
         viewModelScope.launch {
             // Primero lo guardado en local (instantáneo, vale sin conexión); luego se refresca con el servidor.
             runCatching { getMyHeightUc.cached() }.onSuccess { if (it != null) _myHeight.value = it }
-            runCatching { getMyHeightUc() }.onSuccess { if (it != null) _myHeight.value = it }
+            runCatching { getMyHeightUc() }.onSuccess { _heightMissing.value = it == null; if (it != null) _myHeight.value = it }
         }
     }
 
@@ -118,6 +121,7 @@ class CommunityVoteViewModel @Inject constructor(
             runCatching { setMyHeightUc(group) }
                 .onSuccess {
                     _myHeight.value = it
+                    _heightMissing.value = false
                     _grade.value?.lineId?.let { id -> loadGrade(id) }
                 }
                 .onFailure { _error.value = AppText.get(R.string.height_save_error) }

@@ -63,7 +63,10 @@ import com.meteomontana.android.ui.theme.Sans
 class GuideActions(
     val onOpen: (lineId: String?, blockId: String) -> Unit,
     val onShowOnMap: (blockId: String) -> Unit,
+    /** Apuntarla o, si ya está hecha, corregirla. */
     val onTick: (LineSearchHit) -> Unit,
+    /** ¿Ha llegado ya su entrada del diario? Sin ella no se puede corregir, solo quitar. */
+    val canEdit: (LineSearchHit) -> Boolean,
     val onUnmark: (LineSearchHit) -> Unit,
     val onToggleProject: (LineSearchHit, Boolean) -> Unit
 )

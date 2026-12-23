@@ -147,6 +147,11 @@ class SchoolDetailViewModel @Inject constructor(
         doneViaKeys.value, projectViaKeys.value, sessionDate, aVista, alFlash, attempts
     )
 
+    /** Cambia el día y cómo salió un ascenso ya apuntado. */
+    suspend fun editAscent(
+        entry: com.meteomontana.android.domain.model.JournalSession, date: String, style: com.meteomontana.android.domain.model.gym.StyleAttempts
+    ): Result<Unit> = journal.edit(entry, date, style)
+
     /** Marca/DESMARCA una vía como PROYECTO. Ver [JournalTickController.toggleProject]. */
     suspend fun toggleProject(
         block: Block,

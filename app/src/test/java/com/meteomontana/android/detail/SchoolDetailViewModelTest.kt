@@ -136,6 +136,7 @@ class SchoolDetailViewModelTest {
             mockk(relaxed = true),  // getMyJournal
             mockk(relaxed = true),  // createJournalEntry
             mockk(relaxed = true),  // deleteJournalEntry
+            mockk(relaxed = true),  // editAscent
             mockk<com.meteomontana.android.data.local.JournalDoneStore>(relaxed = true) {
                 every { keys } returns kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
             },
