@@ -13,7 +13,6 @@ import androidx.core.graphics.toColorInt
 import com.meteomontana.android.domain.model.gym.GymKind
 import com.meteomontana.android.ui.components.pinmap.CLUSTER_PREFIX
 import com.meteomontana.android.ui.components.pinmap.PinPainter
-import com.meteomontana.android.ui.screens.gyms.GymMarkerIcons
 import com.meteomontana.android.ui.theme.scoreColor
 import kotlin.math.max
 
@@ -76,7 +75,7 @@ class SchoolsPinPainter(private val context: Context) : PinPainter {
         c.drawCircle(x, y, r, fill(android.graphics.Color.WHITE))
         c.drawCircle(x, y, r - 3f * k, fill(color))
         val half = (r * 0.56f).toInt()
-        ContextCompat.getDrawable(context, GymMarkerIcons.glyph(kind))?.mutate()?.apply {
+        ContextCompat.getDrawable(context, gymGlyph(kind))?.mutate()?.apply {
             setTint(android.graphics.Color.WHITE)
             setBounds((x - half).toInt(), (y - half).toInt(), (x + half).toInt(), (y + half).toInt())
             draw(c)

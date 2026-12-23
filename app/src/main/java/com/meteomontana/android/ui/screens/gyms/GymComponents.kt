@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.components.gymGlyph
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,7 +49,7 @@ internal fun GymKindBadge(kind: GymKind, modifier: Modifier = Modifier, size: Dp
         modifier.size(size).clip(RoundedCornerShape(size / 4.3f)).background(gymTone(kind).fill),
         contentAlignment = Alignment.Center
     ) {
-        Icon(painterResource(GymMarkerIcons.glyph(kind)), contentDescription = null, tint = Color.White,
+        Icon(painterResource(gymGlyph(kind)), contentDescription = null, tint = Color.White,
             modifier = Modifier.size(size * 0.5f))
     }
 }

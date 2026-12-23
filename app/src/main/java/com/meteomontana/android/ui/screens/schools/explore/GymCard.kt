@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.components.gymGlyph
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,6 @@ import com.meteomontana.android.domain.model.gym.GymListItem
 import com.meteomontana.android.domain.model.gym.GymOpenStatus
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.screens.gyms.GymFavoriteStar
-import com.meteomontana.android.ui.screens.gyms.GymMarkerIcons
 import com.meteomontana.android.ui.screens.gyms.GymPresentation
 import com.meteomontana.android.ui.screens.gyms.GymTags
 import com.meteomontana.android.ui.theme.gymTone
@@ -41,7 +41,7 @@ internal fun GymCard(item: GymListItem, status: GymOpenStatus, isFavorite: Boole
     ) {
         Column(Modifier.weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(GymMarkerIcons.glyph(gym.kind)), contentDescription = null, tint = gymTone(gym.kind).text, modifier = Modifier.size(22.dp))
+                Icon(painterResource(gymGlyph(gym.kind)), contentDescription = null, tint = gymTone(gym.kind).text, modifier = Modifier.size(22.dp))
                 Text(
                     gym.name, color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 17.sp, platformStyle = NoFontPadding)

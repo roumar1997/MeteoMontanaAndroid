@@ -12,9 +12,7 @@ import com.meteomontana.android.domain.model.gym.GymOpenStatus
 import com.meteomontana.android.domain.model.gym.GymVerification
 import com.meteomontana.android.domain.model.gym.OpeningSlot
 import com.meteomontana.android.ui.screens.gyms.GymInfoSections
-import com.meteomontana.android.ui.screens.gyms.GymListRow
-import com.meteomontana.android.ui.screens.gyms.GymMapCard
-import com.meteomontana.android.ui.screens.gyms.GymPresentation
+import com.meteomontana.android.ui.screens.schools.explore.GymCard
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,17 +51,10 @@ class GymScreenshotTest {
 
     @Test fun listRows() = rule.captureVariants("gyms", "listRows") {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            GymListRow(GymListItem(commercial, 18.2), GymOpenStatus.Open("23:00"), isFavorite = true, onClick = {})
-            GymListRow(GymListItem(municipal, 9.0), GymOpenStatus.Unknown, isFavorite = false, onClick = {})
-            GymListRow(GymListItem(free, 0.6), GymOpenStatus.Unknown, isFavorite = false, onClick = {})
+            GymCard(GymListItem(commercial, 18.2), GymOpenStatus.Open("23:00"), isFavorite = true, onClick = {}, onToggleFavorite = {})
+            GymCard(GymListItem(municipal, 9.0), GymOpenStatus.Unknown, isFavorite = false, onClick = {}, onToggleFavorite = {})
+            GymCard(GymListItem(free, 0.6), GymOpenStatus.Unknown, isFavorite = false, onClick = {}, onToggleFavorite = {})
         }
-    }
-
-    @Test fun mapCard() = rule.captureVariants("gyms", "mapCard") {
-        GymMapCard(
-            gym = commercial, status = GymOpenStatus.Open("23:00"), distanceText = GymPresentation.distanceText(18.2),
-            onClose = {}, onDirections = {}, onOpen = {}
-        )
     }
 
     @Test fun detailSectionsFull() = rule.captureVariants("gyms", "detailFull") {
