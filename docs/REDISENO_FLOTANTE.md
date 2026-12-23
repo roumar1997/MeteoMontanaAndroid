@@ -209,3 +209,19 @@ Pantallas que cambian:
 
 Se conservan los borradores, el envío sin cobertura, la guía por pasos y el EXIF de la foto. En los textos cuadran la modalidad
 (bloque, vía) y los nombres de siempre. Va después de Quedadas y antes de Feed.
+
+### Aportar, proponer y editar: cómo se va a programar (Android, sin empezar el código; 2026-12-23)
+
+- Paquete nuevo `ui/screens/propose/`. Los modelos (`BoulderBloqueForm`, `BoulderDraft`, `EditFaces`, borradores) se quedan en `detail/`.
+- `ProposalMapBridge` + los ~20 avisos de `ProposeContributionFlow` se juntan en un solo `ProposalState` sin Compose, con pruebas.
+  Pasos: elegir, colocar (toque, se ajusta tocando otra vez, «Seguir»), datos, piedra, trazar muro, nombre, estilo, elegir qué mover, mover, enviado.
+- La foto con ubicación entra en «colocar» con el punto ya puesto. Desde el formulario se puede volver a cambiar el sitio sin perder lo escrito.
+- La barra de colocar va abajo, como la tarjeta de «Hoy»; el mapa se ve entero.
+- Piedra nueva y «Editar líneas» comparten piezas: tira de fotos, foto a todo el ancho con sus líneas, tarjeta por línea (una abierta cada vez), muro y sector.
+  Botón de enviar fijo abajo, con la guía de pasos encima. Nada de hojas que se arrastren en formularios largos.
+- Los números de línea siguen de una foto a otra, igual que en la ficha (hoy el editor vuelve a empezar en cada foto). La cuenta, en `shared`.
+- `EditLineFlow` no se abre desde ningún sitio: lo cubre el editor entero, que se abrirá por la línea elegida.
+
+Fallos vistos al leer el código, por arreglar en este bloque:
+- Mover una posición: si el envío falla, no se avisa.
+- Piedra guardada sin cobertura: se pierde la orientación (`QueuedBoulder` no la lleva).
