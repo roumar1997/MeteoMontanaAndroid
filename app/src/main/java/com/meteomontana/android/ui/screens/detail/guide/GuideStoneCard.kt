@@ -1,5 +1,10 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.components.TopoFill
+import com.meteomontana.android.ui.components.photoFrameRatio
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +49,6 @@ import com.meteomontana.android.ui.components.LocalSchoolRestrictions
 import com.meteomontana.android.ui.components.PhotoCarousel
 import com.meteomontana.android.ui.components.RestrictionMarkButton
 import com.meteomontana.android.ui.components.TopoLine
-import com.meteomontana.android.ui.components.TopoPhotoCanvas
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.parseLineStroke
 import com.meteomontana.android.ui.components.startTypeLabel
@@ -87,19 +91,17 @@ private fun StonePhotos(faces: List<GuideFace>, name: String, onOpen: (GuideFace
         var next = 1
         faces.map { f -> CarouselPhoto(f.photo, next, f.lines.size).also { next += f.lines.size } }.filter { it.url != null }
     }
+    var ratio by remember(shown) { mutableStateOf<Float?>(null) }
     PhotoCarousel(photos, rememberPagerState { photos.size }, Modifier.padding(bottom = 4.dp)) { i ->
         val face = shown[i]
         val lines = remember(face.id) { face.lines.map { h -> TopoLine(null, h.grade, h.startType, parseLineStroke(h.linePath).points) } }
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(PHOTO_RATIO).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1C1C1A))
-                .clickable(onClickLabel = label) { onOpen(face) },
-            contentAlignment = Alignment.Center
-        ) { TopoPhotoCanvas(face.photo!!, lines, firstNumber = photos[i].firstNumber, fit = true) }
+        TopoFill(
+            face.photo!!, lines,
+            Modifier.fillMaxWidth().aspectRatio(photoFrameRatio(ratio)).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = label) { onOpen(face) },
+            firstNumber = photos[i].firstNumber, onRatio = { if (i == 0) ratio = it }
+        )
     }
 }
-
-/** El hueco de la foto, casi cuadrado: caben enteras las verticales y las apaisadas. */
-private const val PHOTO_RATIO = 1.14f
 
 @Composable
 private fun StoneLineRow(h: LineSearchHit, number: Int, ticks: GuideTicks, dimmed: Boolean, onOpen: () -> Unit) {

@@ -1,8 +1,7 @@
 # Rediseño «flotante»: decisiones para llevarlo a la app
 
-Estado (2026-12-23): **en maqueta, sin el visto bueno completo de Álvaro**. No se
-toca el código de la app hasta que lo dé. «Aprobado» = lo marcó «Me gusta».
-«Propuesto» = está en la maqueta y falta su respuesta.
+Estado (2026-12-23): **aprobado por Álvaro y en construcción** en `feature/rediseno-flotante`, contra staging.
+Primero Android entero y luego iOS.
 
 - Maqueta: https://claude.ai/artifact/Rb7ZrCKPZU1U4tSzk68mb3
 - Copia: `Escritorio\Cumbre rediseno flotante` (`maqueta/index.html` y `fuentes/`).
@@ -167,3 +166,11 @@ la maqueta y la app sigue funcionando entera al acabarla. A `main` va todo junto
 ## Añadido el 2026-12-23 (Álvaro)
 
 - **Compartir una sola línea**: en la piedra, cada fila lleva su botón de compartir (junto a vídeo, comentarios y proyecto). Sale su trazado grueso y con el color del grado, y el resto fino. El botón de la cabecera comparte la piedra entera, con todas las líneas dibujadas. Android e iOS.
+
+## Añadido el 2026-12-23 (segunda ronda, viendo la app)
+
+- **Al compartir, la línea lleva siempre su número arriba y su salida abajo** (PIE, SIT…), en las tres imágenes, con una
+  línea o con la piedra entera, y también al compartir desde el feed.
+- **Las fotos de las piedras no llevan franjas negras.** El hueco toma la forma de la foto (cuadrado para las verticales,
+  hasta 1,4 para las apaisadas) y la foto lo llena centrada en sus líneas. Si llenarlo cortara alguna línea, la foto sale
+  entera sobre ella misma desenfocada. Vale para la piedra, la guía por sectores e iOS (`placePhoto` / `TopoFill`).

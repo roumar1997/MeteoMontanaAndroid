@@ -15,8 +15,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.model.BlockLine
+import com.meteomontana.android.domain.model.School
+import com.meteomontana.android.domain.util.isStone
+import com.meteomontana.android.ui.screens.share.StoneSharePage
+import com.meteomontana.android.ui.screens.detail.stone.StoneHost
+import com.meteomontana.android.ui.screens.detail.stone.StoneJournal
+import com.meteomontana.android.ui.screens.detail.stone.StonePage
+import com.meteomontana.android.ui.screens.detail.stone.StonePlace
 import com.meteomontana.android.domain.util.StoneFilter
-import com.meteomontana.android.ui.components.BlockDetailDialog
 import com.meteomontana.android.ui.screens.detail.CumbreSuccessDialog
 import com.meteomontana.android.ui.screens.detail.AddLinesFlow
 import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
@@ -37,7 +44,8 @@ import kotlinx.coroutines.launch
 internal fun StoneFlows(
     state: SchoolMapState,
     blocks: List<Block>,
-    schoolName: String,
+    school: School,
+    todayScore: Int?,
     filter: StoneFilter,
     viewModel: SchoolDetailViewModel,
     onMyProposals: () -> Unit
@@ -49,7 +57,7 @@ internal fun StoneFlows(
     var draft by remember { mutableStateOf<EditBlockDraftStore.Draft?>(null) }
 
     state.stone?.let { block ->
-        StoneDialog(state, block, blocks, schoolName, filter, viewModel, onTick = { pendingTick = it }, onDraft = { draft = it }, onMessage = { successMessage = it })
+        OpenStone(state, block, blocks, school, todayScore, filter, viewModel, onTick = { pendingTick = it }, onDraft = { draft = it }, onMessage = { successMessage = it })
     }
     pendingTick?.let { pt -> PendingTickSheet(pt, viewModel) { pendingTick = null } }
 
@@ -73,7 +81,8 @@ private fun OpenRequestedStone(state: SchoolMapState, blocks: List<Block>, viewM
     val blockId by viewModel.autoOpenBlockId.collectAsStateWithLifecycle()
     LaunchedEffect(blocks, blockId) {
         val target = blockId?.takeIf { it.isNotBlank() }?.let { id -> blocks.firstOrNull { it.id == id } } ?: return@LaunchedEffect
-        state.stone = target
+        // Un parking o un sector no tienen ficha entera: se va a ellos en el mapa.
+        if (target.isStone) state.stone = target else viewModel.focusBlock(target.id)
         viewModel.consumeAutoOpenBlock()
     }
     val lineName by viewModel.autoOpenVia.collectAsStateWithLifecycle()
@@ -86,18 +95,19 @@ private fun OpenRequestedStone(state: SchoolMapState, blocks: List<Block>, viewM
             ?: name?.let { n -> blocks.firstOrNull { b -> b.lines.any { it.name.equals(n, ignoreCase = true) } } }
             ?: name?.let { n -> blocks.firstOrNull { it.name.equals(n, ignoreCase = true) } }
             ?: return@LaunchedEffect
+        state.stoneLine = target.lines.firstOrNull { it.id == id }?.id ?: target.lines.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
         state.stone = target
-        state.stoneLine = byId?.lines?.firstOrNull { it.id == id }?.name ?: name
         viewModel.consumeAutoOpenVia()
     }
 }
 
 @Composable
-private fun StoneDialog(
+private fun OpenStone(
     state: SchoolMapState,
     block: Block,
     blocks: List<Block>,
-    schoolName: String,
+    school: School,
+    todayScore: Int?,
     filter: StoneFilter,
     viewModel: SchoolDetailViewModel,
     onTick: (PendingTick) -> Unit,
@@ -105,85 +115,48 @@ private fun StoneDialog(
     onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val edit = state.edit
-    val sectors = blocks.filter { it.type == "ZONE" }
+    val scope = viewModel.viewModelScope
+    val sectors = remember(blocks) { blocks.filter { it.type == "ZONE" } }
+    val sector = sectors.firstOrNull { it.id == block.sectorBlockId }?.name?.trim()
     // Lo hecho y lo que está en proyecto, según el diario (y lo que espera a tener conexión).
     val doneKeys by viewModel.doneViaKeys.collectAsStateWithLifecycle()
-    val doneLineIds = remember(block, doneKeys) { matchedLineIds(block, doneKeys) }
     val projectKeys by viewModel.projectViaKeys.collectAsStateWithLifecycle()
-    val projectLineIds = remember(block, projectKeys) { matchedLineIds(block, projectKeys) }
+    val journal = remember(block, doneKeys, projectKeys) { StoneJournal(matchedLineIds(block, doneKeys), matchedLineIds(block, projectKeys)) }
     val matching = remember(block, filter) { if (filter.picksLines) block.lines.filter { filter.matches(block, it) }.map { it.id }.toSet() else null }
-    BlockDetailDialog(
-        block = block,
-        schoolName = schoolName,
-        highlightVia = state.stoneLine,
-        initiallyTicked = doneLineIds,
-        initiallyProjects = projectLineIds,
-        gradeMatchingLineIds = matching,
-        onAddLines = if (block.type == "BLOCK") ({
-            // openFor puebla el estado ANTES de abrir (sin frame vacío).
-            // Y se CIERRA la ficha de la piedra: dejándola abierta debajo,
-            // al arrastrar el editor asomaba por detrás y parecía roto
-            // (Álvaro, 2026-08-24). En iOS una hoja sustituye a la otra.
-            edit.openFor(block)
-            state.stone = null
-            // ¿Había algo a medias de la última vez que se cerró sin enviar?
-            EditBlockDraftStore.load(context, block.id)
-                ?.let(onDraft)
-        }) else null,
-        onEditLine = if (block.type == "BLOCK") ({ line ->
-            edit.editingLine = block to line
-        }) else null,
-        onRateLine = if (block.type == "BLOCK") ({ lineId, stars ->
-            viewModel.viewModelScope.launch {
-                if (stars > 0) viewModel.rateLine(block.id, lineId, stars)
-                else viewModel.unrateLine(block.id, lineId)
+    var sharing by remember { mutableStateOf<StoneToShare?>(null) }
+    val close = { state.stone = null; state.stoneLine = null }
+    val host = StoneHost(
+        onClose = close,
+        onSchool = close,
+        onShowOnMap = { close(); viewModel.focusBlock(block.id) },
+        onTick = { line, index, done ->
+            // Marcar abre siempre la hoja (cuándo, cómo, si se comparte); quitar va directo, que ya se ha preguntado.
+            if (done) onTick(PendingTick(block, line, index, school.name, sector, wasProject = line.id in journal.projects))
+            else scope.launch { viewModel.toggleLine(block, line, index, school.name, sector, markDone = false) }
+        },
+        onProject = { line, index, on -> scope.launch { viewModel.toggleProject(block, line, index, school.name, sector, markProject = on) } },
+        onRate = { lineId, stars -> (if (stars > 0) viewModel.rateLine(block.id, lineId, stars) else viewModel.unrateLine(block.id, lineId)).getOrNull() },
+        onShare = { line -> sharing = StoneToShare(line) },
+        onEdit = {
+            // El editor sustituye a la ficha; si quedó algo a medias la última vez, se pregunta.
+            state.edit.openFor(block)
+            close()
+            EditBlockDraftStore.load(context, block.id)?.let(onDraft)
+        },
+        onAssignSector = if (sectors.isEmpty()) null else { sectorId ->
+            close()
+            scope.launch {
+                val r = viewModel.submitAssignSectorContribution(block.id, block.lat, block.lon, sectorId)
+                onMessage(if (r.isSuccess) submitSuccessText() else AppText.get(R.string.school_map_v3_no_se_pudo_enviar_la, r.exceptionOrNull()?.message ?: "error"))
             }
-        }) else null,
-        onTickLine = if (block.type == "BLOCK") ({ line, idx, nowDone ->
-            // nowDone = lo que el usuario VE tras pulsar (estado deseado).
-            // Decidir por él, no por doneLineIds: el diario puede llegar
-            // tarde a la ficha y divergir del ✓ visual (borraba entradas).
-            val sectorName = sectors.firstOrNull { it.id == block.sectorBlockId }?.name
-            if (!nowDone) {
-                // DESMARCAR: toggle directo, sin diálogo (como siempre).
-                viewModel.viewModelScope.launch {
-                    viewModel.toggleLine(block, line, idx, schoolName, sectorName, markDone = false)
-                }
-            } else {
-                // Siempre la hoja de ascenso: ahí se decide si se comparte (interruptor), sin ajuste global.
-                onTick(PendingTick(
-                    block = block, line = line, index = idx,
-                    schoolName = schoolName, sectorName = sectorName,
-                    wasProject = projectLineIds.contains(line.id)
-                ))
-            }
-        }) else null,
-        onToggleProject = if (block.type == "BLOCK") ({ line, idx, nowProject ->
-            val sectorName = sectors.firstOrNull { it.id == block.sectorBlockId }?.name
-            viewModel.viewModelScope.launch {
-                viewModel.toggleProject(block, line, idx, schoolName, sectorName, markProject = nowProject)
-            }
-        }) else null,
-        availableSectors = sectors.takeIf { it.isNotEmpty() },
-        onAssignSector = if (block.type == "BLOCK" && sectors.isNotEmpty()) ({ sectorId ->
-            state.stone = null
-            viewModel.viewModelScope.launch {
-                val r = viewModel.submitAssignSectorContribution(
-                    targetBlockId = block.id,
-                    targetLat = block.lat,
-                    targetLon = block.lon,
-                    sectorBlockId = sectorId
-                )
-                onMessage(if (r.isSuccess)
-                    submitSuccessText()
-                else
-                    AppText.get(R.string.school_map_v3_no_se_pudo_enviar_la, r.exceptionOrNull()?.message ?: "error"))
-            }
-        }) else null,
-        onDismiss = { state.stone = null; state.stoneLine = null }
+        }
     )
+    StonePage(block, StonePlace(school.name, sector, school.rockType?.takeIf { it.isNotBlank() }), journal, sectors, state.stoneLine, matching, host)
+    sharing?.let { StoneSharePage(block, it.line, school.name, sector, todayScore, journal.done) { sharing = null } }
 }
+
+/** Qué se comparte: una línea o, con null, la piedra entera. */
+private class StoneToShare(val line: BlockLine?)
 
 /** «Tienes cambios sin enviar»: seguir con ellos o tirarlos. */
 @Composable

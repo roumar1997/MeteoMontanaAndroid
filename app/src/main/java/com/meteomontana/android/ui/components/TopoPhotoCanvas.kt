@@ -95,14 +95,12 @@ fun TopoPhotoCanvas(
     lines: List<TopoLine>,
     modifier: Modifier = Modifier,
     /** Número de la primera línea (piedras con varias fotos). */
-    firstNumber: Int = 1,
-    /** true = cabe entera en el hueco que le den; false = ocupa todo el ancho y crece hacia abajo. */
-    fit: Boolean = false
+    firstNumber: Int = 1
 ) {
     var ratio by remember(photoUrl) { mutableStateOf(4f / 3f) }
     var loaded by remember(photoUrl) { mutableStateOf(false) }
     Box(
-        modifier = (if (fit) modifier else modifier.fillMaxWidth())
+        modifier = modifier.fillMaxWidth()
             .aspectRatio(ratio)
             .clip(RoundedCornerShape(2.dp))
             .background(Color.Black)

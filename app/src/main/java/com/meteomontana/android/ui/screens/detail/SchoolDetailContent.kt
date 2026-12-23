@@ -147,7 +147,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
         OpenSector(guide, hours, models.blocks, guideActions)
     }
 
-    StoneFlows(map, s.blocks, s.school.name, guide.stoneFilter, viewModel, exits.onMyProposals)
+    StoneFlows(map, s.blocks, s.school, s.forecast?.current?.score, guide.stoneFilter, viewModel, exits.onMyProposals)
     ProposalFlow(map.proposal, s.school, viewModel, exits.onMyProposals)
     SchoolDetailSheets(s, ui, models, tab, user, hours, exits)
     ui.following?.let { a -> ApproachFollowScreen(approach = a, schoolName = s.school.name, onDismiss = { ui.following = null }) }

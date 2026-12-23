@@ -2,7 +2,6 @@ package com.meteomontana.android.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,51 +28,6 @@ import com.meteomontana.android.ui.theme.Spacing
 
 // Diálogos auxiliares de la ficha de piedra (reparto del antiguo
 // BlockDetailDialog.kt): elegir vía a corregir, confirmar borrado y elegir sector.
-
-/** Selector de vía a corregir. */
-@Composable
-internal fun BlockLinePickerDialog(
-    block: Block,
-    onPick: (com.meteomontana.android.domain.model.BlockLine) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.block_detail_pickers_elige_la_via_a)) },
-        text = {
-            Column {
-                block.lines.forEachIndexed { idx, line ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .clickable { onPick(line) }
-                            .padding(vertical = Spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                    ) {
-                        Text("${idx + 1}.",
-                            style = MaterialTheme.typography.titleMedium)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(line.displayName,
-                                style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                listOfNotNull(line.grade, line.startType?.toString())
-                                    .joinToString(" · "),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_cancel))
-            }
-        }
-    )
-}
 
 /** Picker de sector para "ASIGNAR / CAMBIAR SECTOR". */
 @Composable

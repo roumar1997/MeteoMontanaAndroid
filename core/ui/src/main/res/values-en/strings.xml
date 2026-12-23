@@ -105,14 +105,7 @@
     <string name="w_ascent">Ascent</string>
     <string name="share_feed_post_image_v2_por_1_s">by %1$s</string>
     <string name="share_feed_post_image_v2_cumbre">⛰ CUMBRE</string>
-    <string name="kind_route">route</string>
-    <string name="kind_boulder">boulder</string>
-    <string name="share_utils_v3_compartir_1_s">Share %1$s</string>
-    <string name="share_line_image_route">🧗 Check out this route: «%1$s»%2$s\n📍 %3$s\n👉 See it in the app:\n%4$s</string>
-    <string name="share_line_image_boulder">🧗 Check out this boulder: «%1$s»%2$s\n📍 %3$s\n👉 See it in the app:\n%4$s</string>
     <string name="w_boulder_caps2">BOULDER</string>
-    <string name="share_line_image_v2_1_s_en_cumbre">%1$s ON CUMBRE</string>
-    <string name="w_project_caps">PROJECT</string>
     <string name="share_line_image_v2_1_s_vias_mas">+%1$s more %2$s</string>
     <string name="share_utils_v4_perfil_de_en_cumbre_n">%1$s\'s profile on Cumbre:\n</string>
     <string name="share_utils_v3_compartir_perfil">Share profile</string>

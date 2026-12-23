@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -40,22 +42,32 @@ import com.meteomontana.android.ui.theme.Serif
 /** Hoja que sube desde abajo: título y lo que sea. La usan los menús, las capas del mapa y las fichas cortas. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FloatingSheet(title: String, onDismiss: () -> Unit, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun FloatingSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+    /** Lo que se queda fijo abajo (escribir, guardar); sube con el teclado. */
+    footer: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = null
     ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp)
-                .padding(top = 18.dp, bottom = 16.dp)
-        ) {
-            Text(
-                title, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 4.dp),
-                style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, platformStyle = NoFontPadding)
-            )
-            if (!subtitle.isNullOrBlank()) SheetNote(subtitle)
-            content()
+        Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding()) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
+                    .padding(top = 18.dp, bottom = if (footer == null) 16.dp else 8.dp)
+            ) {
+                Text(
+                    title, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 4.dp),
+                    style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, platformStyle = NoFontPadding)
+                )
+                if (!subtitle.isNullOrBlank()) SheetNote(subtitle)
+                content()
+            }
+            if (footer != null) Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { footer() }
         }
     }
 }

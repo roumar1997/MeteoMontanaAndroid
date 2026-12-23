@@ -43,7 +43,7 @@ internal class SchoolMapState {
     /** Piedra señalada desde la guía («Ver en el mapa»). */
     var pointed by mutableStateOf<Block?>(null)
 
-    /** Ficha completa de una piedra, y la vía por la que se abre. */
+    /** Ficha completa de una piedra, y el id de la línea por la que se abre. */
     var stone by mutableStateOf<Block?>(null)
     var stoneLine by mutableStateOf<String?>(null)
 

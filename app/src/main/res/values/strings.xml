@@ -210,8 +210,6 @@
     <string name="propose_save_lines">GUARDAR LÍNEAS</string>
     <string name="propose_undo">DESHACER</string>
     <string name="propose_ready">LISTO</string>
-    <string name="propose_assign_sector">+ ASIGNAR SECTOR</string>
-    <string name="propose_change_sector">CAMBIAR SECTOR</string>
 
     <!-- Profile -->
     <string name="profile_title">Cuenta</string>
@@ -395,9 +393,6 @@
     <string name="map_satellite">Satélite</string>
 
     <!-- Block detail -->
-    <string name="block_routes">VÍAS</string>
-    <string name="block_add_routes">+ AÑADIR VÍAS</string>
-    <string name="block_edit_routes">✎ EDITAR / AÑADIR VÍAS</string>
 
     <!-- Add lines flow (edit boulder/wall) -->
     <string name="add_lines_title">Editar piedra</string>
@@ -514,17 +509,12 @@
     <string name="a11y_zoom_photo">Ampliar foto de perfil</string>
 
     <!-- Extraccion exhaustiva de textos hardcodeados (Alvaro, 2026-09-17) -->
-    <string name="block_detail_pickers_elige_la_via_a">Elige el ascenso a corregir</string>
-    <string name="community_vote_ui_hacia_donde_mira_esta">¿HACIA DÓNDE MIRA ESTA PARED?</string>
-    <string name="community_vote_ui_sin_votos_todavia_se">Sin votos todavía. ¡Sé el primero!</string>
-    <string name="community_vote_ui_que_grado_le_das">¿QUÉ GRADO LE DAS?</string>
     <string name="community_vote_ui_sol_en_esta_pared">SOL EN ESTA PARED · HOY</string>
     <string name="favorites_grid_table_favoritos_7_dias">FAVORITOS · 7 DÍAS</string>
     <string name="feed_publish_sheet_un_admin_la_revisara">Un admin la revisará en </string>
     <string name="forecast_body_puedo_escalar_hoy">¿PUEDO ESCALAR HOY?</string>
     <string name="grade_filter_bar_esta_escuela_todavia_no">Esta escuela todavía no tiene ascensos con grado.</string>
     <string name="grade_filter_bar_1_via">1 ascenso</string>
-    <string name="line_comments_section_se_el_primero_en">Sé el primero en comentar.</string>
     <string name="school_search_lines_cd">Buscar vías y bloques</string>
     <string name="map_mini_cards_buscar_vias_bloques">Buscar vías, sectores, parkings…</string>
     <string name="map_mini_cards_como_llegar">CÓMO LLEGAR</string>
@@ -641,53 +631,17 @@
     <string name="boulder_form_dialog_numbering_note">Nº = posición en el muro (%1$s). Reordena con ▲▼.</string>
     <string name="approaches_title">APROXIMACIONES</string>
     <string name="approaches_default_name">Aproximación</string>
-    <string name="beta_height_any">Cualquier altura</string>
-    <string name="beta_height_any_short">Todas</string>
-    <string name="beta_height_tall">Personas +1,70</string>
-    <string name="beta_height_tall_short">+1,70</string>
-    <string name="beta_height_short">Personas -1,70</string>
-    <string name="beta_height_short_short">-1,70</string>
-    <string name="beta_empty_generic">Sé el primero en dejar un enlace de beta.</string>
-    <string name="beta_empty_filtered">No hay enlaces de beta para %1$s.</string>
-    <string name="beta_added_toast">Enlace añadido</string>
-    <string name="beta_add_cta">Añadir enlace de beta</string>
-    <string name="beta_choose_category_title">¿Para quién es esta beta?</string>
-    <string name="beta_dialog_title">Enlace de beta</string>
-    <string name="beta_open_hint_any">Se abrirá fuera de la app.</string>
-    <string name="beta_open_hint_for">Para %1$s. Se abrirá fuera de la app.</string>
-    <string name="beta_url_placeholder">Enlace de Instagram/YouTube</string>
-    <string name="beta_url_error_empty">Falta el enlace de Instagram/YouTube.</string>
-    <string name="beta_url_error_format">El enlace debe empezar por http:// o https://</string>
-    <string name="beta_author_placeholder">¿De quién es la beta? (opcional)</string>
     <string name="beta_report_title">DENUNCIAR ENLACE DE BETA</string>
-    <string name="beta_platform_instagram">Ver en Instagram</string>
-    <string name="beta_platform_youtube">Ver en YouTube</string>
-    <string name="beta_platform_generic">Ver enlace</string>
-    <string name="beta_author_prefix">de %1$s</string>
 
     <!-- Segunda pasada exhaustiva (Alvaro, 2026-09-17): textos sin tilde que la primera busqueda no detecto -->
     <string name="approaches_section_v2_seguir">SEGUIR</string>
-    <string name="beta_links_section_v2_beta">BETA</string>
-    <string name="block_detail_dialog_v2_cerrar">CERRAR</string>
-    <string name="block_detail_dialog_v2_cerrar_2">CERRAR</string>
-    <string name="block_detail_dialog_v2_compartir">Compartir</string>
-    <string name="block_detail_dialog_v2_foto_1_s">FOTO %1$s</string>
-    <string name="block_detail_dialog_v2_sector">SECTOR · </string>
-    <string name="block_detail_dialog_v2_foto_1_s_2">FOTO %1$s</string>
-    <string name="block_detail_dialog_v2_opciones">Opciones</string>
-    <string name="block_detail_extras_v2_tu_voto_1_s">· tu voto %1$s★</string>
-    <string name="block_detail_extras_v2_compartir_piedra">COMPARTIR PIEDRA</string>
-    <string name="block_detail_extras_v2_opciones">OPCIONES</string>
     <string name="block_detail_pickers_v2_zona">ZONA</string>
     <string name="block_detail_pickers_v2_esta_escuela_solo_tiene_este">Esta escuela solo tiene este sector. Crea otro con \"+ PROPONER → SECTOR\" para poder cambiarlo.</string>
     <string name="block_detail_pickers_v2_el_admin_revisara_la_propuesta">El admin revisará la propuesta. Si se aprueba, esta piedra quedará asignada al sector elegido.</string>
     <string name="block_detail_pickers_v2_elegir_sector">Elegir sector</string>
     <string name="blocks_section_v2_entendido">ENTENDIDO</string>
     <string name="blocks_section_v2_no_se_puede_usar_esa">No se puede usar esa foto</string>
-    <string name="community_vote_ui_v2_tu_voto">TU VOTO</string>
-    <string name="community_vote_ui_v2_mostrado">Mostrado</string>
     <string name="community_vote_ui_v2_estas_mirando_al">Estás mirando al %1$s · %2$s</string>
-    <string name="community_vote_ui_v2_vota_la_comunidad_se_muestra">Vota la comunidad; se muestra la más votada. Un voto por persona — puedes cambiarlo.</string>
     <string name="day_row_v2_max_1_s_min_2">MÁX %1$s°  ·  MÍN %2$s°  ·  %3$s</string>
     <string name="feed_publish_sheet_v2_cuando_la_encadenaste">CUANDO LA ENCADENASTE</string>
     <string name="feed_publish_sheet_v2_ver_mis_propuestas">VER MIS PROPUESTAS</string>
@@ -702,7 +656,6 @@
     <string name="hourly_heatmap_v2_ventana_optima">VENTANA ÓPTIMA</string>
     <string name="line_comments_section_v2_denunciar_comentario">DENUNCIAR COMENTARIO</string>
     <string name="line_comments_section_v2_enviar">Enviar</string>
-    <string name="line_comments_section_v2_escribe_un_comentario">Escribe un comentario…</string>
     <string name="line_comments_section_v2_denunciar">Denunciar</string>
     <string name="line_comments_section_v2_borrar">Borrar</string>
     <string name="map_mini_cards_v2_sectores_desde_aqui">SECTORES DESDE AQUÍ</string>
@@ -1022,8 +975,6 @@
 
     <!-- Tercera pasada (barrido por palabras espanolas, sin depender de tildes) -->
     <string name="approaches_section_v3_sin_verificar">⚠ SIN VERIFICAR</string>
-    <string name="community_vote_ui_v3_solo_puede_votar_quien_la">Solo puede votar quien la tiene en su diario (próbala o encadénala primero).</string>
-    <string name="community_vote_ui_v3_el_grado_que_se_muestra">El grado que se muestra es el consenso (con 3+ votos). El del equipador queda como referencia.</string>
     <string name="community_vote_ui_v3_tu"> · tú ✓</string>
     <string name="forecast_body_v3_hum">HÚM</string>
     <string name="forecast_body_v3_prob_lluvia">PROB LLUVIA</string>
@@ -1154,10 +1105,8 @@
     <!-- Cuarta pasada (barrido por palabras espanolas, sin depender de tildes) -->
     <string name="approaches_section_v4_1_chincheta">1 chincheta</string>
     <string name="approaches_section_v4_min">~%1$s min</string>
-    <string name="block_detail_dialog_v4_orientar_esta_cara">ORIENTAR ESTA CARA</string>
     <string name="block_detail_dialog_v4_toca_la_p_de_una">Toca la P de una vía para marcarla como PROYECTO (la estás probando, aún no te ha salido).</string>
     <string name="block_detail_dialog_v4_toca_el_circulo_de_una">Toca el círculo de una vía para apuntarla como hecha en tu diario.</string>
-    <string name="community_vote_ui_v4_equipador">  ·  equipador: %1$s</string>
     <string name="community_vote_view_model_v4_no_se_pudo_registrar_el">No se pudo registrar el voto</string>
     <string name="community_vote_view_model_v4_solo_puede_votar_el_grado">Solo puede votar el grado quien la tiene en su diario</string>
     <string name="feed_publish_sheet_v4_al_flash">Al flash</string>
@@ -1238,15 +1187,9 @@
     <string name="submit_school_screen_v4_pegar_coordenadas_google_maps">PEGAR COORDENADAS (GOOGLE MAPS)</string>
 
     <!-- undefined -->
-    <string name="share_line_extra_route">🧗 Mira esta vía: «%1$s»%2$s\n📍 %3$s\n👉 Míralo en Cumbre (foto con la línea dibujada):\n%4$s</string>
-    <string name="share_line_extra_boulder">🧗 Mira este bloque: «%1$s»%2$s\n📍 %3$s\n👉 Míralo en Cumbre (foto con la línea dibujada):\n%4$s</string>
     <string name="blocks_section_photo_far">Esa foto se hizo a %1$s km de %2$s. Elige una foto tomada en esta escuela.</string>
 
     <!-- Quinta pasada: etiquetas de una sola palabra -->
-    <string name="w_proposal_caps">PROPUESTA</string>
-    <string name="w_zone_caps">ZONA</string>
-    <string name="w_boulder_caps">PIEDRA</string>
-    <string name="w_aspect_caps">ORIENTACION</string>
     <string name="w_sun">Sol</string>
     <string name="w_shade">Sombra</string>
     <string name="w_close">Cerrar</string>
@@ -1257,7 +1200,6 @@
     <string name="w_clouds_caps">NUBES</string>
     <string name="w_clear_sky">Despejado</string>
     <string name="w_overcast">Cubierto</string>
-    <string name="w_comments_caps">COMENTARIOS</string>
     <string name="w_excellent">Excelente</string>
     <string name="w_good">Bueno</string>
     <string name="w_fair">Regular</string>
@@ -1365,7 +1307,6 @@
     <string name="language_system">Automático (idioma del móvil)</string>
     <string name="language_es">Español</string>
     <string name="language_en">English</string>
-    <string name="aspect_wall">PARED %1$s</string>
 
     <!-- Código de idioma para lógica dependiente del idioma -->
 
@@ -1438,12 +1379,6 @@
     <string name="blocks_no_sector">Sin sector</string>
     <string name="notes_order_most_voted">MÁS VOTADAS</string>
     <string name="notes_order_least_voted">MENOS VOTADAS</string>
-    <string name="grade_badge_no_votes">Sin votos · votar</string>
-    <string name="grade_badge_one_vote">1 voto</string>
-    <string name="grade_badge_votes">%1$d votos</string>
-    <string name="grade_badge_view_and_vote"> · ver y votar</string>
-    <string name="grade_badge_by_height"> · según la altura</string>
-    <string name="grade_chip_cd">Grado %1$s. Ver y votar</string>
     <string name="height_prefer_not">Prefiero no decirlo</string>
     <string name="height_prompt_title">Antes, tu altura</string>
     <string name="height_prompt_body">Así tu voto cuenta con los que miden como tú. La guardamos en tu mochilita y no se muestra a nadie.</string>
@@ -1456,13 +1391,10 @@
     <string name="grade_split_note">Opinión repartida según la altura</string>
     <string name="height_yours">Tu altura: %1$s</string>
     <string name="height_change">Cambiar</string>
-    <string name="height_pick_to_vote">Elige tu altura para votar</string>
     <string name="height_save_error">No se pudo guardar tu altura</string>
     <string name="height_caps">ALTURA</string>
     <string name="height_gear_hint">Solo sirve para agrupar tus votos de grado. No se ve en tu perfil ni en tus publicaciones.</string>
-    <string name="grade_vote_remove">QUITAR MI VOTO</string>
     <string name="grade_vote_remove_error">No se pudo quitar el voto</string>
-    <string name="grade_vote_hint">Pulsa un grado. Si dudas entre dos, pulsa también el de al lado.</string>
     <string name="grade_vote_save">GUARDAR</string>
     <string name="onb_continue">CONTINUAR</string>
     <string name="restriction_kind_closed">Cerrado</string>
@@ -2254,7 +2186,6 @@
     </plurals>
     <string name="school_rain_days">LLUEVE %1$s</string>
     <string name="school_rain_max">máx %1$.1f mm</string>
-    <string name="block_unnamed">SIN NOMBRE</string>
     <string name="journal_boulder_n">Piedra %1$s</string>
     <string name="block_detail_dialog_v4_toca_la_p_de_una_boulder">Toca la P de un bloque para marcarlo como PROYECTO (lo estás probando, aún no te ha salido).</string>
     <string name="block_detail_dialog_v4_toca_el_circulo_de_una_boulder">Toca el círculo de un bloque para apuntarlo como hecho en tu diario.</string>

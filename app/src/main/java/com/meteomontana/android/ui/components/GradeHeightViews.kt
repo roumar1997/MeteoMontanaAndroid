@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -18,11 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,8 +27,6 @@ import com.meteomontana.android.domain.model.HeightGroup
 import com.meteomontana.android.domain.model.HeightSplit
 import com.meteomontana.android.ui.theme.EyebrowTextStyle
 import com.meteomontana.android.ui.theme.Terra
-import com.meteomontana.android.ui.theme.gradeChipColor
-import com.meteomontana.android.ui.theme.gradeChipStyle
 
 // Votar el grado teniendo en cuenta la ALTURA (2026-10-15). Espejo de GradeHeightViews.swift de iOS: cada persona elige
 // UNA vez si mide más o menos de 1,70 m (privado, en la mochilita) y sus votos se agrupan con los de su altura. Si los
@@ -52,71 +44,9 @@ fun gradeMatches(grade: String?, anyOf: Set<String>): Boolean =
     anyOf.isEmpty() || gradeParts(grade).any { it in anyOf }
 
 /** Lo justo para pintar la pastilla del grado sin abrir la hoja: cuántos votos hay y si la altura parte la opinión. */
-data class GradeBadge(val count: Int, val split: HeightSplit?) {
+data class GradeBadge(val count: Int, val split: HeightSplit?, val mine: String? = null) {
     companion object {
-        fun of(g: GradeSummary) = GradeBadge(g.votes.values.sum(), g.heightSplit)
-    }
-}
-
-/** "14 votos · ver y votar" · "14 votos · según la altura" · "Sin votos · votar". */
-@Composable
-fun gradeBadgeCaption(badge: GradeBadge?): String {
-    val count = badge?.count ?: 0
-    if (count == 0) return stringResource(R.string.grade_badge_no_votes)
-    val votes = if (count == 1) stringResource(R.string.grade_badge_one_vote)
-                else stringResource(R.string.grade_badge_votes, count)
-    return votes + if (badge?.split == null) stringResource(R.string.grade_badge_view_and_vote)
-                   else stringResource(R.string.grade_badge_by_height)
-}
-
-/** Un trozo de pastilla: el grado sobre SU color (texto negro si el color es claro). */
-@Composable
-private fun GradeSegment(grade: String, fontSize: Int, hPad: Int, vPad: Int) {
-    val dark = gradeChipStyle(grade).dark
-    // fillMaxHeight: el color llena TODA la altura de la fila, también cuando otro trozo (la flecha) es más alto.
-    Box(
-        Modifier.fillMaxHeight().background(gradeChipColor(grade)).padding(horizontal = hPad.dp, vertical = vPad.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            grade,
-            style = EyebrowTextStyle.copy(fontSize = fontSize.sp, fontWeight = FontWeight.Bold),
-            color = if (dark) Color.Black else Color.White
-        )
-    }
-}
-
-/**
- * El grado como pastilla con su COLOR de siempre y una flecha clara en un círculo (se lee como botón). Si la altura parte
- * la opinión, son dos colores seguidos.
- */
-@Composable
-fun GradeChip(grade: String, split: HeightSplit?, onClick: () -> Unit) {
-    val last = split?.shortGrade ?: grade
-    val cd = stringResource(R.string.grade_chip_cd, grade)
-    Row(
-        Modifier
-            .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(50))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = cd },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (split != null) {
-            GradeSegment(split.tallGrade, 12, 10, 6)
-            GradeSegment(split.shortGrade, 12, 8, 6)
-        } else {
-            GradeSegment(grade, 12, 10, 6)
-        }
-        Box(
-            Modifier.fillMaxHeight().background(gradeChipColor(last)).background(Color.Black.copy(alpha = 0.18f))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("⌄", fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                color = if (gradeChipStyle(last).dark) Color.Black else Color.White)
-        }
+        fun of(g: GradeSummary) = GradeBadge(g.votes.values.sum(), g.heightSplit, g.myVote)
     }
 }
 
@@ -212,4 +142,3 @@ fun HeightVoteGroups(summary: GradeSummary) {
 /** ¿Hay votos separados por altura? Si todos son "sin dato" se enseña la barra única de siempre. */
 fun hasHeightData(summary: GradeSummary): Boolean =
     (summary.votesByHeight["TALL"].orEmpty().values.sum() + summary.votesByHeight["SHORT"].orEmpty().values.sum()) > 0
-

@@ -47,7 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.domain.usecase.journal.JournalStatsCalculator
-import com.meteomontana.android.ui.components.VotableChip
+import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.theme.EyebrowTextStyle
 import com.meteomontana.android.ui.theme.Spacing
 import com.meteomontana.android.ui.theme.Terra
@@ -154,7 +154,7 @@ fun StatsScreen(
                 FilterChip(stringResource(com.meteomontana.android.core.ui.R.string.add_block_sheet_v3_via), state.discipline == "ROUTE") { viewModel.setDiscipline("ROUTE") }
                 var gradeMenuOpen by remember { mutableStateOf(false) }
                 Box {
-                    VotableChip(text = state.grade?.uppercase() ?: stringResource(R.string.w_grade_caps)) { gradeMenuOpen = true }
+                    ChoicePill(state.grade?.uppercase() ?: stringResource(R.string.w_grade_caps), false, { gradeMenuOpen = true })
                     com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = gradeMenuOpen, onDismissRequest = { gradeMenuOpen = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.stats_screen_v2_todos)) },
                             onClick = { viewModel.setGrade(null); gradeMenuOpen = false })
@@ -166,7 +166,7 @@ fun StatsScreen(
                     }
                 }
                 Box {
-                    VotableChip(text = state.year ?: stringResource(R.string.w_all_caps2)) { yearMenuOpen = true }
+                    ChoicePill(state.year ?: stringResource(R.string.w_all_caps2), false, { yearMenuOpen = true })
                     com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = yearMenuOpen, onDismissRequest = { yearMenuOpen = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.stats_screen_v2_todo)) },
                             onClick = { viewModel.setYear(null); yearMenuOpen = false })
