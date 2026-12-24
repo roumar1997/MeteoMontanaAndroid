@@ -72,7 +72,7 @@ fun GradeChipsGrid(
                     .padding(horizontal = Spacing.xs, vertical = 7.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(grade, style = MaterialTheme.typography.labelLarge, color = fg)
+                Text(grade.uppercase(), style = MaterialTheme.typography.labelLarge, color = fg)
             }
         }
     }

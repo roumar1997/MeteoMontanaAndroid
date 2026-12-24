@@ -122,4 +122,16 @@ class TopoRendererTest {
         assertTrue(labels.any { it.text == "PIE" }, "Badge PIE presente")
         assertTrue(labels.any { it.text == "SIT" }, "Badge SIT presente")
     }
+
+    /** Dibujada como se escala (de abajo arriba) o al revés, la salida queda siempre abajo. */
+    @Test
+    fun laSalidaQuedaAbajoSeDibujeComoSeDibuje() {
+        val down = listOf(0.6f to 0.4f, 0.3f to 0.8f)
+        assertEquals(down, com.meteomontana.android.domain.util.fromTopToStart(down.reversed(), "SIT"))
+        assertEquals(down, com.meteomontana.android.domain.util.fromTopToStart(down, "SIT"))
+        // Una travesía puede salir de arriba: manda como se dibujó.
+        assertEquals(down.reversed(), com.meteomontana.android.domain.util.fromTopToStart(down.reversed(), "TRAV"))
+        val flat = listOf(0.1f to 0.52f, 0.9f to 0.5f)
+        assertEquals(flat, com.meteomontana.android.domain.util.fromTopToStart(flat, null))
+    }
 }

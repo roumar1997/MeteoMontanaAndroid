@@ -337,6 +337,18 @@ fun startBadgeLabel(startType: String?, english: Boolean = false): String? = whe
     else            -> null
 }
 
+/** Desnivel mínimo (sobre el alto de la foto) para saber qué punta de una línea es la de arriba. */
+private const val CLEAR_RISE = 0.05f
+
+/**
+ * El número va en la primera punta y la salida («SIT») en la última, así que la línea tiene que ir de arriba abajo. Hay quien
+ * la dibuja como se escala, de abajo arriba: se le da la vuelta. Las travesías y las casi horizontales se quedan como están.
+ */
+fun fromTopToStart(points: List<Pair<Float, Float>>, startType: String?): List<Pair<Float, Float>> {
+    if (points.size < 2 || startType?.uppercase() == "TRAV") return points
+    return if (points.first().second - points.last().second > CLEAR_RISE) points.reversed() else points
+}
+
 /**
  * Convierte una lista de líneas topo en instrucciones de dibujo independientes de plataforma.
  *
@@ -387,7 +399,7 @@ fun renderTopo(
     // Trazos antiguos con varias pasadas superpuestas → solo la pasada limpia
     // (si no, los guiones se rellenan entre pasadas y la línea sale continua).
     @Suppress("NAME_SHADOWING")
-    val lines = lines.map { it.copy(points = dropRetrace(it.points)) }
+    val lines = lines.map { it.copy(points = fromTopToStart(dropRetrace(it.points), it.startType)) }
     // Tramos compartidos: segmento → vías que lo comparten (franjas alternas).
     val shared = sharedSegmentLines(lines)
     // Abanico de badges: cuando varios inicios/finales coinciden en el mismo
