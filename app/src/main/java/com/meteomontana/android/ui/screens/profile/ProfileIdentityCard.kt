@@ -1,6 +1,5 @@
 package com.meteomontana.android.ui.screens.profile
 
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -43,16 +44,17 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.UserRewards
 import com.meteomontana.android.domain.usecase.journal.AchievementsCalculator
 import com.meteomontana.android.ui.components.TOP_TITLE
-import com.meteomontana.android.ui.components.achievementText
-import com.meteomontana.android.ui.components.tierColor
 import com.meteomontana.android.ui.components.VerifiedCheck
+import com.meteomontana.android.ui.components.achievementText
 import com.meteomontana.android.ui.components.climberTypeLabel
 import com.meteomontana.android.ui.components.colorFromHexOrNull
 import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.okColor
+import com.meteomontana.android.ui.components.rememberHasTitleEffect
 import com.meteomontana.android.ui.components.rewardTitle
+import com.meteomontana.android.ui.components.tierColor
 import com.meteomontana.android.ui.components.titleInfoText
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.theme.NoFontPadding
@@ -69,13 +71,25 @@ private val IdentityShape = RoundedCornerShape(24.dp)
 internal fun ProfileIdentityCard(
     p: ProfilePerson, rewards: UserRewards?, onFollowing: () -> Unit, onFollowers: () -> Unit, onTitle: () -> Unit, onPhotoChanged: () -> Unit,
     modifier: Modifier = Modifier
-) = Row(
-    modifier.fillMaxWidth().shadow(4.dp, IdentityShape, clip = false).clip(IdentityShape).background(MaterialTheme.colorScheme.background)
-        .heightIn(min = 104.dp),
-    verticalAlignment = Alignment.CenterVertically
 ) {
-    // El efecto de la foto (hadas, dragones) sale del círculo: este hueco es para él.
-    Box(Modifier.width(100.dp).heightIn(min = 104.dp), contentAlignment = Alignment.Center) { ProfilePhoto(p, onPhotoChanged) }
+    // Las figuras del efecto (hadas, dragones, furgo, cámara) dan vueltas por fuera del círculo: la foto se encoge un
+    // poco, la tarjeta les deja sitio y no recorta lo que asome.
+    val effect = rememberHasTitleEffect(p.uid)
+    val height = if (effect) 122.dp else 104.dp
+    Row(
+        modifier.fillMaxWidth().shadow(4.dp, IdentityShape, clip = false).background(MaterialTheme.colorScheme.background, IdentityShape).heightIn(min = height),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.width(if (effect) 118.dp else 100.dp).heightIn(min = height), contentAlignment = Alignment.Center) {
+            ProfilePhoto(p, onPhotoChanged, size = if (effect) 50.dp else 58.dp, animated = effect)
+        }
+        IdentityText(p, rewards, onFollowing, onFollowers, onTitle)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RowScope.IdentityText(p: ProfilePerson, rewards: UserRewards?, onFollowing: () -> Unit, onFollowers: () -> Unit, onTitle: () -> Unit) =
     Column(Modifier.weight(1f).padding(end = 10.dp, top = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Box(Modifier.weight(1f, fill = false)) { FitText(p.name, MaterialTheme.colorScheme.onBackground, TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp, platformStyle = NoFontPadding)) }
@@ -88,7 +102,6 @@ internal fun ProfileIdentityCard(
         }
         ProfileTags(p, rewards, onTitle)
     }
-}
 
 private fun identityText() = TextStyle(fontFamily = Sans, fontSize = 13.5.sp, platformStyle = NoFontPadding)
 

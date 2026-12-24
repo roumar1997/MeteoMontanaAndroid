@@ -34,10 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.meteomontana.android.ui.screens.schools.explore.rememberLocationAccess
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.LocalBubbleLift
 import com.meteomontana.android.ui.components.LocalTabBarInset
+import com.meteomontana.android.ui.components.OnTabReselect
 import com.meteomontana.android.ui.components.TodayStage
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingMapControls
@@ -50,6 +50,7 @@ import com.meteomontana.android.ui.components.pinmap.rememberPinMapState
 import com.meteomontana.android.ui.components.rainBlue
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.screens.schools.explore.rememberLocationAccess
 
 /** A dónde se va desde Tiempo. */
 class WeatherExits(
@@ -70,6 +71,7 @@ fun WeatherScreen(visible: Boolean, exits: WeatherExits, header: @Composable () 
 
     var stage by rememberSaveable { mutableStateOf(TodayStage.HOURS) }
     BackHandler(visible && stage == TodayStage.FULL) { stage = TodayStage.HOURS }
+    OnTabReselect { stage = TodayStage.HOURS }
     val map = rememberPinMapState()
     val density = LocalDensity.current
     val bottomInset = LocalTabBarInset.current

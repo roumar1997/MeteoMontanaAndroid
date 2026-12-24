@@ -107,3 +107,13 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             | tee xcodebuild-test.log
+
+      # Fotos de las pantallas (ScreenShots.swift): para comparar con Android sin un Mac.
+      - name: Subir fotos de las pantallas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-shots
+          path: /tmp/cumbre-shots
+          if-no-files-found: ignore
+          retention-days: 7

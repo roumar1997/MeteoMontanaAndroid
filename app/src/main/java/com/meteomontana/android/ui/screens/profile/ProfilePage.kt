@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.components.OnTabReselect
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingMapControls
 import com.meteomontana.android.ui.components.floating.FloatingMiniBar
@@ -85,7 +87,13 @@ internal fun ProfilePage(m: ProfilePageModel, host: ProfilePageHost, startInStat
     var barHeight by remember { mutableStateOf(0.dp) }
     var headHeight by remember { mutableStateOf(0.dp) }
     var cardsHeight by remember { mutableStateOf(0.dp) }
+    val summaryScroll = rememberScrollState()
+    val statsList = rememberLazyListState()
     BackHandler(onlyMap) { onlyMap = false }
+    OnTabReselect {
+        onlyMap = false
+        if (tab == Tab.STATS) statsList.animateScrollToItem(0) else summaryScroll.animateScrollTo(0)
+    }
 
     val segmented: @Composable () -> Unit = {
         FloatingSegmented(
@@ -115,7 +123,7 @@ internal fun ProfilePage(m: ProfilePageModel, host: ProfilePageHost, startInStat
         if (summary) Column(Modifier.fillMaxSize()) {
             // La barra de iconos se queda quieta: si no hay sitio para todo, lo que se desliza es lo de debajo.
             Box(Modifier.fillMaxWidth().onSizeChanged { barHeight = with(density) { it.height.toDp() } }.padding(top = host.top + 6.dp).padding(horizontal = Floating.Side)) { host.bar() }
-            Column(Modifier.fillMaxWidth().weight(1f).then(if (cramped) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+            Column(Modifier.fillMaxWidth().weight(1f).then(if (cramped) Modifier.verticalScroll(summaryScroll) else Modifier)) {
                 Column(
                     Modifier.fillMaxWidth().onSizeChanged { headHeight = with(density) { it.height.toDp() } }.padding(horizontal = Floating.Side).padding(top = Floating.Gap),
                     verticalArrangement = Arrangement.spacedBy(Floating.Gap)
@@ -134,7 +142,7 @@ internal fun ProfilePage(m: ProfilePageModel, host: ProfilePageHost, startInStat
                 ) { SummaryBottom(m, host.go, onlyMap) { onlyMap = false } }
                 Spacer(Modifier.height(host.bottom))
             }
-        } else StatsList(m, stats, host, identity, segmented)
+        } else StatsList(m, stats, host, statsList, identity, segmented)
     }
     if (map.picked.isNotEmpty()) SchoolsHereSheet(m, map.picked, host.go) { map.picked = emptyList() }
 }
@@ -169,14 +177,16 @@ private fun MapButtons(m: ProfilePageModel, map: ProfileMapState, onlyMap: Boole
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun StatsList(m: ProfilePageModel, stats: ProfileStatsUi, host: ProfilePageHost, identity: @Composable () -> Unit, segmented: @Composable () -> Unit) {
+private fun StatsList(
+    m: ProfilePageModel, stats: ProfileStatsUi, host: ProfilePageHost, list: LazyListState, identity: @Composable () -> Unit, segmented: @Composable () -> Unit
+) {
     var refreshing by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Column(Modifier.fillMaxSize().padding(top = host.top + 6.dp)) {
         Box(Modifier.padding(horizontal = Floating.Side)) { host.bar() }
         PullToRefreshBox(refreshing, { scope.launch { refreshing = true; try { host.refresh() } finally { refreshing = false } } }, Modifier.weight(1f)) {
             LazyColumn(
-                Modifier.fillMaxSize(), rememberLazyListState(),
+                Modifier.fillMaxSize(), list,
                 contentPadding = PaddingValues(start = Floating.Side, end = Floating.Side, top = Floating.Gap, bottom = host.bottom + Floating.Gap)
             ) {
                 item(key = "identity") { Box(Modifier.padding(bottom = Floating.Gap)) { identity() } }

@@ -43,15 +43,16 @@ private class EffectPalette(spec: TitleEffectSpec) {
 
 /** Se pone ANTES del `.size()/.clip()` de la foto (como la aureola): dibuja por fuera sin mover nada. */
 @Composable
-fun Modifier.titleEffectHalo(spec: TitleEffectSpec, size: Dp, animated: Boolean): Modifier {
+fun Modifier.titleEffectHalo(spec: TitleEffectSpec, size: Dp, animated: Boolean, room: Boolean = animated): Modifier {
     val images = rememberEffectSprites(spec)
     val time = rememberEffectClock(animated)
     val palette = remember(spec) { EffectPalette(spec) }
     val ringWidth = (size * (if (animated) 0.07f else 0.11f)).coerceAtLeast(2.dp)
     // Animado (perfil): hueco encima y debajo para las figuras. Sin él, la ficha las cortaba por arriba y el dragón
     // tapaba el nombre (captura de Álvaro, 2026-10-19). Va ANTES del dibujo: el centro sigue siendo el de la foto.
-    val room = if (animated) this.padding(top = size * 0.5f, bottom = size * 0.42f) else this
-    return room.drawWithContent {
+    // Con [room] = false el hueco lo deja quien la pone.
+    val spaced = if (room) this.padding(top = size * 0.5f, bottom = size * 0.42f) else this
+    return spaced.drawWithContent {
         val t = if (animated) time.value else 0f          // leído aquí: solo redibuja, no recompone
         val c = center
         val r = this.size.minDimension / 2f

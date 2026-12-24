@@ -11,6 +11,25 @@ func lineCount(_ n: Int, _ discipline: String?) -> String {
     LineWords.shared.countOf(n: Int32(n), discipline: discipline, lang: LanguageManager.shared.effectiveCode)
 }
 
+/// Los textos comunes con Android están en `Shared.strings` (los genera scripts/ios-strings.py) y mandan; lo que solo
+/// existe en iOS, o tiene la frase en español como clave, está en `Localizable.strings`.
+private func localized(_ key: String) -> String {
+    let missing = "\u{1}"
+    let shared = Bundle.main.localizedString(forKey: key, value: missing, table: "Shared")
+    return shared == missing ? NSLocalizedString(key, comment: "") : shared
+}
+
+/// Lista de Android (`<string-array>`): `clave_0`, `clave_1`… hasta la primera que falte.
+func LA(_ key: String) -> [String] {
+    var out: [String] = []
+    while true {
+        let k = "\(key)_\(out.count)"
+        let s = localized(k)
+        if s == k { return out }
+        out.append(s)
+    }
+}
+
 /// Texto traducible con datos variables.
 ///
 /// La clave es el texto en español con un `%@` por cada hueco (sea cual sea su
@@ -25,7 +44,7 @@ func lineCount(_ n: Int, _ discipline: String?) -> String {
 /// Admite huecos posicionales (`%1$@`, `%2$@`) para los idiomas que necesiten
 /// otro orden.
 func L(_ key: String, _ args: Any...) -> String {
-    var s = NSLocalizedString(key, comment: "")
+    var s = localized(key)
     for (i, a) in args.enumerated() {
         let v = String(describing: a)
         let positional = "%\(i + 1)$@"
@@ -41,8 +60,7 @@ func L(_ key: String, _ args: Any...) -> String {
 /// Plural de Android (`<plurals>`): busca `clave_one` si n es 1 y `clave_other` si no. Sin más datos, el hueco es n.
 func LP(_ key: String, _ n: Int, _ args: Any...) -> String {
     let k = key + (n == 1 ? "_one" : "_other")
-    let s = NSLocalizedString(k, comment: "")
-    var out = s
+    var out = localized(k)
     let values: [Any] = args.isEmpty ? [n] : args
     for (i, a) in values.enumerated() {
         let v = String(describing: a)

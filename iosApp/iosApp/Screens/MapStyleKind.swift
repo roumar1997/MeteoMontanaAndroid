@@ -41,7 +41,7 @@ enum MapStyleKind: String, CaseIterable {
             { "version": 8, "sources": { "sat": { "type": "raster",
               "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
               "tileSize": 256, "maxzoom": 19, "attribution": "Tiles © Esri" } },
-              "layers": [{ "id": "bg", "type": "background", "paint": { "background-color": "#F4F1E9" } }, { "id": "sat", "type": "raster", "source": "sat" }] }
+              "layers": [{ "id": "bg", "type": "background", "paint": { "background-color": "#7A6F5A" } }, { "id": "sat", "type": "raster", "source": "sat" }] }
             """
         }
         let url = FileManager.default.temporaryDirectory

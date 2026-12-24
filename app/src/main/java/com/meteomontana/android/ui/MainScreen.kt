@@ -351,7 +351,11 @@ fun MainScreen(
                                             shape = RoundedCornerShape(radioFondo)
                                             clip = radioFondo > 0.dp
                                         }
-                                ) { content() }
+                                ) {
+                                    androidx.compose.runtime.CompositionLocalProvider(
+                                        com.meteomontana.android.ui.components.LocalTabReselect provides (volverArriba[route] ?: 0), content = content
+                                    )
+                                }
                             }
                         }
                         tabContainer(Tab.Weather.route) {

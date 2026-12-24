@@ -23,7 +23,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.auth.FirebaseAuth
 import com.meteomontana.android.R
-import com.meteomontana.android.ui.components.trayCount
 import com.meteomontana.android.domain.model.Meetup
 import com.meteomontana.android.domain.model.MeetupGearStatus
 import com.meteomontana.android.domain.usecase.meetups.MeetupListFilter
@@ -32,6 +31,7 @@ import com.meteomontana.android.domain.usecase.meetups.MeetupPlace
 import com.meteomontana.android.domain.usecase.meetups.MeetupPlaceKind
 import com.meteomontana.android.domain.usecase.meetups.MeetupSpot
 import com.meteomontana.android.domain.util.GeoSpot
+import com.meteomontana.android.ui.components.OnTabReselect
 import com.meteomontana.android.ui.components.PinKey
 import com.meteomontana.android.ui.components.SchoolsPinPainter
 import com.meteomontana.android.ui.components.TrayCountPill
@@ -47,6 +47,7 @@ import com.meteomontana.android.ui.components.pinmap.PinMap
 import com.meteomontana.android.ui.components.pinmap.PinMapPadding
 import com.meteomontana.android.ui.components.pinmap.rememberPinMapState
 import com.meteomontana.android.ui.components.rememberIsOnline
+import com.meteomontana.android.ui.components.trayCount
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.formatWeekday
@@ -123,6 +124,7 @@ private fun MeetupsTray(
         if (ui.shown.isEmpty()) stringResource(R.string.fl_meetups_none) else pluralStringResource(R.plurals.fl_meetups, ui.shown.size, ui.shown.size)
     }
     BackHandler(enabled = visible && tray.mapOnly) { tray.mapOnly = false }
+    OnTabReselect { tray.mapOnly = false; tray.list.animateScrollToItem(0) }
 
     MapTrayScaffold(
         state = tray, isRefreshing = ui.state.isLoading && ui.state.meetups.isNotEmpty(), onRefresh = { viewModel.loadMeetups() },

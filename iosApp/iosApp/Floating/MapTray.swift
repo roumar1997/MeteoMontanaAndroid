@@ -1,0 +1,308 @@
+import SwiftUI
+import UIKit
+
+// Pantalla con el mapa detrás de todo y las tarjetas flotando encima (rediseño «flotante»). Gemelo de `MapTray.kt`.
+//
+// El mapa y la lista van en UIKit, uno encima del otro: así la lista solo responde desde su primera tarjeta y lo de
+// arriba es del mapa, y plegar no vuelve a componer nada (solo mueve capas). Cabecera, controles y barra son SwiftUI.
+
+/// Franjas del mapa tapadas por controles y lista: el encuadre se hace dentro de lo que queda.
+struct MapInsets: Equatable { var top: CGFloat = 0; var bottom: CGFloat = 0 }
+
+/// Estado de la bandeja: cuánto está plegada y si el mapa está solo.
+@MainActor
+final class MapTrayState: ObservableObject {
+    @Published var mapOnly = false
+    /// Alto de los controles sin plegar, medido (cambia con el tamaño de letra y con lo que se despliegue).
+    @Published fileprivate(set) var controls: CGFloat = 0
+    /// 0 = desplegada, 1 = plegada. Solo cambia mientras se pliega.
+    @Published fileprivate(set) var progress: CGFloat = 0
+    /// Dónde está cada tarjeta dentro de la lista (lo escribe `trayAnchor`).
+    fileprivate var anchors: [String: CGFloat] = [:]
+    fileprivate weak var scroll: UIScrollView?
+    fileprivate var geometry = MapTrayGeometry(controls: 0, header: 0, window: 0, shrink: 0, pill: 0)
+    var measured: Bool { controls > 0 }
+
+    /// Lleva la tarjeta `id` justo debajo del mapa plegado, con el mapa a la vista.
+    func reveal(_ id: String, gap: CGFloat = 14) {
+        mapOnly = false
+        // Un punto tocado puede acabar de desplegar su tarjeta: se espera a que la lista la haya colocado.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            guard let self, let y = self.anchors[id] else { return }
+            self.move(to: y - self.geometry.clipTop(1) - gap)
+        }
+    }
+
+    /// Pliega el mapa para dejar sitio a la lista (por ejemplo, al escribir en el buscador).
+    func collapse() {
+        mapOnly = false
+        if let s = scroll, s.contentOffset.y < geometry.travel { move(to: geometry.travel) }
+    }
+
+    func scrollToTop(animated: Bool = true) { mapOnly = false; scroll?.setContentOffset(.zero, animated: animated) }
+
+    private func move(to y: CGFloat) {
+        guard let s = scroll else { return }
+        let limit = max(0, s.contentSize.height + s.contentInset.bottom - s.bounds.height)
+        s.setContentOffset(CGPoint(x: 0, y: min(limit, max(0, y))), animated: true)
+    }
+}
+
+/// Espacio de coordenadas del contenido de la lista.
+private let traySpace = "tray-content"
+
+private struct TrayAnchorKey: PreferenceKey {
+    static var defaultValue: [String: CGFloat] = [:]
+    static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) { value.merge(nextValue()) { _, new in new } }
+}
+
+extension View {
+    /// Marca una tarjeta para poder llevar la lista hasta ella (`MapTrayState.reveal`).
+    func trayAnchor(_ id: String) -> some View {
+        background(GeometryReader { Color.clear.preference(key: TrayAnchorKey.self, value: [id: $0.frame(in: .named(traySpace)).minY]) })
+    }
+}
+
+/// Alto de la cápsula de pestañas con el margen del sistema: lo que la bandeja deja libre abajo.
+private struct TabBarInsetKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    var tabBarInset: CGFloat {
+        get { self[TabBarInsetKey.self] }
+        set { self[TabBarInsetKey.self] = newValue }
+    }
+}
+
+struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini: View, Rows: View>: View {
+    @ObservedObject var state: MapTrayState
+    var onRefresh: (() async -> Void)?
+    @ViewBuilder var map: (MapInsets) -> Map
+    /// Columna de botones del mapa; recibe si la bandeja está plegada.
+    @ViewBuilder var mapControls: (Bool) -> Controls
+    /// Se esconde al deslizar.
+    @ViewBuilder var header: () -> Header
+    /// Se queda.
+    @ViewBuilder var controls: () -> Top
+    /// Lo que queda de la lista con el mapa solo.
+    @ViewBuilder var miniBar: () -> Mini
+    @ViewBuilder var rows: () -> Rows
+    @Environment(\.tabBarInset) private var tabBar
+
+    var body: some View {
+        GeometryReader { outer in
+            let safeTop = outer.safeAreaInsets.top
+            let full = outer.size.height + safeTop + outer.safeAreaInsets.bottom
+            let geometry = MapTrayGeometry.fitting(height: full, controls: state.controls)
+            let extra = geometry.travel / 2
+            let bottom = max(tabBar, outer.safeAreaInsets.bottom)
+            let insets = state.mapOnly
+                ? MapInsets(top: state.controls + extra, bottom: bottom + 70 + extra)
+                : MapInsets(top: state.controls + extra, bottom: max(0, full - state.controls - geometry.window + 40) + extra)
+            ZStack(alignment: .top) {
+                MapTrayLayers(state: state, geometry: geometry, bottom: bottom + Floating.bubbleRoom, onRefresh: onRefresh, map: map(insets), rows: rows())
+                    .ignoresSafeArea()
+                topBar(safeTop, geometry).ignoresSafeArea(edges: .top)
+                if state.mapOnly {
+                    VStack { Spacer(); miniBar() }
+                        .padding(.horizontal, Floating.side).padding(.bottom, bottom + 10).ignoresSafeArea(edges: .bottom)
+                        .transition(.opacity)
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: state.mapOnly)
+        .onChange(of: state.mapOnly) { _, on in AppChrome.shared.bubbleLift = on ? 66 : 0 }
+        .onDisappear { AppChrome.shared.bubbleLift = 0 }
+    }
+
+    private func topBar(_ safeTop: CGFloat, _ geometry: MapTrayGeometry) -> some View {
+        let folded = state.mapOnly ? 0 : state.progress
+        return VStack(alignment: .trailing, spacing: 6) {
+            VStack(spacing: 0) {
+                header()
+                    .frame(height: Floating.headerHeight).padding(.bottom, Floating.gap)
+                    .opacity(max(0, 1 - folded * 1.4)).allowsHitTesting(folded < 0.6)
+                    .frame(height: geometry.header * (1 - folded), alignment: .bottom)
+                controls()
+            }
+            .padding(.horizontal, Floating.side).padding(.top, safeTop + 6)
+            .background(GeometryReader { g in
+                // El alto SIN el pliegue: si no, plegar cambiaría la medida que decide el pliegue.
+                Color.clear.preference(key: ControlsHeightKey.self, value: g.size.height + geometry.header * folded)
+            })
+            mapControls(!state.mapOnly && state.progress > 0.25).padding(.trailing, 10)
+        }
+        .frame(maxWidth: .infinity)
+        .background(alignment: .top) { StatusBarShade(height: safeTop) }
+        .onPreferenceChange(ControlsHeightKey.self) { h in if abs(h - state.controls) > 1 { state.controls = h.rounded() } }
+    }
+}
+
+private struct ControlsHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Velo oscuro tras la hora: sobre el satélite no se leería.
+struct StatusBarShade: View {
+    let height: CGFloat
+    var body: some View {
+        LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
+            .frame(height: height + 24).allowsHitTesting(false)
+    }
+}
+
+// MARK: - Mapa y lista, en UIKit
+
+private struct MapTrayLayers<Map: View, Rows: View>: UIViewControllerRepresentable {
+    let state: MapTrayState
+    let geometry: MapTrayGeometry
+    let bottom: CGFloat
+    let onRefresh: (() async -> Void)?
+    let map: Map
+    let rows: Rows
+
+    func makeUIViewController(context: Context) -> MapTrayController {
+        let c = MapTrayController(state: state)
+        update(c, context)
+        return c
+    }
+    func updateUIViewController(_ c: MapTrayController, context: Context) { update(c, context) }
+
+    private func update(_ c: MapTrayController, _ context: Context) {
+        let state = self.state
+        let env = context.environment
+        c.apply(
+            map: AnyView(map.environment(\.self, env)),
+            rows: AnyView(
+                VStack(spacing: 0) { rows }
+                    .coordinateSpace(name: traySpace)
+                    .onPreferenceChange(TrayAnchorKey.self) { state.anchors = $0 }
+                    .environment(\.self, env)),
+            geometry: geometry, bottom: bottom, listHidden: state.mapOnly, onRefresh: onRefresh)
+    }
+}
+
+/// Lista que solo responde desde `touchTop`: por encima, el toque es de lo que hay detrás.
+private final class TrayScrollView: UIScrollView {
+    var touchTop: () -> CGFloat = { 0 }
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        super.point(inside: point, with: event) && point.y - contentOffset.y >= touchTop()
+    }
+}
+
+final class MapTrayController: UIViewController, UIScrollViewDelegate {
+    private let state: MapTrayState
+    private let mapHost = UIHostingController(rootView: AnyView(EmptyView()))
+    private let rowsHost = UIHostingController(rootView: AnyView(EmptyView()))
+    private let scroll = TrayScrollView()
+    private let fade = CAGradientLayer()
+    private var geometry = MapTrayGeometry(controls: 0, header: 0, window: 0, shrink: 0, pill: 0)
+    private var top: NSLayoutConstraint?
+    private var onRefresh: (() async -> Void)?
+
+    init(state: MapTrayState) { self.state = state; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { fatalError("no storyboard") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        for host in [mapHost, rowsHost] { addChild(host); host.view.backgroundColor = .clear; host.safeAreaRegions = [] }
+        view.addSubview(mapHost.view)
+        scroll.delegate = self
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.showsVerticalScrollIndicator = false
+        scroll.alwaysBounceVertical = true
+        scroll.keyboardDismissMode = .onDrag
+        scroll.delaysContentTouches = true
+        scroll.touchTop = { [weak self] in
+            guard let self else { return 0 }
+            return self.geometry.touchTop(self.scroll.contentOffset.y)
+        }
+        view.addSubview(scroll)
+        rowsHost.sizingOptions = [.intrinsicContentSize]
+        let content = rowsHost.view!
+        content.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(content)
+        let top = content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor)
+        self.top = top
+        NSLayoutConstraint.activate([
+            top,
+            content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
+        ])
+        for host in [mapHost, rowsHost] { host.didMove(toParent: self) }
+        fade.colors = [UIColor.clear.cgColor, UIColor.black.cgColor]
+        state.scroll = scroll
+    }
+
+    func apply(map: AnyView, rows: AnyView, geometry: MapTrayGeometry, bottom: CGFloat, listHidden: Bool, onRefresh: (() async -> Void)?) {
+        loadViewIfNeeded()
+        mapHost.rootView = map
+        rowsHost.rootView = rows
+        self.onRefresh = onRefresh
+        if onRefresh != nil, scroll.refreshControl == nil {
+            let r = UIRefreshControl()
+            r.tintColor = .white
+            r.addTarget(self, action: #selector(refresh), for: .valueChanged)
+            scroll.refreshControl = r
+        }
+        if geometry != self.geometry {
+            self.geometry = geometry
+            state.geometry = geometry
+            top?.constant = geometry.listTop
+            // El giro de recarga, en la ventana de mapa: arriba del todo lo taparían los controles.
+            scroll.refreshControl?.bounds.origin.y = -(geometry.controls + 6)
+            view.setNeedsLayout()
+        }
+        scroll.contentInset.bottom = bottom
+        if scroll.isUserInteractionEnabled == listHidden {
+            scroll.isUserInteractionEnabled = !listHidden
+            UIView.animate(withDuration: 0.2) { self.scroll.alpha = listHidden ? 0 : 1 }
+        }
+        fold()
+    }
+
+    @objc private func refresh() {
+        Task { [weak self] in
+            await self?.onRefresh?()
+            self?.scroll.refreshControl?.endRefreshing()
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        scroll.frame = view.bounds
+        // El mapa es algo más alto que la pantalla: al plegar sube y no puede enseñar el borde.
+        let extra = geometry.travel / 2
+        mapHost.view.transform = .identity
+        mapHost.view.frame = view.bounds.insetBy(dx: 0, dy: -extra)
+        fold()
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { fold() }
+
+    /// Coloca mapa y recorte según lo deslizado. No compone nada; a la cabecera solo le llega el progreso si cambia.
+    private func fold() {
+        let scrolled = min(geometry.travel, max(0, scroll.contentOffset.y))
+        let k = geometry.progress(scrolled)
+        mapHost.view.transform = CGAffineTransform(translationX: 0, y: state.mapOnly ? 0 : geometry.mapShift(k))
+        if scrolled > 0 {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            // La máscara vive en coordenadas del contenido: se mueve con lo deslizado.
+            let clipTop = geometry.clipTop(k)
+            let h = max(1, scroll.bounds.height)
+            fade.frame = CGRect(x: 0, y: scroll.contentOffset.y, width: scroll.bounds.width, height: h)
+            fade.locations = [NSNumber(value: Double(clipTop / h)), NSNumber(value: Double((clipTop + 18) / h))]
+            scroll.layer.mask = fade
+            CATransaction.commit()
+        } else {
+            scroll.layer.mask = nil
+        }
+        if abs(k - state.progress) > 0.004 || (k != state.progress && (k == 0 || k == 1)) {
+            // Fuera de la actualización de vistas en curso.
+            DispatchQueue.main.async { [state] in state.progress = k }
+        }
+    }
+}

@@ -41,7 +41,7 @@ import com.meteomontana.android.ui.icons.CumbreIcons
 
 /** La foto del perfil. La mía se toca para cambiarla o verla; la de otra persona, para verla. */
 @Composable
-internal fun ProfilePhoto(p: ProfilePerson, onChanged: () -> Unit, size: Dp = 58.dp) {
+internal fun ProfilePhoto(p: ProfilePerson, onChanged: () -> Unit, size: Dp = 58.dp, animated: Boolean = false) {
     val vm: ProfilePhotoViewModel = hiltViewModel()
     val uploading by vm.uploading.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()
@@ -52,7 +52,7 @@ internal fun ProfilePhoto(p: ProfilePerson, onChanged: () -> Unit, size: Dp = 58
     val onTap = { if (canChange) menu = true else if (p.photoUrl != null) zoom = true }
 
     Box {
-        Avatar(p, size, enabled = canChange || p.photoUrl != null, onTap)
+        Avatar(p, size, animated, enabled = canChange || p.photoUrl != null, onTap)
         if (uploading) Box(Modifier.size(size).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
         }
@@ -71,18 +71,18 @@ internal fun ProfilePhoto(p: ProfilePerson, onChanged: () -> Unit, size: Dp = 58
 }
 
 @Composable
-private fun Avatar(p: ProfilePerson, size: Dp, enabled: Boolean, onTap: () -> Unit) {
+private fun Avatar(p: ProfilePerson, size: Dp, animated: Boolean, enabled: Boolean, onTap: () -> Unit) {
     val description = stringResource(R.string.profile_photo_title)
     val frame = Modifier.size(size).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape).clickable(enabled = enabled, onClick = onTap)
     if (p.photoUrl == null) {
-        Image(painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre), description, Modifier.userRing(p.uid, size).then(frame))
+        Image(painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre), description, Modifier.userRing(p.uid, size, animated).then(frame))
         return
     }
     // La foto nueva se sube a la misma dirección: no se lee de la memoria para no enseñar la de antes.
     key(p.photoUrl) {
         AsyncImage(
             ImageRequest.Builder(LocalContext.current).data(p.photoUrl).memoryCachePolicy(CachePolicy.WRITE_ONLY).crossfade(200).build(),
-            description, Modifier.userRing(p.uid, size).then(frame)
+            description, Modifier.userRing(p.uid, size, animated).then(frame)
         )
     }
 }

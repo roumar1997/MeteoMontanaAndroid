@@ -9,7 +9,7 @@ import UIKit
 enum Cumbre {
     // light, dark — espejo exacto de Color.kt
     static let bg      = dyn(0xF5F3EE, 0x15140F)
-    static let paper   = dyn(0xEBE7DD, 0x1D1C17)
+    static let paper   = dyn(0xEBE7DD, 0x2B2921)
     static let paper2  = dyn(0xF0EAD8, 0x211F19)
     /// Fondo de tarjetas y campos sobre el fondo de la app (blanco en claro).
     static let cardBg  = dyn(0xFFFFFF, 0x211F19)
@@ -23,6 +23,9 @@ enum Cumbre {
     static let rule    = dyn(0xD6D2C4, 0x3A382E)
     static let terra   = dyn(0xC2410C, 0xE0612B)
     static let terraBg = dyn(0xFDE4D3, 0x2A1A10)
+    /// Terracota suave (fondo de lo elegido) y lo que va escrito encima. Espejo de `softTerraColor`/`onSoftTerraColor`.
+    static let softTerra   = dyn(0xFDE4D3, 0x45250F)
+    static let onSoftTerra = dyn(0xC2410C, 0xF0A27A)
     static let ok      = dyn(0x3F6B4A, 0x7DA068)
     static let warn    = dyn(0xB45309, 0xD6904A)
     static let bad     = dyn(0x9A3412, 0xC9543B)
@@ -63,16 +66,26 @@ enum Cumbre {
         })
     }
 
-    /// Etiqueta del score — espejo de `scoreLabel()` de SchoolListItem.kt.
+    /// Etiqueta de la nota («Muy bueno»), con los mismos textos que Android.
     static func scoreLabel(_ s: Int?) -> String {
         guard let s else { return "" }
         switch s {
-        case 85...:   return L("EXCELENTE")
-        case 70..<85: return L("MUY BUENO")
-        case 55..<70: return L("BUENO")
-        case 40..<55: return L("REGULAR")
-        default:      return L("MALO")
+        case 85...:   return L("w_excellent_caps")
+        case 70..<85: return L("school_list_item_v4_muy_bueno")
+        case 55..<70: return L("w_good_caps")
+        case 40..<55: return L("w_fair_caps")
+        default:      return L("w_poor_caps")
         }
+    }
+
+    /// El color de la nota cuando es TEXTO: en oscuro se aclara un 42 %. Espejo de `scoreInk`.
+    static func scoreInk(_ s: Int) -> Color {
+        let base = UIColor(score(s))
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        base.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let k: CGFloat = 0.42
+        let light = UIColor(red: r + (1 - r) * k, green: g + (1 - g) * k, blue: b + (1 - b) * k, alpha: 1)
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? light : base })
     }
 
     /// Color por score — espejo exacto de `scoreColor()` de Color.kt.

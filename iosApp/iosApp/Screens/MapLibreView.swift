@@ -250,16 +250,6 @@ struct MapLibreView: UIViewRepresentable {
         context.coordinator.lastRefitKey = refitKey
     }
 
-    /// Centro que deja `coord` `points` puntos POR DEBAJO del centro de la pantalla a ese zoom (MapLibre usa
-    /// teselas de 512 pt: a zoom z cada punto mide 40 075 km·cos(lat) / (512·2^z)).
-    static func shiftedNorth(_ coord: CLLocationCoordinate2D, byPoints points: CGFloat,
-                             atZoom zoom: Double) -> CLLocationCoordinate2D {
-        guard points > 0 else { return coord }
-        let metersPerPoint = 40_075_016.686 * cos(coord.latitude * .pi / 180) / (512 * pow(2, zoom))
-        let dLat = Double(points) * metersPerPoint / 111_320
-        return CLLocationCoordinate2D(latitude: coord.latitude + dLat, longitude: coord.longitude)
-    }
-
     final class Coordinator: NSObject, MLNMapViewDelegate {
         var parent: MapLibreView
         weak var mapView: MLNMapView?
@@ -407,7 +397,7 @@ struct MapLibreView: UIViewRepresentable {
         /// Si el usuario está más lejos de esto del centro de los elementos, su
         /// ubicación NO entra en el encuadre (evita que "verlo desde casa" estire
         /// el zoom para abarcarte a ti también). Espejo de Android (SchoolMap.kt).
-        private let maxUserLocationIncludeKm = 20.0
+        private let maxUserLocationIncludeKm = 1.0
 
         /// Devuelve [marker de usuario] si está razonablemente cerca del centro de
         /// `nonUser`, o [] si no (para no incluirlo en el fitBounds inicial).

@@ -1,71 +1,57 @@
 import SwiftUI
 
-// Barra de tabs inferior — réplica de MainScreen.kt / NavGraph.kt de Android:
-// Radar (radar + conmutador TIEMPO ⇄ RADAR) · Feed (feed social + ranking,
-// antes "Comunidad") · Escuelas · Quedadas · Perfil. La pestaña Radar suelta
-// desapareció: el radar ES la vista por defecto de la primera pestaña.
+// Las cinco pestañas y la cápsula flotante de abajo. Réplica de MainScreen.kt de Android.
 struct MainTabView: View {
-    @State private var tab = 2 // 0=Radar/Tiempo, 1=Feed, 2=Escuelas, 3=Quedadas, 4=Perfil — arranca en Escuelas
-    /// Sube al pulsar "Feed" estando YA en esa pestaña — FeedView lo escucha
-    /// para volver arriba del todo (como Instagram/Twitter).
+    @State private var tab: MainTab = .schools
+    /// Sube al pulsar "Feed" estando YA en esa pestaña: la pantalla lo escucha para volver arriba del todo.
     @State private var feedScrollToTopSignal = 0
     /// Una escuela pedida desde el asistente: salta a la pestaña Escuelas, que la abre.
     @ObservedObject private var router = ShareLinkRouter.shared
-
-    /// Binding a mano: el `set` de TabView SÍ se llama aunque el valor no
-    /// cambie (tocar la pestaña activa), así se detecta el re-toque.
-    private var tabBinding: Binding<Int> {
-        Binding(
-            get: { tab },
-            set: { newValue in
-                if newValue == 1 && tab == 1 { feedScrollToTopSignal += 1 }
-                tab = newValue
-            }
-        )
-    }
-
     @ObservedObject private var chrome = AppChrome.shared
 
     init() {
-        // Tab bar con estilo Cumbre: fondo papel, acento terracota.
-        let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(Cumbre.bg)
-        UITabBar.appearance().standardAppearance = appearance
-        UITabBar.appearance().scrollEdgeAppearance = appearance
+        // La barra del sistema no se usa: la cápsula va encima. Se conserva TabView porque avisa a cada pantalla de
+        // cuándo se ve (`onAppear`) y no la destruye.
+        UITabBar.appearance().isHidden = true
     }
 
     var body: some View {
-        TabView(selection: tabBinding) {
-            WeatherRadarTab()
-                .tabItem { Label("Radar", systemImage: "dot.radiowaves.left.and.right") }
-                .tag(0)
-            // "Feed": icono de tarjetas apiladas (≈ DynamicFeed de Android),
-            // distinto de las personas de Quedadas/Perfil.
-            FeedView(scrollToTopSignal: feedScrollToTopSignal)
-                .tabItem { Label(NSLocalizedString("tab_community", comment: ""), systemImage: "square.stack") }
-                .tag(1)
-            SchoolListView()
-                .tabItem { Label(NSLocalizedString("tab_schools", comment: ""), systemImage: "list.bullet") }
-                .tag(2)
-            MeetupsView()
-                .tabItem { Label(NSLocalizedString("tab_meetups", comment: ""), systemImage: "person.3") }
-                .tag(3)
-            AccountView(showClose: false)
-                .tabItem { Label("Perfil", systemImage: "person.crop.circle") }
-                .tag(4)
+        TabView(selection: $tab) {
+            ForEach(MainTab.allCases) { t in
+                screen(t)
+                    .toolbar(.hidden, for: .tabBar)
+                    .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: chrome.hideTabBar ? 0 : MainTabBar.height) }
+                    .tag(t)
+            }
         }
         .tint(Cumbre.terra)
         .onChange(of: router.tabSchoolRequest?.id) { _, id in
-            if id != nil { tab = 2 }
+            if id != nil { tab = .schools }
         }
-        // Burbuja del asistente: siempre visible, encima de la barra de pestañas.
+        .overlay(alignment: .bottom) {
+            if !chrome.hideTabBar {
+                MainTabBar(selected: tab) { t in
+                    if t == .feed && tab == .feed { feedScrollToTopSignal += 1 }
+                    tab = t
+                }
+            }
+        }
+        // Burbuja del asistente, encima de la cápsula y de lo que cada pantalla ponga justo sobre ella.
         .overlay(alignment: .bottomTrailing) {
             if !chrome.hideAssistant {
-                AssistantBubble()
-                    .padding(.trailing, 14)
-                    .padding(.bottom, 62)
+                AssistantBubble().padding(.trailing, 14).padding(.bottom, MainTabBar.height + 8 + chrome.bubbleLift)
             }
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+
+    @ViewBuilder private func screen(_ t: MainTab) -> some View {
+        switch t {
+        case .weather: WeatherRadarTab()
+        case .feed: FeedView(scrollToTopSignal: feedScrollToTopSignal)
+        case .schools: SchoolListView()
+        case .meetups: MeetupsView()
+        case .profile: AccountView(showClose: false)
         }
     }
 }

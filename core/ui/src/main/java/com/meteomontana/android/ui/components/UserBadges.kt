@@ -1,13 +1,6 @@
 package com.meteomontana.android.ui.components
 
-import org.json.JSONObject
-
-import org.json.JSONArray
-
-import dagger.hilt.android.qualifiers.ApplicationContext
-
 import android.content.Context
-
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -35,12 +28,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.meteomontana.android.core.ui.R
+import com.meteomontana.android.domain.model.TitleEffectSpec
 import com.meteomontana.android.domain.model.UserBadge
 import com.meteomontana.android.domain.usecase.profile.GetUserBadgesUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,8 +47,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Verificado (admin) y aureola del título alrededor de la foto para CUALQUIER persona en cualquier sitio (perfil, feed,
@@ -190,6 +187,17 @@ fun rememberUserBadge(uid: String?): UserBadge? {
     return uid?.let { all[it] }
 }
 
+/** El catálogo solo se mira si esta persona lleva efecto: casi ninguna foto de una lista lo necesita. */
+@Composable
+private fun rememberEffect(badge: UserBadge?): TitleEffectSpec? {
+    val key = badge?.takeIf { !it.titleHidden }?.titleEffect?.takeIf { it.isNotBlank() } ?: return null
+    return rememberTitleEffectCatalog().find(key)
+}
+
+/** Si lleva hadas, dragones… alrededor de la foto: animadas necesitan más sitio. */
+@Composable
+fun rememberHasTitleEffect(uid: String?): Boolean = rememberEffect(rememberUserBadge(uid)) != null
+
 /** Color de la aureola: el del título especial, oro para el nivel 50, el de su título; nada si lo oculta o es Aspirante. */
 private fun ringStyle(b: UserBadge): Pair<Color, Boolean>? {
     if (b.titleHidden) return null
@@ -203,16 +211,16 @@ private fun ringStyle(b: UserBadge): Pair<Color, Boolean>? {
 
 /**
  * La aureola alrededor de la foto: se pone ANTES del `.size()/.clip()` de la imagen, así se dibuja por fuera del
- * círculo. Brillante y girando para «Señor de la Cumbre» y los títulos especiales.
+ * círculo. Brillante y girando para «Señor de la Cumbre» y los títulos especiales. [animated]: las figuras del efecto dan
+ * vueltas aunque la foto sea pequeña, y el hueco para ellas lo deja quien la pone (ver [rememberHasTitleEffect]).
  */
 @Composable
-fun Modifier.userRing(uid: String?, size: Dp): Modifier {
+fun Modifier.userRing(uid: String?, size: Dp, animated: Boolean = false): Modifier {
     val badge = rememberUserBadge(uid)
     // Hadas o dragones (los pone un admin): animados en el perfil (foto grande), quietos en el resto.
-    // El catálogo solo se mira si esta persona lleva efecto: casi ninguna foto de una lista lo necesita.
-    val effectKey = badge?.takeIf { !it.titleHidden }?.titleEffect?.takeIf { it.isNotBlank() }
-    val effect = if (effectKey != null) rememberTitleEffectCatalog().find(effectKey) else null
-    if (effect != null) return this.titleEffectHalo(effect, size, animated = size >= 60.dp)
+    val effect = rememberEffect(badge)
+    val big = size >= 60.dp
+    if (effect != null) return this.titleEffectHalo(effect, size, animated = animated || big, room = big && !animated)
     val style = badge?.let { ringStyle(it) } ?: return this
     val (color, shiny) = style
     val angle = if (shiny) {
