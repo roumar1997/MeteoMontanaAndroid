@@ -154,7 +154,8 @@ private fun GuideFilters(state: SchoolBlocksViewModel.UiState, guide: GuideView?
             FloatingRoundButton(CumbreIcons.More, stringResource(R.string.fl_more_filters), onMore, active = more > 0, count = more)
             if (guide != null) Text(
                 pluralStringResource(R.plurals.fl_stones, guide.blockCount, guide.blockCount) + " · " + pluralStringResource(R.plurals.fl_lines, guide.lineCount, guide.lineCount),
-                Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
+                // Si no cabe al lado de los botones, baja entero a su línea.
+                Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp)
             )
         }

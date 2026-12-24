@@ -32,6 +32,11 @@ internal val HELP_ES: List<HelpTopic> = listOf(
                 icon = "map"
             ),
             HelpItem(
+                "Vías y bloques",
+                "Busca una línea por su nombre en todas las escuelas, o filtra por grado. Tócala para ver su piedra.",
+                icon = "search"
+            ),
+            HelpItem(
                 "Rocódromos",
                 "Los rocódromos cerca de ti, con su horario, precio y quién está ahora. Si falta uno, lo puedes añadir.",
                 icon = "wall"

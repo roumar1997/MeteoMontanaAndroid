@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.util.AppText
+import com.meteomontana.android.domain.util.oneDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +28,6 @@ import com.meteomontana.android.domain.util.fromNow
 import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Rain
 import com.meteomontana.android.ui.theme.scoreColor
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -68,7 +69,7 @@ private fun HourCell(h: HourForecast, compact: Boolean, anyRain: Boolean) {
         ) { MonoText(h.score.toString(), 11.sp, Color.White, bold = true) }
         MonoText("${h.temperature.roundToInt()}°", 11.sp, ink2)
         if (h.precipitation > 0) {
-            MonoText(String.format(Locale.ROOT, "%.1f mm", h.precipitation), 9.sp, Rain, bold = true)
+            MonoText("${oneDecimal(h.precipitation, AppText.lang())} mm", 9.sp, Rain, bold = true)
         } else if (anyRain || !compact) {
             MonoText(" ", 9.sp, ink2)
         }

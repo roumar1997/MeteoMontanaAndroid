@@ -59,6 +59,7 @@ private fun helpIcon(name: String): ImageVector = when (name) {
     "star" -> Icons.Outlined.Star
     "compare" -> Icons.Outlined.CompareArrows
     "map" -> CumbreIcons.Map
+    "search" -> CumbreIcons.Search
     "plus" -> CumbreIcons.PlusCircle
     "clock" -> CumbreIcons.Clock
     "download" -> CumbreIcons.Download

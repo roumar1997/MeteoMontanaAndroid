@@ -32,6 +32,11 @@ internal val HELP_EN: List<HelpTopic> = listOf(
                 icon = "map"
             ),
             HelpItem(
+                "Routes and boulders",
+                "Search for a line by name across all schools, or filter by grade. Tap it to see its boulder.",
+                icon = "search"
+            ),
+            HelpItem(
                 "Climbing gyms",
                 "Gyms near you, with opening hours, price and who is there now. If one is missing, you can add it.",
                 icon = "wall"

@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.util.AppText
+import com.meteomontana.android.domain.util.oneDecimal
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.ProjectIcons
 import com.meteomontana.android.ui.screens.detail.ascent.ascentSummary
@@ -192,7 +194,7 @@ private fun StarsRow(stars: LineStars, onRate: (Int) -> Unit) {
         }
         val average = stars.average?.takeIf { it > 0f } ?: return@Row
         Text(
-            "%.1f".format(average), Modifier.padding(start = 4.dp), color = if (stars.mine > 0) gold else MaterialTheme.colorScheme.onSurfaceVariant,
+            oneDecimal(average.toDouble(), AppText.lang()), Modifier.padding(start = 4.dp), color = if (stars.mine > 0) gold else MaterialTheme.colorScheme.onSurfaceVariant,
             style = TextStyle(fontFamily = Sans, fontWeight = if (stars.mine > 0) FontWeight.SemiBold else FontWeight.Normal, fontSize = 12.5.sp, platformStyle = NoFontPadding)
         )
     }

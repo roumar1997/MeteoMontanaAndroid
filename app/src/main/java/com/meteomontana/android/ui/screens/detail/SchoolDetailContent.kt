@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.ui.screens.share.SchoolSharePage
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.FloatingSheet
@@ -118,11 +119,14 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     val density = LocalDensity.current
     var topHeight by remember { mutableStateOf(0.dp) }
     var cardHeight by remember { mutableStateOf(0.dp) }
+    var height by remember { mutableStateOf(0.dp) }
     val onMap = tab == SchoolTab.MAP
+    // Entre los botones del mapa y la tarjeta no siempre cabe la burbuja (pantalla pequeña o letra grande): entonces se esconde.
+    val noRoom = height > 0.dp && height - topHeight - cardHeight - bars.bottom < BubbleRoom
     // Con una piedra abierta el mapa está tapado: ni hora en blanco ni burbuja subida.
-    ReportChrome(onMap && map.stone == null, cardHeight, expanded = stage == TodayStage.FULL, hidden = map.placing)
+    ReportChrome(onMap && map.stone == null, cardHeight, expanded = stage == TodayStage.FULL, hidden = map.placing || noRoom)
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onSizeChanged { height = with(density) { it.height.toDp() } }) {
         // Tapado por otra pestaña, el mapa ni se toca ni lo lee el lector de pantalla.
         Box(if (onMap) Modifier else Modifier.clearAndSetSemantics {}) {
             SchoolMapCanvas(map, s.school, shown, user, MapInsets(if (topHeight == 0.dp || cardHeight == 0.dp || !onMap) 0.dp else topHeight, bars.bottom + cardHeight), Modifier.fillMaxSize())

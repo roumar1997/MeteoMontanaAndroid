@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.domain.util.localDecimals
+import com.meteomontana.android.util.AppText
+import com.meteomontana.android.domain.util.oneDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +58,7 @@ private fun FactorLine(factor: ScoreFactor) {
         val style = TextStyle(fontFamily = Sans, fontSize = 13.5.sp, lineHeight = 18.sp)
         Text(ForecastText.factorName(factor.name).lowercase().replaceFirstChar { it.uppercase() }, Modifier.weight(0.42f), color = MaterialTheme.colorScheme.onBackground, style = style)
         Text(
-            ForecastText.factorDisplay(factor.display) + if (factor.passes) " ✓" else " ✕", Modifier.weight(0.58f), textAlign = TextAlign.End, style = style,
+            localDecimals(ForecastText.factorDisplay(factor.display), AppText.lang()) + if (factor.passes) " ✓" else " ✕", Modifier.weight(0.58f), textAlign = TextAlign.End, style = style,
             color = if (factor.passes) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
         )
     }
@@ -67,7 +70,7 @@ internal fun NextDayRow(day: DayForecast, isToday: Boolean, onClick: () -> Unit)
     val date = LocalDate.parse(day.date)
     val name = if (isToday) stringResource(R.string.fl_today)
     else CalendarLabels.daysShortMonFirst()[date.dayOfWeek.value - 1].lowercase().replaceFirstChar { it.uppercase() } + " ${date.dayOfMonth}"
-    val rain = if (day.precipitationTotal < 0.05) "0 mm" else "%.1f mm".format(day.precipitationTotal)
+    val rain = if (day.precipitationTotal < 0.05) "0 mm" else "${oneDecimal(day.precipitationTotal, AppText.lang())} mm"
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).defaultMinSize(minHeight = 44.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)

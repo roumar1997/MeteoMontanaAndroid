@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.weather
 
+import com.meteomontana.android.util.AppText
+import com.meteomontana.android.domain.util.oneDecimal
 import com.meteomontana.android.ui.theme.scoreInk
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ScrollState
@@ -58,7 +60,6 @@ import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val DAYS = 7
@@ -165,7 +166,7 @@ private fun NextDays(days: List<DayForecast>, onDay: (Int) -> Unit) =
 
 @Composable
 private fun NowGrid(c: Current) {
-    val mm = { value: Double -> String.format(Locale.getDefault(), "%.1f mm", value) }
+    val mm = { value: Double -> "${oneDecimal(value, AppText.lang())} mm" }
     val cells = listOf(
         stringResource(R.string.rt_humidity) to "${c.humidity.roundToInt()} %",
         stringResource(R.string.rt_wind) to "${c.windSpeed.roundToInt()} km/h",

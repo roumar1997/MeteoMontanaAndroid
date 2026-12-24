@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.domain.util.oneDecimal
 import com.meteomontana.android.domain.usecase.journal.Diary
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
@@ -57,7 +58,6 @@ import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.util.AppText
 import java.time.LocalDate
-import java.util.Locale
 
 /** «Datos» en roca: los números grandes y, debajo, cómo va el año. */
 @Composable
@@ -75,7 +75,7 @@ internal fun RockData(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination)
         { DataTile(CumbreIcons.Calendar, facts.days.toString(), stringResource(R.string.pf_days_rock), it) { days = true } }
     )
     TilePair(
-        { DataTile(CumbreIcons.Gauge, String.format(Locale.getDefault(), "%.1f", facts.perDay), stringResource(R.string.pf_per_day), it) },
+        { DataTile(CumbreIcons.Gauge, oneDecimal(facts.perDay, AppText.lang()), stringResource(R.string.pf_per_day), it) },
         { DataTile(CumbreIcons.Mountain, facts.schools.toString(), stringResource(R.string.pf_schools), it) { go(Destination.JournalSchools(uid)) } }
     )
     TilePair(

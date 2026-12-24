@@ -57,14 +57,15 @@ data class SchoolsHeaderActions(
 )
 
 @Composable
-fun SchoolsFloatingHeader(actions: SchoolsHeaderActions, unread: Long, chatUnread: Long) {
+fun SchoolsFloatingHeader(actions: SchoolsHeaderActions, unread: Long, chatUnread: Long, tab: SchoolsTab) {
     FloatingHeader {
         val icon = Modifier.weight(1f)
         FloatingHeaderIcon(CumbreIcons.People, stringResource(R.string.search_users_title), actions.onPeople, icon)
         FloatingHeaderIcon(CumbreIcons.Bubbles, stringResource(R.string.chat_title), actions.onChats, icon, badge = chatUnread)
         ThemeIcon(icon)
         FloatingHeaderIcon(CumbreIcons.Bell, stringResource(R.string.notifications_title), actions.onNotifications, icon, badge = unread)
-        HelpIcon("schools", icon)
+        // La guía señala las tarjetas de las escuelas: en las otras pestañas, la ayuda escrita, que las explica todas.
+        HelpIcon("schools", icon, guided = tab == SchoolsTab.SCHOOLS)
         FloatingAction(stringResource(R.string.bar_contribute), CumbreIcons.Camera, actions.onContribute, fontFamily = Mono)
     }
 }

@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.util.AppText
+import com.meteomontana.android.domain.util.oneDecimal
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.PhotoRatios
 import androidx.compose.foundation.layout.fillMaxSize
@@ -111,7 +113,7 @@ private fun StoneLineRow(h: LineSearchHit, number: Int, ticks: GuideTicks, dimme
                 h.lineName ?: stoneName(h.blockName), color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
             )
-            val stars = h.rating?.takeIf { (h.ratingCount ?: 0) > 0 }?.let { "★ %.1f".format(it) }
+            val stars = h.rating?.takeIf { (h.ratingCount ?: 0) > 0 }?.let { "★ ${oneDecimal(it, AppText.lang())}" }
             val facts = listOfNotNull(startTypeLabel(h.startType), stars).joinToString(" · ")
             if (facts.isNotEmpty()) Muted(facts)
             CommunityBadgesRow(h)

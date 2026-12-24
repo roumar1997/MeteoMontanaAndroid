@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.domain.util.oneDecimal
 import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import android.content.Intent
@@ -112,5 +113,5 @@ internal fun MapPlaceSheet(
 
 private fun distanceText(user: UserLocation, place: Block): String {
     val km = Geo.haversineKm(user.lat, user.lon, place.lat, place.lon)
-    return if (km < 1.0) "${(km * 1000).toInt()} m" else "%.1f km".format(km)
+    return if (km < 1.0) "${(km * 1000).toInt()} m" else "${oneDecimal(km, AppText.lang())} km"
 }

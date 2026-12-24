@@ -14,9 +14,9 @@ import com.meteomontana.android.ui.guide.LocalGuideController
 import com.meteomontana.android.ui.guide.pulseRing
 import com.meteomontana.android.core.ui.R
 
-/** «?»: lanza la guía de la pantalla y late las primeras visitas; si no hay guía que enseñar, abre la ayuda escrita. */
+/** «?»: lanza la guía de la pantalla y late las primeras visitas; si no hay guía que enseñar, o aquí no está lo que señala ([guided] = false), abre la ayuda escrita. */
 @Composable
-fun HelpIcon(topic: String, modifier: Modifier = Modifier) {
+fun HelpIcon(topic: String, modifier: Modifier = Modifier, guided: Boolean = true) {
     val guides = LocalGuideController.current
     var pulsing by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
@@ -24,7 +24,7 @@ fun HelpIcon(topic: String, modifier: Modifier = Modifier) {
     LaunchedEffect(guides.usedVersion) { if (guides.isUsed(topic)) pulsing = false }
     FloatingHeaderIcon(
         CumbreIcons.Help, stringResource(R.string.fl_help),
-        onClick = { if (!guides.start(topic)) { guides.markUsed(topic); helpOpen = true } },
+        onClick = { if (!guided || !guides.start(topic)) { guides.markUsed(topic); helpOpen = true } },
         modifier = if (pulsing) modifier.pulseRing() else modifier
     )
     if (helpOpen) HelpSheet(topicKey = topic, onDismiss = { helpOpen = false })

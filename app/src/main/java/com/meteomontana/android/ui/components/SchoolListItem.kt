@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.util.AppText
+import com.meteomontana.android.domain.util.oneDecimal
 import com.meteomontana.android.ui.theme.scoreInk
 import com.meteomontana.android.util.CatalogLabels
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -283,7 +285,7 @@ private fun HourWindRows(wind: SchoolScore, hours: Int) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (anyRain) {
                         val mm = wind.hourlyRain.getOrNull(i) ?: 0.0
-                        Text(if (mm > 0) "%.1fmm".format(mm) else " ", fontFamily = Mono, fontSize = size,
+                        Text(if (mm > 0) "${oneDecimal(mm, AppText.lang())}mm" else " ", fontFamily = Mono, fontSize = size,
                             color = rainBlue(), maxLines = 1, softWrap = false)
                     }
                     WindArrow(wind.hourlyWindDirection.getOrNull(i), 11.dp, MaterialTheme.colorScheme.onSurfaceVariant)

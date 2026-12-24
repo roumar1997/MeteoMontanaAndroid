@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.domain.util.oneDecimal
+import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,7 +90,7 @@ private fun PodiumStep(h: LineSearchHit, place: Int, repeated: Boolean, modifier
         GradePill(h.grade, lineId = h.lineId)
         val people = h.repetitions ?: 0
         Text(
-            if (repeated) pluralStringResource(R.plurals.fl_people, people, people) else "★ " + "%.1f".format(h.rating ?: 0.0),
+            if (repeated) pluralStringResource(R.plurals.fl_people, people, people) else "★ " + oneDecimal(h.rating ?: 0.0, AppText.lang()),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 12.sp)
         )
     }

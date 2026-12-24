@@ -150,7 +150,7 @@ fun SchoolListScreen(
             onPin = { id -> selected = id; if (tab == SchoolsTab.LINES && id !in openLines.schools) openLines.toggleSchool(id) },
             onRequestLocation = access::request,
             header = {
-                SchoolsFloatingHeader(SchoolsHeaderActions(onSearchUsers, onChats, onNotifications) { sheet = Sheet.Contribute }, unread, chatUnread)
+                SchoolsFloatingHeader(SchoolsHeaderActions(onSearchUsers, onChats, onNotifications) { sheet = Sheet.Contribute }, unread, chatUnread, tab)
             },
             overlay = {
                 if (comparing.isNotEmpty() && tab == SchoolsTab.SCHOOLS) CompareBar(comparing, viewModel::clearCompare, onCompare, Modifier.align(Alignment.BottomCenter))

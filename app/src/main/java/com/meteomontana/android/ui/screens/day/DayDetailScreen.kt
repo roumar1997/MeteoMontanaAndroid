@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.day
 
+import com.meteomontana.android.util.AppText
+import com.meteomontana.android.domain.util.oneDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -187,5 +189,5 @@ private const val DATE = 10
 
 private fun String.capitalised() = lowercase().replaceFirstChar { it.uppercase() }
 
-internal fun rainText(mm: Double): String = if (mm < 0.05) "0 mm" else "%.1f mm".format(mm)
+internal fun rainText(mm: Double): String = if (mm < 0.05) "0 mm" else "${oneDecimal(mm, AppText.lang())} mm"
 
