@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Lo que una pantalla puede pedir a la interfaz que la envuelve.
@@ -9,4 +10,12 @@ final class AppChrome: ObservableObject {
     @Published var hideTabBar = false
     /// Cuánto sube la burbuja para no tapar lo que haya justo encima de la cápsula.
     @Published var bubbleLift: CGFloat = 0
+    /// La pestaña tocada estando ya en ella: su pantalla vuelve arriba del todo.
+    let reselected = PassthroughSubject<MainTab, Never>()
+}
+
+extension View {
+    func onTabReselect(_ tab: MainTab, perform: @escaping () -> Void) -> some View {
+        onReceive(AppChrome.shared.reselected) { if $0 == tab { perform() } }
+    }
 }

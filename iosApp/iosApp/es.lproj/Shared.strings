@@ -1727,7 +1727,7 @@
 "school_detail_screen_v4_hace_min" = "hace %1$@ min";
 "school_list_item_anadir_a_favoritos" = "Añadir a favoritos";
 "school_list_item_quitar_de_favoritos" = "Quitar de favoritos";
-"school_list_item_v3_sin_lluvia" = "● SIN LLUVIA";
+"school_list_item_v3_sin_lluvia" = "Sin lluvia";
 "school_list_item_v4_muy_bueno" = "Muy bueno";
 "school_list_screen_v2_elige_otra_para_comparar" = "Elige otra para comparar";
 "school_list_screen_v2_escuelas" = "Escuelas";
@@ -1737,8 +1737,8 @@
 "school_map_view_parking_fallback" = "Parking";
 "school_map_view_sector_fallback" = "Sector";
 "school_presence_row_v3_tu" = "Tú";
-"school_rain_days" = "LLUEVE %1$@";
-"school_rain_max" = "máx %1$@ mm";
+"school_rain_days" = "Llueve %1$@";
+"school_rain_max" = "máx. %1$@ mm";
 "school_search_kind_parking" = "Parking";
 "school_search_kind_sector" = "Sector";
 "schools_card_best_at" = "Mejor hora: a las %1$@ h (%2$@)";

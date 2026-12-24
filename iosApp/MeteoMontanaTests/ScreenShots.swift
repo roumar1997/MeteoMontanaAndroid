@@ -27,6 +27,13 @@ final class ScreenShots: XCTestCase {
         }
     }
 
+    /// Con el catálogo de pruebas de verdad: tarda en llegar.
+    func testSchools() async throws {
+        for dark in [false, true] {
+            try await shoot(dark ? "schools-dark" : "schools", wait: 25, dark: dark) { SchoolListView().environmentObject(AssistantViewModel()) }
+        }
+    }
+
     func testTray() async throws { try await shoot("tray", wait: 10) { TraySample() } }
 }
 

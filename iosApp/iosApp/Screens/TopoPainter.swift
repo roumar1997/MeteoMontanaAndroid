@@ -212,15 +212,15 @@ enum TopoPainter {
         }
     }
 
-    /// Etiqueta corta del tipo de inicio (PIE/SIT/SEM/LAN/TRV; en inglés STAND/SIT/SEMI/DYNO/TRAV) o nil.
+    /// Etiqueta corta del tipo de inicio (tres letras: PIE/SIT/SEM/LAN/TRV; en inglés STD/SIT/SEM/DYN/TRV) o nil.
     /// Espejo de `startBadgeLabel` de TopoRenderer.kt.
     static func startLabel(_ t: String?, english: Bool = LanguageManager.shared.effectiveCode == "en") -> String? {
         switch t?.uppercased() {
-        case "PIE", "STAND": return english ? "STAND" : "PIE"
+        case "PIE", "STAND": return english ? "STD" : "PIE"
         case "SIT": return "SIT"
-        case "SEMI": return english ? "SEMI" : "SEM"
-        case "LANCE", "JUMP": return english ? "DYNO" : "LAN"
-        case "TRAV": return english ? "TRAV" : "TRV"
+        case "SEMI": return "SEM"
+        case "LANCE", "JUMP": return english ? "DYN" : "LAN"
+        case "TRAV": return "TRV"
         default: return nil
         }
     }

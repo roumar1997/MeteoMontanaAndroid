@@ -13,27 +13,19 @@ final class SchoolListViewModel: ObservableObject {
     @Published var loading = true
     @Published var errorText: String?
 
-    enum SortMode: String, CaseIterable {
-        case score = "Mejor score", distance = "Más cercanos"
-        var label: String { L(rawValue) }   // rawValue = clave en español; L() da el texto del idioma activo
+    enum SortMode: CaseIterable {
+        case score, distance
+        var label: String { L(self == .score ? "fl_sort_score" : "fl_sort_near") }
     }
-    // Filtro rápido: todas / solo favoritas / solo guardadas offline.
-    enum ShowMode: String, CaseIterable {
-        case all = "Todas", favorites = "Favoritos", saved = "Guardados"
-        var label: String {
-            switch self {
-            case .all: return L("Todas")
-            case .favorites: return L("Favoritas")
-            case .saved: return L("Sin conexión")
-            }
-        }
-    }
-    static let distanceOptions: [Double?] = [nil, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500]
+    /// Qué escuelas se ven: todas, solo favoritas o solo las guardadas sin conexión.
+    enum ShowMode { case all, favorites, saved }
+    static let defaultDistanceKm = 50.0
 
-    @Published var query = ""
+    @Published var query = "" { didSet { if query != oldValue { searchLines() } } }
     @Published var style: String?
-    @Published var rock: String?
-    @Published var maxDistanceKm: Double? = 50   // 50 km por defecto (como Android/PWA)
+    /// Tipos de roca elegidos (vacío = cualquiera).
+    @Published var rocks: [String] = []
+    @Published var maxDistanceKm: Double? = SchoolListViewModel.defaultDistanceKm
     @Published var showMode: ShowMode = .all
     @Published var savedIds: Set<String> = []    // escuelas guardadas offline (observeSaved)
     @Published var savedSchoolsList: [SavedSchool] = []  // datos de las guardadas (para verlas sin red)
@@ -72,10 +64,9 @@ final class SchoolListViewModel: ObservableObject {
     // ── Selector de días (tramo) ──
     // Fechas ISO (yyyy-MM-dd) elegidas, máx 5. Vacío = modo "hoy".
     @Published var selectedDates: Set<String> = []
-    /// Mapa de la lista desplegado (botón del mapa en la fila Escuelas / Vías-Bloques).
-    @Published var showMap = false
-    /// Panel de días desplegado (chip HOY ⌄): plegado por defecto para que la lista se vea antes.
-    @Published var daysOpen = false
+    /// Vías y bloques sueltos que encuentra el buscador de Escuelas (a partir de dos letras).
+    @Published private(set) var lineHits: [LineSearchHit] = []
+    private var lineSearch: Task<Void, Never>?
     @Published var rangeScores: [String: RangeScore] = [:]
     var rangeMode: Bool { !selectedDates.isEmpty }
 
@@ -128,22 +119,31 @@ final class SchoolListViewModel: ObservableObject {
         }
     }
 
-    // Estilos combinados ("Bloque,Vía") se descomponen en sus valores
-    // individuales — el filtro no debe ofrecer la combinación como su propia
-    // opción, solo Vía / Bloque, cada una recogiendo también las escuelas
-    // mixtas (ver `matchesStyle`).
-    var styles: [String] { uniqueValues(schools.flatMap { ($0.style ?? "").split(separator: ",").map { String($0) } }) }
-    // Granito, Caliza y Arenisca primero (las mas buscadas); el resto alfabetico.
-    var rocks: [String] {
-        let all = uniqueValues(schools.map { $0.rockType })
-        let priority = ["Granito", "Caliza", "Arenisca"]
-        let first = priority.compactMap { p in all.first { $0.caseInsensitiveCompare(p) == .orderedSame } }
-        return first + all.filter { r in !first.contains(r) }
-    }
     /// Al cambiar cualquier filtro la lista vuelve a la primera tanda.
-    var pageKey: String { "\(query)|\(style ?? "")|\(rock ?? "")|\(maxDistanceKm ?? -1)|\(showMode)|\(sortBy)" }
-    var activeFilters: Bool { style != nil || rock != nil || maxDistanceKm != nil || showMode != .all }
-    func clearFilters() { style = nil; rock = nil; query = ""; maxDistanceKm = nil; showMode = .all }
+    var pageKey: String { "\(query)|\(style ?? "")|\(rocks.joined(separator: ","))|\(maxDistanceKm ?? -1)|\(showMode)|\(sortBy)" }
+
+    /// Todo como de base: 50 km, cualquier estilo y roca, todas las escuelas.
+    func clearFilters() { style = nil; rocks = []; query = ""; maxDistanceKm = Self.defaultDistanceKm; showMode = .all }
+
+    func toggleRock(_ rock: String) { if rocks.contains(rock) { rocks.removeAll { $0 == rock } } else { rocks.append(rock) } }
+
+    /// Nota de hoy o del tramo de días elegido.
+    func score(_ id: String) -> Int? {
+        rangeMode ? rangeScores[id].map { Int($0.combinedScore) } : scores[id].map { Int($0.todayScore) }
+    }
+
+    /// Busca vías y bloques por nombre en el servidor, 350 ms después de la última letra.
+    private func searchLines() {
+        lineSearch?.cancel()
+        let text = query.trimmingCharacters(in: .whitespaces)
+        guard text.count >= 2 else { lineHits = []; return }
+        lineSearch = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled else { return }
+            let hits = (try? await AppDependencies.shared.container.searchLines.invoke(query: text)) ?? []
+            if !Task.isCancelled { self?.lineHits = hits }
+        }
+    }
 
     /// Vuelve a "HOY": quita los días elegidos.
     func clearDates() {
@@ -167,7 +167,7 @@ final class SchoolListViewModel: ObservableObject {
         var parts: [String] = []
         parts.append(query)
         parts.append(style ?? "")
-        parts.append(rock ?? "")
+        parts.append(rocks.joined(separator: ","))
         parts.append(String(maxDistanceKm ?? -1))
         parts.append(String(describing: showMode))
         parts.append(String(describing: sortBy))
@@ -186,71 +186,29 @@ final class SchoolListViewModel: ObservableObject {
         return list
     }
 
+    /// Filtro y orden: los de shared, los mismos que en Android.
     private func computeFiltered() -> [School] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        // En modo GUARDADOS partimos de las escuelas guardadas offline: si el
-        // catálogo no está en caché (sin red, primera vez), las sintetizamos
-        // desde el snapshot guardado para que SÍ se vean.
-        let base: [School]
-        if showMode == .saved {
-            base = savedSchoolsList.map { sv in
-                schools.first { $0.id == sv.id }
-                    ?? School(id: sv.id, name: sv.name, location: nil, region: sv.region,
-                              style: nil, rockType: sv.rockType, lat: sv.lat, lon: sv.lon, source: nil,
-                              country: "ES", hasKnownProcessionary: false, processionaryAlertActive: false, processionaryActiveNowSet: false)
-            }
-        } else {
-            base = schools
+        let engine = SchoolFilterEngine.shared
+        // Sin conexión y sin catálogo, las guardadas salen de su propia copia.
+        let base = showMode == .saved
+            ? savedSchoolsList.map { sv in schools.first { $0.id == sv.id } ?? Self.school(from: sv) }
+            : schools
+        let here = userLat.flatMap { la in userLon.map { (la, $0) } }
+        // Las guardadas se ven todas, aunque estén lejos; sin ubicación no hay distancia que medir.
+        let radius = here.flatMap { p in
+            showMode == .saved ? nil : engine.effectiveMaxDistanceKm(
+                schools: schools, userLat: p.0, userLon: p.1, maxDistanceKm: maxDistanceKm.map { KotlinDouble(value: $0) })
         }
-        var list: [School]
-        if !q.isEmpty {
-            // BÚSQUEDA por nombre: manda sobre TODO. Ignora distancia/estilo/roca/
-            // favoritas para que "Albarracín" salga aunque esté fuera del radio.
-            list = base.filter {
-                $0.name.lowercased().contains(q) || ($0.location?.lowercased().contains(q) ?? false)
-            }
-        } else {
-            list = base.filter { s in
-                (style == nil || matchesStyle(s.style, style!))
-                && (rock == nil || s.rockType?.caseInsensitiveCompare(rock!) == .orderedSame)
-            }
-            // Distancia (solo si hay ubicación y límite elegido). En modo
-            // GUARDADOS NO se aplica: quiero ver todas mis guardadas aunque estén
-            // lejos (igual que la búsqueda por nombre ignora el radio).
-            // Un radio que no contiene NINGUNA escuela del catálogo (móvil en otro país) no sirve de filtro: se ignora,
-            // o la lista arrancaba en «0 escuelas». Mismo criterio que `effectiveMaxDistanceKm` de Android.
-            if showMode != .saved, let max = maxDistanceKm, let la = userLat, let lo = userLon,
-               schools.contains(where: { Geo.shared.haversineKm(lat1: la, lon1: lo, lat2: $0.lat, lon2: $0.lon) <= max }) {
-                list = list.filter { Geo.shared.haversineKm(lat1: la, lon1: lo, lat2: $0.lat, lon2: $0.lon) <= max }
-            }
-            // Solo favoritas / solo guardadas offline.
-            switch showMode {
-            case .all: break
-            case .favorites: list = list.filter { favoriteIds.contains($0.id) }
-            case .saved: break   // `base` ya está restringido a las guardadas
-            }
-        }
-        // Orden DECORATE-SORT: la clave se calcula UNA vez por escuela (cada
-        // acceso a un objeto Kotlin cruza el puente ObjC; hacerlo dentro del
-        // comparador eran ~3.000 cruces por orden).
-        switch sortBy {
-        case .score:
-            if rangeMode {
-                let keyed = list.map { ($0, rangeScores[$0.id]?.combinedScore ?? -1) }
-                return keyed.sorted { $0.1 > $1.1 }.map { $0.0 }
-            }
-            let keyed = list.map { ($0, scores[$0.id]?.todayScore ?? -1) }
-            return keyed.sorted { $0.1 > $1.1 }.map { $0.0 }
-        case .distance:
-            guard let la = userLat, let lo = userLon else {
-                let keyed = list.map { ($0, scores[$0.id]?.todayScore ?? -1) }
-                return keyed.sorted { $0.1 > $1.1 }.map { $0.0 }
-            }
-            let keyed = list.map { s -> (School, Double) in
-                (s, Geo.shared.haversineKm(lat1: la, lon1: lo, lat2: s.lat, lon2: s.lon))
-            }
-            return keyed.sorted { $0.1 < $1.1 }.map { $0.0 }
-        }
+        let list = engine.filter(
+            schools: base, query: query, styleApiValue: style, rockTypes: rocks, maxDistanceKm: radius,
+            onlyFavorites: showMode == .favorites, favoriteIds: favoriteIds, userLat: here?.0 ?? 0, userLon: here?.1 ?? 0)
+        if sortBy == .distance, let here { return engine.sortByDistance(schools: list, userLat: here.0, userLon: here.1) }
+        return engine.sortByScore(schools: list) { [self] id in KotlinInt(value: Int32(score(id) ?? -1)) }
+    }
+
+    private static func school(from sv: SavedSchool) -> School {
+        School(id: sv.id, name: sv.name, location: nil, region: sv.region, style: nil, rockType: sv.rockType, lat: sv.lat, lon: sv.lon,
+               source: nil, country: "ES", hasKnownProcessionary: false, processionaryAlertActive: false, processionaryActiveNowSet: false)
     }
 
     /// Observa mis conversaciones para el badge de chats sin leer (suma de unread).
@@ -316,7 +274,7 @@ final class SchoolListViewModel: ObservableObject {
             try? await cachedSchools?.replaceAll(schools: fresh)
         } catch {
             // Sin red: si no había caché, error; si había, seguimos offline.
-            if schools.isEmpty { errorText = error.localizedDescription }
+            if schools.isEmpty { errorText = ErrorPresenter.friendly(error, fallback: L("No se pudieron cargar las escuelas")) }
         }
         loading = false
         await loadLocation()
@@ -443,19 +401,5 @@ final class SchoolListViewModel: ObservableObject {
             if let s = try? await container.cachedTodayScore(schoolId: id) { acc[id] = s }
         }
         if force || acc.count != scores.count { scores = acc }
-    }
-
-    private func uniqueValues(_ raw: [String?]) -> [String] {
-        Array(Set(raw.compactMap { $0 }.filter { !$0.isEmpty })).sorted()
-    }
-
-    // Una escuela "Bloque,Vía" tiene que salir al filtrar por Vía Y al
-    // filtrar por Bloque — mismo criterio que `hasStyle` en el backend
-    // (GetSchoolsUseCase.java).
-    private func matchesStyle(_ schoolStyle: String?, _ wanted: String) -> Bool {
-        guard let schoolStyle else { return false }
-        return schoolStyle.split(separator: ",").contains {
-            $0.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(wanted) == .orderedSame
-        }
     }
 }

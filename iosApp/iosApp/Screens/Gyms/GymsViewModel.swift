@@ -1,11 +1,8 @@
 import SwiftUI
-import CoreLocation
 import Shared
 
 /// Capa que enseña el selector de Escuelas: la roca de siempre o los rocódromos (los muros de calle son un filtro).
 enum SchoolsLayer { case rock, rocodromos }
-
-enum GymsViewKind { case map, list }
 
 /// Lo que ha tocado el usuario en los filtros (panel, chip de favoritos y buscador). Arranca en 50 km, como Escuelas.
 struct GymFilterState: Equatable {
@@ -35,7 +32,6 @@ struct GymFilterState: Equatable {
 @MainActor
 final class GymsViewModel: ObservableObject {
     @Published var layer: SchoolsLayer = .rock
-    @Published var viewKind: GymsViewKind = .map
     @Published private(set) var all: [Gym] = []
     @Published private(set) var items: [GymListItem] = []
     @Published private(set) var chains: [String] = []
@@ -44,12 +40,6 @@ final class GymsViewModel: ObservableObject {
     /// Sin red y sin copia local: no hay nada que enseñar.
     @Published private(set) var loadFailed = false
     @Published var filter = GymFilterState() { didSet { recompute() } }
-    /// Satélite por defecto, igual que el mapa de Escuelas (el botón de capas alterna con el topográfico).
-    @Published var mapStyle: MapStyleKind = .satellite
-
-    /// Cámara del mapa: sobrevive a alternar Mapa/Lista y a cambiar de capa (la vista se recrea).
-    var savedCenter: CLLocationCoordinate2D?
-    var savedZoom: Double?
 
     private var origin: GymOrigin?
     private var started = false
@@ -104,9 +94,6 @@ final class GymsViewModel: ObservableObject {
         f.query = filter.query
         filter = f
     }
-
-    /// Agrupación del mapa por zoom (rejilla común con Android).
-    func cluster(_ gyms: [Gym], zoom: Double) -> [GymMapItem] { c.clusterGyms.invoke(gyms: gyms, zoom: zoom) }
 
     func toggleFavorite(_ gymId: Int64) {
         let now = !favorites.contains(gymId)

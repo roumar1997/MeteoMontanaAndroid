@@ -360,7 +360,7 @@ private fun RainSummaryTag(range: com.meteomontana.android.domain.model.RangeSco
             Text(
                 text = stringResource(R.string.school_list_item_v3_sin_lluvia),
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.SemiBold
                 ),
                 color = okColor()
             )
@@ -369,13 +369,13 @@ private fun RainSummaryTag(range: com.meteomontana.android.domain.model.RangeSco
             Text(
                 text = stringResource(R.string.school_rain_days, rainyDays),
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.SemiBold
                 ),
                 color = MaterialTheme.colorScheme.error
             )
             if (range.maxRainMm > 0.0) {
                 Text(
-                    text = stringResource(R.string.school_rain_max, range.maxRainMm),
+                    text = stringResource(R.string.school_rain_max, oneDecimal(range.maxRainMm, AppText.lang())),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -384,8 +384,4 @@ private fun RainSummaryTag(range: com.meteomontana.android.domain.model.RangeSco
     }
 }
 
-/** "2026-06-17" → "L"/"M"/"X"/"J"/"V"/"S"/"D". */
-private fun weekdayLetter(iso: String): String = try {
-    val labels = arrayOf("L", "M", "X", "J", "V", "S", "D")  // ISO 1=lunes
-    labels[java.time.LocalDate.parse(iso).dayOfWeek.value - 1]
-} catch (_: Throwable) { iso.takeLast(2) }
+private fun weekdayLetter(iso: String): String = com.meteomontana.android.domain.util.DayLetters.of(iso, AppText.lang())

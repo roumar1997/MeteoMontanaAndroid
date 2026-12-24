@@ -31,6 +31,7 @@ struct MainTabView: View {
         .overlay(alignment: .bottom) {
             if !chrome.hideTabBar {
                 MainTabBar(selected: tab) { t in
+                    if t == tab { chrome.reselected.send(t) }
                     if t == .feed && tab == .feed { feedScrollToTopSignal += 1 }
                     tab = t
                 }

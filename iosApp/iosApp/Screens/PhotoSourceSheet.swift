@@ -1,22 +1,5 @@
 import SwiftUI
 
-/// Hoja inferior de Cumbre con un título y tarjetas de opción (espejo de `OptionsSheet` en Android).
-struct OptionsSheet<Content: View>: View {
-    let title: String
-    @ViewBuilder var options: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Cumbre.mono(11, .bold)).tracking(1.2).foregroundStyle(Cumbre.terra)
-            options()
-            Spacer(minLength: 0)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Cumbre.bg.ignoresSafeArea())
-    }
-}
-
 /// Opción como tarjeta redondeada: icono en círculo, título, explicación y flecha.
 struct OptionCard: View {
     let icon: String
@@ -34,16 +17,16 @@ struct OptionCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Cumbre.ink)
                     if let detail {
-                        Text(detail).font(.system(size: 13)).foregroundStyle(Cumbre.ink3)
+                        Text(detail).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
                     }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Cumbre.ink3)
+                    .foregroundStyle(Cumbre.ink2)
             }
             .padding(12)
-            .background(Cumbre.dyn(0xFFFFFF, 0x211F19), in: RoundedRectangle(cornerRadius: 20))
+            .background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)
     }
@@ -64,17 +47,16 @@ private struct PhotoSourceModifier: ViewModifier {
         content.sheet(isPresented: $isPresented, onDismiss: {
             if let action = chosen { chosen = nil; action() } else { onCancel() }
         }) {
-            OptionsSheet(title: L("¿CÓMO QUIERES LA FOTO?")) {
-                OptionCard(icon: "camera", title: L("Hacer foto ahora")) {
+            FloatingSheet(title: L("photo_source_title")) {
+                OptionCard(icon: "camera", title: L("photo_source_camera")) {
                     chosen = onCamera
                     isPresented = false
                 }
-                OptionCard(icon: "photo.on.rectangle", title: L("Elegir de galería")) {
+                OptionCard(icon: "photo.on.rectangle", title: L("photo_source_gallery")) {
                     chosen = onGallery
                     isPresented = false
                 }
             }
-            .presentationDetents([.height(230)])
         }
     }
 }

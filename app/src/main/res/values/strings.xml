@@ -302,7 +302,7 @@
     <string name="notes_section_v3_este_usuario">este usuario</string>
     <string name="report_dialog_v3_otro_motivo">Otro motivo</string>
     <string name="report_dialog_v3_spam_o_publicidad">Spam o publicidad</string>
-    <string name="school_list_item_v3_sin_lluvia">● SIN LLUVIA</string>
+    <string name="school_list_item_v3_sin_lluvia">Sin lluvia</string>
     <string name="school_map_v3_no_se_pudo_publicar_el">No se pudo publicar el ascenso (queda en tu diario)</string>
     <string name="approach_follow_screen_v3_sigue_la_linea_si_te">Sigue la línea. Si te alejas del camino, comprueba las chinchetas.</string>
     <string name="fotos_offline_dialogs_v3_fotos_no_se_pudieron_guardar">%1$s fotos no se pudieron guardar. Vuelve a guardar la escuela con mejor cobertura y se reintentarán solo esas.</string>
@@ -830,8 +830,8 @@
         <item quantity="one">%1$d intento</item>
         <item quantity="other">%1$d intentos</item>
     </plurals>
-    <string name="school_rain_days">LLUEVE %1$s</string>
-    <string name="school_rain_max">máx %1$.1f mm</string>
+    <string name="school_rain_days">Llueve %1$s</string>
+    <string name="school_rain_max">máx. %1$s mm</string>
     <string name="schools_which_favs">Favoritas</string>
     <string name="propose_guide_photo_title">Falta la foto</string>
     <string name="propose_guide_photo_body">Hazla ahora o elígela de la galería.</string>

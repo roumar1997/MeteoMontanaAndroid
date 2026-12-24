@@ -243,7 +243,7 @@
     <string name="notes_section_v3_este_usuario">this user</string>
     <string name="report_dialog_v3_otro_motivo">Other reason</string>
     <string name="report_dialog_v3_spam_o_publicidad">Spam or advertising</string>
-    <string name="school_list_item_v3_sin_lluvia">● NO RAIN</string>
+    <string name="school_list_item_v3_sin_lluvia">No rain</string>
     <string name="school_map_v3_no_se_pudo_publicar_el">Could not publish the ascent (it stays in your logbook)</string>
     <string name="approach_follow_screen_v3_sigue_la_linea_si_te">Follow the line. If you stray from the path, check the pins.</string>
     <string name="fotos_offline_dialogs_v3_fotos_no_se_pudieron_guardar">%1$s photos could not be saved. Save the school again with better coverage and only those will be retried.</string>
@@ -771,8 +771,8 @@
         <item quantity="one">%1$d attempt</item>
         <item quantity="other">%1$d attempts</item>
     </plurals>
-    <string name="school_rain_days">RAINS %1$s</string>
-    <string name="school_rain_max">max %1$.1f mm</string>
+    <string name="school_rain_days">Rain %1$s</string>
+    <string name="school_rain_max">max %1$s mm</string>
     <string name="schools_which_favs">Favorites</string>
     <string name="propose_guide_photo_title">A photo is missing</string>
     <string name="propose_guide_photo_body">Take one now or pick it from your gallery.</string>

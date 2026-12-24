@@ -15,6 +15,9 @@ data class CardHours(val hours: List<Int>, /** La mejor con luz; null si ya no q
     companion object {
         private const val MINUTE_CHARS = 16
 
+        /** Con la hora de ahora mismo: Swift no ve los valores por defecto. */
+        fun now(scores: List<Int>, lat: Double, lon: Double): CardHours = of(scores, lat, lon)
+
         fun of(scores: List<Int>, lat: Double, lon: Double, now: String = nowInSpain()): CardHours {
             val zone = TimeZone.of("Europe/Madrid")
             val start = LocalDateTime.parse(now.take(MINUTE_CHARS)).toInstant(zone)

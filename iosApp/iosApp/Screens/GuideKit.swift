@@ -81,6 +81,12 @@ struct GuideTargetKey: PreferenceKey {
     }
 }
 
+/// Lo mismo, ya en coordenadas de pantalla: lo usan las listas que viven en su propio controlador.
+struct GuideRectKey: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) { value.merge(nextValue()) { _, new in new } }
+}
+
 extension View {
     /// Marca este elemento como señalable por una guía (`id` = el `target` del `GuideStep`). `when: false` lo ignora
     /// (p. ej. solo la primera fila de una lista).
@@ -99,6 +105,7 @@ private struct GuideHost: ViewModifier {
     @ObservedObject private var store = GuideStore.shared
     /// Si se cambia el idioma con una guía abierta, se vuelve a pintar en el idioma nuevo.
     @ObservedObject private var language = LanguageManager.shared
+    @State private var rects: [String: CGRect] = [:]
 
     /// Una pantalla atiende su guía ("detail") y las de sus pestañas ("detail_map", "detail_blocks"…).
     private func isMine(_ active: String?) -> Bool {
@@ -107,12 +114,12 @@ private struct GuideHost: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.overlayPreferenceValue(GuideTargetKey.self) { anchors in
+        content.onPreferenceChange(GuideRectKey.self) { rects = $0 }.overlayPreferenceValue(GuideTargetKey.self) { anchors in
             GeometryReader { geo in
                 if isMine(store.activeKey), let g = store.guide, store.index < g.steps.count {
                     let step = g.steps[store.index]
                     GuideOverlay(step: step, position: store.index + 1, total: g.steps.count,
-                                 hole: anchors[step.target].map { geo[$0] }, size: geo.size,
+                                 hole: anchors[step.target].map { geo[$0] } ?? rects[step.target], size: geo.size,
                                  onNext: { store.next() }, onStop: { store.stop() })
                 }
             }

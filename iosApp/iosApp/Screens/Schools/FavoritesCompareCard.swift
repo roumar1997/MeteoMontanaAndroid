@@ -1,61 +1,56 @@
 import SwiftUI
 import Shared
 
-// Comparar tus favoritas desde Escuelas (Álvaro, 2026-10-28): la estrella «FAVS» de la fila de FILTROS enciende esta
-// tarjeta encima de la lista. Antes era la tabla «TUS FAVORITAS» del Tiempo, que se deslizaba de lado y cortaba días.
-// Mismo lenguaje que las tarjetas de Escuelas: anillo con la nota de hoy y una tira de barras por día con el mejor día
-// recuadrado y dicho con palabras («Mejor día: viernes (90)», como «Mejor hora: …»).
-
-/// Clave de la estrella: se recuerda encendida entre aperturas.
-let favoritesCompareKey = "schools.favoritesCompare"
-
 @MainActor
 final class FavoritesCompareModel: ObservableObject {
     @Published private(set) var grid: FavoritesGrid?
     @Published private(set) var loading = true
+    @Published private(set) var error: String?
 
     func load() async {
         loading = grid == nil
-        if let g = try? await AppDependencies.shared.container.getFavoritesGrid.invoke() { grid = g }
+        error = nil
+        do { grid = try await AppDependencies.shared.container.getFavoritesGrid.invoke() } catch {
+            if !Task.isCancelled { self.error = ErrorPresenter.friendly(error, fallback: L("error_unknown")) }
+        }
         loading = false
     }
 }
 
+/// Tus favoritas, día a día: la nota de hoy, una barra por día y el mejor. Al marcar o quitar una estrella se pone al día.
+/// Gemelo de `FavoritesCompareCard.kt`.
 struct FavoritesCompareCard: View {
+    let favorites: Set<String>
     /// Toca una escuela de la comparación → su ficha.
     let onOpen: (String) -> Void
     @StateObject private var model = FavoritesCompareModel()
 
     var body: some View {
+        let days = model.grid?.days ?? []
+        let rows = (model.grid?.rows ?? []).filter { favorites.contains($0.schoolId) }
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                Image(systemName: "star.fill").font(.system(size: 10, weight: .bold))
-                Text(L("TUS FAVORITAS · %@ DÍAS", model.grid?.days.count ?? 7)).font(Cumbre.mono(10.5, .bold)).tracking(1.6)
+            Text(L("favs_card_title", model.grid == nil ? 7 : days.count)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
+            ForEach(Array(rows.enumerated()), id: \.element.schoolId) { i, row in
+                if i > 0 { Divider().overlay(Cumbre.rule) }
+                FavoriteCompareRow(row: row, days: days).contentShape(Rectangle()).onTapGesture { onOpen(row.schoolId) }
             }
-            .foregroundStyle(Cumbre.terra)
-
-            if let grid = model.grid, !grid.rows.isEmpty {
-                ForEach(Array(grid.rows.enumerated()), id: \.element.schoolId) { i, row in
-                    if i > 0 { Divider().overlay(Cumbre.rule) }
-                    FavoriteCompareRow(row: row, days: grid.days)
-                        .contentShape(Rectangle())
-                        .onTapGesture { onOpen(row.schoolId) }
-                }
-            } else if model.loading {
-                VStack(spacing: 14) { ForEach(0..<2, id: \.self) { _ in
-                    HStack(spacing: 12) { Bone(height: 52, shape: .circle); VStack(alignment: .leading, spacing: 8) { Bone(width: 140, height: 16); Bone(height: 30) } }
-                } }
-                .shimmer()
-            } else {
-                Text(L("Marca escuelas con la estrella ☆ para compararlas aquí día a día."))
-                    .font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
-            }
+            if rows.isEmpty { notice }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Cumbre.dyn(0xFBFAF6, 0x211F19), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Cumbre.rule, lineWidth: 1))
-        .task { await model.load() }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).floatingCard()
+        .task(id: favorites) {
+            // La estrella se marca al momento y se guarda justo después: hay que darle ese rato.
+            if model.grid != nil { try? await Task.sleep(nanoseconds: 900_000_000) }
+            if !Task.isCancelled { await model.load() }
+        }
+    }
+
+    @ViewBuilder private var notice: some View {
+        if model.loading {
+            ProgressView().tint(Cumbre.terra)
+        } else {
+            Text(model.error ?? L("favs_card_empty")).font(.system(size: 14)).foregroundStyle(Cumbre.ink2)
+            if model.error != nil { FloatingTextButton(L("common_retry")) { Task { await model.load() } } }
+        }
     }
 }
 
@@ -68,7 +63,7 @@ private struct FavoriteCompareRow: View {
         let scores = row.cells.map { Int($0.avgScore) }
         let best = scores.indices.max { scores[$0] < scores[$1] } ?? 0
         HStack(alignment: .center, spacing: 12) {
-            ScoreRing(score: scores.first, size: 52)
+            ScoreRing(score: scores.first)
             VStack(alignment: .leading, spacing: 6) {
                 Text(row.schoolName)
                     .font(Cumbre.serif(17, .bold)).foregroundStyle(Cumbre.ink)
@@ -84,16 +79,16 @@ private struct FavoriteCompareRow: View {
                 .frame(height: 26, alignment: .bottom)
                 HStack(spacing: 4) {
                     ForEach(scores.indices, id: \.self) { i in
-                        Text(i == 0 ? L("HOY") : dayShort(i < days.count ? days[i] : ""))
-                            .font(Cumbre.mono(9.5, i == 0 ? .bold : .regular))
-                            .foregroundStyle(i == 0 ? Cumbre.ink : Cumbre.ink3)
+                        Text(i == 0 ? L("cmp_today") : dayShort(i < days.count ? days[i] : ""))
+                            .font(.system(size: 11, weight: i == 0 ? .bold : .regular))
+                            .foregroundStyle(i == 0 ? Cumbre.ink : Cumbre.ink2)
                             .minimumScaleFactor(0.6).lineLimit(1)
                             .frame(maxWidth: .infinity)
                     }
                 }
                 if !scores.isEmpty {
-                    Text(best == 0 ? L("Mejor día: hoy (%@)", scores[best])
-                                   : L("Mejor día: %@ (%@)", dayLong(best < days.count ? days[best] : ""), scores[best]))
+                    Text(best == 0 ? L("favs_card_best_today", scores[best])
+                                   : L("favs_card_best_day", dayLong(best < days.count ? days[best] : ""), scores[best]))
                         .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -109,11 +104,11 @@ private struct FavoriteCompareRow: View {
         return f.date(from: day)
     }
 
-    /// "2026-10-30" → "VIE" (mismas etiquetas que el resto de la app).
+    /// "2026-10-30" → «vie».
     private func dayShort(_ day: String) -> String {
         guard let d = date(day) else { return "" }
         let weekday = Calendar(identifier: .gregorian).component(.weekday, from: d)
-        return CalendarLabels.weekdaysShortSunFirst()[(weekday - 1) % 7].uppercased()
+        return CalendarLabels.weekdaysShortSunFirst()[(weekday - 1) % 7]
     }
 
     /// "2026-10-30" → "viernes" en el idioma de la app.

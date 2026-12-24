@@ -5,7 +5,7 @@ import Shared
 /// estás y la nota de cada escuela (para «Mejores condiciones»). Lo pasa la vista: ningún ViewModel depende del otro.
 struct ExploreContext: Equatable {
     var style: String? = nil
-    var rock: String? = nil
+    var rocks: [String] = []
     var maxDistanceKm: Double? = nil
     var lat: Double? = nil
     var lon: Double? = nil
@@ -22,9 +22,15 @@ struct ExploreContext: Equatable {
 @MainActor
 final class ExploreLinesViewModel: ObservableObject {
     enum Tab: String { case schools, blocks }
-    enum Sort: String, CaseIterable {
-        case distance = "Cercanía", bestConditions = "Mejores condiciones", mostRepeated = "Más repetidos"
-        var label: String { L(rawValue) }
+    enum Sort: CaseIterable {
+        case distance, bestConditions, mostRepeated
+        var label: String {
+            switch self {
+            case .distance: return L("fl_sort_near")
+            case .bestConditions: return L("fl_sort_score")
+            case .mostRepeated: return L("fl_sort_repeated")
+            }
+        }
     }
 
     private let exploreLines: ExploreLinesUseCase
@@ -49,7 +55,18 @@ final class ExploreLinesViewModel: ObservableObject {
     /// Con altura elegida: "" = vídeo o encadenes, "_VIDEO" = solo vídeo, "_SENDS" = solo encadenes.
     @Published var heightSource: String = "" { didSet { if height != nil { search() } } }
     @Published var grouped = true
+    /// Texto del buscador de la pestaña: filtra lo ya traído, sin volver al servidor.
+    @Published var query = "" { didSet { if query != oldValue { arrange() } } }
+    private var fetched: [LineSearchHit] = [] { didSet { arrange() } }
+    /// Lo que se enseña: lo del servidor que además casa con el texto.
     @Published private(set) var hits: [LineSearchHit] = []
+    /// Agrupado por escuela, y la lista seguida, en el orden elegido.
+    @Published private(set) var groups: [ExploreGroup] = []
+    @Published private(set) var sortedHits: [LineSearchHit] = []
+    /// La última búsqueda no llegó: no es lo mismo que «no hay ninguna».
+    @Published private(set) var failed = false
+    /// Los filtros de lo que hay en pantalla.
+    private var shown: LineExploreCriteria?
     @Published private(set) var loading = false
     @Published private(set) var context = ExploreContext()
     var active: Bool { tab == .blocks }
@@ -58,7 +75,22 @@ final class ExploreLinesViewModel: ObservableObject {
     func setContext(_ c: ExploreContext) {
         let changed = c.request != context.request
         context = c
-        if changed { search() }
+        if changed { search() } else { arrange() }
+    }
+
+    func retry() { search() }
+
+    func toggleOrientation(_ o: String) { if orientations.contains(o) { orientations.remove(o) } else { orientations.insert(o) } }
+
+    func setGradeRange(_ min: String?, _ max: String?) { gradeMin = min; gradeMax = max }
+
+    /// Las notas solo cuentan con «Mejor nota»; si no, manda el orden del servidor.
+    private func arrange() {
+        let scores = sortBy == .bestConditions ? context.scoreBySchool.mapValues { KotlinInt(value: Int32($0)) } : nil
+        let matching = LineResults.shared.matching(hits: fetched, query: query)
+        hits = matching
+        groups = LineRows.shared.bySchool(hits: matching, scores: scores)
+        sortedHits = LineRows.shared.sorted(hits: matching, scores: scores)
     }
 
     /// Quita grado y orientación (sin salir de la pestaña): lo usa el «sin resultados» para empezar de cero.
@@ -72,7 +104,7 @@ final class ExploreLinesViewModel: ObservableObject {
     /// Resultado en vivo, sin botón «ver N vías»: espera ~300 ms al último cambio.
     private func search() {
         task?.cancel()
-        guard active else { hits = []; loading = false; return }
+        guard active else { fetched = []; loading = false; return }
         loading = true
         task = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 300_000_000)
@@ -81,7 +113,7 @@ final class ExploreLinesViewModel: ObservableObject {
             let criteria = LineExploreCriteria(
                 gradeMin: self.gradeMin, gradeMax: self.gradeMax,
                 discipline: c.style.map { $0 == "Bloque" ? "BOULDER" : "ROUTE" },
-                rockTypes: c.rock.map { [$0] },
+                rockTypes: c.rocks.isEmpty ? nil : c.rocks,
                 schoolIds: nil,
                 orientations: self.orientations.isEmpty ? nil : Array(self.orientations),
                 lat: c.lat.map { KotlinDouble(double: $0) },
@@ -94,31 +126,20 @@ final class ExploreLinesViewModel: ObservableObject {
                 startType: nil, withTopo: false,
                 // Siempre: cada resultado enseña quién la ha hecho (por altura) y sus vídeos de beta.
                 withRepetitions: true)
-            let hits = (try? await self.exploreLines.invoke(criteria: criteria)) ?? []
-            guard !Task.isCancelled else { return }
-            self.hits = hits
+            // Una búsqueda cancelada por otra más nueva no escribe nada.
+            do {
+                let result = try await self.exploreLines.invoke(criteria: criteria)
+                guard !Task.isCancelled else { return }
+                self.failed = false
+                self.shown = criteria
+                self.fetched = result
+            } catch {
+                guard !Task.isCancelled else { return }
+                // Lo de unos filtros anteriores no se deja puesto: parecería el resultado de los nuevos.
+                self.failed = true
+                if self.shown != criteria { self.fetched = [] }
+            }
             self.loading = false
         }
-    }
-
-    private func score(_ schoolId: String) -> Int { context.scoreBySchool[schoolId] ?? -1 }
-
-    /// Agrupados por escuela en el orden del servidor (distancia), salvo «Mejores condiciones», que ordena por nota.
-    var groups: [(schoolId: String, schoolName: String, hits: [LineSearchHit])] {
-        var order: [String] = []
-        var byId: [String: [LineSearchHit]] = [:]
-        for h in hits {
-            if byId[h.schoolId] == nil { byId[h.schoolId] = []; order.append(h.schoolId) }
-            byId[h.schoolId]!.append(h)
-        }
-        var groups = order.map { id in (schoolId: id, schoolName: byId[id]?.first?.schoolName ?? "", hits: byId[id] ?? []) }
-        if sortBy == .bestConditions { groups.sort { score($0.schoolId) > score($1.schoolId) } }
-        return groups
-    }
-
-    /// Lista plana (sin agrupar) con el mismo criterio de orden.
-    var sortedHits: [LineSearchHit] {
-        guard sortBy == .bestConditions else { return hits }
-        return hits.sorted { score($0.schoolId) > score($1.schoolId) }
     }
 }

@@ -22,6 +22,30 @@ final class MapTrayState: ObservableObject {
     fileprivate weak var scroll: UIScrollView?
     fileprivate var geometry = MapTrayGeometry(controls: 0, header: 0, window: 0, shrink: 0, pill: 0)
     var measured: Bool { controls > 0 }
+    /// Cuántas tarjetas están creadas: crear cientos de golpe dejaba la app sin responder. Crece al acercarse al final.
+    @Published private(set) var visibleRows = MapTrayState.page
+    private static let page = 25
+    private var grownAt: CGFloat = 0
+    /// Lo que señala la guía y está dentro de la lista, en coordenadas de su contenido.
+    @Published fileprivate var guideRects: [String: CGRect] = [:]
+
+    func resetRows() { visibleRows = Self.page; grownAt = 0 }
+
+    /// Que la tarjeta número `index` esté creada (para poder llevar la lista hasta ella).
+    func ensureRow(_ index: Int) { if index >= visibleRows { visibleRows = index + 5 } }
+
+    /// Cerca del final (dos pantallas) → otra tanda. Una sola por cada alto: si no crece, es que no hay más.
+    fileprivate func growIfNeeded() {
+        guard let s = scroll, s.contentSize.height > s.bounds.height, s.contentSize.height != grownAt,
+              s.contentOffset.y + s.bounds.height * 3 > s.contentSize.height else { return }
+        grownAt = s.contentSize.height
+        DispatchQueue.main.async { self.visibleRows += Self.page }
+    }
+
+    /// Dónde se ve ahora `id` en la pantalla.
+    fileprivate func onScreen(_ rect: CGRect) -> CGRect {
+        rect.offsetBy(dx: 0, dy: geometry.listTop - (scroll?.contentOffset.y ?? 0))
+    }
 
     /// Lleva la tarjeta `id` justo debajo del mapa plegado, con el mapa a la vista.
     func reveal(_ id: String, gap: CGFloat = 14) {
@@ -63,6 +87,12 @@ extension View {
     }
 }
 
+/// Rectángulos de la lista que puede señalar una guía. La lista vive en su propio controlador y sus anclas no salen de él.
+private struct TrayGuideKey: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) { value.merge(nextValue()) { _, new in new } }
+}
+
 /// Alto de la cápsula de pestañas con el margen del sistema: lo que la bandeja deja libre abajo.
 private struct TabBarInsetKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 extension EnvironmentValues {
@@ -86,6 +116,7 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
     @ViewBuilder var miniBar: () -> Mini
     @ViewBuilder var rows: () -> Rows
     @Environment(\.tabBarInset) private var tabBar
+    @ObservedObject private var guide = GuideStore.shared
 
     var body: some View {
         GeometryReader { outer in
@@ -108,6 +139,8 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
                 }
             }
         }
+        .preference(key: GuideRectKey.self, value: guide.activeKey == nil ? [:] : state.guideRects.mapValues { state.onScreen($0) })
+        .onChange(of: guide.activeKey) { _, key in if key != nil { state.scrollToTop(animated: false) } }
         .animation(.easeInOut(duration: 0.2), value: state.mapOnly)
         .onChange(of: state.mapOnly) { _, on in AppChrome.shared.bubbleLift = on ? 66 : 0 }
         .onDisappear { AppChrome.shared.bubbleLift = 0 }
@@ -176,6 +209,10 @@ private struct MapTrayLayers<Map: View, Rows: View>: UIViewControllerRepresentab
                 VStack(spacing: 0) { rows }
                     .coordinateSpace(name: traySpace)
                     .onPreferenceChange(TrayAnchorKey.self) { state.anchors = $0 }
+                    .backgroundPreferenceValue(GuideTargetKey.self) { anchors in
+                        GeometryReader { geo in Color.clear.preference(key: TrayGuideKey.self, value: anchors.mapValues { geo[$0] }) }
+                    }
+                    .onPreferenceChange(TrayGuideKey.self) { if state.guideRects != $0 { state.guideRects = $0 } }
                     .environment(\.self, env)),
             geometry: geometry, bottom: bottom, listHidden: state.mapOnly, onRefresh: onRefresh)
     }
@@ -280,7 +317,7 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
         fold()
     }
 
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { fold() }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { fold(); state.growIfNeeded() }
 
     /// Coloca mapa y recorte según lo deslizado. No compone nada; a la cabecera solo le llega el progreso si cambia.
     private func fold() {
