@@ -80,6 +80,7 @@ internal class ProposalState {
     fun add(kind: PlaceKind) {
         stone = BoulderDraft()
         placeName = ""; placeNotes = ""
+        filling = null
         step = ProposeStep.Place(kind)
     }
 
@@ -117,21 +118,34 @@ internal class ProposalState {
         } else tapMap(block.lat, block.lon)
     }
 
+    /** Lo que se estaba rellenando al ir a cambiar el sitio. */
+    private var filling: ProposeStep? = null
+
+    /** Cancelar un cambio de sitio vuelve a lo que se estaba rellenando; si no se rellenaba nada, se deja de proponer. */
+    fun cancelPlacing() {
+        val back = filling ?: return close()
+        filling = null
+        step = back
+    }
+
     /** «Seguir»: solo hay a dónde ir si el sitio está puesto. */
     fun confirmPlace() {
         val s = step as? ProposeStep.Place ?: return
         val lat = s.lat ?: return
         val lon = s.lon ?: return
+        filling = null
         step = if (s.kind == PlaceKind.STONE) ProposeStep.Stone(lat, lon) else ProposeStep.PlaceDetails(s.kind, lat, lon)
     }
 
     /** Volver al mapa a cambiar el sitio, sin perder nada de lo escrito. */
     fun changePlace() {
+        val before = step
         step = when (val s = step) {
             is ProposeStep.PlaceDetails -> ProposeStep.Place(s.kind, s.lat, s.lon)
             is ProposeStep.Stone -> ProposeStep.Place(PlaceKind.STONE, s.lat, s.lon)
             else -> return
         }
+        filling = before
     }
 
     private var wallBefore: List<Pair<Double, Double>> = emptyList()
@@ -152,6 +166,7 @@ internal class ProposalState {
 
     fun close() {
         step = null
+        filling = null
         stone = BoulderDraft()
         placeName = ""; placeNotes = ""
     }

@@ -35,10 +35,12 @@ struct SchoolDetailView: View {
     @State var following: Approach?
     /// Piedra desde una foto: qué foto, y la elección en marcha.
     @State var choosingPhoto = false
-    @State var seed: PhotoProposalSeedStore.Seed?
-    /// Piedra a medias guardada en este móvil, y si se está siguiendo con ella.
-    @State var draft: BoulderDraftStore.Draft?
-    @State var resuming = false
+    /// Piedra a medias guardada en este móvil.
+    @State var draft: StoneDraftStore.Draft?
+    /// La piedra nueva que se está rellenando: sigue viva mientras se vuelve al mapa a cambiar su sitio.
+    @State var newStone: StoneEditor?
+    /// Lo que estaba abierto al ir a cambiar el sitio, y el sitio que tenía.
+    @State var changingPlace: (sheet: SchoolSheet, from: CLLocationCoordinate2D)?
     @State var placeName = ""
     @State var placeNotes = ""
     @State private var topHeight: CGFloat = 0
@@ -96,11 +98,11 @@ struct SchoolDetailView: View {
         .onChange(of: stage) { _, _ in map.handled = true }
         .onChange(of: seeds.pendingSchoolId, initial: true) { _, id in if id == school.id { takeSeed() } }
         .onChange(of: moving.busy) { _, busy in placing.busy = busy }
-        .onChange(of: moving.failed) { _, failed in placing.error = failed ? L("pr_send_error") : nil }
+        .onChange(of: moving.error) { _, error in placing.error = error }
         .onAppear {
             map.onOpen = { open($0) }
             ascents.onChanged = { guide.refreshJournal(schoolId: school.id) }
-            draft = BoulderDraftStore.load(schoolId: school.id)
+            draft = StoneDraftStore.load(.new(schoolId: school.id))
             compass.start()
             followUser()
         }
@@ -167,7 +169,7 @@ struct SchoolDetailView: View {
         VStack(spacing: Floating.gap) {
             Spacer(minLength: 0)
             if placing.onMap {
-                PlacingBar(placing: placing, onNext: placingNext)
+                PlacingBar(placing: placing, onCancel: cancelPlacing, onNext: placingNext)
             } else {
                 VStack(spacing: Floating.gap) {
                     if let stone = map.pointed {
@@ -326,10 +328,10 @@ struct SchoolDetailView: View {
         guard let taken = PhotoProposalSeedStore.shared.take(schoolId: school.id) else { return }
         withAnimation(.default) {
             choosingPhoto = false
-            resuming = false
-            seed = taken
+            let at = CLLocationCoordinate2D(latitude: taken.lat, longitude: taken.lon)
+            newStone = StoneEditor(schoolId: school.id, at: at, photo: taken.image, aspect: taken.aspect)
             select(.map)
-            placing.startFromPhoto(at: CLLocationCoordinate2D(latitude: taken.lat, longitude: taken.lon), known: !taken.aproximada)
+            placing.startFromPhoto(at: at, known: !taken.aproximada)
         }
     }
 }

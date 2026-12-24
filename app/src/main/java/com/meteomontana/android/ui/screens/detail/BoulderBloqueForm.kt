@@ -45,12 +45,14 @@ data class BoulderFaceForm(
  * F: {"block":"NE","faces":{"0":"N"}} — la orientación que marca el autor al
  * proponer se convierte en su PRIMER voto al aprobarse (la comunidad puede
  * seguir votando después). null si no marcó nada.
+ *
+ * Con una sola foto, la suya no se ve en pantalla y contradiría a la que se eligió para la piedra: no va.
  */
 fun buildOrientationsJson(blockOrientation: String?, faces: List<BoulderFaceForm>): String? {
     val root = org.json.JSONObject()
     blockOrientation?.let { root.put("block", it) }
     val facesObj = org.json.JSONObject()
-    faces.forEachIndexed { idx, f -> f.orientation?.let { facesObj.put(idx.toString(), it) } }
+    if (faces.size > 1) faces.forEachIndexed { idx, f -> f.orientation?.let { facesObj.put(idx.toString(), it) } }
     if (facesObj.length() > 0) root.put("faces", facesObj)
     return if (root.length() == 0) null else root.toString()
 }

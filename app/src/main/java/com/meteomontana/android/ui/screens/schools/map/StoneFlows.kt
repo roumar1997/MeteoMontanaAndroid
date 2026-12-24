@@ -184,7 +184,7 @@ private fun StoneEditor(state: SchoolMapState, block: Block, viewModel: SchoolDe
         onSend = { sending.run({ queued -> EditBlockDraftStore.clear(context, block.id); state.closeEdit(); onSent(queued) }) { sender.sendEdit(block, edit) } }
     )
     if (leaving) KeepDraftSheet(
-        onKeep = { EditBlockDraftStore.save(context, block.id, edit.faces, edit.geometry, edit.direction, edit.tracedPath); leaving = false; state.closeEdit() },
+        onKeep = { EditBlockDraftStore.save(context, block.id, edit.faces, edit.geometry, edit.direction, edit.tracedPath, edit.discipline); leaving = false; state.closeEdit() },
         onDiscard = { EditBlockDraftStore.clear(context, block.id); leaving = false; state.closeEdit() }, onDismiss = { leaving = false }
     )
 }

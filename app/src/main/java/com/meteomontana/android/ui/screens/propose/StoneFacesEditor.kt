@@ -18,6 +18,8 @@ internal interface StoneFacesEditor {
     var direction: String
     /** Puntos del trazado del muro: el nuevo o, si no se ha vuelto a trazar, el que ya tenía. */
     val wallPoints: Int
+    /** Bloque o vía. */
+    var discipline: String
     /** Al crear, una línea en blanco vale («aquí hay algo»); al editar, las que se dejan en blanco no se añaden. */
     val keepsBlankLines: Boolean
 
@@ -63,6 +65,7 @@ internal class NewStoneFaces(private val stone: BoulderDraft) : StoneFacesEditor
     override val faces get() = stone.faces.map { EditorFace(it.photoUri?.toString(), it.bloques) }
     override var geometry by stone::geometry
     override var direction by stone::direction
+    override var discipline by stone::discipline
     override val wallPoints get() = stone.path.size
     override val keepsBlankLines = true
 
@@ -81,6 +84,7 @@ internal class EditedStoneFaces(private val edit: WallEditState) : StoneFacesEdi
     override val faces get() = edit.faces.map { EditorFace(it.photoModel?.toString(), it.bloques, it.newPhotoUri != null && it.existingPhotoPath != null) }
     override var geometry by edit::geometry
     override var direction by edit::direction
+    override var discipline by edit::discipline
     override val wallPoints get() = edit.wallPoints
     override val keepsBlankLines = false
 

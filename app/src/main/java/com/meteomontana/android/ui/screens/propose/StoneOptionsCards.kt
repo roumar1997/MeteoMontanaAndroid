@@ -52,15 +52,20 @@ internal fun ShapeCard(editor: StoneFacesEditor, traced: Boolean, onTrace: () ->
     }
 }
 
-/** Bloque o vía, y en qué sector está. Solo al crearla: después cada cosa tiene su sitio en la ficha. */
+/** Bloque o vía. */
 @Composable
-internal fun StoneKindCard(stone: BoulderDraft, sectors: List<Block>) {
+internal fun StoneKindCard(editor: StoneFacesEditor) {
     PageCard(stringResource(R.string.pr_kind)) {
         Pills {
-            ChoicePill(stringResource(R.string.pr_style_boulder), stone.discipline == "BOULDER", { stone.discipline = "BOULDER" })
-            ChoicePill(stringResource(R.string.pr_style_route), stone.discipline == "ROUTE", { stone.discipline = "ROUTE" })
+            ChoicePill(stringResource(R.string.pr_style_boulder), editor.discipline == "BOULDER", { editor.discipline = "BOULDER" })
+            ChoicePill(stringResource(R.string.pr_style_route), editor.discipline == "ROUTE", { editor.discipline = "ROUTE" })
         }
     }
+}
+
+/** En qué sector está. Solo al crearla: después se cambia desde su ficha. */
+@Composable
+internal fun StoneSectorCard(stone: BoulderDraft, sectors: List<Block>) {
     if (sectors.isNotEmpty()) PageCard(stringResource(R.string.pr_which_sector)) {
         Pills {
             ChoicePill(stringResource(R.string.pr_no_sector), stone.sectorBlockId == null, { stone.sectorBlockId = null })

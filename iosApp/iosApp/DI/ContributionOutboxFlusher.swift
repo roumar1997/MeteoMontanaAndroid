@@ -38,7 +38,7 @@ enum ContributionOutboxFlusher {
               let lat = q["lat"] as? Double, let lon = q["lon"] as? Double,
               let facesArr = q["faces"] as? [[String: Any]] else { return }
 
-        var bloques: [[String: Any]] = []
+        var bloques: [BoulderBlockForm] = []
         var localPaths: [String] = []
 
         for face in facesArr {
@@ -55,39 +55,11 @@ enum ContributionOutboxFlusher {
                 localPaths.append(local)
             }
             for via in (face["vias"] as? [[String: Any]] ?? []) {
-                // DOS fallos aquí (Rodrigo, build 145 en producción — piedra 6
-                // de Santa Gadea acabó con todas las vías en la foto de la
-                // PRIMERA cara y desapareció una foto entera):
-                //
-                // 1) La clave iba como "facePhoto"; el backend
-                //    (ContributionLineParser.facePhotoOf) lee "photoUrl", y si
-                //    no la encuentra usa la portada del bloque COMO FOTO DE
-                //    TODAS las vías, sin avisar de nada. `buildBloquesJson` (el
-                //    camino online, que nunca falló) usa "photoUrl" — se copió
-                //    mal al escribir el flusher offline.
-                // 2) "points" es [[x,y],...] (pares sueltos); el backend
-                //    (`node.path("linePath").asText`) espera un STRING JSON de
-                //    objetos {"x":..,"y":..}, no un array crudo — con un array
-                //    devolvía texto sin parsear y la vía se guardaba sin trazo.
-                let puntos = (via["points"] as? [[Double]] ?? []).compactMap { par -> [String: Double]? in
-                    guard par.count == 2 else { return nil }
-                    return ["x": par[0], "y": par[1]]
-                }
-                let linePath = (try? JSONSerialization.data(withJSONObject: puntos))
-                    .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-                bloques.append([
-                    "name": via["name"] as? String ?? "",
-                    "grade": via["grade"] as? String ?? NSNull(),
-                    "startType": via["startType"] as? String ?? NSNull(),
-                    "linePath": linePath,
-                    "photoUrl": fotoDeLaCara ?? NSNull(),
-                    "targetLineId": via["targetLineId"] as? String ?? NSNull()
-                ])
+                var line = BoulderBlockForm(stored: via)
+                line.facePhoto = fotoDeLaCara
+                bloques.append(line)
             }
         }
-
-        let bloquesJson = (try? JSONSerialization.data(withJSONObject: bloques))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
         let req = ContributionRequest(
             type: "BOULDER",
             name: nil,
@@ -96,7 +68,7 @@ enum ContributionOutboxFlusher {
             targetBlockId: targetBlockId, targetLineId: nil,
             sectorBlockId: nil,
             photoUrl: nil,
-            bloquesJson: bloquesJson, topoLinesJson: nil,
+            bloquesJson: buildBloquesJson(bloques), topoLinesJson: nil,
             discipline: q["discipline"] as? String,
             geometry: q["geometry"] as? String,
             path: q["pathJson"] as? String,
@@ -115,8 +87,7 @@ enum ContributionOutboxFlusher {
               let lat = q["lat"] as? Double, let lon = q["lon"] as? Double,
               let facesArr = q["faces"] as? [[String: Any]] else { return }
 
-        var bloques: [[String: Any]] = []
-        var idx = 0
+        var bloques: [BoulderBlockForm] = []
         var cover: String? = nil
         var localPaths: [String] = []
 
@@ -131,24 +102,11 @@ enum ContributionOutboxFlusher {
             }
             if cover == nil { cover = faceUrl }
             for v in (f["vias"] as? [[String: Any]] ?? []) {
-                let pts = (v["points"] as? [[Double]] ?? []).map { ["x": $0[0], "y": $0[1]] }
-                let lineJson = (try? JSONSerialization.data(withJSONObject: pts))
-                    .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-                bloques.append([
-                    "idx": idx,
-                    "name": v["name"] as? String ?? "",
-                    "grade": v["grade"] ?? NSNull(),
-                    "startType": v["startType"] ?? NSNull(),
-                    "linePath": lineJson,
-                    "targetLineId": v["targetLineId"] ?? NSNull(),
-                    "photoUrl": faceUrl as Any? ?? NSNull()
-                ])
-                idx += 1
+                var line = BoulderBlockForm(stored: v)
+                line.facePhoto = faceUrl
+                bloques.append(line)
             }
         }
-
-        let bloquesJson = (try? JSONSerialization.data(withJSONObject: bloques))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
         let req = ContributionRequest(
             type: "BOULDER",
             name: q["name"] as? String,
@@ -157,7 +115,7 @@ enum ContributionOutboxFlusher {
             targetBlockId: nil, targetLineId: nil,
             sectorBlockId: q["sectorBlockId"] as? String,
             photoUrl: cover,
-            bloquesJson: bloquesJson, topoLinesJson: nil,
+            bloquesJson: buildBloquesJson(bloques), topoLinesJson: nil,
             discipline: q["discipline"] as? String,
             geometry: q["geometry"] as? String,
             path: q["pathJson"] as? String,

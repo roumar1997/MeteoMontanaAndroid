@@ -399,9 +399,10 @@ class SchoolDetailViewModel @Inject constructor(
     suspend fun queueBlockEditOffline(
         targetBlockId: String, lat: Double, lon: Double,
         geometry: String, pathJson: String?, direction: String,
-        faces: List<com.meteomontana.android.data.outbox.QueuedEditFace>
+        faces: List<com.meteomontana.android.data.outbox.QueuedEditFace>,
+        discipline: String? = null
     ) = contributions.queueBlockEditOffline(
-        schoolId, targetBlockId, lat, lon, geometry, pathJson, direction, faces
+        schoolId, targetBlockId, lat, lon, geometry, pathJson, direction, faces, discipline
     )
 
     suspend fun queueBoulderOffline(
@@ -448,9 +449,10 @@ class SchoolDetailViewModel @Inject constructor(
         bloques: List<BoulderBloqueForm>,
         geometry: String = "POINT",
         path: String? = null,
-        direction: String = "LTR"
+        direction: String = "LTR",
+        discipline: String? = null
     ): Result<Unit> = contributions.submitBoulderCorrections(
-        schoolId, targetBlockId, targetLat, targetLon, bloques, geometry, path, direction
+        schoolId, targetBlockId, targetLat, targetLon, bloques, geometry, path, direction, discipline
     )
 
     /** Valora una vía (1-5 estrellas). Devuelve el resultado actualizado o null si falla. */

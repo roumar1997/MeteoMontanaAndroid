@@ -126,7 +126,7 @@ internal class ProposalSender(private val viewModel: SchoolDetailViewModel, priv
             viewModel.uploadBoulderPhoto(FileRef(uri.toString())).getOrNull() ?: return SendResult.Failed(AppText.get(R.string.pr_photo_not_uploaded, i + 1))
         }
         return viewModel.submitBoulderCorrections(
-            targetBlockId = block.id, targetLat = block.lat, targetLon = block.lon, geometry = edit.geometry, path = edit.pathJson, direction = edit.direction,
+            targetBlockId = block.id, targetLat = block.lat, targetLon = block.lon, geometry = edit.geometry, path = edit.pathJson, direction = edit.direction, discipline = edit.discipline,
             bloques = faces.flatMapIndexed { i, face -> face.bloques.map { it.copy(facePhoto = photos[i]) } }
         ).fold({ SendResult.Sent }, { SendResult.Failed() })
     }
@@ -135,7 +135,7 @@ internal class ProposalSender(private val viewModel: SchoolDetailViewModel, priv
         val copies = faces.map { it.newPhotoUri?.let { uri -> copyPhotoToOutbox(context, uri) } }
         if (faces.indices.any { faces[it].newPhotoUri != null && copies[it] == null }) return SendResult.Failed(AppText.get(R.string.pr_photo_lost))
         viewModel.queueBlockEditOffline(
-            targetBlockId = block.id, lat = block.lat, lon = block.lon, geometry = edit.geometry, pathJson = edit.pathJson, direction = edit.direction,
+            targetBlockId = block.id, lat = block.lat, lon = block.lon, geometry = edit.geometry, pathJson = edit.pathJson, direction = edit.direction, discipline = edit.discipline,
             faces = faces.mapIndexed { i, face -> QueuedEditFace(copies[i], face.existingPhotoPath, face.bloques.map { it.toQueued() }) }
         )
         return SendResult.Queued

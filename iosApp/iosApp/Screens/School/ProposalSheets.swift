@@ -47,35 +47,36 @@ enum ProposeChoice { case resume, photo, stone, parking, sector, position, name,
 @MainActor
 final class ProposalSending: ObservableObject {
     @Published private(set) var busy = false
-    @Published var failed = false
+    /// Por qué ha fallado el último.
+    @Published private(set) var error: String?
     private let container = AppDependencies.shared.container
 
-    /// `done(true)` = guardada en el móvil hasta que haya cobertura.
-    func send(_ request: ContributionRequest, schoolId: String, done: @escaping (Bool) -> Void) {
+    /// Mientras dura no se repite, y si falla se dice y no se pierde nada de lo escrito. `done(true)` = guardada hasta que haya cobertura.
+    func run(_ work: @escaping () async -> SendResult, done: @escaping (Bool) -> Void) {
         guard !busy else { return }
         busy = true
-        failed = false
+        error = nil
         Task {
-            defer { busy = false }
-            do {
-                if container.networkMonitor.map({ !$0.isOnlineNow() }) ?? false {
-                    try await store(request, schoolId: schoolId)
-                    done(true)
-                } else {
-                    _ = try await container.submitContribution.invoke(schoolId: schoolId, req: request)
-                    done(false)
-                }
-            } catch { failed = true }
+            let result = await work()
+            busy = false
+            switch result {
+            case .sent: done(false)
+            case .queued: done(true)
+            case .failed(let why): error = why
+            }
         }
     }
 
+    func send(_ request: ContributionRequest, schoolId: String, done: @escaping (Bool) -> Void) {
+        let online = container.networkMonitor.map { $0.isOnlineNow() } ?? true
+        guard online else { return saveForLater(request, schoolId: schoolId, done: done) }
+        run({ [container] in
+            do { _ = try await container.submitContribution.invoke(schoolId: schoolId, req: request); return .sent } catch { return .failed(L("pr_send_error")) }
+        }, done: done)
+    }
+
     func saveForLater(_ request: ContributionRequest, schoolId: String, done: @escaping (Bool) -> Void) {
-        guard !busy else { return }
-        busy = true
-        Task {
-            defer { busy = false }
-            do { try await store(request, schoolId: schoolId); done(true) } catch { failed = true }
-        }
+        run({ do { try await self.store(request, schoolId: schoolId); return .queued } catch { return .failed(L("pr_send_error")) } }, done: done)
     }
 
     /// Las mismas claves que `ContributionRequest`: al volver la cobertura lo lee el envío pendiente.
@@ -85,6 +86,7 @@ final class ProposalSending: ObservableObject {
         body["notes"] = r.notes
         body["discipline"] = r.discipline
         body["targetBlockId"] = r.targetBlockId
+        body["sectorBlockId"] = r.sectorBlockId
         body["proposedLat"] = r.proposedLat?.doubleValue
         body["proposedLon"] = r.proposedLon?.doubleValue
         let data = try JSONSerialization.data(withJSONObject: body)
@@ -107,20 +109,44 @@ func proposal(_ type: String, at: CLLocationCoordinate2D, name: String? = nil, n
 }
 
 /// Enviar y, si ha fallado, por qué; con `onSaveOffline`, la salida de guardarlo para cuando haya cobertura.
-struct SendFooter: View {
+struct SendFooter<Above: View>: View {
     @ObservedObject var sending: ProposalSending
     let enabled: Bool
     var onSaveOffline: (() -> Void)?
     let onSend: () -> Void
+    @ViewBuilder var above: () -> Above
+
     var body: some View {
         VStack(spacing: 8) {
-            if sending.failed {
-                Text(L("pr_send_error")).font(.system(size: 13.5)).foregroundStyle(Cumbre.bad)
+            above()
+            if let error = sending.error {
+                Text(error).font(.system(size: 13.5)).foregroundStyle(Cumbre.bad)
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                 if let onSaveOffline { WideButton(L("pr_save_offline"), look: .soft, enabled: !sending.busy, action: onSaveOffline) }
             }
-            WideButton(L(sending.busy ? "pr_sending" : sending.failed ? "pr_retry" : "pr_send"), enabled: enabled && !sending.busy, action: onSend)
+            WideButton(L(sending.busy ? "pr_sending" : sending.error != nil ? "pr_retry" : "pr_send"), enabled: enabled && !sending.busy, action: onSend)
         }
+    }
+}
+
+extension SendFooter where Above == EmptyView {
+    init(sending: ProposalSending, enabled: Bool, onSaveOffline: (() -> Void)? = nil, onSend: @escaping () -> Void) {
+        self.init(sending: sending, enabled: enabled, onSaveOffline: onSaveOffline, onSend: onSend, above: { EmptyView() })
+    }
+}
+
+/// El sitio elegido, en pequeño, con sus coordenadas y cómo cambiarlo.
+struct PlaceRow: View {
+    let at: CLLocationCoordinate2D
+    let onChange: () -> Void
+    var body: some View {
+        HStack(spacing: 12) {
+            MiniSatellite(lat: at.latitude, lon: at.longitude, side: 60)
+            Text(String(format: "%.5f\n%.5f", locale: Locale(identifier: "en_US_POSIX"), at.latitude, at.longitude))
+                .font(Cumbre.mono(12.5)).foregroundStyle(Cumbre.ink2).frame(maxWidth: .infinity, alignment: .leading)
+            ChoicePill(L("pr_change_place"), false, action: onChange)
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -138,13 +164,7 @@ struct PlaceDetailsSheet: View {
     var body: some View {
         let parking = kind == .parking
         FloatingSheet(title: L(parking ? "pr_new_parking" : "pr_new_sector"), subtitle: parking ? nil : L("pr_sector_hint")) {
-            HStack(spacing: 12) {
-                MiniSatellite(lat: at.latitude, lon: at.longitude, side: 60)
-                Text(String(format: "%.5f\n%.5f", locale: Locale(identifier: "en_US_POSIX"), at.latitude, at.longitude))
-                    .font(Cumbre.mono(12.5)).foregroundStyle(Cumbre.ink2).frame(maxWidth: .infinity, alignment: .leading)
-                ChoicePill(L("pr_change_place"), false, action: onChangePlace)
-            }
-            .padding(.vertical, 4)
+            PlaceRow(at: at, onChange: onChangePlace)
             FieldLabel(L(parking ? "pr_name_optional" : "pr_name"))
             SheetField(L(parking ? "pr_parking_example" : "pr_sector_example"), text: $name)
             FieldLabel(L("pr_notes"))

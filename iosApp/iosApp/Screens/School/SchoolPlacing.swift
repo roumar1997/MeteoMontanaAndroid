@@ -43,7 +43,7 @@ final class SchoolPlacing: ObservableObject {
     }
     private var schoolId: String?
 
-    func start(_ kind: Kind) { reset(); step = .place(kind) }
+    func start(_ kind: Kind, at: CLLocationCoordinate2D? = nil) { reset(); step = .place(kind); pin = at }
 
     func startFromPhoto(at: CLLocationCoordinate2D, known: Bool) {
         reset()
@@ -102,6 +102,7 @@ extension Block {
 /// Lo que ocupa el sitio de las barras mientras se señala algo: qué hay que hacer, y seguir o dejarlo.
 struct PlacingBar: View {
     @ObservedObject var placing: SchoolPlacing
+    let onCancel: () -> Void
     let onNext: () -> Void
 
     var body: some View {
@@ -110,7 +111,7 @@ struct PlacingBar: View {
             Text(placing.error ?? note).font(.system(size: 13.5)).foregroundStyle(placing.error == nil ? Cumbre.ink2 : Cumbre.bad)
                 .fixedSize(horizontal: false, vertical: true)
             WeightedRow(spacing: 8) {
-                WideButton(L("common_cancel"), look: .soft, enabled: !placing.busy) { placing.close() }.rowWeight(1)
+                WideButton(L("common_cancel"), look: .soft, enabled: !placing.busy, action: onCancel).rowWeight(1)
                 if let next {
                     WideButton(placing.busy ? L("pr_sending") : next, enabled: placing.pin != nil && !placing.busy, action: onNext).rowWeight(1.4)
                 }

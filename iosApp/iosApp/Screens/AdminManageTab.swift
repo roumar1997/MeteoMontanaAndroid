@@ -338,10 +338,8 @@ struct BlockManageSheet: View {
                 Button(NSLocalizedString("common_cancel", comment: ""), role: .cancel) {}
                 Button(NSLocalizedString("common_delete", comment: ""), role: .destructive) { Task { await remove() } }
             } message: { Text("Se borrará «\(block.name)» y sus vías. No se puede deshacer.") }
-            .sheet(isPresented: $editingLines) {
-                EditLinesSheet(block: block, schoolId: block.schoolId) { _ in
-                    editingLines = false; onDone()
-                }
+            .fullScreenCover(isPresented: $editingLines) {
+                EditStonePage(block: block, line: nil, onClose: { editingLines = false }) { _ in editingLines = false; onDone() }
             }
         }
     }

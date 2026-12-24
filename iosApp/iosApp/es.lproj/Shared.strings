@@ -151,9 +151,9 @@
 "bd_times_other" = "%1$@ veces";
 "bd_unnamed" = "Sin nombre";
 "beta_report_title" = "Denunciar enlace de beta";
-"block_detail_pickers_v2_el_admin_revisara_la_propuesta" = "El admin revisará la propuesta. Si se aprueba, esta piedra quedará asignada al sector elegido.";
+"block_detail_pickers_v2_el_admin_revisara_la_propuesta" = "Un admin lo revisará antes de que cambie en la ficha.";
 "block_detail_pickers_v2_elegir_sector" = "Elegir sector";
-"block_detail_pickers_v2_esta_escuela_solo_tiene_este" = "Esta escuela solo tiene este sector. Crea otro con \"+ PROPONER → SECTOR\" para poder cambiarlo.";
+"block_detail_pickers_v2_esta_escuela_solo_tiene_este" = "No hay otro sector en esta escuela. Para crear uno, usa «Proponer» en el mapa.";
 "blocks_load_failed" = "No se han podido cargar los bloques";
 "blocks_no_sector" = "Sin sector";
 "blocks_none_drawn" = "Esta escuela aún no tiene ascensos dibujados.";

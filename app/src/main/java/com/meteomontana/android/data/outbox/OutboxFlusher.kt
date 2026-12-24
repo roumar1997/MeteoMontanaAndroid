@@ -155,7 +155,7 @@ class OutboxFlusher @Inject constructor(
                             photoUrl = null,
                             bloquesJson = bloques.toBloquesJson(),
                             topoLinesJson = null,
-                            geometry = q.geometry, path = q.pathJson, direction = q.direction
+                            geometry = q.geometry, path = q.pathJson, direction = q.direction, discipline = q.discipline
                         ))
                         // Las fotos ya viven en Storage.
                         q.faces.mapNotNull { it.localPhotoPath }

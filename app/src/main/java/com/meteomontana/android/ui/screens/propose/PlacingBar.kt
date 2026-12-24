@@ -96,7 +96,7 @@ internal fun placingStep(state: ProposalState, sending: Sending, onSendMove: () 
                 else -> R.string.pr_place_adjust
             }
         ),
-        next = stringResource(R.string.pr_go_on), canGoOn = s.lat != null, onNext = state::confirmPlace, onCancel = state::close
+        next = stringResource(R.string.pr_go_on), canGoOn = s.lat != null, onNext = state::confirmPlace, onCancel = state::cancelPlacing
     )
     ProposeStep.PickTarget -> PlacingStep(
         stringResource(R.string.pr_pick_title), stringResource(R.string.pr_pick_note), next = null, canGoOn = false, onNext = {}, onCancel = state::close

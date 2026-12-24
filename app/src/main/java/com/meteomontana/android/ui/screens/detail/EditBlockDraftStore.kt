@@ -33,7 +33,8 @@ internal object EditBlockDraftStore {
         /** Forma, sentido y trazado del muro; null en borradores de antes de guardarlos. */
         val geometry: String? = null,
         val direction: String? = null,
-        val path: List<Pair<Double, Double>>? = null
+        val path: List<Pair<Double, Double>>? = null,
+        val discipline: String? = null
     )
 
     private const val CARPETA = "borradores-edicion-piedra"
@@ -48,7 +49,7 @@ internal object EditBlockDraftStore {
 
     fun save(
         context: Context, blockId: String, faces: List<EditFace>,
-        geometry: String? = null, direction: String? = null, path: List<Pair<Double, Double>>? = null
+        geometry: String? = null, direction: String? = null, path: List<Pair<Double, Double>>? = null, discipline: String? = null
     ) {
         val facesJson = JSONArray()
         faces.forEachIndexed { i, face ->
@@ -103,6 +104,7 @@ internal object EditBlockDraftStore {
         raiz.put("faces", facesJson)
         raiz.put("savedAt", System.currentTimeMillis())
         raiz.put("geometry", geometry ?: JSONObject.NULL)
+        raiz.put("discipline", discipline ?: JSONObject.NULL)
         raiz.put("direction", direction ?: JSONObject.NULL)
         raiz.put("path", path?.toPathJson() ?: JSONObject.NULL)
         runCatching { fichero(context, blockId).writeText(raiz.toString()) }
@@ -158,7 +160,8 @@ internal object EditBlockDraftStore {
         }
         Draft(
             blockId, faces, raiz.optLong("savedAt", 0), raiz.textoONull("geometry"), raiz.textoONull("direction"),
-            raiz.textoONull("path")?.let { json -> MapGeometry.parseWallPath(json).map { it.lat to it.lon } }
+            raiz.textoONull("path")?.let { json -> MapGeometry.parseWallPath(json).map { it.lat to it.lon } },
+            raiz.textoONull("discipline")
         )
     }.getOrNull()
 

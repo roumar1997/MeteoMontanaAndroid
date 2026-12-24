@@ -342,11 +342,12 @@ class SchoolDetailViewModelTest {
 
         val bloques = listOf(BoulderBloqueForm(name = "Variante", grade = "7a", startType = "SIT"))
         val result = vm.submitBoulderCorrections(
-            targetBlockId = "b1", targetLat = 40.0, targetLon = -3.0, bloques = bloques
+            targetBlockId = "b1", targetLat = 40.0, targetLon = -3.0, bloques = bloques, discipline = "ROUTE"
         )
 
         assertTrue(result.isSuccess)
         coVerify(exactly = 0) { photoUploader.uploadBoulderPhoto(any(), any(), any()) }
+        assertEquals("ROUTE", captured.captured.discipline)
         assertEquals("b1", captured.captured.targetBlockId)
         assertNull(captured.captured.photoUrl)
         assertEquals("BOULDER", captured.captured.type)

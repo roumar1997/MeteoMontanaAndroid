@@ -158,8 +158,8 @@
     <string name="beta_report_title">Report beta link</string>
 
     <!-- Segunda pasada exhaustiva (Alvaro, 2026-09-17): textos sin tilde que la primera busqueda no detecto -->
-    <string name="block_detail_pickers_v2_esta_escuela_solo_tiene_este">This school only has this one sector. Create another with \"+ PROPOSE → SECTOR\" to be able to change it.</string>
-    <string name="block_detail_pickers_v2_el_admin_revisara_la_propuesta">An admin will review the proposal. If approved, this boulder will be assigned to the chosen sector.</string>
+    <string name="block_detail_pickers_v2_esta_escuela_solo_tiene_este">There is no other sector in this school. To create one, use «Add» on the map.</string>
+    <string name="block_detail_pickers_v2_el_admin_revisara_la_propuesta">An admin will review it before the page changes.</string>
     <string name="block_detail_pickers_v2_elegir_sector">Choose sector</string>
     <string name="community_vote_ui_v2_estas_mirando_al">You\'re facing %1$s · %2$s</string>
     <string name="line_comments_section_v2_denunciar_comentario">Report comment</string>

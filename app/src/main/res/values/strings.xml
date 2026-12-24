@@ -217,8 +217,8 @@
     <string name="beta_report_title">Denunciar enlace de beta</string>
 
     <!-- Segunda pasada exhaustiva (Alvaro, 2026-09-17): textos sin tilde que la primera busqueda no detecto -->
-    <string name="block_detail_pickers_v2_esta_escuela_solo_tiene_este">Esta escuela solo tiene este sector. Crea otro con \"+ PROPONER → SECTOR\" para poder cambiarlo.</string>
-    <string name="block_detail_pickers_v2_el_admin_revisara_la_propuesta">El admin revisará la propuesta. Si se aprueba, esta piedra quedará asignada al sector elegido.</string>
+    <string name="block_detail_pickers_v2_esta_escuela_solo_tiene_este">No hay otro sector en esta escuela. Para crear uno, usa «Proponer» en el mapa.</string>
+    <string name="block_detail_pickers_v2_el_admin_revisara_la_propuesta">Un admin lo revisará antes de que cambie en la ficha.</string>
     <string name="block_detail_pickers_v2_elegir_sector">Elegir sector</string>
     <string name="community_vote_ui_v2_estas_mirando_al">Estás mirando al %1$s · %2$s</string>
     <string name="line_comments_section_v2_denunciar_comentario">Denunciar comentario</string>

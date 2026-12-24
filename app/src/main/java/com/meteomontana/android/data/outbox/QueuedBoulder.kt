@@ -81,7 +81,9 @@ data class QueuedBlockEdit(
     val geometry: String,
     val pathJson: String?,
     val direction: String,
-    val faces: List<QueuedEditFace>
+    val faces: List<QueuedEditFace>,
+    /** Bloque o vía; null en lo guardado antes de poder corregirlo. */
+    val discipline: String? = null
 )
 
 /**

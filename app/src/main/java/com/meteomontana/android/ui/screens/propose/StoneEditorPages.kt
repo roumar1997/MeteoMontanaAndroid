@@ -59,7 +59,8 @@ internal fun NewStonePage(
     FullPage(stringResource(R.string.pr_new_stone), onLeave, footer = { EditorFooter(editor, focus, sending, true, onSend, onSaveOffline) }) {
         PageCard { PlaceRow(step.lat, step.lon, state::changePlace) }
         EditorBody(editor, focus)
-        StoneKindCard(stone, sectors)
+        StoneKindCard(editor)
+        StoneSectorCard(stone, sectors)
         ShapeCard(editor, traced = true, onTrace = state::traceWall)
         StoneAspectPicker(stone, focus.face)
     }
@@ -78,6 +79,7 @@ internal fun EditStonePage(edit: WallEditState, block: Block, sending: Sending, 
     }
     FullPage(stringResource(R.string.pr_edit_stone, stoneName(block.name)), onLeave, footer = { EditorFooter(editor, focus, sending, edit.changed, onSend) }) {
         EditorBody(editor, focus)
+        StoneKindCard(editor)
         ShapeCard(editor, traced = edit.tracedPath != null, onTrace = edit::startTracing)
     }
 }

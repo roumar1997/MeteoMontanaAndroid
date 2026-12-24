@@ -4,7 +4,9 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.ui.screens.detail.BoulderBloqueForm
 import com.meteomontana.android.ui.screens.detail.BoulderDraft
+import com.meteomontana.android.ui.screens.detail.BoulderFaceForm
 import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
+import com.meteomontana.android.ui.screens.detail.buildOrientationsJson
 import com.meteomontana.android.ui.screens.schools.map.WallEditState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,6 +58,21 @@ class StoneEditingTest {
         val swapped = edit.faces.reversed().map { it.copy(existingPhotoPath = "caducada") }
         edit.resume(EditBlockDraftStore.Draft("b", swapped, 0))
         assertEquals(listOf("B", "A"), edit.faces.map { it.existingPhotoPath })
+    }
+
+    @Test fun `corregir bloque o via es un cambio y se recupera del borrador`() {
+        editor.discipline = "ROUTE"
+        assertTrue(edit.changed)
+        edit.openFor(block)
+        assertFalse(edit.changed)
+        edit.resume(EditBlockDraftStore.Draft("b", edit.faces, 0, discipline = "ROUTE"))
+        assertEquals("ROUTE", editor.discipline)
+    }
+
+    @Test fun `con una foto solo cuenta hacia donde mira la piedra`() {
+        val one = listOf(BoulderFaceForm(orientation = "N"))
+        assertEquals("""{"block":"S"}""", buildOrientationsJson("S", one))
+        assertTrue(buildOrientationsJson("S", one + BoulderFaceForm(orientation = "E"))!!.contains("faces"))
     }
 
     @Test fun `una piedra nueva con la foto y la linea en blanco vale`() {

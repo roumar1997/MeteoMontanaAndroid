@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Lo que la ficha de la piedra pide a quien la abre. Lo que falta no se ofrece (una escuela guardada no se edita).
 struct StoneHost {
-    var onEdit: (() -> Void)?
+    /// Editar, por la línea elegida si la hay.
+    var onEdit: ((String?) -> Void)?
     var onSector: (() -> Void)?
     var onDelete: (() -> Void)?
     var onShowOnMap: (() -> Void)?
@@ -121,7 +122,7 @@ struct StonePage: View {
     private var menu: some View {
         Menu {
             if let edit = host.onEdit {
-                Button { edit() } label: { Label(L(block.lines.isEmpty ? "fl_add_lines" : "fl_edit_lines"), systemImage: "pencil") }
+                Button { edit(selected) } label: { Label(L(block.lines.isEmpty ? "fl_add_lines" : "fl_edit_lines"), systemImage: "pencil") }
             }
             if let pick = host.onSector {
                 Button { pick() } label: { Label(L(block.sectorBlockId == nil ? "fl_put_sector" : "fl_change_sector"), systemImage: "square.dashed") }

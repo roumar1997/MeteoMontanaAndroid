@@ -39,6 +39,17 @@ class ProposalStateTest {
         assertEquals("ROUTE", state.stone.discipline)
     }
 
+    @Test fun `cancelar el cambio de sitio vuelve a la piedra a medias`() {
+        state.add(PlaceKind.STONE)
+        state.tapMap(1.0, 2.0); state.confirmPlace()
+        state.stone.discipline = "ROUTE"
+        state.changePlace(); state.tapMap(5.0, 6.0); state.cancelPlacing()
+        assertEquals(ProposeStep.Stone(1.0, 2.0), state.step)
+        assertEquals("ROUTE", state.stone.discipline)
+        state.close(); state.add(PlaceKind.STONE); state.cancelPlacing()
+        assertNull(state.step)
+    }
+
     @Test fun `el muro se traza a toques y vuelve a la misma piedra`() {
         state.add(PlaceKind.STONE)
         state.tapMap(1.0, 2.0); state.confirmPlace(); state.traceWall()

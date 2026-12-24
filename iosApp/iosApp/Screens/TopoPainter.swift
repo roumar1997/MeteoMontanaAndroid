@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // Pintor de topos ÚNICO (P1.4). Antes había 4 copias del MISMO algoritmo de
-// dibujo (TopoPhotoView, TopoEditorView, ShareLineImage, ShareFeedPostImage),
+// dibujo (TopoPhotoView, TopoDrawingPage, ShareLineImage, ShareFeedPostImage),
 // que solo diferían en el backend (SwiftUI GraphicsContext vs UIKit CGContext),
 // el tipo de color y los tamaños. La lógica de negocio (rachas compartidas,
 // franjas, abanico, contorno) ya vivía en TopoShared; lo duplicado era el
@@ -64,7 +64,7 @@ struct TopoStyle {
                   fanStartSpacing: 9 * 2 + 4, fanEndSpacing: 10.5 * 2 + 4)
     }
 
-    /// Editor de topos (TopoEditorView): badges más grandes para tocar.
+    /// Editor de topos (TopoDrawingPage): badges más grandes para tocar.
     static func editor(lineWidth w: CGFloat) -> TopoStyle {
         TopoStyle(lineWidth: w, darkOutlineWidth: w + 4, dash: TopoShared.dash,
                   badgeOuter: 12, badgeInner: 9, badgeText: 12,

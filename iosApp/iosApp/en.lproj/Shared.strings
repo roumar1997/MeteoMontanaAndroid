@@ -151,9 +151,9 @@
 "bd_times_other" = "%1$@ times";
 "bd_unnamed" = "Unnamed";
 "beta_report_title" = "Report beta link";
-"block_detail_pickers_v2_el_admin_revisara_la_propuesta" = "An admin will review the proposal. If approved, this boulder will be assigned to the chosen sector.";
+"block_detail_pickers_v2_el_admin_revisara_la_propuesta" = "An admin will review it before the page changes.";
 "block_detail_pickers_v2_elegir_sector" = "Choose sector";
-"block_detail_pickers_v2_esta_escuela_solo_tiene_este" = "This school only has this one sector. Create another with \"+ PROPOSE → SECTOR\" to be able to change it.";
+"block_detail_pickers_v2_esta_escuela_solo_tiene_este" = "There is no other sector in this school. To create one, use «Add» on the map.";
 "blocks_load_failed" = "Couldn't load the boulders";
 "blocks_no_sector" = "No sector";
 "blocks_none_drawn" = "This school has no drawn climbs yet.";

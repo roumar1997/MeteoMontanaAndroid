@@ -35,3 +35,18 @@ struct FullPage<Actions: View, Content: View, Footer: View>: View {
         .background(Cumbre.bg.ignoresSafeArea())
     }
 }
+
+/// Un grupo de cosas de una página, con su rótulo.
+struct PageCard<Content: View>: View {
+    let label: String?
+    @ViewBuilder let content: () -> Content
+    init(_ label: String? = nil, @ViewBuilder content: @escaping () -> Content) { self.label = label; self.content = content }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let label { Text(label).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2).accessibilityAddTraits(.isHeader) }
+            content()
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).floatingCard()
+    }
+}

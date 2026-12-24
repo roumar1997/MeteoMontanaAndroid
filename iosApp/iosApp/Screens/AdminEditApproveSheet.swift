@@ -33,24 +33,13 @@ enum AdminEditApprove {
             var f = BoulderBlockForm()
             f.name = (o["name"] as? String) ?? ""
             f.grade = (o["grade"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            f.startType = uiStart(o["startType"] as? String)
+            f.startType = startTypeForUi(o["startType"] as? String)
             f.line = TopoParse.points(o["linePath"] as? String)
             f.existingLineId = (o["targetLineId"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             f.facePhoto = (o["photoUrl"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             f.descriptionText = (o["description"] as? String) ?? ""
             f.variant = (o["variant"] as? String) ?? ""
             return f
-        }
-    }
-
-    private static func uiStart(_ raw: String?) -> String? {
-        switch raw?.uppercased() {
-        case "STAND", "PIE": return "PIE"
-        case "SIT": return "SIT"
-        case "SEMI": return "SEMI"
-        case "JUMP", "LANCE": return "LANCE"
-        case "TRAV": return "TRAV"
-        default: return nil
         }
     }
 }
@@ -86,8 +75,8 @@ struct AdminEditApproveSheet: View {
                     Text("Retoca lo que haga falta (nombres, grados, variantes, líneas) y aprueba con tus cambios. El autor sigue siendo quien lo propuso.")
                         .font(.system(size: 13)).foregroundStyle(Cumbre.ink3)
                     ForEach(blocks.indices, id: \.self) { i in
-                        BoulderBlockRow(block: $blocks[i], index: i,
-                                        onDelete: blocks.count > 1 ? { blocks.remove(at: i) } : nil)
+                        StoneLineForm(number: i + 1, line: $blocks[i], onClose: { hideKeyboard() },
+                                      onDelete: blocks.count > 1 ? { blocks.remove(at: i) } : nil)
                     }
                     if !faces.isEmpty {
                         if faces.count > 1 {
@@ -139,8 +128,9 @@ struct AdminEditApproveSheet: View {
                     blocks = AdminEditApprove.parseForms(contribution.bloquesJson)
                 }
             }
-            .sheet(isPresented: $showTopo) {
-                TopoEditorView(photoUrl: facePhoto, blocks: faceBlocksBinding)
+            .fullScreenCover(isPresented: $showTopo) {
+                let lines = faceBlocksBinding
+                TopoDrawingPage(face: BoulderFaceForm(existingPhoto: facePhoto, blocks: lines.wrappedValue), first: 0, number: { $0 + 1 }) { lines.wrappedValue = $0 }
             }
         }
     }

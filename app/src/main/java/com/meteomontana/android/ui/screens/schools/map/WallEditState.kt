@@ -19,6 +19,7 @@ internal class WallEditState {
     var faces by mutableStateOf<List<EditFace>>(emptyList())
     var geometry by mutableStateOf("POINT")
     var direction by mutableStateOf("LTR")
+    var discipline by mutableStateOf("BOULDER")
     /** Línea por la que se abre el editor. */
     var openLineId: String? = null
         private set
@@ -37,6 +38,7 @@ internal class WallEditState {
         faces = original
         geometry = block.shape()
         direction = block.side()
+        discipline = block.kind()
         openLineId = lineId
         tracedPath = null; tracing = false; preview = emptyList()
         target = block
@@ -52,12 +54,16 @@ internal class WallEditState {
         }
         draft.geometry?.let { geometry = it }
         draft.direction?.let { direction = it }
+        draft.discipline?.let { discipline = it }
         tracedPath = draft.path?.takeIf { it.size >= 2 }
     }
 
     /** Hay algo distinto de lo que tiene la piedra: solo entonces se puede enviar y se pregunta al salir. Las líneas en blanco no cuentan. */
     val changed: Boolean
-        get() = target?.let { faces.map { f -> f.copy(bloques = f.bloques.filterNot { it.isBlank }) } != original || geometry != it.shape() || direction != it.side() || tracedPath != null } ?: false
+        get() = target?.let {
+            faces.map { f -> f.copy(bloques = f.bloques.filterNot { l -> l.isBlank }) } != original || geometry != it.shape() || direction != it.side() ||
+                discipline != it.kind() || tracedPath != null
+        } ?: false
 
     /** El trazado que se manda; null si no es un muro. */
     val pathJson: String? get() = if (geometry != "LINE") null else tracedPath?.toPathJson() ?: target?.path
@@ -72,5 +78,6 @@ internal class WallEditState {
     fun close() { target = null; tracing = false }
 
     private fun Block.shape() = geometry.uppercase().ifBlank { "POINT" }
+    private fun Block.kind() = discipline.uppercase().ifBlank { "BOULDER" }
     private fun Block.side() = direction.uppercase().ifBlank { "LTR" }
 }

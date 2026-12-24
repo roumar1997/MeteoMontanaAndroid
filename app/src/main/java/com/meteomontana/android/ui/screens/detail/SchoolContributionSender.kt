@@ -77,13 +77,14 @@ class SchoolContributionSender @Inject constructor(
         targetBlockId: String,
         lat: Double, lon: Double,
         geometry: String, pathJson: String?, direction: String,
-        faces: List<com.meteomontana.android.data.outbox.QueuedEditFace>
+        faces: List<com.meteomontana.android.data.outbox.QueuedEditFace>,
+        discipline: String? = null
     ) {
         val q = com.meteomontana.android.data.outbox.QueuedBlockEdit(
             schoolId = schoolId, targetBlockId = targetBlockId,
             lat = lat, lon = lon,
             geometry = geometry, pathJson = pathJson, direction = direction,
-            faces = faces
+            faces = faces, discipline = discipline
         )
         outboxRepo.enqueue(
             OutboxType.CONTRIBUTION_EDIT_BLOCK, schoolId,
@@ -195,14 +196,15 @@ class SchoolContributionSender @Inject constructor(
         bloques: List<BoulderBloqueForm>,
         geometry: String = "POINT",
         path: String? = null,
-        direction: String = "LTR"
+        direction: String = "LTR",
+        discipline: String? = null
     ): Result<Unit> = runCatching {
         val req = ContributionRequest(
             type = "BOULDER", name = null, lat = targetLat, lon = targetLon,
             notes = null, description = null, proposedLat = null, proposedLon = null,
             correctionReason = null, targetBlockId = targetBlockId, targetLineId = null,
             photoUrl = null, bloquesJson = bloques.toBloquesJson(), topoLinesJson = null,
-            geometry = geometry, path = path, direction = direction
+            geometry = geometry, path = path, direction = direction, discipline = discipline
         )
         submitContributionUseCase(schoolId, req)
         Unit
