@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.auth.FirebaseAuth
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.components.trayCount
 import com.meteomontana.android.domain.model.Meetup
 import com.meteomontana.android.domain.model.MeetupGearStatus
 import com.meteomontana.android.domain.usecase.meetups.MeetupListFilter
@@ -117,7 +118,10 @@ private fun MeetupsTray(
     val places = remember(ui.shown) { ui.listing.places(ui.shown) }
     val pins = remember(places, ui.selected) { places.map { it.pin(it.id == ui.selected) } }
     val frame = remember(places, ui.me) { trayFrame(places.map { GeoSpot(it.spot.lat, it.spot.lon) }, ui.me?.lat, ui.me?.lon) }
-    val count = if (ui.shown.isEmpty()) stringResource(R.string.fl_meetups_none) else pluralStringResource(R.plurals.fl_meetups, ui.shown.size, ui.shown.size)
+    val nothing = ui.state.meetups.isEmpty()
+    val count = trayCount(ui.state.isLoading && nothing, ui.state.error != null && nothing) {
+        if (ui.shown.isEmpty()) stringResource(R.string.fl_meetups_none) else pluralStringResource(R.plurals.fl_meetups, ui.shown.size, ui.shown.size)
+    }
     BackHandler(enabled = visible && tray.mapOnly) { tray.mapOnly = false }
 
     MapTrayScaffold(

@@ -542,4 +542,18 @@
     <string name="line_comment_delete_title">Delete your comment?</string>
     <string name="line_video_delete_title">Remove this video?</string>
     <string name="line_video_delete_note">It will no longer show here for anyone.</string>
+    <string name="fl_loading">Loading…</string>
+    <string name="fl_not_loaded">Not loaded</string>
+    <string name="sh_stats_boulders">My boulders</string>
+    <string name="sh_stats_routes">My routes</string>
+    <string name="sh_school_score">📊 Today *%1$d/100* (%2$s)</string>
+    <string name="sh_school_best">🕐 Best from *%1$s to %2$s*</string>
+    <string name="sh_school_now">🪨 %1$s · %2$d° · wind %3$d km/h</string>
+    <string name="sh_school_link">👉 Open it in Cumbre: %1$s</string>
+    <string name="sh_school_footer">Weather for climbing</string>
+    <string name="sh_school_detail">%1$s · %2$d° · wind %3$d km/h</string>
+    <string name="sh_stats_text">My climbing stats in Cumbre: %1$s</string>
+    <string name="sh_stats_always">all time</string>
+    <string name="sh_stats_projects">Projects sent</string>
+    <string name="sh_stats_max">Top grade</string>
 </resources>

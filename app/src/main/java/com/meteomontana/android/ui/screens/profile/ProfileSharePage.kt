@@ -32,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -59,6 +58,7 @@ import com.meteomontana.android.ui.screens.share.ShareChoices
 import com.meteomontana.android.ui.screens.share.ShareFooter
 import com.meteomontana.android.ui.screens.share.ShareFormat
 import com.meteomontana.android.ui.screens.share.ShareGrade
+import com.meteomontana.android.ui.screens.share.ShareWords
 import com.meteomontana.android.ui.screens.share.ShareImage
 import com.meteomontana.android.ui.screens.share.ShareMap
 import com.meteomontana.android.ui.screens.share.ShareMapCredit
@@ -125,16 +125,15 @@ private fun ProfileCard(shot: ProfileShot, format: ShareFormat) {
     val story = format == ShareFormat.STORY
     val h = format.height.dp
     // El hueco del mapa entre el nombre y los números.
-    val area = if (story) 322.dp to 458.dp else 200.dp to 300.dp
+    val area = if (story) 304.dp to 436.dp else 200.dp to 300.dp
     SchoolsMap(shot.schools, h, area.first, area.second, circles = story)
-    Shade()
     Column(
         Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = if (story) 18.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Face(shot.profile, if (story) 72.dp else 60.dp)
-        Words(shot.name, if (shot.name.length > 16) 24 else 30, serif = true)
-        Words("@${shot.handle}", 13, alpha = 0.85f)
+        ShareWords(shot.name, if (shot.name.length > 16) 24 else 30, serif = true)
+        ShareWords("@${shot.handle}", 13, alpha = 0.85f)
         shot.rewards?.let { ShotTitle(it) }
     }
     Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.Bottom)) {
@@ -184,19 +183,10 @@ private fun Numbers(shot: ProfileShot) = Row(Modifier.fillMaxWidth(), horizontal
 
 @Composable
 private fun Number(count: Int, label: String, best: String?) = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-    Words("$count", 30, serif = true)
-    Words(label, 12)
+    ShareWords("$count", 30, serif = true)
+    ShareWords(label, 12)
     if (count > 0) ShareGrade(best, 11)
 }
-
-@Composable
-private fun Words(text: String, size: Int, serif: Boolean = false, alpha: Float = 1f) = Text(
-    text, color = Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis,
-    style = TextStyle(
-        fontFamily = if (serif) Serif else Sans, fontWeight = if (serif) FontWeight.Bold else FontWeight.Medium, fontSize = size.sp, lineHeight = (size * 1.15f).sp,
-        shadow = Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 6f), textAlign = TextAlign.Center, platformStyle = NoFontPadding
-    )
-)
 
 /** Dónde se abre el mapa cuando aún no hay escuelas: la península. */
 private const val HOME_LAT = 40.4
@@ -207,13 +197,14 @@ private const val HOME_ZOOM = 7
 private const val TILE = 128.0
 private const val MAP_TILE = 512.0
 
-/** El satélite con sus escuelas dentro del hueco [top]–[bottom]. */
+/** El satélite, oscurecido para que se lea lo de encima, con sus escuelas dentro del hueco [top]–[bottom]. */
 @Composable
 private fun SchoolsMap(schools: List<ClimbedSchool>, height: Dp, top: Dp, bottom: Dp, circles: Boolean) {
     val middle = DpOffset(W / 2, (top + bottom) / 2)
     val frame = remember(schools) { SchoolBubbles.frame(schools) }
     if (frame == null) {
         ShareMap(HOME_LAT, HOME_LON, W, height, middle, zoom = HOME_ZOOM)
+        Shade()
         return
     }
     // El zoom más cercano en el que caben; las teselas se encogen lo justo para llenar el hueco.
@@ -221,6 +212,7 @@ private fun SchoolsMap(schools: List<ClimbedSchool>, height: Dp, top: Dp, bottom
     val lat = (frame.north + frame.south) / 2
     val lon = (frame.west + frame.east) / 2
     ShareMap(lat, lon, W, height, middle, zoom = zoom, side = side.dp)
+    Shade()
     if (!circles) return
     val (cx, cy) = MapTiles.position(lat, lon, zoom)
     remember(schools, zoom, side) { SchoolBubbles.group(schools, zoom + log2(side / MAP_TILE), ::bubbleLabel) }.forEach { b ->

@@ -67,7 +67,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -76,6 +75,7 @@ import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Precision
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.components.floating.FitWords
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.terraFillColor
@@ -207,7 +207,7 @@ private fun ShareTargets(ready: Boolean, layer: GraphicsLayer, content: ShareTex
                 Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
                     Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                 }
-                Text(label, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center, style = TextStyle(fontFamily = Sans, fontSize = 12.sp))
+                FitWords(label, MaterialTheme.colorScheme.onBackground, TextStyle(fontFamily = Sans, fontSize = 12.sp), Modifier.padding(horizontal = 3.dp))
             }
         }
     }

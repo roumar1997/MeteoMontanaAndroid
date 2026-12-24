@@ -40,7 +40,7 @@ import com.meteomontana.android.domain.usecase.journal.AchievementTier
 import com.meteomontana.android.ui.components.floating.CumbreSwitch
 import com.meteomontana.android.ui.components.achievementText
 import com.meteomontana.android.ui.components.floating.ChoicePill
-import com.meteomontana.android.ui.components.floating.FitText
+import com.meteomontana.android.ui.components.floating.FitWords
 import com.meteomontana.android.ui.components.groupLabel
 import com.meteomontana.android.ui.components.rarityLabel
 import com.meteomontana.android.ui.components.tierColor
@@ -98,7 +98,7 @@ private fun TierCount(tier: AchievementTier, items: List<Achievement>, modifier:
         Text("${items.count { it.unlocked }}", color = tierColor(tier), style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 18.sp))
         Text("/${items.size}", Modifier.padding(bottom = 1.dp), color = tierColor(tier), style = TextStyle(fontFamily = Sans, fontSize = 12.sp))
     }
-    FitText(tierLabel(tier), MaterialTheme.colorScheme.onSurfaceVariant, TextStyle(fontFamily = Sans, fontSize = 11.sp))
+    FitWords(tierLabel(tier), MaterialTheme.colorScheme.onSurfaceVariant, TextStyle(fontFamily = Sans, fontSize = 11.sp))
 }
 
 @Composable

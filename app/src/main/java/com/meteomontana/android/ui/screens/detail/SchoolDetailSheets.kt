@@ -30,7 +30,6 @@ import com.meteomontana.android.ui.screens.schools.map.MapAspectSheet
 import com.meteomontana.android.ui.screens.schools.map.MapLayersSheet
 import com.meteomontana.android.ui.screens.schools.map.MapPlaceSheet
 import com.meteomontana.android.ui.screens.schools.map.openDirections
-import com.meteomontana.android.ui.share.shareSchoolAsImage
 
 /** Todas las hojas de la ficha: la que toque según [SchoolDetailUi.sheet], y la del sector o parking tocado. */
 @Composable
@@ -99,13 +98,7 @@ private fun SchoolMenuSheet(
         SheetAction(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), { go { openDirections(context, school.lat, school.lon) } })
         if (s.approaches.isNotEmpty()) SheetAction(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.fl_menu_approaches),
             { go(DetailSheet.APPROACHES) }, detail = "${s.approaches.size}")
-        SheetAction(CumbreIcons.Share, stringResource(R.string.fl_menu_share), {
-            go {
-                // Con el tiempo, una imagen; sin él (o si la imagen falla), el texto.
-                val image = s.forecast?.let { f -> runCatching { shareSchoolAsImage(context, school, f) }.isSuccess } ?: false
-                if (!image) shareSchool(context, school, s.forecast)
-            }
-        })
+        SheetAction(CumbreIcons.Share, stringResource(R.string.fl_menu_share), { go { ui.sharing = true } })
         SheetAction(
             if (s.isSavedOffline) Icons.Outlined.DownloadDone else CumbreIcons.Download,
             stringResource(if (s.isSavedOffline) R.string.fl_menu_saved else R.string.fl_menu_save), { go { models.detail.toggleSaveOffline() } },

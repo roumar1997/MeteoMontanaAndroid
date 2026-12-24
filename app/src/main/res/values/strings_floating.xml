@@ -193,7 +193,7 @@
     <string name="fl_share_today">hoy</string>
     <string name="fl_share_today_score">Hoy %1$d</string>
     <string name="fl_share_sector">Sector %1$s</string>
-    <string name="fl_share_open_link">ábrelo con el enlace</string>
+    <string name="fl_share_open_link">Ábrelo en la app con el enlace</string>
     <string name="fl_share_sent_it">la ha encadenado</string>
     <string name="fl_share_more_lines">y %1$d más</string>
     <string name="fl_share_map">Con mapa</string>
@@ -543,4 +543,18 @@
     <string name="line_comment_delete_title">¿Borrar tu comentario?</string>
     <string name="line_video_delete_title">¿Quitar este vídeo?</string>
     <string name="line_video_delete_note">Dejará de verse aquí para todo el mundo.</string>
+    <string name="fl_loading">Cargando…</string>
+    <string name="fl_not_loaded">Sin cargar</string>
+    <string name="sh_stats_boulders">Mis bloques</string>
+    <string name="sh_stats_routes">Mis vías</string>
+    <string name="sh_school_score">📊 Hoy *%1$d/100* (%2$s)</string>
+    <string name="sh_school_best">🕐 Mejor de *%1$s a %2$s*</string>
+    <string name="sh_school_now">🪨 %1$s · %2$d° · viento %3$d km/h</string>
+    <string name="sh_school_link">👉 Ábrela en Cumbre: %1$s</string>
+    <string name="sh_school_footer">El tiempo para escalar</string>
+    <string name="sh_school_detail">%1$s · %2$d° · viento %3$d km/h</string>
+    <string name="sh_stats_text">Mis estadísticas de escalada en Cumbre: %1$s</string>
+    <string name="sh_stats_always">desde siempre</string>
+    <string name="sh_stats_projects">Proyectos hechos</string>
+    <string name="sh_stats_max">Grado máximo</string>
 </resources>

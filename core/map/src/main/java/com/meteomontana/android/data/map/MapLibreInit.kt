@@ -1,7 +1,10 @@
 package com.meteomontana.android.data.map
 
 import android.content.Context
+import android.graphics.Color
 import org.maplibre.android.MapLibre
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
 
 /**
  * Arranque perezoso de MapLibre: ya no se hace en `Application.onCreate` (frenaba el arranque en frío).
@@ -22,3 +25,9 @@ object MapLibreInit {
 
 /** Contexto con MapLibre ya arrancado, para crear un MapView. */
 fun Context.withMapLibre(): Context = also { MapLibreInit.ensure(it) }
+
+/** Un mapa nuevo. [background] es lo que se ve hasta que carga el estilo (el de fábrica es crema). */
+fun newMapView(context: Context, background: String = MapStyles.SATELLITE_BG): MapView = MapView(
+    context.withMapLibre(),
+    MapLibreMapOptions.createFromAttributes(context).textureMode(true).foregroundLoadColor(Color.parseColor(background))
+)

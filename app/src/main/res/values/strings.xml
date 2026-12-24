@@ -314,8 +314,6 @@
     <string name="notifications_screen_v3_aqui_te_avisaremos_de_nuevos">Aquí te avisaremos de nuevos seguidores, solicitudes, mensajes y novedades de tus propuestas.</string>
     <string name="edit_profile_screen_v3_subiendo_foto">Subiendo foto…</string>
     <string name="edit_profile_screen_v3_recortar_foto">Recortar foto</string>
-    <string name="stats_screen_v3_mi_diario_en_roca">MI DIARIO EN ROCA</string>
-    <string name="stats_screen_v3_mi_en_roca">MI %1$s EN ROCA</string>
     <string name="my_submissions_screen_v3_piedra_nueva">Piedra nueva</string>
     <string name="search_users_screen_v3_escribe_al_menos_2_letras">Escribe al menos 2 letras</string>
 
@@ -326,12 +324,6 @@
     <string name="marker_placer_v4_nueva_posicion">Nueva posición</string>
     <string name="monthly_stats_section_v4_muy_malo">Muy malo</string>
     <string name="school_detail_loader_v4_sin_conexion_y_sin_snapshot">Sin conexión y sin snapshot — solo mapa offline</string>
-    <string name="school_detail_screen_v4_n_abrela_en_cumbre_n">\n👉 Ábrela en Cumbre:\n</string>
-    <string name="school_detail_screen_v4_viento">° · viento </string>
-    <string name="school_detail_screen_v4_roca_mojada">💧 Roca mojada</string>
-    <string name="school_detail_screen_v4_roca_seca">🪨 Roca seca</string>
-    <string name="school_detail_screen_v4_optimo">🕐 Óptimo *</string>
-    <string name="school_detail_screen_v4_indice">📊 Índice *</string>
     <string name="school_detail_screen_v4_hace_h">hace %1$s h</string>
     <string name="school_detail_screen_v4_hace_min">hace %1$s min</string>
     <string name="meetups_screen_v4_bloque_via">Bloque + Vía</string>

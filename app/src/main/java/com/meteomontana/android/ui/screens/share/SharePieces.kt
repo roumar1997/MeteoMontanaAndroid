@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.share
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Shadow
 import com.meteomontana.android.ui.components.drawOp
 import com.meteomontana.android.ui.components.placePhoto
 import androidx.compose.foundation.Canvas
@@ -194,3 +197,20 @@ internal fun ShareFooter(title: String, detail: String, score: Int?, modifier: M
 internal fun ShareMapCredit(modifier: Modifier = Modifier) = Text(
     "Esri", modifier.padding(6.dp), color = Color.White.copy(alpha = 0.7f), style = TextStyle(fontFamily = Sans, fontSize = 7.5.sp, platformStyle = NoFontPadding)
 )
+
+/** Texto blanco con sombra sobre la imagen; con [color], liso. */
+@Composable
+internal fun ShareWords(text: String, size: Int, modifier: Modifier = Modifier, serif: Boolean = false, bold: Boolean = serif, alpha: Float = 1f, color: Color? = null) = Text(
+    text, modifier, color = color ?: Color.White.copy(alpha = alpha), maxLines = 1, overflow = TextOverflow.Ellipsis,
+    style = TextStyle(
+        fontFamily = if (serif) Serif else Sans, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, fontSize = size.sp, lineHeight = (size * 1.15f).sp,
+        shadow = if (color == null) Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 6f) else null, textAlign = TextAlign.Center, platformStyle = NoFontPadding
+    )
+)
+
+/** Oscurece arriba, en medio y abajo para que el texto blanco se lea siempre. */
+@Composable
+internal fun ShareShade(top: Float, middle: Float, bottom: Float) {
+    val dark = Color(0xFF141412)
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to dark.copy(alpha = top), 0.4f to dark.copy(alpha = middle), 0.6f to dark.copy(alpha = middle), 1f to dark.copy(alpha = bottom))))
+}

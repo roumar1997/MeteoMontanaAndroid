@@ -1,7 +1,7 @@
 package com.meteomontana.android.ui.share
 
-import com.meteomontana.android.util.CatalogLabels
 import com.meteomontana.android.util.AppText
+import com.meteomontana.android.util.CalendarLabels
 import android.content.Context
 import android.content.Intent
 import com.meteomontana.android.core.ui.R
@@ -47,38 +47,6 @@ fun shareMeetup(
     shareText(context, text, context.getString(R.string.share_utils_v3_compartir_quedada))
 }
 
-fun shareSchool(
-    context: Context,
-    schoolName: String,
-    score: Int?,
-    rockType: String?,
-    style: String?,
-    temperature: String?,
-    optimalWindow: String?
-) {
-    val text = buildString {
-        append("$schoolName")
-        score?.let { append(AppText.get(R.string.share_utils_v4_100_para_escalar_hoy, it)) }
-        append("\n")
-        val details = listOfNotNull(rockType?.let { CatalogLabels.rock(it) }, style?.let { CatalogLabels.style(it) }, temperature).joinToString(" · ")
-        if (details.isNotBlank()) append("$details\n")
-        optimalWindow?.let { append(AppText.get(R.string.share_utils_v4_mejor_momento_n, it)) }
-        append(AppText.get(R.string.share_utils_v4_ndescarga_cumbre_n))
-        append("Android: $PLAY_URL\n")
-        append("iOS: $APPSTORE_URL")
-    }
-    shareText(context, text, context.getString(R.string.share_utils_v3_compartir_escuela))
-}
-
-/** Comparte un perfil con su enlace /s/u/ (lo abre la app o lleva a la store). */
-fun shareProfile(context: Context, handle: String, displayLabel: String) {
-    val text = buildString {
-        append(AppText.get(R.string.share_utils_v4_perfil_de_en_cumbre_n, displayLabel))
-        append((com.meteomontana.android.ui.share.shareBaseUrl()) + "/s/u/$handle")
-    }
-    shareText(context, text, context.getString(R.string.share_utils_v3_compartir_perfil))
-}
-
 private fun shareText(context: Context, text: String, title: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
@@ -88,12 +56,11 @@ private fun shareText(context: Context, text: String, title: String) {
 }
 
 private fun formatShareDay(iso: String): String {
-    val months = listOf("ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic")
     val parts = iso.split("-")
     if (parts.size != 3) return iso
-    val mo = parts[1].toIntOrNull() ?: return iso
+    val mo = parts[1].toIntOrNull()?.takeIf { it in 1..12 } ?: return iso
     val d = parts[2].toIntOrNull() ?: return iso
-    return "$d ${months.getOrElse(mo - 1) { "?" }}"
+    return "$d ${CalendarLabels.monthInDate(mo)}"
 }
 
 /**

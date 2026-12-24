@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.components.trayCount
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.usecase.gym.WetRockAdvisor
 import com.meteomontana.android.domain.util.GeoSpot
@@ -74,7 +75,9 @@ internal fun rememberSchoolsTab(vm: SchoolListViewModel, selected: String?, hasL
     return TrayTab(
         pins = pins, frame = frame,
         frameKey = "schools|${filters.maxDistanceKm}|${location != null}|${schools.map { it.id }.sorted().hashCode()}",
-        countText = pluralStringResource(R.plurals.fl_schools, schools.size, schools.size),
+        countText = trayCount(state is SchoolListUiState.Loading, state is SchoolListUiState.Error) {
+            pluralStringResource(R.plurals.fl_schools, schools.size, schools.size)
+        },
         summary = best?.let { stringResource(R.string.fl_mini_best, it.name, score(it.id) ?: 0) } ?: stringResource(R.string.fl_mini_tap),
         lead = lead, cardIndex = { id -> schools.indexOfFirst { it.id == id } }
     ) {

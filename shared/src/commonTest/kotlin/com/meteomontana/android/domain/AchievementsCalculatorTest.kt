@@ -123,4 +123,13 @@ class AchievementsCalculatorTest {
         assertEquals("7a+", p.maxGradeThisYear)
         assertTrue(p.gradeReached)
     }
+
+    /** El objetivo y las estadísticas cuentan lo mismo: una línea apuntada dos veces es una ascensión, pero dos días. */
+    @Test
+    fun laRepetidaCuentaUnaVezEnElObjetivo() {
+        val line = e("2026-01-05", "7a")
+        val p = GoalCalculator.progress(YearGoal(2026, null, null, 100, 20), listOf(line, line.copy(date = "2026-02-01")))
+        assertEquals(1, p.ascentsDone)
+        assertEquals(2, p.daysDone)
+    }
 }

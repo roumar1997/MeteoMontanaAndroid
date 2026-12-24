@@ -262,7 +262,8 @@ object GoalCalculator {
             .maxByOrNull { JournalStatsCalculator.gradeRank(it) }
         val reached = goal.grade != null && max != null &&
             JournalStatsCalculator.gradeRank(max) >= JournalStatsCalculator.gradeRank(goal.grade)
-        return GoalProgress(goal, done.size, done.map { it.date }.distinct().size, max, reached)
+        // Una línea repetida cuenta una vez, como en el diario y en las estadísticas; los días salen de todas.
+        return GoalProgress(goal, Diary.clean(done).size, done.map { it.date }.distinct().size, max, reached)
     }
 
     fun styleShare(entries: List<JournalSession>): StyleShare {

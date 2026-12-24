@@ -109,9 +109,9 @@ internal fun ProfilePage(m: ProfilePageModel, host: ProfilePageHost, startInStat
         val cramped = summary && !onlyMap && measured && free < MIN_MAP
         LaunchedEffect(summary, cramped, cardsHeight) { host.onBubble(if (summary && !cramped) cardsHeight else null) }
 
-        ProfileMap(
-            m.journal.climbed, map, top = barHeight + headHeight, bottom = if (cramped) 0.dp else host.bottom + cardsHeight, ready = summary && measured && !cramped
-        )
+        // Sin sitio para todo, el mapa se encuadra en la franja que se ve antes de deslizar.
+        val covered = if (cramped) (maxHeight - barHeight - headHeight - MIN_MAP).coerceAtLeast(0.dp) else host.bottom + cardsHeight
+        ProfileMap(m.journal.climbed, map, top = barHeight + headHeight, bottom = covered, ready = summary && measured)
         if (summary) Column(Modifier.fillMaxSize()) {
             // La barra de iconos se queda quieta: si no hay sitio para todo, lo que se desliza es lo de debajo.
             Box(Modifier.fillMaxWidth().onSizeChanged { barHeight = with(density) { it.height.toDp() } }.padding(top = host.top + 6.dp).padding(horizontal = Floating.Side)) { host.bar() }

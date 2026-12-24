@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.screens.share.SchoolSharePage
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.TodayStage
@@ -67,6 +68,7 @@ internal enum class DetailSheet { MENU, GRADE, LAYERS, ASPECT, PEOPLE, APPROACHE
 internal class SchoolDetailUi(val map: SchoolMapState) {
     var sheet by mutableStateOf<DetailSheet?>(null)
     var following by mutableStateOf<Approach?>(null)
+    var sharing by mutableStateOf(false)
     /** Por dónde se iba leyendo la guía. */
     val guideList = LazyListState()
 }
@@ -162,6 +164,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     notice?.let { FloatingSheet(s.school.name, viewModel::dismissNotice) { SheetNote(it) } }
     ui.following?.let { a -> ApproachFollowScreen(approach = a, schoolName = s.school.name, onDismiss = { ui.following = null }) }
+    if (ui.sharing) SchoolSharePage(s.school, s.forecast) { ui.sharing = false }
 }
 
 /** Señalando algo en el mapa: la tarjeta que dice qué tocar. «Atrás» cancela. */

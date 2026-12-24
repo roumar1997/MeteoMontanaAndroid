@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.domain.usecase.journal.Diary
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,13 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.screens.share.StatsSharePage
+import com.meteomontana.android.ui.screens.share.StatsShot
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.usecase.journal.ClimbCharts
 import com.meteomontana.android.domain.usecase.journal.GoalCalculator
@@ -54,7 +56,6 @@ import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.util.AppText
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
 
@@ -86,7 +87,7 @@ internal fun RockData(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination)
         { DataTile(CumbreIcons.Eye, "${facts.onsightPercent} %", stringResource(R.string.pf_onsight), it) }
     )
     SeasonBlocks(m, ui, done)
-    if (m.person.own) ShareStatsButton(ui, done)
+    if (m.person.own) ShareStatsButton(m, ui, done)
     if (days) RockDaysSheet(m, done, go) { days = false }
 }
 
@@ -230,19 +231,12 @@ private fun RockDaysSheet(m: ProfilePageModel, done: List<JournalSession>, go: (
 }
 
 @Composable
-private fun ShareStatsButton(ui: ProfileStatsUi, done: List<JournalSession>) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val label = stringResource(if (ui.discipline == ROUTE) R.string.pf_routes else R.string.pf_boulders)
-    WideButton(stringResource(R.string.pf_share_stats), {
-        val today = LocalDate.now().toString()
-        val list = done.filter { it.discipline == ui.discipline }
-        val summary = JournalStatsCalculator.summary(list, done, today)
-        scope.launch {
-            com.meteomontana.android.ui.share.shareStatsAsImage(
-                context = context, periodLabel = ui.year?.let { AppText.get(R.string.stats_screen_v3_mi_en_roca, it) } ?: AppText.get(R.string.stats_screen_v3_mi_diario_en_roca),
-                disciplineLabel = label, summary = summary, maxGrade = summary.pyramid.firstOrNull()?.first, progression = JournalStatsCalculator.progression(list, today)
-            )
-        }
-    }, Modifier.fillMaxWidth().padding(top = 6.dp), look = WideButtonLook.Soft, icon = CumbreIcons.Share)
+private fun ShareStatsButton(m: ProfilePageModel, ui: ProfileStatsUi, done: List<JournalSession>) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    WideButton(stringResource(R.string.pf_share_stats), { open = true }, Modifier.fillMaxWidth().padding(top = 6.dp), look = WideButtonLook.Soft, icon = CumbreIcons.Share)
+    if (!open) return
+    val chosen = remember(done, ui.discipline) { done.filter { Diary.isRoute(it) == (ui.discipline == ROUTE) } }
+    val stats = remember(chosen, m.journal) { JournalStatsCalculator.summary(chosen, m.journal.logged, LocalDate.now().toString()) }
+    val title = stringResource(if (ui.discipline == ROUTE) R.string.sh_stats_routes else R.string.sh_stats_boulders)
+    StatsSharePage(StatsShot(m.person.handle, title, ui.year, chosen.size, stats)) { open = false }
 }

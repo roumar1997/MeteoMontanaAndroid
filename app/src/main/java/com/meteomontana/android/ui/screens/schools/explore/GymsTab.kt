@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.components.trayCount
 import com.meteomontana.android.domain.util.GeoSpot
 import com.meteomontana.android.ui.screens.schools.OutlinedCumbreButton
 import com.meteomontana.android.ui.components.floating.floatingBar
@@ -45,7 +46,8 @@ internal fun rememberGymsTab(
     val radius = state.filters.maxDistanceKm
     val pins = remember(items, selected) { SchoolsPins.gyms(items, selected?.toLongOrNull()) }
     val frame = remember(items, userLat, userLon) { trayFrame(items.map { GeoSpot(it.gym.lat, it.gym.lon) }, userLat, userLon) }
-    val count = pluralStringResource(R.plurals.fl_gyms, items.size, items.size)
+    val empty = state.all.isEmpty()
+    val count = trayCount(state.loading && empty, state.loadFailed && empty) { pluralStringResource(R.plurals.fl_gyms, items.size, items.size) }
     return TrayTab(
         pins = pins, frame = frame, frameKey = "gyms|$radius|${userLat != null}|${items.map { it.gym.id }.sorted().hashCode()}",
         countText = count, summary = items.firstOrNull()?.gym?.name ?: stringResource(R.string.fl_mini_tap),

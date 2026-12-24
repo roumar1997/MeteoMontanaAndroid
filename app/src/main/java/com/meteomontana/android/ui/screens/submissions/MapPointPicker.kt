@@ -32,7 +32,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.meteomontana.android.R
-import com.meteomontana.android.data.map.withMapLibre
+import com.meteomontana.android.data.map.newMapView
 import com.meteomontana.android.data.map.MapStyles
 import com.meteomontana.android.ui.screens.schools.currentLocation
 import com.meteomontana.android.ui.components.DialogSystemBars
@@ -48,8 +48,6 @@ import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapLibreMapOptions
-import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 /**
@@ -84,7 +82,7 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DialogSystemBars(onDark = true)
         val mapView = remember {
-            MapView(context.withMapLibre(), MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply {
+            newMapView(context).apply {
                 onCreate(null); onStart(); onResume()
                 getMapAsync { m ->
                     m.setStyle(Style.Builder().fromJson(MapStyles.satellitePaper))

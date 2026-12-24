@@ -1,6 +1,5 @@
 package com.meteomontana.android.ui.screens.detail
 
-import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,8 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.meteomontana.android.domain.model.Forecast
-import com.meteomontana.android.domain.model.School
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.theme.Spacing
@@ -80,36 +77,4 @@ internal fun formatOfflineTimestamp(ms: Long): String {
 @Composable
 internal fun Center(content: @Composable () -> Unit) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
-}
-
-internal fun shareSchool(
-    context: android.content.Context,
-    school: School,
-    forecast: Forecast?
-) {
-    // Formato WhatsApp (los *asteriscos* son negrita allí) + nuestro enlace
-    // inteligente: abre la app si la tienes, o la página con las stores si no.
-    val base = com.meteomontana.android.util.AppBuild.webBaseUrl
-    val sb = StringBuilder()
-    sb.append("🧗 *").append(school.name).append("*")
-    school.region?.let { sb.append(" · ").append(com.meteomontana.android.util.CatalogLabels.region(it)) }
-    sb.append("\n")
-    if (forecast != null) {
-        val c = forecast.current
-        sb.append(AppText.get(R.string.school_detail_screen_v4_indice)).append(c.score).append("/100* (")
-            .append(com.meteomontana.android.util.CatalogLabels.scoreLabel(c.score)).append(")\n")
-        forecast.bestWindow?.let {
-            sb.append(AppText.get(R.string.school_detail_screen_v4_optimo)).append(it.start).append("–").append(it.end).append("*\n")
-        }
-        sb.append(if (c.dryRock) AppText.get(R.string.school_detail_screen_v4_roca_seca) else AppText.get(R.string.school_detail_screen_v4_roca_mojada))
-        sb.append(" · ").append(c.temperature.toInt()).append(AppText.get(R.string.school_detail_screen_v4_viento))
-            .append(c.windSpeed.toInt()).append(" km/h\n")
-    }
-    sb.append(AppText.get(R.string.school_detail_screen_v4_n_abrela_en_cumbre_n)).append(base).append("s/e/").append(school.id)
-    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(android.content.Intent.EXTRA_TEXT, sb.toString())
-        putExtra(android.content.Intent.EXTRA_SUBJECT, school.name)
-    }
-    context.startActivity(android.content.Intent.createChooser(intent, context.getString(com.meteomontana.android.core.ui.R.string.share_utils_v3_compartir_escuela)))
 }

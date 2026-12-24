@@ -123,7 +123,7 @@ private fun DayCard(s: DayDetailUiState.Loaded, onHour: (Int) -> Unit) = PageCar
         Column(Modifier.weight(1f)) {
             Text(longDay(day.date, s.index), color = MaterialTheme.colorScheme.onBackground,
                 style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, platformStyle = NoFontPadding))
-            val word = CatalogLabels.scoreLabel(day.avgScore).lowercase().replaceFirstChar { it.uppercase() }
+            val word = CatalogLabels.scoreLabel(day.avgScore)
             Text("$word · ${day.tempMax.roundToInt()}° / ${day.tempMin.roundToInt()}° · ${rainText(day.precipitationTotal)}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, platformStyle = NoFontPadding))
         }

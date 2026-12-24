@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -87,7 +86,7 @@ internal fun MapStoneCard(shot: StoneShot, format: ShareFormat) {
     val h = format.height.dp
     if (shot.shown.isEmpty()) {
         ShareMap(shot.block.lat, shot.block.lon, W, h, DpOffset(W / 2, h / 2))
-        Shade(0.75f, 0.1f, 0.85f)
+        ShareShade(0.75f, 0.1f, 0.85f)
         SharePin(Modifier.offset(W / 2 - 20.dp, h / 2 - 20.dp))
         ShotTitle(shot, format, Modifier.padding(horizontal = 18.dp, vertical = 22.dp))
         Foot(shot)
@@ -106,7 +105,7 @@ internal fun MapStoneCard(shot: StoneShot, format: ShareFormat) {
     val bottom = top + photoHeight + listHeight + 10.dp
     val pin = if (story) bottom + maxOf(34.dp, (560.dp - bottom) / 2) else top + photoHeight / 2
     ShareMap(shot.block.lat, shot.block.lon, W, h, DpOffset(W / 2, pin))
-    Shade(0.72f, 0.12f, 0.8f)
+    ShareShade(0.72f, 0.12f, 0.8f)
     if (story) SharePin(Modifier.offset(W / 2 - 20.dp, pin - 20.dp))
     ShotTitle(shot, format, Modifier.padding(start = 18.dp, end = 18.dp, top = if (story) 22.dp else 12.dp), compact = !story)
     Column(Modifier.offset((W - cardWidth) / 2 - 5.dp, top).width(cardWidth + 10.dp).background(Color.White, RoundedCornerShape(20.dp)).padding(5.dp)) {
@@ -130,7 +129,7 @@ internal fun PhotoStoneCard(shot: StoneShot, format: ShareFormat) {
         Box(Modifier.fillMaxSize().background(Color(0xA6141412)))
         Box(Modifier.size(W, h - if (story) clear else 150.dp)) { ShotPhotos(shot) }
     } else Box(Modifier.fillMaxSize()) { ShotPhotos(shot, clear) }
-    Shade(0.12f, 0f, 0.92f)
+    ShareShade(0.12f, 0f, 0.92f)
     if (story && !whole) {
         val tip = shot.line?.let { parseLineStroke(it.line.linePath).points.minByOrNull { p -> p.y } }
         Box(Modifier.fillMaxWidth().padding(16.dp, 24.dp), contentAlignment = if ((tip?.x ?: 0f) > 0.5f) Alignment.TopStart else Alignment.TopEnd) {
@@ -183,13 +182,6 @@ internal fun ClassicStoneCard(shot: StoneShot, format: ShareFormat) {
 
 private const val MAX_LINES = 8
 private const val TWO_COLUMNS = 4
-
-/** Oscurece arriba, en medio y abajo para que el texto blanco se lea siempre. */
-@Composable
-private fun Shade(top: Float, middle: Float, bottom: Float) {
-    val dark = Color(0xFF141412)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to dark.copy(alpha = top), 0.4f to dark.copy(alpha = middle), 0.6f to dark.copy(alpha = middle), 1f to dark.copy(alpha = bottom))))
-}
 
 @Composable
 private fun Foot(shot: StoneShot) = Box(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), contentAlignment = Alignment.BottomStart) {

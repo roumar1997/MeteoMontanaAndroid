@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.meteomontana.android.data.map.MapStyles
-import com.meteomontana.android.data.map.withMapLibre
+import com.meteomontana.android.data.map.newMapView
 import com.meteomontana.android.domain.model.Approach
 import com.meteomontana.android.domain.model.ApproachPin
 import com.meteomontana.android.domain.model.UserLocation
@@ -34,7 +34,6 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
@@ -82,7 +81,7 @@ internal fun ApproachMap(approach: Approach, user: UserLocation?, top: Dp, botto
 }
 
 private fun createMap(context: Context, onReady: (MapLibreMap) -> Unit): MapView =
-    MapView(context.withMapLibre(), MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply {
+    newMapView(context).apply {
         onCreate(null)
         getMapAsync { map ->
             map.uiSettings.apply { isTiltGesturesEnabled = false; isLogoEnabled = false; isAttributionEnabled = false; compassGravity = Gravity.BOTTOM or Gravity.END }

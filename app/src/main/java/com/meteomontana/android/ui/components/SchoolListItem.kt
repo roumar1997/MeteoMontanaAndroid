@@ -188,7 +188,7 @@ private fun schoolCardBg(): Color =
 
 /** «BUENO» → «Bueno», «MUY BUENO» → «Muy bueno». */
 private fun niceScoreLabel(score: Int): String =
-    CatalogLabels.scoreLabel(score).lowercase().replaceFirstChar { it.uppercase() }
+    CatalogLabels.scoreLabel(score)
 
 /** «Granito · 26 km» (o la comunidad si no hay distancia). */
 private fun schoolMeta(school: School, distanceKm: Double?): String = buildList {

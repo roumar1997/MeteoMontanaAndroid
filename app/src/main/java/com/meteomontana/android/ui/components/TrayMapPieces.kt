@@ -40,3 +40,11 @@ internal fun TrayCountPill(countText: String, tray: MapTrayState, map: PinMapSta
             icon = CumbreIcons.ChevronDown, onClick = { tray.mapOnly = true }
         )
     }
+
+/** Lo que dice el contador: mientras se carga o si falla, un «0» parecería un resultado. */
+@Composable
+internal fun trayCount(loading: Boolean, failed: Boolean, count: @Composable () -> String): String = when {
+    loading -> stringResource(R.string.fl_loading)
+    failed -> stringResource(R.string.fl_not_loaded)
+    else -> count()
+}

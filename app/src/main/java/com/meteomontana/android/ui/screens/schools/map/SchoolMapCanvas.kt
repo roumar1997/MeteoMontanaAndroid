@@ -25,12 +25,11 @@ import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.ui.components.MapViewLifecycleEffect
 import com.meteomontana.android.ui.components.floating.MapInsets
 import com.meteomontana.android.ui.components.rememberDeviceHeading
-import com.meteomontana.android.data.map.withMapLibre
+import com.meteomontana.android.data.map.newMapView
 import kotlinx.coroutines.delay
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
@@ -124,7 +123,7 @@ private fun schoolMarker(school: School) = Block(
 
 @SuppressLint("ClickableViewAccessibility")
 private fun createMapView(context: Context, state: SchoolMapState, school: School, onReady: (MapLibreMap) -> Unit): MapView =
-    MapView(context.withMapLibre(), MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply {
+    newMapView(context).apply {
         onCreate(null)
         state.view = this
         getMapAsync { map ->

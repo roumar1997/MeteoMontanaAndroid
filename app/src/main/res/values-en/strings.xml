@@ -255,8 +255,6 @@
     <string name="notifications_screen_v3_aqui_te_avisaremos_de_nuevos">Here we\'ll let you know about new followers, requests, messages and news about your proposals.</string>
     <string name="edit_profile_screen_v3_subiendo_foto">Uploading photo…</string>
     <string name="edit_profile_screen_v3_recortar_foto">Crop photo</string>
-    <string name="stats_screen_v3_mi_diario_en_roca">MY ROCK LOGBOOK</string>
-    <string name="stats_screen_v3_mi_en_roca">MY %1$s ON ROCK</string>
     <string name="my_submissions_screen_v3_piedra_nueva">New boulder</string>
     <string name="search_users_screen_v3_escribe_al_menos_2_letras">Type at least 2 letters</string>
 
@@ -267,12 +265,6 @@
     <string name="marker_placer_v4_nueva_posicion">New position</string>
     <string name="monthly_stats_section_v4_muy_malo">Very poor</string>
     <string name="school_detail_loader_v4_sin_conexion_y_sin_snapshot">No connection and no snapshot — offline map only</string>
-    <string name="school_detail_screen_v4_n_abrela_en_cumbre_n">\n👉 Open it in Cumbre:\n</string>
-    <string name="school_detail_screen_v4_viento">° · wind </string>
-    <string name="school_detail_screen_v4_roca_mojada">💧 Wet rock</string>
-    <string name="school_detail_screen_v4_roca_seca">🪨 Dry rock</string>
-    <string name="school_detail_screen_v4_optimo">🕐 Optimal *</string>
-    <string name="school_detail_screen_v4_indice">📊 Index *</string>
     <string name="school_detail_screen_v4_hace_h">%1$s h ago</string>
     <string name="school_detail_screen_v4_hace_min">%1$s min ago</string>
     <string name="meetups_screen_v4_bloque_via">Boulder + Route</string>

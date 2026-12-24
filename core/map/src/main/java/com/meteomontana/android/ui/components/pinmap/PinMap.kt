@@ -27,13 +27,12 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import com.meteomontana.android.data.map.MapStyles
-import com.meteomontana.android.data.map.withMapLibre
+import com.meteomontana.android.data.map.newMapView
 import com.meteomontana.android.domain.util.GeoFrame
 import com.meteomontana.android.ui.components.MapViewLifecycleEffect
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.geojson.Point
@@ -163,7 +162,7 @@ private fun buildMapView(
     paint: (String) -> android.graphics.Bitmap?,
     onIdle: () -> Unit,
     onTap: (MapLibreMap, LatLng) -> Unit
-): MapView = MapView(context.withMapLibre(), MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply {
+): MapView = newMapView(context).apply {
     onCreate(null)
     getMapAsync { map ->
         map.uiSettings.apply {

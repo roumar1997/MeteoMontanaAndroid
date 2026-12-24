@@ -34,6 +34,9 @@ object MapStyles {
     )
 
     const val PAPER_BG = "#F4F1E9"
+
+    /** Tono medio del terreno: mientras llega la foto aérea no se ve un hueco claro, tampoco con tema oscuro. */
+    const val SATELLITE_BG = "#7A6F5A"
     const val DARK_BG = "#1C1B18"
 
     // ── Hasta qué nivel de zoom tiene teselas CADA proveedor ─────────────────
@@ -77,12 +80,12 @@ object MapStyles {
 
     // ── Presets sobre fondo PAPEL (mapas a pantalla: escuelas, quedadas) ──────
     val topoPaper get() = raster("topo", TOPO, "© OpenTopoMap (CC-BY-SA)", PAPER_BG, TOPO_MAX_ZOOM)
-    val satellitePaper get() = raster("sat", SATELLITE, "Tiles © Esri", PAPER_BG, SATELLITE_MAX_ZOOM)
+    val satellitePaper get() = raster("sat", SATELLITE, "Tiles © Esri", SATELLITE_BG, SATELLITE_MAX_ZOOM)
     val osmPaper get() = raster("osm", OSM, "© OpenStreetMap", PAPER_BG, OSM_MAX_ZOOM)
     val darkPaper get() = raster("carto", DARK, "© OpenStreetMap © CARTO", DARK_BG, DARK_MAX_ZOOM)
 
     // ── Presets SIN fondo (mini-mapas admin, cachés) ─────────────────────────
     val topo get() = raster("topo", TOPO, "© OpenTopoMap (CC-BY-SA)", maxZoom = TOPO_MAX_ZOOM)
-    val satellite get() = raster("sat", SATELLITE, "Tiles © Esri", maxZoom = SATELLITE_MAX_ZOOM)
+    val satellite get() = raster("sat", SATELLITE, "Tiles © Esri", SATELLITE_BG, SATELLITE_MAX_ZOOM)
     val osm get() = raster("osm", listOf(OSM.first()), null, maxZoom = OSM_MAX_ZOOM)
 }
