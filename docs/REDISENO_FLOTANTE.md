@@ -226,6 +226,23 @@ Fallos vistos al leer el código, por arreglar en este bloque:
 - Mover una posición: si el envío falla, no se avisa.
 - Piedra guardada sin cobertura: se pierde la orientación (`QueuedBoulder` no la lleva).
 
+### Proponer, versión nueva (maqueta del 2026-12-25; sustituye a lo de arriba donde no coincida)
+
+Maqueta: https://claude.ai/artifact/24b1sRqqTkPoTjXgxWJC5m (copia en `Escritorio\Cumbre rediseno flotante\proponer`).
+
+Decidido por Álvaro:
+- Primero la foto y luego el mapa; con ubicación en la foto, la piedra se coloca sola.
+- Para colocar o mover se mueve el mapa bajo una punta fija.
+- **Los datos de la línea antes que el dibujo** (dibujar primero: no).
+- Avisar si ya hay una piedra muy cerca; se puede seguir igual.
+- Sector y orientación rellenos solos, y se pueden cambiar.
+- «Otra piedra aquí al lado» al acabar.
+- Una sola opción de corregir: se toca en el mapa lo que está mal.
+- Tiene que servir con varias fotos por piedra y sin conexión, dibujarse bien y ser intuitivo.
+- Hay líneas que se cruzan o comparten salida, tramo o final.
+
+Preguntado y sin respuesta todavía: que el trazo se una solo a otra línea al pasar cerca, el tramo común a rayas, y las fotos en una tira arriba.
+
 ## Pendiente en iOS (se hace de una vez, con pocas compilaciones)
 
 Android está hecho; todo esto falta en iOS. iOS manda en el aspecto: si algo no encaja, se cambia en los dos.
