@@ -17,6 +17,7 @@ struct SchoolDetailView: View {
     @StateObject var approaches = ApproachesLoader()
     @StateObject var sectorHours = SectorHoursModel()
     @StateObject var moving = ProposalSending()
+    @StateObject private var ascents = AscentFlow()
     @StateObject private var compass = HeadingProvider()
     @ObservedObject private var seeds = PhotoProposalSeedStore.shared
 
@@ -74,6 +75,7 @@ struct SchoolDetailView: View {
                 if tab == .map, !placing.onMap { mapControls.padding(.top, topHeight + 8).ignoresSafeArea(edges: .top) }
                 pages(top: topHeight + 4, bottom: bottom + Floating.bubbleRoom)
                 if !placing.onMap { top(safeTop).ignoresSafeArea(edges: .top) }
+                sectorPage(safeTop: safeTop, bottom: bottom + Floating.bubbleRoom)
                 if tab == .map { foot(screen: full).padding(.bottom, bottom + Floating.gap).ignoresSafeArea(edges: .bottom) }
             }
             .assistantRoom(lift: tab == .map ? card : 0, hidden: tab == .map && (noRoom || stage == .full || placing.onMap))
@@ -88,6 +90,8 @@ struct SchoolDetailView: View {
         .overlay { photoChooser }
         .modifier(SchoolDetailSheets(screen: self))
         .modifier(SchoolDetailLoading(screen: self))
+        .modifier(AscentHost(flow: ascents))
+        .task { await ascents.loadJournal() }
         .onChange(of: linesLoaded, initial: true) { _, _ in openPending() }
         .onChange(of: stage) { _, _ in map.handled = true }
         .onChange(of: seeds.pendingSchoolId, initial: true) { _, id in if id == school.id { takeSeed() } }
@@ -95,6 +99,7 @@ struct SchoolDetailView: View {
         .onChange(of: moving.failed) { _, failed in placing.error = failed ? L("pr_send_error") : nil }
         .onAppear {
             map.onOpen = { open($0) }
+            ascents.onChanged = { guide.refreshJournal(schoolId: school.id) }
             draft = BoulderDraftStore.load(schoolId: school.id)
             compass.start()
             followUser()
@@ -184,40 +189,64 @@ struct SchoolDetailView: View {
 
     private func pages(top: CGFloat, bottom: CGFloat) -> some View {
         ForEach([SchoolTab.blocks, .weather, .notes].filter { visited.contains($0) }, id: \.self) { t in
-            ScrollViewReader { proxy in
-                ScrollView {
-                    page(t).padding(.top, top).padding(.bottom, bottom)
-                }
-                .refreshable { await Task { await refresh() }.value }
-                .scrollDismissesKeyboard(.interactively)
-                .onChange(of: guide.scrollToSector) { _, key in
-                    guard t == .blocks, let key else { return }
-                    guide.scrollToSector = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { jump(proxy, GuideAnchor.sector(key)) }
-                }
-                .onChange(of: guide.scrollToBlock) { _, id in
-                    guard t == .blocks, let id else { return }
-                    guide.scrollToBlock = nil
-                    jump(proxy, GuideAnchor.id(id))
-                }
+            ScrollView {
+                page(t).padding(.top, top).padding(.bottom, bottom)
             }
+            .refreshable { await Task { await refresh() }.value }
+            .scrollDismissesKeyboard(.interactively)
             .background(Cumbre.bg)
             .ignoresSafeArea(edges: .vertical)
             .opacity(tab == t ? 1 : 0).allowsHitTesting(tab == t).accessibilityHidden(tab != t)
         }
     }
 
-    private func jump(_ proxy: ScrollViewProxy, _ id: String) {
-        withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.2)) }
+    // MARK: - Guía
+
+    @ViewBuilder private func sectorPage(safeTop: CGFloat, bottom: CGFloat) -> some View {
+        if tab == .blocks, let key = guide.openSector, let sector = guide.guideView?.sectors.first(where: { $0.key == key }) {
+            GuideSectorPage(sector: sector, schoolId: school.id, hours: hours(sector), model: guide, safeTop: safeTop, bottom: bottom, actions: guideActions)
+                .transition(.move(edge: .trailing))
+        }
+    }
+
+    /// La mejor hora de ese sector: el servidor la da por la marca del sector en el mapa.
+    private func hours(_ s: GuideSector) -> SectorHours? {
+        guard let name = s.sector, let zone = guide.overviewBlocks.first(where: { $0.type.uppercased() == "ZONE" && $0.name == name }) else { return nil }
+        return sectorHours.sectors?.first { $0.sectorId == zone.id }
+    }
+
+    private var guideActions: GuideActions {
+        GuideActions(
+            onOpen: { lineId, blockId in
+                if let lineId, let found = data.resolve(lineId) { sheet = .stone(found.stone, line: found.line) }
+                else if let b = data.blocks.first(where: { $0.id == blockId }) { sheet = .stone(b, line: nil) }
+            },
+            onShowOnMap: showOnMap,
+            onGrade: { sheet = .grade },
+            onTick: tick,
+            onProject: { h in ascents.toggleProject(lineRef(h), isProject: guide.projectIds.contains(h.lineId ?? "")) }
+        )
+    }
+
+    private func tick(_ h: LineSearchHit) {
+        guard let id = h.lineId else { return }
+        let done = guide.doneIds.contains(id)
+        let stone = data.blocks.first { $0.id == h.blockId }
+        ascents.tap(PendingAscent(ref: lineRef(h), lineName: h.lineName, stoneName: stoneName(h.blockName), photo: h.photoPath, linePath: h.linePath,
+                                  wasProject: guide.projectIds.contains(id), entry: done ? ascents.entry(id, in: stone) : nil), done: done)
+    }
+
+    /// La línea tal como la necesita el diario.
+    private func lineRef(_ h: LineSearchHit) -> JournalLineRef {
+        JournalLineRef(schoolId: h.schoolId, schoolName: h.schoolName, sectorName: h.sectorName, discipline: h.discipline ?? "BOULDER",
+                       blockId: h.blockId, lineId: h.lineId ?? "", viaName: h.lineName ?? h.blockName, grade: h.grade)
     }
 
     @ViewBuilder private func page(_ t: SchoolTab) -> some View {
         switch t {
         case .map: EmptyView()
         case .blocks:
-            SchoolBlocksExplorerView(school: school, model: guide, onShowOnMap: showOnMap) { lineId in
-                if let found = data.resolve(lineId) { sheet = .stone(found.stone, line: found.line) }
-            }
+            GuidePage(school: school, model: guide, hours: hours, actions: guideActions)
         case .weather:
             if let f = vm.forecast {
                 SchoolWeatherTab(school: school, forecast: f) { sheet = .day($0) }

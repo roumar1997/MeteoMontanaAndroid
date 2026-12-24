@@ -78,13 +78,11 @@ struct BlockInfoSheet: View {
             }
     }
     @State var tickedLines: Set<String> = []   // vías marcadas como hechas en esta sesión
-    @State var tickingLine: String?            // vía guardándose ahora
     @State var projectLines: Set<String> = []  // vías marcadas como PROYECTO
     @State var togglingProject: String?         // vía de proyecto guardándose ahora
     @State var showDeleteConfirm = false
-    // Tick pendiente de confirmar: hoja "Publicar en el feed" (desmarcar sigue
-    // siendo toggle directo, sin hoja). Espejo del flujo de SchoolMap.kt.
-    @State var pendingTick: PendingFeedTick? = nil
+    /// Apuntar y corregir ascensos (página «Hecho»).
+    @StateObject var ascents = AscentFlow()
     // Comentarios de la piedra/vías (un fetch por piedra; los hilos filtran).
     @StateObject var commentsStore = LineCommentsStore()
     // Enlaces de beta (un fetch por piedra; los hilos filtran) — Álvaro, 2026-09-15.
@@ -320,24 +318,20 @@ struct BlockInfoSheet: View {
                                                 }
                                             }
                                             .buttonStyle(.plain)
-                                            .disabled(tickingLine != nil || togglingProject != nil)
+                                            .disabled(togglingProject != nil)
                                         }
                                         // Tic: marca/desmarca la vía en tu diario (toggle).
                                         // Al MARCAR, según la preferencia "Publicar
                                         // ascensos en el feed": ASK → hoja de publicar;
                                         // ALWAYS → publica directo; NEVER → solo diario.
                                         Button { onTickTapped(l, index: idx) } label: {
-                                            if tickingLine == l.id {
-                                                ProgressView().scaleEffect(0.7).frame(width: 28, height: 28)
-                                            } else {
-                                                Image(systemName: tickedLines.contains(l.id) ? "checkmark.circle.fill" : "checkmark.circle")
-                                                    .font(.system(size: 20))
-                                                    .foregroundStyle(tickedLines.contains(l.id) ? Cumbre.ok : Cumbre.ink3)
-                                                    .frame(width: 28, height: 28)
-                                            }
+                                            Image(systemName: tickedLines.contains(l.id) ? "checkmark.circle.fill" : "checkmark.circle")
+                                                .font(.system(size: 20))
+                                                .foregroundStyle(tickedLines.contains(l.id) ? Cumbre.ok : Cumbre.ink3)
+                                                .frame(width: 28, height: 28)
                                         }
                                         .buttonStyle(.plain)
-                                        .disabled(tickingLine != nil || togglingProject != nil)
+                                        .disabled(togglingProject != nil)
                                     }
                                     // Qué hace la pastilla del grado: cuántos votos hay y que se puede votar.
                                     if let g = l.grade, !g.isEmpty {
@@ -475,31 +469,9 @@ struct BlockInfoSheet: View {
                 Text("Se borrará del mapa para todos. No se puede deshacer.")
             }
             .task { await loadDone() }
-            // Hoja de publicar el tick en el feed Comunidad (estilo Cumbre).
-            // Cerrar la hoja = no marcar nada.
-            .sheet(item: $pendingTick) { pt in
-                AscentSheet(
-                    lineLabel: feedTickLabel(pt.line, index: pt.index),
-                    lineName: pt.line.name.isEmpty ? L("Vía %@", pt.index + 1) : pt.line.name,
-                    setterGrade: pt.line.grade,
-                    wasProject: pt.wasProject,
-                    votes: community,
-                    onSave: { choice in
-                        pendingTick = nil
-                        Task {
-                            // Primero el diario: el voto de grado solo lo acepta el servidor de quien ya la tiene en él.
-                            await toggle(pt.line, index: pt.index, sessionDate: choice.sessionDate,
-                                         aVista: choice.aVista, alFlash: choice.alFlash, attempts: choice.attempts)
-                            if choice.publish {
-                                publishTickToFeed(pt.line, wasProject: pt.wasProject,
-                                                  caption: choice.caption, photo: choice.photo)
-                            }
-                            if let grade = choice.gradeVote, !pt.line.id.isEmpty {
-                                _ = await community.voteGrade(lineId: pt.line.id, grade: grade)
-                            }
-                        }
-                    })
-            }
+            .task { await ascents.loadJournal() }
+            .onAppear { ascents.onChanged = { Task { await loadDone() } } }
+            .modifier(AscentHost(flow: ascents))
             // Deep-link del diario: hace scroll a la cara que contiene la vía
             // pulsada (sin reordenar las caras → FOTO 1, FOTO 2… en su orden).
             .onAppear {

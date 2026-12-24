@@ -11,10 +11,7 @@ final class SchoolBlocksExplorerModel: ObservableObject {
 
     enum Order: CaseIterable {
         case repeated, rated
-        var label: String { self == .repeated ? L("MÁS REPETIDOS") : L("MEJOR VALORADOS") }
         var shared: LinesOrder { self == .repeated ? .mostRepeated : .bestRated }
-        /// Pestaña de las destacadas de la guía.
-        var tab: String { self == .repeated ? L("Más repetidas") : L("Mejor valoradas") }
     }
 
     /// "Vídeo o encadenes" / "Solo vídeo" / "Solo encadenes" (el sufijo que se añade a la altura para el servidor).
@@ -24,11 +21,6 @@ final class SchoolBlocksExplorerModel: ObservableObject {
         case "_SENDS": return L("Solo encadenes")
         default: return L("Vídeo o encadenes")
         }
-    }
-
-    /// "▶ +1,70" / "▶ −1,70" para cada altura de beta que entiende el servidor.
-    static func betaLabel(_ height: String) -> String {
-        height == BetaHeights.shared.TALL ? "+1,70" : "−1,70"
     }
 
     // Los `didSet` de los datos y filtros recalculan la guía y las destacadas (ver `recompute`).
@@ -42,12 +34,10 @@ final class SchoolBlocksExplorerModel: ObservableObject {
         didSet { if onlyNotDone && doneIds != oldValue { recompute() } }
     }
     @Published private(set) var projectIds: Set<String> = []
-    /// Sectores DESPLEGADOS de la guía (al cargar, solo el primero).
-    @Published var guideOpen: Set<String> = []
+    /// Sector abierto a pantalla completa (su clave).
+    @Published var openSector: String?
     @Published private(set) var loading = true
     @Published private(set) var failed = false
-    /// Vías de la escuela cuyo grado parte la altura (lineId → los dos grados): se pintan en dos colores en las listas.
-    @Published private(set) var splits: [String: GradeSplitInfo] = [:]
     @Published var query = "" { didSet { if query != oldValue { recompute() } } }
     @Published var grades: Set<String> = [] { didSet { if grades != oldValue { recompute() } } }
     /// Alturas de beta marcadas. Vacío = sin filtrar; las dos = cualquier vía con beta.
@@ -62,8 +52,6 @@ final class SchoolBlocksExplorerModel: ObservableObject {
     /// "BOULDER", "ROUTE" o nil (las dos).
     @Published var discipline: String? { didSet { if discipline != oldValue { recompute() } } }
     @Published var order: Order = .repeated { didSet { if order != oldValue { recompute() } } }
-    /// Panel de filtros (grado, beta, orden): plegado por defecto para que se vea antes la lista.
-    @Published var filtersOpen = false
 
     private let loadSchoolLines: LoadSchoolLinesUseCase
     private let loadBetaLineIds: LoadBetaLineIdsUseCase
@@ -102,6 +90,30 @@ final class SchoolBlocksExplorerModel: ObservableObject {
 
     func clearStoneFilter() { grades = []; discipline = nil; betas = [] }
 
+    // MARK: - Qué filtros hay puestos
+
+    /// Con algo buscado o filtrado, la guía enseña solo lo que encaja en vez de los sectores.
+    var isFiltering: Bool {
+        !query.trimmingCharacters(in: .whitespaces).isEmpty || !grades.isEmpty || discipline != nil || withBeta || !faces.isEmpty || onlyNotDone
+    }
+
+    /// Se ha elegido una altura para los vídeos y encadenes.
+    var picksHeight: Bool { betas.contains { $0 != BetaHeights.shared.ANY } }
+
+    /// Cuántos de los de «Más filtros» hay puestos.
+    var moreFilters: Int { [!faces.isEmpty, onlyNotDone, picksHeight].filter { $0 }.count }
+
+    func clearMoreFilters() {
+        faces = []; onlyNotDone = false; betaSource = ""
+        if picksHeight { betas = [] }
+    }
+
+    func clearFilters() {
+        query = ""
+        clearStoneFilter()
+        clearMoreFilters()
+    }
+
     /// Destacadas (más repetidas / mejor valoradas, según `order`) con los mismos filtros; nil = bajando beta.
     /// Se recalculan solo cuando cambian los datos o los filtros (no en cada pintado).
     @Published private(set) var highlights: [LineSearchHit]?
@@ -122,35 +134,10 @@ final class SchoolBlocksExplorerModel: ObservableObject {
         guideView = g
     }
 
-    // MARK: - Marcapáginas
-
-    /// Última piedra con la que hiciste algo en la guía (mapa, vía, marcar, foto). Al volver a BLOQUES se salta a
-    /// ella, como un marcapáginas. Se guarda por escuela, así que sigue ahí aunque salgas y vuelvas a entrar.
-    private(set) var bookmarkBlockId: String?
-
-    private static func bookmarkKey(_ schoolId: String) -> String { "guide.bookmark.\(schoolId)" }
-
-    func setBookmark(schoolId: String, blockId: String) {
-        bookmarkBlockId = blockId
-        UserDefaults.standard.set(blockId, forKey: Self.bookmarkKey(schoolId))
-    }
-
-    /// Despliega el sector de la piedra marcada (si con los filtros actuales sale en la guía) y dice si está.
-    func openBookmarkedSector() -> String? {
-        guard let id = bookmarkBlockId, let view = guideView,
-              let s = view.sectors.first(where: { $0.blocks.contains { $0.blockId == id } }) else { return nil }
-        guideOpen.insert(s.key)
-        return id
-    }
-
     // MARK: - Mapa general, salto a sector y PDF
 
     /// Mapa general de la escuela (imagen). Sale primero la copia guardada y luego, con red, se regenera.
     @Published private(set) var overview: GuideOverview?
-    /// Sector al que la ficha debe desplazarse (tocado en el mapa general). La ficha lo consume y lo pone a nil.
-    @Published var scrollToSector: String?
-    /// Piedra a la que la ficha debe bajar (tocada en el listado del inicio de sector). Se consume y vuelve a nil.
-    @Published var scrollToBlock: String?
     /// Generando el PDF (ruedecita en el botón).
     @Published private(set) var makingPDF = false
 
@@ -177,16 +164,9 @@ final class SchoolBlocksExplorerModel: ObservableObject {
     /// Con red, el mapa general a pantalla completa es un mapa real (se acerca de verdad); sin red, la imagen.
     var isOnline: Bool { AppDependencies.shared.container.networkMonitor?.isOnlineNow() ?? true }
 
-    /// Toca un sector en el mapa general: se despliega y la ficha baja hasta él.
-    func jumpToSector(_ name: String) {
-        guard let s = guideView?.sectors.first(where: { $0.sector == name }) else { return }
-        jumpToSector(key: s.key)
-    }
-
-    /// Lo mismo desde el índice de la guía (por su clave: también vale para «Sin sector»).
-    func jumpToSector(key: String) {
-        guideOpen.insert(key)
-        scrollToSector = key
+    /// Toca un sector en el mapa general: se abre su página.
+    func openSectorNamed(_ name: String) {
+        openSector = guideView?.sectors.first { $0.sector == name }?.key
     }
 
     /// Foto aérea de cada sector (clave del sector → imagen), para el inicio del sector en la guía y en el PDF.
@@ -273,11 +253,6 @@ final class SchoolBlocksExplorerModel: ObservableObject {
             all = try await loadSchoolLines.invoke(schoolId: schoolId, schoolName: schoolName)
             loadedSchool = schoolId
             refreshJournal(schoolId: schoolId)
-            bookmarkBlockId = UserDefaults.standard.string(forKey: Self.bookmarkKey(schoolId))
-            // Los grados partidos por altura son un extra: si falla, las listas salen con el grado de siempre.
-            if let map = try? await AppDependencies.shared.container.getSchoolGradeSplits.invoke(schoolId: schoolId) {
-                splits = map.mapValues { GradeSplitInfo(tall: $0.tallGrade, short: $0.shortGrade) }
-            }
         } catch is CancellationError {
             // La vista se fue a medias: no es un fallo, se reintenta al volver.
         } catch {

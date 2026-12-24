@@ -43,20 +43,28 @@ enum GuideOverviewStore {
         return dir.appendingPathComponent("\(schoolId)-sector-\(safe).png")
     }
 
+    /// Tamaño de la foto aérea de un sector.
+    static let sectorSize = CGSize(width: 1100, height: 520)
+
+    /// Lo que se le pide al mapa para que quepan todas las piedras del sector, con margen.
+    static func sectorRegion(_ stones: [Block]) -> MKCoordinateRegion? {
+        let lats = stones.map(\.lat), lons = stones.map(\.lon)
+        guard let south = lats.min(), let north = lats.max(), let west = lons.min(), let east = lons.max() else { return nil }
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2),
+            span: MKCoordinateSpan(latitudeDelta: max((north - south) * 1.6, 0.0009), longitudeDelta: max((east - west) * 1.6, 0.0013)))
+    }
+
     /// La foto aérea del sector: satélite acercado a SUS piedras, cada una con su icono y su nombre. Con red se
     /// genera y se guarda; sin red, la última copia. nil si no hay piedras con posición.
     static func sectorMap(schoolId: String, key: String, stones: [Block]) async -> UIImage? {
         let url = sectorURL(schoolId, key)
         let spots = stones.filter { $0.lat != 0 || $0.lon != 0 }
         guard !spots.isEmpty else { return UIImage(contentsOfFile: url.path) }
-        let lats = spots.map(\.lat), lons = spots.map(\.lon)
-        let center = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2,
-                                            longitude: (lons.min()! + lons.max()!) / 2)
+        guard let region = sectorRegion(spots) else { return nil }
         let options = MKMapSnapshotter.Options()
-        options.region = MKCoordinateRegion(center: center, span: MKCoordinateSpan(
-            latitudeDelta: max((lats.max()! - lats.min()!) * 1.6, 0.0009),
-            longitudeDelta: max((lons.max()! - lons.min()!) * 1.6, 0.0013)))
-        options.size = CGSize(width: 1100, height: 520)
+        options.region = region
+        options.size = sectorSize
         options.mapType = .satellite
         options.pointOfInterestFilter = .excludingAll
         guard let snap = try? await MKMapSnapshotter(options: options).start() else {

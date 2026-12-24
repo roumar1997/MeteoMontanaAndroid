@@ -369,7 +369,7 @@ final class GuidePDFWriter {
                 let r = CGRect(x: head.midX - w / 2, y: head.minY, width: w, height: photoH)
                 photo.draw(in: r)
                 cg.translateBy(x: r.minX, y: r.minY)
-                TopoPainter.paint(CGContextTarget(cg: cg), vias: face.topoVias, size: r.size,
+                TopoPainter.paint(CGContextTarget(cg: cg), vias: face.topoVias(), size: r.size,
                                   style: .share(scale: r.width / 360.0, badgeOuter: 9, badgeInner: 7.2,
                                                 badgeText: 9.5, startText: 7, fanStart: 9 * 2 + 4, fanEnd: 10.5 * 2 + 4))
                 cg.restoreGState()
@@ -425,7 +425,7 @@ final class GuidePDFWriter {
         cardPath.addClip()
         photo.draw(in: r)
         cg.translateBy(x: r.minX, y: r.minY)
-        TopoPainter.paint(CGContextTarget(cg: cg), vias: face.topoVias, size: r.size,
+        TopoPainter.paint(CGContextTarget(cg: cg), vias: face.topoVias(), size: r.size,
                           style: .share(scale: r.width / 360.0, badgeOuter: 9, badgeInner: 7.2,
                                         badgeText: 9.5, startText: 7, fanStart: 9 * 2 + 4, fanEnd: 10.5 * 2 + 4))
         cg.restoreGState()

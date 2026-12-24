@@ -262,6 +262,10 @@ private struct LineSectorRow: View {
 struct LineResultRow: View {
     let row: LineRow.Line
     let showSchool: Bool
+    /// false cuando el sector ya se lee encima de la lista.
+    var showSector = true
+    /// Lo que va detrás del grado (el ✓ de la guía).
+    var trailing: AnyView?
     let onTap: () -> Void
 
     var body: some View {
@@ -276,7 +280,7 @@ struct LineResultRow: View {
                         // Cierre por nidificación y similares: el detalle se lee al abrir la escuela.
                         if let k = h.restrictionKind { RestrictionMark(kind: k, size: 14) }
                     }
-                    let place = h.place(school: showSchool, sector: !row.inSector, schoolFirst: true)
+                    let place = h.place(school: showSchool, sector: showSector && !row.inSector, schoolFirst: true)
                     if !place.isEmpty { MutedText(place, lines: 2) }
                     let detail = [startTypeLabel(h.startType), h.orientation.flatMap { $0.isEmpty ? nil : aspectLabel($0) }].compactMap { $0 }.joined(separator: " · ")
                     if !detail.isEmpty { MutedText(detail) }
@@ -285,6 +289,7 @@ struct LineResultRow: View {
                 }
                 .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 SplitGradePill(grade: h.grade, lineId: h.lineId)
+                trailing
             }
             .padding(.leading, row.inSector ? 24 : 12).padding(.trailing, 12).padding(.vertical, 9).contentShape(Rectangle())
             .onTapGesture(perform: onTap).accessibilityAddTraits(.isButton)

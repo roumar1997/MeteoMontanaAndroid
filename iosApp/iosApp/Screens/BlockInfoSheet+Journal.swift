@@ -1,9 +1,6 @@
 import SwiftUI
 import Shared
 import CoreLocation
-import UIKit
-import PhotosUI
-import FirebaseAuth
 
 // Ficha de piedra: cargar lo hecho y apuntar o quitar vías del diario (hecha y proyecto).
 
@@ -72,23 +69,13 @@ extension BlockInfoSheet {
         }
     }
 
-    /// Toque en el tic: desmarcar va directo; marcar abre la hoja de ascenso
-    /// (fecha, estilo, grado y el interruptor de Comunidad). Cerrarla = no marcar nada.
+    /// Toque en el ✓: abre la página «Hecho», para apuntarla o corregirla.
     func onTickTapped(_ line: BlockLine, index: Int) {
-        if tickedLines.contains(line.id) {
-            Task { await toggle(line, index: index) }
-            return
-        }
-        // wasProject ANTES del toggle (marcar la quita de proyectos).
-        let wasProject = projectLines.contains(line.id)
-        pendingTick = PendingFeedTick(line: line, index: index, wasProject: wasProject)
-    }
-
-    /// Etiqueta "vía · grado" de la hoja de publicar.
-    func feedTickLabel(_ line: BlockLine, index: Int) -> String {
-        var label = line.name.isEmpty ? "\(lineNoun(block.discipline, capitalised: true)) \(index + 1)" : line.name
-        if let g = line.grade, !g.isEmpty { label += " · \(g)" }
-        return label
+        let done = tickedLines.contains(line.id)
+        let photo = block.facesOrDerived().first { f in f.lines.contains { $0.id == line.id } }?.photoPath
+        ascents.tap(PendingAscent(ref: journalRef(line, index: index), lineName: line.name.isEmpty ? nil : line.name, stoneName: stoneName(block.name),
+                                  photo: photo, linePath: line.linePath, wasProject: projectLines.contains(line.id),
+                                  entry: done ? ascents.entry(line.id, in: block) : nil), done: done)
     }
 
     /// La vía tal como la necesita el diario ("Vía N" si no tiene nombre).
@@ -97,31 +84,6 @@ extension BlockInfoSheet {
             schoolId: block.schoolId, schoolName: schoolName, sectorName: sectorName,
             discipline: block.discipline, blockId: block.id, lineId: line.id,
             viaName: line.name.isEmpty ? L("Vía %@", index + 1) : line.name, grade: line.grade)
-    }
-
-    /// Publica el tick en el feed Comunidad (fire-and-forget). Lógica en `JournalTicker` (compartida con la guía).
-    func publishTickToFeed(_ line: BlockLine, wasProject: Bool,
-                                   caption: String? = nil, photo: UIImage? = nil) {
-        JournalTicker.publish(journalRef(line, index: 0), wasProject: wasProject, caption: caption, photo: photo)
-    }
-
-    /// Marca/DESMARCA la vía en tu diario (toggle). La lógica (cola sin red, legado por nombre…) vive en
-    /// `JournalTicker`; aquí solo se actualiza el estado de la hoja. Espejo del toggle de Android.
-    func toggle(_ line: BlockLine, index: Int, sessionDate: String? = nil,
-                aVista: Bool = false, alFlash: Bool = false, attempts: Int? = nil) async {
-        tickingLine = line.id
-        let ref = journalRef(line, index: index)
-        if tickedLines.contains(line.id) {
-            tickedLines.remove(line.id)
-            await JournalTicker.unmarkDone(ref)
-        } else {
-            let wasProject = projectLines.contains(line.id)
-            projectLines.remove(line.id)
-            tickedLines.insert(line.id)
-            await JournalTicker.markDone(ref, wasProject: wasProject, sessionDate: sessionDate,
-                                         aVista: aVista, alFlash: alFlash, attempts: attempts)
-        }
-        tickingLine = nil
     }
 
     /// Marca/DESMARCA la vía como PROYECTO. No hace nada si ya está HECHA (la UI ya oculta el botón).
