@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.meteomontana.android.domain.util.WeatherFrames
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.UserLocation
@@ -119,7 +120,7 @@ private fun RadarMap(state: RadarUiState, frame: RadarFrameUi?, look: RadarLook,
     val pins = remember(state.onMap, look.showSchools) { if (look.showSchools) WeatherPins.radar(state.onMap) else emptyList() }
     PinMap(
         pins, painter, map, onSelect = { id -> look.school = state.onMap.schools.firstOrNull { it.id == id } }, modifier = Modifier.fillMaxSize(),
-        userLat = me?.lat, userLon = me?.lon, frame = WeatherPins.spain.takeIf { top > 0.dp && bottom > 0.dp }, frameKey = "spain",
+        userLat = me?.lat, userLon = me?.lon, frame = WeatherFrames.spain.takeIf { top > 0.dp && bottom > 0.dp }, frameKey = "spain",
         padding = PinMapPadding(top, bottom, sides = 6.dp),
         raster = state.bounds?.let { b -> MapRaster(b.north, b.south, b.east, b.west, frame?.bitmap, look.strength) },
         onTapEmpty = { look.school = null; look.tuning = false }

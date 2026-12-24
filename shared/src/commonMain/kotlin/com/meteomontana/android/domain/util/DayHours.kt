@@ -63,6 +63,9 @@ object Daylight {
     private const val HORIZON_DEGREES = -0.83
     private const val AXIAL_TILT = 23.44
 
+    /** Para iOS, que no ve los valores por defecto. */
+    fun isNightInSpain(time: String, lat: Double, lon: Double): Boolean = isNight(time, lat, lon)
+
     /** [time] es hora local del sitio («2026-12-24T19:00»); [zone], la suya. */
     fun isNight(time: String, lat: Double, lon: Double, zone: TimeZone = TimeZone.of("Europe/Madrid")): Boolean {
         val at = runCatching { LocalDateTime.parse(time.take(MINUTE_CHARS)) }.getOrNull() ?: return false

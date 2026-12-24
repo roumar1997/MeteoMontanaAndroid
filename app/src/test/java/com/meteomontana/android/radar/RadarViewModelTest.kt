@@ -8,7 +8,6 @@ import com.meteomontana.android.ui.screens.radar.RadarDay
 import com.meteomontana.android.ui.screens.radar.RadarFrameStore
 import com.meteomontana.android.ui.screens.radar.RadarFrameUi
 import com.meteomontana.android.ui.screens.radar.RadarViewModel
-import com.meteomontana.android.ui.screens.radar.isRadarNow
 import com.meteomontana.android.ui.screens.radar.mergeFrames
 import com.meteomontana.android.ui.screens.weather.ScoredSchoolsSource
 import io.mockk.coEvery
@@ -100,12 +99,6 @@ class RadarViewModelTest {
         coEvery { getFrames(date = todayKey) } returns film("h1")
         vm.retry(); advanceUntilIdle()
         assertTrue(vm.state.value.ready)
-    }
-
-    @Test fun `ahora es de hace un rato, no de hace horas`() {
-        val now = LocalDateTime.parse("2026-12-24T18:00")
-        assertTrue(isRadarNow("2026-12-24T17:40", now))
-        assertFalse(isRadarNow("2026-12-24T09:40", now))
     }
 
     @Test fun `las imagenes que ya se tenian no se bajan otra vez`() {

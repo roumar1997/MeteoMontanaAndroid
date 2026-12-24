@@ -53,22 +53,9 @@ final class ProfileJournalModel: ObservableObject {
     /// Primero las guardadas y luego las de ahora con su nota. Sin red el mapa sigue sirviendo.
     private func loadPlaces() async {
         guard state.places.schools.isEmpty else { return }
-        var schools = (try? await c.cachedSchools?.load()) ?? []
-        if !schools.isEmpty { place(schools, [:]) }
-        if let fresh = try? await c.getSchools.invoke(region: nil, style: nil, rockType: nil, lat: nil, lon: nil, radioKm: nil), !fresh.isEmpty { schools = fresh }
-        guard !schools.isEmpty else { return }
-        var scores = [String: SchoolScore]()
-        // De 50 en 50: es lo que admite el servidor en cada petición.
-        for start in stride(from: 0, to: schools.count, by: 50) {
-            let ids = schools[start..<min(start + 50, schools.count)].map { $0.id }
-            for score in (try? await c.getTodayScores.invoke(ids: ids)) ?? [] { scores[score.id] = score }
-        }
-        place(schools, scores)
+        await ScoredSchoolsSource.load { places in state = state.placed(places: places, today: todayIso()) }
+        guard !state.places.schools.isEmpty else { return }
         await shareAchievements()
-    }
-
-    private func place(_ schools: [School], _ scores: [String: SchoolScore]) {
-        state = state.placed(places: ScoredSchools(schools: schools, scores: scores), today: todayIso())
     }
 
     private func loadRarity() async {

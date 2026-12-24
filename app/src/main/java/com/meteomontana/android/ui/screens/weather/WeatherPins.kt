@@ -5,8 +5,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
-import com.meteomontana.android.domain.model.UserLocation
-import com.meteomontana.android.domain.util.GeoFrame
 import com.meteomontana.android.ui.components.PinKey
 import com.meteomontana.android.ui.components.SchoolsPinPainter
 import com.meteomontana.android.ui.components.blockBitmap
@@ -44,25 +42,6 @@ internal object WeatherPins {
 
     /** El id de la piedra si el punto tocado es de una; null si es una escuela. */
     fun stoneIdOf(pin: String): String? = pin.takeIf { it.startsWith("$STONE$SEP") }?.substringAfter(SEP)
-
-    /** Alrededor de quien mira: unos kilómetros, para reconocer dónde está. */
-    fun around(me: UserLocation) = GeoFrame(me.lat - NEAR_LAT, me.lon - NEAR_LON, me.lat + NEAR_LAT, me.lon + NEAR_LON)
-
-    /** Todo lo que tiene la escuela; sin piedras todavía, su sitio y un poco alrededor. */
-    fun around(lat: Double, lon: Double, stones: List<Block>): GeoFrame {
-        val lats = stones.map { it.lat }.ifEmpty { listOf(lat) }
-        val lons = stones.map { it.lon }.ifEmpty { listOf(lon) }
-        val pad = if (stones.isEmpty()) SCHOOL_PAD else STONES_PAD
-        return GeoFrame(lats.min() - pad, lons.min() - pad, lats.max() + pad, lons.max() + pad)
-    }
-
-    /** La península, Baleares y un poco de mar: por donde entra la lluvia. */
-    val spain = GeoFrame(south = 35.7, west = -9.8, north = 44.0, east = 4.5)
-
-    private const val NEAR_LAT = 0.045
-    private const val NEAR_LON = 0.06
-    private const val SCHOOL_PAD = 0.012
-    private const val STONES_PAD = 0.0012
 }
 
 /** Los puntos de las escuelas y, además, los dibujos del mapa de una escuela (piedras, parkings y sectores). */

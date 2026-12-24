@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.RadarBounds
 import com.meteomontana.android.domain.usecase.radar.GetRadarFramesUseCase
+import com.meteomontana.android.domain.util.RadarFilm
+import com.meteomontana.android.domain.util.nowInSpain
 import com.meteomontana.android.ui.screens.weather.ScoredSchoolsSource
 import com.meteomontana.android.util.AppText
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -91,7 +93,7 @@ class RadarViewModel @Inject constructor(
         job = viewModelScope.launch {
             try {
                 val film = getRadarFrames(date = date.format(FILE_DATE))
-                val kept = film.frames.filterIndexed { i, _ -> radarKeepsFrame(i, film.frames.size) }.map { RadarFrameUi(it.ts, it.capturedAt) }
+                val kept = film.frames.filterIndexed { i, _ -> RadarFilm.keeps(i, film.frames.size) }.map { RadarFrameUi(it.ts, it.capturedAt) }
                 val frames = mergeFrames(kept, known)
                 _state.update {
                     it.copy(loading = false, framesLoading = frames.any { f -> f.bitmap == null }, bounds = film.bounds, frames = frames, upToDate = day == RadarDay.HOY && frames.isNow())
@@ -130,7 +132,7 @@ class RadarViewModel @Inject constructor(
         merged().filter { it.bitmap != null }
     }
 
-    private fun List<RadarFrameUi>.isNow() = lastOrNull()?.let { isRadarNow(it.capturedAt, now()) } == true
+    private fun List<RadarFrameUi>.isNow() = lastOrNull()?.let { RadarFilm.isNow(it.capturedAt, nowInSpain()) } == true
 
     private fun dateOf(day: RadarDay): LocalDate = now().toLocalDate().let { if (day == RadarDay.HOY) it else it.minusDays(1) }
 

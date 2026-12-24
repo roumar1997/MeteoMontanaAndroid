@@ -103,7 +103,7 @@ struct RouteFields: View {
     @Binding var d: RouteDraft
     var body: some View {
         FieldTitle(L("bd_grade"))
-        GradeGrid(selected: $d.grades)
+        WorkoutGradeGrid(selected: $d.grades)
         FieldTitle(L("wk_how"))
         Choices {
             ChoicePill(L("gym_style_partner"), d.partner) { d.partner = true }
@@ -135,7 +135,7 @@ struct BoardFields: View {
             Choices { ForEach(d.tilts, id: \.self) { a in ChoicePill("\(a)°", d.angle == a) { d.tilt(a) } } }
         }
         FieldTitle(L("bd_grade"))
-        GradeGrid(selected: $d.grades)
+        WorkoutGradeGrid(selected: $d.grades)
         AscentHow(value: how, withOnsight: false).padding(.top, 6)
         MenuCard {
             HStack(spacing: 10) {
@@ -221,7 +221,7 @@ private struct Choices<Content: View>: View {
 }
 
 /// Todos los grados en su color; se elige uno, o dos seguidos para un grado doble (6b+/6c).
-private struct GradeGrid: View {
+private struct WorkoutGradeGrid: View {
     @Binding var selected: [String]
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {

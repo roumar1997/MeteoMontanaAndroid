@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.meteomontana.android.domain.util.WeatherFrames
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.LocalBubbleLift
 import com.meteomontana.android.ui.components.LocalTabBarInset
@@ -95,7 +96,7 @@ fun WeatherScreen(visible: Boolean, exits: WeatherExits, header: @Composable () 
             if (stage != TodayStage.FULL) Box(Modifier.align(Alignment.End).padding(end = 10.dp)) {
                 WeatherMapControls(map) {
                     viewModel.choose(null)
-                    state.me?.let { map.fit(WeatherPins.around(it)) } ?: access.request()
+                    state.me?.let { map.fit(WeatherFrames.aroundMe(it.lat, it.lon)) } ?: access.request()
                 }
             }
         }
@@ -131,7 +132,7 @@ private fun WeatherMap(state: WeatherUiState, map: PinMapState, top: Dp, bottom:
     val place = state.place
     val school = place?.let { p -> state.onMap.schools.firstOrNull { it.id == p.id } }
     val frame = remember(place, school, state.stones, state.me) {
-        if (place == null) state.me?.let(WeatherPins::around) else school?.let { WeatherPins.around(it.lat, it.lon, state.stones) }
+        if (place == null) state.me?.let { WeatherFrames.aroundMe(it.lat, it.lon) } else school?.let { WeatherFrames.aroundSchool(it.lat, it.lon, state.stones) }
     }
     PinMap(
         pins, painter, map, onPin, Modifier.fillMaxSize(), userLat = state.me?.lat, userLon = state.me?.lon,

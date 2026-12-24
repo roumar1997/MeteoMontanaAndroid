@@ -92,7 +92,7 @@ extension SchoolDetailView {
         case .restrictions:
             if let ui = restrictions.ui { RestrictionsSheet(items: ui.restrictions.active, blocks: ui.blocks) }
         case .propose: ProposeChooseSheet(hasDraft: draft != nil) { propose($0) }
-        case .day(let day): DayDetailView(day: day, allHours: vm.forecast?.hours ?? [])
+        case .day(let day): if let f = vm.forecast { DayDetailView(forecast: f, place: school.name, day: day) }
         case .offlinePhotos(let offer):
             OfflinePhotosSheet(offer: offer) { sheet = nil; Task { await vm.descargarFotosOffline(offer) } }
         case .place, .stone, .editLines, .assignSector, .manage, .delete: stoneContent(which)
