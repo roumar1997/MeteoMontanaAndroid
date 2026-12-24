@@ -2,7 +2,6 @@ package com.meteomontana.android.ui.screens.share
 
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material.icons.outlined.CropPortrait
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable

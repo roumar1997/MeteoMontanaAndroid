@@ -36,7 +36,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -231,20 +230,6 @@ fun SkeletonProfile() {
     }
 }
 
-/** Tiempo: tarjeta del día de hoy + filas de días. */
-@Composable
-fun SkeletonWeather() = SkeletonScreen {
-    Bone(120.dp, 11.dp)
-    Bone(null, 150.dp)
-    repeat(7) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Bone(44.dp, 14.dp); BoneCircle(28.dp)
-            Box(Modifier.weight(1f)) { Bone(null, 10.dp) }
-            Bone(50.dp, 14.dp)
-        }
-    }
-}
-
 /** Ficha de escuela al abrir: puntuación, 16 h y pestañas. */
 @Composable
 fun SkeletonSchoolDetail() = SkeletonScreen {
@@ -261,15 +246,6 @@ fun SkeletonSchoolDetail() = SkeletonScreen {
         repeat(4) { Box(Modifier.weight(1f)) { Bone(null, 30.dp, RoundedCornerShape(50)) } }
     }
     Bone(null, 220.dp)
-}
-
-/** Formulario (editar perfil, enviar escuela…): etiqueta + campo, varias veces. */
-@Composable
-fun SkeletonForm(fields: Int = 5) = SkeletonScreen {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BoneCircle(84.dp) }
-    repeat(fields) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Bone(90.dp, 10.dp); Bone(null, 40.dp) }
-    }
 }
 
 /** Hueco de una foto mientras llega: tono cálido de piedra con brillo (luego, el color medio de cada foto). */

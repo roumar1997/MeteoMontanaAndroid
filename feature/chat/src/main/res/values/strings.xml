@@ -38,14 +38,12 @@
     <string name="group_chat_screen_v2_ya_no_eres_miembro_de">Ya no eres miembro de este grupo</string>
     <string name="share_group_invite">🧗 Te invito a la quedada *%1$s* en Cumbre\n👉 Únete desde aquí:\n%2$s</string>
     <string name="share_utils_v3_invitar_al_grupo">Invitar al grupo</string>
-    <string name="new_group_screen_v2_volver">Volver</string>
     <string name="new_group_screen_v2_nuevo_grupo">Nuevo grupo</string>
     <string name="new_group_screen_v2_nombre_del_grupo">Nombre del grupo</string>
     <string name="new_group_screen_v2_elige_miembros_1_s">Elige a quién metes · %1$s</string>
     <string name="new_group_screen_v2_buscar_contacto">Buscar contacto</string>
     <string name="new_group_screen_sigue_a_alguien_o">Sigue a alguien (o que te sigan) para añadir miembros.</string>
     <string name="new_group_screen_v2_ningun_contacto_coincide_con_1">Ningún contacto coincide con «%1$s».</string>
-    <string name="new_group_screen_v2_seleccionado">Seleccionado</string>
     <string name="new_group_screen_v2_crear_grupo">Crear grupo</string>
     <string name="chat_reply">Responder</string>
     <string name="chat_copy">Copiar</string>

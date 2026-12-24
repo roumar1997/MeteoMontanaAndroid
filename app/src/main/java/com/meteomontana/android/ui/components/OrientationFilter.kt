@@ -1,7 +1,5 @@
 package com.meteomontana.android.ui.components
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.usecase.community.GetSchoolOrientationsUseCase

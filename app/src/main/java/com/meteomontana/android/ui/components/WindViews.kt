@@ -58,11 +58,3 @@ internal fun GustText(kmh: Int, text: String, fontSize: TextUnit) {
         )
     }
 }
-
-/** El punto cardinal en el idioma de la app (en inglés, oeste es «W»). */
-@Composable
-internal fun compassLabel(fromDegrees: Int): String {
-    val point = WindGuide.compassFrom(fromDegrees)
-    val english = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "en"
-    return if (english) point.replace('O', 'W') else point
-}

@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.PrivateProfile
-import com.meteomontana.android.ui.components.HelpButton
+import com.meteomontana.android.ui.components.HelpIcon
 import com.meteomontana.android.ui.components.LocalFeatureFlags
 import com.meteomontana.android.ui.components.LocalSheetInsets
 import com.meteomontana.android.ui.components.RewardsViewModel
@@ -93,7 +93,7 @@ private fun MyProfile(s: ProfileUiState.Success, vm: ProfileViewModel, visible: 
 @Composable
 private fun MyProfileBar(p: PrivateProfile, gymsOn: Boolean, onBack: (() -> Unit)?, go: (Destination) -> Unit, onWorkout: () -> Unit) = FloatingHeader {
     if (onBack != null) FloatingHeaderIcon(CumbreIcons.ChevronLeft, stringResource(com.meteomontana.android.feature.chat.R.string.common_back), onBack)
-    else HelpButton(topicKey = "profile", compact = true, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    else HelpIcon("profile")
     FloatingHeaderIcon(CumbreIcons.Backpack, stringResource(R.string.pf_gear), { go(Destination.ProfileGear) })
     FloatingHeaderIcon(CumbreIcons.Share, stringResource(R.string.pf_share), { go(Destination.ShareProfile(p.uid)) })
     FloatingHeaderIcon(CumbreIcons.Gear, stringResource(R.string.pf_settings), { go(Destination.ProfileSettings) })

@@ -14,7 +14,6 @@ import androidx.core.content.FileProvider
 import com.meteomontana.android.domain.usecase.journal.JournalStatsCalculator
 import java.io.File
 import com.meteomontana.android.core.ui.R
-import androidx.compose.ui.res.stringResource
 
 /* Paleta Cumbre (= ShareProfileImage/ShareLineImage). */
 private const val PAPER = 0xFFFAF7F2.toInt()

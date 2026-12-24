@@ -28,7 +28,6 @@ import com.meteomontana.android.domain.model.DrawOp
 import com.meteomontana.android.domain.util.TopoLineData
 import com.meteomontana.android.domain.util.renderTopo
 import com.meteomontana.android.ui.components.parseLineStroke
-import org.json.JSONArray
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.core.ui.R
 
@@ -46,23 +45,6 @@ fun TopoLine.toLineData(strokeWidthPx: Float = 5f) = TopoLineData(
     points = points.map { it.x to it.y },
     strokeWidthPx = strokeWidthPx
 )
-
-/** Convierte el JSON `bloquesJson` (formato contribución BOULDER) a lista de TopoLine. */
-fun parseBloquesJson(bloquesJson: String?): List<TopoLine> {
-    if (bloquesJson.isNullOrBlank()) return emptyList()
-    return try {
-        val arr = JSONArray(bloquesJson)
-        (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            TopoLine(
-                name = o.optString("name").takeIf { it.isNotEmpty() && it != "null" },
-                grade = o.optString("grade").takeIf { it.isNotEmpty() && it != "null" },
-                startType = o.optString("startType").takeIf { it.isNotEmpty() && it != "null" },
-                points = parseLineStroke(o.optString("linePath")).points
-            )
-        }
-    } catch (_: Throwable) { emptyList() }
-}
 
 /** Convierte la lista de `BlockLine` del backend a lista de TopoLine. */
 fun List<BlockLine>.toTopoLines(): List<TopoLine> = map { line ->

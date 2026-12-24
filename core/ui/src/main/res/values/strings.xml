@@ -86,9 +86,6 @@
     <string name="share_conditions_image_proximas_16_horas">PRÓXIMAS 16 HORAS</string>
     <string name="share_conditions_image_v2_cumbre">⛰ CUMBRE</string>
     <string name="common_share">Compartir</string>
-    <string name="w_done_caps">HECHO</string>
-    <string name="w_ascent">Ascenso</string>
-    <string name="w_boulder_caps2">BLOQUE</string>
     <string name="share_utils_v4_perfil_de_en_cumbre_n">Perfil de %1$s en Cumbre:\n</string>
     <string name="share_utils_v3_compartir_perfil">Compartir perfil</string>
     <string name="share_profile_image_v2_escala_conmigo_en_cumbre">ESCALA CONMIGO EN CUMBRE</string>
@@ -122,9 +119,9 @@
     <string name="share_utils_v4_ndescarga_cumbre_n">\nDescarga Cumbre:\n</string>
     <string name="share_utils_v3_compartir_escuela">Compartir escuela</string>
     <string name="guide_exit">Salir</string>
+    <string name="guide_more">Más ayuda</string>
     <string name="guide_next">Siguiente</string>
     <string name="guide_done">Entendido</string>
-    <string name="guide_help">Ayuda</string>
     <string name="guides_toggle_title">Explicarme cada pantalla</string>
     <string name="guides_toggle_hint">Un “?” parpadea la primera vez que entras.</string>
     <string name="verified">Verificado</string>
@@ -134,8 +131,6 @@
     <string name="gear_crashpad">Crashpads</string>
     <string name="gear_crashpads">Crashpads</string>
     <string name="gear_ropes">Cuerdas</string>
-    <string name="w_less">Menos</string>
-    <string name="w_more">Más</string>
     <string name="meetup_gear_sheet_title">¿Qué llevas tú?</string>
     <string name="common_close">Cerrar</string>
     <string name="meetup_gear_sheet_none">Aquí no hace falta llevar material.</string>
@@ -143,8 +138,6 @@
     <string name="meetup_gear_sheet_nobody">Nadie lo lleva todavía</string>
     <string name="meetup_gear_sheet_only_you">Solo tú</string>
     <string name="meetup_gear_sheet_group_of">%1$d de %2$d del grupo lo llevan</string>
-    <string name="help_sheet_v2_ayuda_2">Ayuda</string>
-    <string name="help_sheet_v2_ayuda">AYUDA</string>
     <string name="help_sheet_v2_sugerir_algo_reportar_un_fallo">Sugerir algo / reportar un fallo</string>
     <string name="help_sheet_v3_pistas_reactivadas_vuelve_a_cada">Pistas reactivadas — vuelve a cada pantalla para verlas</string>
     <string name="profile_show_hints">Volver a ver las pistas</string>
@@ -154,9 +147,7 @@
     <string name="help_sheet_escribe_aqui">Escribe aquí…</string>
     <string name="help_sheet_v2_no_se_pudo_enviar_intentalo">No se pudo enviar. Inténtalo otra vez.</string>
     <string name="help_sheet_v2_enviar">Enviar</string>
-    <string name="help_sheet_v2_cancelar">CANCELAR</string>
     <string name="share_conditions_head">%1$s — condiciones en Cumbre</string>
-    <string name="add_block_sheet_v3_via">VÍA</string>
     <string name="stats_streak_weeks_short">%1$d sem</string>
     <string name="share_meetup_participants">%1$d participantes</string>
     <string name="share_meetup_name">Quedada: %1$s</string>
@@ -172,9 +163,6 @@
     <string name="hold_color_marron">Marron</string>
     <string name="hold_color_gris">Gris</string>
     <string name="hold_color_negro">Negro</string>
-    <string name="feed_kind_new_line_boulder">BLOQUE NUEVO</string>
-    <string name="feed_kind_new_line_route">VÍA NUEVA</string>
-    <string name="feed_kind_new_line_generic">ASCENSO NUEVO</string>
     <string name="topo_photo_canvas_v2_foto">Foto</string>
     <string name="topo_photo_viewer_v2_foto_de_la_piedra">Foto de la piedra</string>
     <string name="schools_card_no_score">Sin nota</string>

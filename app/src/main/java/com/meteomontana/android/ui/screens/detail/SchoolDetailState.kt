@@ -1,37 +1,11 @@
 package com.meteomontana.android.ui.screens.detail
 
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.data.api.dto.ContributionRequest
-import com.meteomontana.android.data.api.dto.CreateBlockRequest
 import com.meteomontana.android.data.stats.MonthlyStats
-import com.meteomontana.android.data.stats.MonthlyStatsRepository
-import com.meteomontana.android.data.saved.SavedSchoolRepository
-import com.meteomontana.android.domain.model.FileRef
-import com.meteomontana.android.domain.port.FileReader
-import com.meteomontana.android.domain.port.PhotoUploader
 import com.meteomontana.android.domain.model.Block
-import com.meteomontana.android.domain.util.FotosDeEscuela
 import com.meteomontana.android.domain.model.Forecast
 import com.meteomontana.android.domain.model.Note
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.journal.journalViaKey
-import com.meteomontana.android.domain.usecase.blocks.CreateBlockUseCase
-import com.meteomontana.android.domain.usecase.blocks.DeleteBlockUseCase
-import com.meteomontana.android.domain.usecase.blocks.GetBlocksUseCase
-import com.meteomontana.android.domain.usecase.favorites.AddFavoriteUseCase
-import com.meteomontana.android.domain.usecase.favorites.RemoveFavoriteUseCase
-import com.meteomontana.android.domain.usecase.notes.CreateNoteUseCase
-import com.meteomontana.android.domain.usecase.notes.GetNotesUseCase
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 // Estado de la ficha de escuela, la oferta de fotos sin conexión y qué vías de una piedra tienes hechas.
 

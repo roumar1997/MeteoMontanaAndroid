@@ -65,7 +65,6 @@
     <string name="bd_unnamed">Unnamed</string>
     <string name="bd_best">best: %1$s</string>
     <string name="bd_at_flash">flash</string>
-    <string name="bd_in">in %1$s</string>
     <string name="bd_edit">Edit this day</string>
     <string name="bd_delete">Delete this day</string>
     <string name="bd_delete_note">It’s removed from your history.</string>
@@ -101,7 +100,6 @@
     <string name="wk_remove_all">Remove that day’s session</string>
     <string name="wk_remove">Remove %1$s</string>
     <string name="wk_not_here">That day was logged on another phone and isn’t here yet. Go online and try again.</string>
-    <string name="gv_home_failed">Couldn’t change your gym</string>
     <plurals name="gv_ascents">
         <item quantity="one">%1$d ascent</item>
         <item quantity="other">%1$d ascents</item>

@@ -113,35 +113,6 @@ fun schoolBitmap(label: String): Bitmap {
     return bmp
 }
 
-/** Cuadrado azul con "P" blanca — símbolo internacional de parking. */
-fun parkingBitmap(): Bitmap {
-    val size = 64
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-
-    // Fondo azul redondeado
-    val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#1a56db") }
-    c.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), 10f, 10f, bg)
-
-    // Borde blanco
-    val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = android.graphics.Color.WHITE
-        strokeWidth = 3f
-    }
-    c.drawRoundRect(RectF(1.5f, 1.5f, size - 1.5f, size - 1.5f), 9f, 9f, stroke)
-
-    // "P" blanca
-    val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
-        textSize = 34f
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-    }
-    c.drawText("P", size / 2f, size / 2f + 12f, txt)
-    return bmp
-}
-
 /**
  * Pin de piedra (BLOCK). Polígono irregular terra con el nombre dentro.
  * Usa el mismo helper compartido que el mapa del admin para coherencia visual.
@@ -212,32 +183,6 @@ fun blockKindBitmap(ctx: android.content.Context, label: String, discipline: Str
         typeface = Typeface.DEFAULT_BOLD
     }
     c.drawText(short, cx, cy - (txt.ascent() + txt.descent()) / 2f, txt)
-    return bmp
-}
-
-/** Pin verde para zonas (tipo ZONE). */
-fun zoneBitmap(): Bitmap {
-    val size = 68
-    // Altura doble: el dibujo va en la mitad SUPERIOR y la inferior queda
-    // transparente → como el ancla del Marker es el centro del bitmap, el
-    // globo se ve DESPLAZADO hacia arriba (pin real), sin tapar la piedra.
-    val bmp = Bitmap.createBitmap(size, size * 2, Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.parseColor("#3F6B4A") }
-    val cx = size / 2f; val cy = size / 2f - 5f; val r = 27f
-    c.drawCircle(cx, cy, r, fill)
-    val path = android.graphics.Path().apply {
-        moveTo(cx - 10f, cy + r - 5f)
-        lineTo(cx, cy + r + 13f)
-        lineTo(cx + 10f, cy + r - 5f)
-        close()
-    }
-    c.drawPath(path, fill)
-    val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
-        textSize = 26f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
-    }
-    c.drawText("S", cx, cy + 9f, txt)
     return bmp
 }
 

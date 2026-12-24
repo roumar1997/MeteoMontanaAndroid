@@ -38,14 +38,12 @@
     <string name="group_chat_screen_v2_ya_no_eres_miembro_de">You\'re no longer a member of this group</string>
     <string name="share_group_invite">🧗 I invite you to the meetup *%1$s* on Cumbre\n👉 Join from here:\n%2$s</string>
     <string name="share_utils_v3_invitar_al_grupo">Invite to the group</string>
-    <string name="new_group_screen_v2_volver">Back</string>
     <string name="new_group_screen_v2_nuevo_grupo">New group</string>
     <string name="new_group_screen_v2_nombre_del_grupo">Group name</string>
     <string name="new_group_screen_v2_elige_miembros_1_s">Choose who to add · %1$s</string>
     <string name="new_group_screen_v2_buscar_contacto">Search contact</string>
     <string name="new_group_screen_sigue_a_alguien_o">Follow someone (or have them follow you) to add members.</string>
     <string name="new_group_screen_v2_ningun_contacto_coincide_con_1">No contact matches «%1$s».</string>
-    <string name="new_group_screen_v2_seleccionado">Selected</string>
     <string name="new_group_screen_v2_crear_grupo">Create group</string>
     <string name="chat_reply">Reply</string>
     <string name="chat_copy">Copy</string>

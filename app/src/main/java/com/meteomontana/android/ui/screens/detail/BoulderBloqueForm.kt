@@ -41,9 +41,6 @@ data class BoulderFaceForm(
     val orientation: String? = null
 )
 
-/** Rumbos válidos de orientación (= AspectChip / OrientationFilter). */
-val BOULDER_ASPECTS = com.meteomontana.android.domain.util.Aspect.ALL
-
 /**
  * F: {"block":"NE","faces":{"0":"N"}} — la orientación que marca el autor al
  * proponer se convierte en su PRIMER voto al aprobarse (la comunidad puede

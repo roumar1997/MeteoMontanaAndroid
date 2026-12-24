@@ -1,7 +1,6 @@
 package com.meteomontana.android.ui.components
 
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.graphics.Color
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.util.Geo

@@ -1,31 +1,7 @@
 package com.meteomontana.android.ui.screens.schools
 
 import com.meteomontana.android.R
-import com.meteomontana.android.util.toUserMessage
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.port.LocationProvider
-import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.model.School
-import com.meteomontana.android.domain.usecase.favorites.GetMyFavoritesUseCase
-import com.meteomontana.android.domain.usecase.notifications.GetMyNotificationsUseCase
-import com.meteomontana.android.domain.model.RangeScore
-import com.meteomontana.android.domain.usecase.schools.GetRangeScoresUseCase
-import com.meteomontana.android.domain.usecase.schools.SchoolFilterEngine
-import com.meteomontana.android.domain.usecase.schools.GetSchoolCatalogUseCase
-import com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import javax.inject.Inject
-import com.meteomontana.android.domain.util.Geo
 import com.meteomontana.android.ui.screens.detail.BOULDER_GRADES
 
 // Tipos de la pantalla Escuelas: filtros, orden, pestañas, grupos de Vías/Bloques y estado de la lista.
@@ -50,7 +26,6 @@ enum class SortBy(@androidx.annotation.StringRes val labelRes: Int) {
     Distance(R.string.sort_nearest)
 }
 
-val DISTANCE_OPTIONS = listOf<Double?>(null, 50.0, 100.0, 150.0, 200.0, 250.0, 300.0, 350.0, 400.0, 450.0, 500.0)
 // Alfabético, como iOS.
 val ROCK_TYPES       = listOf("Granito", "Caliza", "Arenisca", "Basalto", "Conglomerado", "Pizarra")
 

@@ -154,12 +154,6 @@ internal fun ParkingShapeIcon() {
         androidx.compose.ui.res.painterResource(R.drawable.ic_map_parking), null, Modifier.size(26.dp))
 }
 
-/** Polígono irregular terra — la forma real del marcador de piedra. */
-@Composable
-internal fun StoneShapeIcon() {
-    MapButtonIcon(R.drawable.ic_btn_rocks, null, size = 22.dp)
-}
-
 /** Círculo verde con S — la forma real del marcador de zona/sector. */
 @Composable
 internal fun ZoneShapeIcon() {

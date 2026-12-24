@@ -1,10 +1,9 @@
 package com.meteomontana.android.ui.guide
 
+import com.meteomontana.android.ui.components.HelpSheet
 import com.meteomontana.android.ui.components.floating.floatingCardColor
 import com.meteomontana.android.ui.theme.Sans
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -13,7 +12,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -33,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +110,7 @@ fun GuideHost(key: String, modifier: Modifier = Modifier.fillMaxSize(), content:
         }
     }
     var origin by remember { mutableStateOf(Offset.Zero) }
+    var moreHelp by remember { mutableStateOf(false) }
     Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
         content()
         val guide = if (controller.isMine(key, controller.activeKey)) controller.guide else null
@@ -123,10 +121,13 @@ fun GuideHost(key: String, modifier: Modifier = Modifier.fillMaxSize(), content:
                 position = controller.index + 1,
                 total = guide.steps.size,
                 hole = controller.targets[step.target]?.translate(-origin),
+                last = controller.index == guide.steps.lastIndex && !controller.hasNext,
                 onNext = controller::next,
-                onStop = controller::stop
+                onStop = controller::stop,
+                onMore = { controller.stop(); moreHelp = true }
             )
         }
+        if (moreHelp) HelpSheet(topicKey = key, onDismiss = { moreHelp = false })
     }
 }
 
@@ -137,8 +138,11 @@ private fun GuideOverlay(
     total: Int,
     /** null = ese elemento no está en pantalla ahora: la tarjeta sale centrada, sin foco. */
     hole: Rect?,
+    /** No viene nada detrás: en vez de «Salir» se ofrece la ayuda escrita, que es donde se sugiere algo o se avisa de un fallo. */
+    last: Boolean,
     onNext: () -> Unit,
-    onStop: () -> Unit
+    onStop: () -> Unit,
+    onMore: () -> Unit
 ) {
     BackHandler(onBack = onStop)
     val density = LocalDensity.current
@@ -171,7 +175,7 @@ private fun GuideOverlay(
             }
         }
         // Debajo del elemento si cabe; si no, encima; y si tampoco, pegada abajo. Sin elemento: centrada.
-        Layout({ GuideCard(step, position, total, onNext, onStop, Modifier) }, Modifier.fillMaxSize()) { cards, limits ->
+        Layout({ GuideCard(step, position, total, last, onNext, if (last) onMore else onStop) }, Modifier.fillMaxSize()) { cards, limits ->
             val card = cards.first().measure(limits.copy(minWidth = 0, minHeight = 0))
             val floor = limits.maxHeight - bottomReserve - card.height
             val y = when {
@@ -190,13 +194,13 @@ private fun GuideCard(
     step: GuideStep,
     position: Int,
     total: Int,
+    last: Boolean,
     onNext: () -> Unit,
-    onStop: () -> Unit,
-    modifier: Modifier
+    onLeave: () -> Unit
 ) {
     val shape = RoundedCornerShape(20.dp)
     Column(
-        modifier
+        Modifier
             .padding(horizontal = 20.dp)
             .fillMaxWidth()
             .clip(shape)
@@ -210,13 +214,13 @@ private fun GuideCard(
         Text(step.body, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.5.sp, lineHeight = 20.sp)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.guide_exit),
+                stringResource(if (last) R.string.guide_more else R.string.guide_exit),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
-                modifier = Modifier.defaultMinSize(minHeight = 40.dp).clickable(onClick = onStop).padding(vertical = 10.dp)
+                modifier = Modifier.defaultMinSize(minHeight = 40.dp).clickable(onClick = onLeave).padding(vertical = 10.dp)
             )
             Box(Modifier.weight(1f))
             Text(
-                stringResource(if (position < total) R.string.guide_next else R.string.guide_done),
+                stringResource(if (!last) R.string.guide_next else R.string.guide_done),
                 color = Color.White, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                 modifier = Modifier
                     .clip(CircleShape)
@@ -225,36 +229,6 @@ private fun GuideCard(
                     .padding(horizontal = 18.dp, vertical = 10.dp)
             )
         }
-    }
-}
-
-/**
- * "? AYUDA": el MISMO botón en todas las pantallas (símbolo "?" + palabra). Con la palabra se entiende qué hace; "GUÍA"
- * se descartó porque en una app de escalada se lee como guía de escalada. Parpadea las primeras visitas de la pantalla
- * y se apaga al pulsarlo.
- */
-@Composable
-fun GuidePill(topicKey: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val controller = LocalGuideController.current
-    var pulsing by remember { mutableStateOf(false) }
-    LaunchedEffect(topicKey) { pulsing = controller.registerVisitAndShouldPulse(topicKey) }
-    // Pulsado el "?" (o cualquier ayuda de la pantalla), deja de parpadear en el acto.
-    val used = controller.usedVersion
-    LaunchedEffect(used) { if (controller.isUsed(topicKey)) pulsing = false }
-
-    val help = stringResource(R.string.guide_help)
-    Box(
-        modifier
-            .then(if (pulsing) Modifier.pulseRing() else Modifier)
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(Terra.copy(alpha = 0.10f))
-            .border(1.2.dp, Terra, CircleShape)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = help },
-        contentAlignment = Alignment.Center
-    ) {
-        Text("?", color = Terra, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     }
 }
 

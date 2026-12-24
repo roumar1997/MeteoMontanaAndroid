@@ -1,7 +1,6 @@
 package com.meteomontana.android.ui.assistant
 
 import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.presentation.assistant.AssistantLabels
 import com.meteomontana.android.presentation.assistant.AssistantPresenter
 import com.meteomontana.android.presentation.assistant.*
 import androidx.compose.foundation.background

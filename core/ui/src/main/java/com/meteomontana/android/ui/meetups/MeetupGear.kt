@@ -1,27 +1,8 @@
 package com.meteomontana.android.ui.meetups
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.meteomontana.android.core.ui.R
 import com.meteomontana.android.domain.model.MeetupMember
-import com.meteomontana.android.ui.components.floating.CumbreSwitch
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.theme.Spacing
 import com.meteomontana.android.util.AppText
 
 // Material de una quedada: leer y sumar el de cada persona, la sección, el diálogo para editarlo y sus controles.
@@ -94,48 +75,3 @@ fun totalGearSummary(members: List<MeetupMember>): String {
 }
 
 // ── Gear section composable ─────────────────────────────────────────────────
-
-/** Sí/no para material que no se cuenta (cuerda, grigri): lo llevas o no. */
-@Composable
-fun GearToggle(label: String, checked: Boolean, onToggle: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        CumbreSwitch(checked, { onToggle() })
-    }
-}
-
-@Composable
-fun GearStepper(label: String, value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            IconButton(
-                onClick = onMinus,
-                modifier = Modifier.size(32.dp),
-                enabled = value > 0
-            ) {
-                Icon(CumbreIcons.Minus, stringResource(R.string.w_less), Modifier.size(18.dp))
-            }
-            Text("$value", style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold, modifier = Modifier.widthIn(min = 28.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            IconButton(
-                onClick = onPlus,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(CumbreIcons.Plus, stringResource(R.string.w_more), Modifier.size(18.dp))
-            }
-        }
-    }
-}

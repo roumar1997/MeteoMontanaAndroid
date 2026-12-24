@@ -61,15 +61,6 @@ fun AttemptsPill(attempts: Int, modifier: Modifier = Modifier) {
     )
 }
 
-/** Lo que se dice de los intentos en una fila: FLASH si fue a la primera, «N INTENTOS» si hubo mas, nada si no se dijo. */
-@Composable
-fun AttemptsBadge(attempts: Int?, modifier: Modifier = Modifier) {
-    when {
-        com.meteomontana.android.domain.model.gym.Attempts.isFlash(attempts) -> FlashBadge(modifier)
-        com.meteomontana.android.domain.model.gym.Attempts.showsCount(attempts) -> AttemptsPill(attempts!!, modifier)
-    }
-}
-
 /** «N intentos» en texto gris pequeno (filas de boards); vacio si no hay mas de uno. */
 @Composable
 fun attemptsText(attempts: Int): String = pluralStringResource(R.plurals.attempts_n, attempts, attempts)

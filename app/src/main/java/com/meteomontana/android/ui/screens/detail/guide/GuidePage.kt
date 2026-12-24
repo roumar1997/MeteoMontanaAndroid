@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -134,7 +134,7 @@ private fun LazyListScope.matchingLines(guide: GuideView, ticks: GuideTicks, act
 private fun GuideMessage(text: String, action: String? = null, onAction: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = TextStyle(fontFamily = Sans, fontSize = 14.sp))
-        if (action != null) TextButton(onAction) { Text(action, color = MaterialTheme.colorScheme.primary) }
+        if (action != null) FloatingTextButton(action, onClick = onAction)
     }
 }
 

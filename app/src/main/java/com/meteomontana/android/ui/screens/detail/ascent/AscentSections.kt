@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.usecase.journal.styleAttempts
@@ -28,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -141,9 +141,9 @@ private fun DayDialog(date: LocalDate, today: LocalDate, onPick: (LocalDate) -> 
         selectableDates = remember { object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= last } }
     )
     DatePickerDialog(onDismissRequest = onDismiss, confirmButton = {
-        TextButton(onClick = { state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } ?: onDismiss() }) {
-            Text(stringResource(R.string.common_ok))
-        }
+        FloatingTextButton(stringResource(R.string.common_ok), onClick = {
+            state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } ?: onDismiss()
+        })
     }) { DatePicker(state) }
 }
 

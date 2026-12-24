@@ -6,7 +6,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import com.meteomontana.android.domain.model.gym.GymKind
 
 /**
@@ -40,10 +39,3 @@ fun gymTone(kind: GymKind): GymTone {
         )
     }
 }
-
-/** El mismo relleno en ARGB para los marcadores del mapa (bitmaps, fuera de Compose). */
-fun gymFillArgb(kind: GymKind, dark: Boolean): Int = when (kind) {
-    GymKind.COMMERCIAL -> (if (dark) TerraFillDark else TerraFill)
-    GymKind.MUNICIPAL -> (if (dark) GymMunicipalFillDark else GymMunicipal)
-    GymKind.FREE -> (if (dark) GymFreeFillDark else GymFree)
-}.toArgb()

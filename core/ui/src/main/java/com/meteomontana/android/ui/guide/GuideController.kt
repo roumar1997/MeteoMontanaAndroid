@@ -70,6 +70,9 @@ class GuideController(
 
     val guide: Guide? get() = activeKey?.let(guides)
 
+    /** Al acabar esta guía sigue otra (la de la pestaña que se está viendo). */
+    val hasNext: Boolean get() = chained != null
+
     /** Interruptor general: apagado, ningún "?" parpadea y la guía de Escuelas no sale sola. Los "?" siguen abriendo. */
     var enabled: Boolean
         get() = prefs.bool(KEY_ENABLED, true)

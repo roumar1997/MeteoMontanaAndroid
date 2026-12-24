@@ -86,9 +86,6 @@
     <string name="share_conditions_image_proximas_16_horas">NEXT 16 HOURS</string>
     <string name="share_conditions_image_v2_cumbre">⛰ CUMBRE</string>
     <string name="common_share">Share</string>
-    <string name="w_done_caps">DONE</string>
-    <string name="w_ascent">Ascent</string>
-    <string name="w_boulder_caps2">BOULDER</string>
     <string name="share_utils_v4_perfil_de_en_cumbre_n">%1$s\'s profile on Cumbre:\n</string>
     <string name="share_utils_v3_compartir_perfil">Share profile</string>
     <string name="share_profile_image_v2_escala_conmigo_en_cumbre">CLIMB WITH ME ON CUMBRE</string>
@@ -122,9 +119,9 @@
     <string name="share_utils_v4_ndescarga_cumbre_n">\nGet Cumbre:\n</string>
     <string name="share_utils_v3_compartir_escuela">Share school</string>
     <string name="guide_exit">Close</string>
+    <string name="guide_more">More help</string>
     <string name="guide_next">Next</string>
     <string name="guide_done">Got it</string>
-    <string name="guide_help">Help</string>
     <string name="guides_toggle_title">Explain each screen to me</string>
     <string name="guides_toggle_hint">A “?” blinks the first time you open a screen.</string>
     <string name="verified">Verified</string>
@@ -134,8 +131,6 @@
     <string name="gear_crashpad">Crashpads</string>
     <string name="gear_crashpads">Crashpads</string>
     <string name="gear_ropes">Ropes</string>
-    <string name="w_less">Less</string>
-    <string name="w_more">More</string>
     <string name="meetup_gear_sheet_title">What are you bringing?</string>
     <string name="common_close">Close</string>
     <string name="meetup_gear_sheet_none">No gear needed here.</string>
@@ -143,8 +138,6 @@
     <string name="meetup_gear_sheet_nobody">Nobody has it yet</string>
     <string name="meetup_gear_sheet_only_you">Only you</string>
     <string name="meetup_gear_sheet_group_of">%1$d of %2$d in the group bring it</string>
-    <string name="help_sheet_v2_ayuda_2">Help</string>
-    <string name="help_sheet_v2_ayuda">HELP</string>
     <string name="help_sheet_v2_sugerir_algo_reportar_un_fallo">Suggest something / report a bug</string>
     <string name="help_sheet_v3_pistas_reactivadas_vuelve_a_cada">Hints re-enabled — go back to each screen to see them</string>
     <string name="profile_show_hints">Show hints again</string>
@@ -154,9 +147,7 @@
     <string name="help_sheet_escribe_aqui">Write here…</string>
     <string name="help_sheet_v2_no_se_pudo_enviar_intentalo">Couldn\'t send it. Try again.</string>
     <string name="help_sheet_v2_enviar">Send</string>
-    <string name="help_sheet_v2_cancelar">CANCEL</string>
     <string name="share_conditions_head">%1$s — conditions on Cumbre</string>
-    <string name="add_block_sheet_v3_via">ROUTE</string>
     <string name="stats_streak_weeks_short">%1$d wk</string>
     <string name="share_meetup_participants">%1$d participants</string>
     <string name="share_meetup_name">Meetup: %1$s</string>
@@ -172,9 +163,6 @@
     <string name="hold_color_marron">Brown</string>
     <string name="hold_color_gris">Gray</string>
     <string name="hold_color_negro">Black</string>
-    <string name="feed_kind_new_line_boulder">NEW BOULDER</string>
-    <string name="feed_kind_new_line_route">NEW ROUTE</string>
-    <string name="feed_kind_new_line_generic">NEW CLIMB</string>
     <string name="topo_photo_canvas_v2_foto">Photo</string>
     <string name="topo_photo_viewer_v2_foto_de_la_piedra">Boulder photo</string>
     <string name="schools_card_no_score">No score</string>

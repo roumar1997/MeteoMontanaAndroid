@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.StepperButton
 import com.meteomontana.android.ui.meetups.formatWeekday
 import com.meteomontana.android.ui.theme.Sans

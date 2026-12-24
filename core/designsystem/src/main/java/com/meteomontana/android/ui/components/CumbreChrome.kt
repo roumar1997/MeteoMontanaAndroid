@@ -262,14 +262,6 @@ fun Modifier.cumbreSheetSurface(
     } else base
 }
 
-/**
- * El color que hay que pasarle al ModalBottomSheet para que el acabado de
- * [cumbreSheetSurface] se vea: si el propio sheet pinta su fondo opaco, tapa
- * el borde y el canto.
- */
-@Composable
-fun cumbreSheetContainerColor(): Color = Color.Transparent
-
 // Los números del armazón, juntos y con nombre, para no tenerlos sueltos por
 // las pantallas. Si el efecto queda muy fuerte o muy flojo, se tocan AQUÍ.
 private val RADIO_DESENFOQUE = 24.dp

@@ -1,12 +1,13 @@
 package com.meteomontana.android.ui.screens.detail
 
+import androidx.compose.ui.text.style.TextAlign
+import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -76,7 +77,7 @@ private fun WithRestrictions(s: SchoolDetailUiState.Success, content: @Composabl
 @Composable
 private fun LoadError(message: String, onRetry: () -> Unit) = Center {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.school_detail_screen_v2_error_1_s, message), color = MaterialTheme.colorScheme.error)
-        OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.common_retry)) }
+        Text(message, Modifier.padding(horizontal = 32.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        FloatingTextButton(stringResource(R.string.common_retry), Modifier.padding(top = 8.dp), onClick = onRetry)
     }
 }

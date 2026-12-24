@@ -65,7 +65,6 @@
     <string name="bd_unnamed">Sin nombre</string>
     <string name="bd_best">mejor: %1$s</string>
     <string name="bd_at_flash">al flash</string>
-    <string name="bd_in">en %1$s</string>
     <string name="bd_edit">Editar este día</string>
     <string name="bd_delete">Borrar este día</string>
     <string name="bd_delete_note">Se quita de tu historial.</string>
@@ -101,7 +100,6 @@
     <string name="wk_remove_all">Quitar el entreno de ese día</string>
     <string name="wk_remove">Quitar %1$s</string>
     <string name="wk_not_here">Ese día se apuntó en otro móvil y todavía no está en este. Ábrelo con conexión y vuelve a probar.</string>
-    <string name="gv_home_failed">No se ha podido cambiar tu rocódromo</string>
     <plurals name="gv_ascents">
         <item quantity="one">%1$d ascensión</item>
         <item quantity="other">%1$d ascensiones</item>

@@ -1,5 +1,4 @@
 package com.meteomontana.android.ui.screens.schools
-import com.meteomontana.android.R
 import com.meteomontana.android.util.toUserMessage
 
 import androidx.lifecycle.ViewModel
@@ -20,15 +19,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.meteomontana.android.domain.util.Geo
-import com.meteomontana.android.ui.screens.detail.BOULDER_GRADES
 
 @HiltViewModel
 class SchoolListViewModel @Inject constructor(

@@ -26,12 +26,6 @@ import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.rainBlue
 
-/** Item de la lista de Escuelas: sale solo si la mayoría de las escuelas del filtro de distancia están mojadas hoy. */
-fun androidx.compose.foundation.lazy.LazyListScope.wetRockBannerItem(dryFlags: List<Boolean?>, onClick: () -> Unit) {
-    if (!com.meteomontana.android.domain.usecase.gym.WetRockAdvisor.isMostlyWet(dryFlags)) return
-    item(key = "wet-banner") { WetRockBanner(onClick, Modifier.padding(horizontal = 12.dp).padding(top = 8.dp)) }
-}
-
 /** «Hoy la roca está mojada cerca de ti · ¿Rocódromo?»: al tocarlo, Escuelas pasa a la capa de rocódromos. */
 @Composable
 fun WetRockBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {

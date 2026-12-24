@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.profile
 
+import androidx.compose.material.icons.outlined.Feedback
+import androidx.compose.material.icons.Icons
+import com.meteomontana.android.ui.components.SuggestionSheet
 import com.meteomontana.android.ui.components.PersonAvatar
 import com.meteomontana.android.ui.components.floating.FloatingPill
 import androidx.compose.ui.Alignment
@@ -67,7 +70,11 @@ internal fun ProfileSettingsScreen(onBack: () -> Unit, go: (Destination) -> Unit
         MenuCard { Preferences(go) }
         PageCard { GuidesToggleRow() }
         MenuTitle(stringResource(R.string.support_section))
-        MenuCard { SupportRow() }
+        MenuCard {
+            SuggestionRow()
+            MenuLine()
+            SupportRow()
+        }
         WideButton(stringResource(R.string.pf_sign_out), vm::signOut, Modifier.fillMaxWidth(), look = WideButtonLook.Soft, enabled = !state.deleting)
         WideButton(
             stringResource(if (state.deleting) R.string.pf_deleting else R.string.pf_delete_account), { deleting = true }, Modifier.fillMaxWidth(),
@@ -136,6 +143,14 @@ private fun LanguageRow() {
             })
         }
     }
+}
+
+/** Una idea o un fallo, sin tener que buscar la ayuda de ninguna pantalla. */
+@Composable
+private fun SuggestionRow() {
+    var open by remember { mutableStateOf(false) }
+    MenuRow(Icons.Outlined.Feedback, stringResource(com.meteomontana.android.core.ui.R.string.help_sheet_v2_sugerir_algo_reportar_un_fallo), { open = true })
+    if (open) SuggestionSheet { open = false }
 }
 
 /** Apoyar la app con un café (Ko-fi); se cuenta qué es antes de salir de la app. */

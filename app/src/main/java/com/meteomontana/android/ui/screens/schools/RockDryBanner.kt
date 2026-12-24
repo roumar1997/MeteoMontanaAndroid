@@ -1,32 +1,7 @@
 package com.meteomontana.android.ui.screens.schools
 
-import com.meteomontana.android.ui.icons.CumbreIcons
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.WaterDrop
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material3.Icon
-import com.meteomontana.android.ui.theme.Terra
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Deferred
@@ -34,17 +9,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.usecase.forecast.GetForecastUseCase
-import com.meteomontana.android.domain.usecase.forecast.RockDayState
 import com.meteomontana.android.domain.usecase.forecast.RockDryOutlook
-import com.meteomontana.android.ui.theme.Ok
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.datetime.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
-
-private val WetBlue = Color(0xFF2563C7)
-private val DubiousAmber = Color(0xFFD9962B)
 
 /** Carga (y recuerda) la previsión de una escuela para pintar «seca en ~X h» en la tarjeta del mapa. */
 @HiltViewModel
@@ -83,12 +53,6 @@ internal fun dayName(d: LocalDate, full: Boolean = true, locale: Locale = Locale
     return if (locale.language == "en") name else name.lowercase(locale)
 }
 
-private fun stateColor(s: RockDayState) = when (s) {
-    RockDayState.WET -> WetBlue
-    RockDayState.DUBIOUS -> DubiousAmber
-    RockDayState.DRY -> Ok
-}
-
 /** Texto principal y secundario del estado de la roca. */
 @Composable
 internal fun rockDryTexts(o: RockDryOutlook): Pair<String, String?> = when {
@@ -100,44 +64,4 @@ internal fun rockDryTexts(o: RockDryOutlook): Pair<String, String?> = when {
         head to stringResource(R.string.dry_worsens, dayName(o.worsensOnDate!!))
     }
     else -> stringResource(R.string.dry_now) to stringResource(R.string.dry_all_week)
-}
-
-/** Franja de 5 días (pastilla por día con icono: sol = seca, nube = dudosa, gota = mojada; hoy recuadrado) y debajo el resumen en una línea. */
-@Composable
-internal fun RockDryBanner(o: RockDryOutlook, modifier: Modifier = Modifier) {
-    val (title, sub) = rockDryTexts(o)
-    val tint = if (o.wet) WetBlue else Ok
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (o.strip.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            o.strip.forEachIndexed { i, (date, state) ->
-                val color = stateColor(state)
-                val today = i == 0
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.14f))
-                        .then(if (today) Modifier.border(2.dp, Terra, RoundedCornerShape(12.dp)) else Modifier)
-                        .padding(vertical = 7.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(stateIcon(state), null, tint = color, modifier = Modifier.size(18.dp))
-                    Text(
-                        (if (today) stringResource(R.string.dry_today) else dayName(date, full = false)).uppercase(), fontSize = 9.sp, maxLines = 1,
-                        fontWeight = FontWeight.Bold, color = color, modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-            }
-        }
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(CumbreIcons.Clock, null, tint = tint, modifier = Modifier.size(16.dp).padding(top = 1.dp))
-            Text(
-                listOfNotNull(title, sub).joinToString(" · "), fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-private fun stateIcon(s: RockDayState) = when (s) {
-    RockDayState.WET -> Icons.Outlined.WaterDrop
-    RockDayState.DUBIOUS -> Icons.Outlined.Cloud
-    RockDayState.DRY -> Icons.Outlined.WbSunny
 }

@@ -7,7 +7,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
@@ -20,7 +19,6 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import java.io.File
 import com.meteomontana.android.core.ui.R
-import androidx.compose.ui.res.stringResource
 
 /* Paleta Cumbre (= ShareLineImage) */
 private const val PAPER = 0xFFFAF7F2.toInt()

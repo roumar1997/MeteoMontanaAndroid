@@ -9,7 +9,6 @@ import android.content.Context
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity

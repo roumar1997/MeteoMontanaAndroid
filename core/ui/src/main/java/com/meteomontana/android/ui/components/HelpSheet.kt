@@ -35,7 +35,6 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,37 +52,6 @@ import com.meteomontana.android.help.HelpCatalog
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.core.ui.R
-
-/**
- * Botón de ayuda de una pantalla. [topicKey] = clave del [HelpCatalog] y de la guía ("schools", "detail", "profile"…).
- *
- * Por defecto es la píldora "? AYUDA" (la misma en todas las pantallas): abre la GUÍA de la pantalla (foco sobre sus
- * elementos) y, si esa pantalla aún no tiene guía, la hoja de ayuda de texto de siempre. [compact] = solo el "?" en
- * un IconButton, para cabeceras donde la píldora no cabe todavía.
- */
-@Composable
-fun HelpButton(topicKey: String, modifier: Modifier = Modifier, compact: Boolean = false, tint: androidx.compose.ui.graphics.Color? = null) {
-    var open by remember { mutableStateOf(false) }
-    val guides = com.meteomontana.android.ui.guide.LocalGuideController.current
-    val onClick = {
-        if (!guides.start(topicKey)) {
-            guides.markUsed(topicKey)
-            open = true
-        }
-    }
-    if (compact) {
-        IconButton(onClick = onClick, modifier = modifier) {
-            Icon(
-                CumbreIcons.Help,
-                contentDescription = stringResource(R.string.help_sheet_v2_ayuda_2),
-                tint = tint ?: MaterialTheme.colorScheme.onBackground
-            )
-        }
-    } else {
-        com.meteomontana.android.ui.guide.GuidePill(topicKey, modifier.padding(horizontal = 4.dp), onClick)
-    }
-    if (open) HelpSheet(topicKey = topicKey, onDismiss = { open = false })
-}
 
 private fun helpIcon(name: String): ImageVector = when (name) {
     "filter" -> CumbreIcons.Sliders
@@ -138,7 +106,7 @@ private fun HelpRow(item: HelpItem) = Row(Modifier.fillMaxWidth().padding(vertic
 
 /** Una idea o un fallo, escrito con tus palabras. Si no se puede enviar, lo escrito sigue ahí. */
 @Composable
-private fun SuggestionSheet(onDismiss: () -> Unit) {
+fun SuggestionSheet(onDismiss: () -> Unit) {
     val vm: SuggestionViewModel = hiltViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }

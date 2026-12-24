@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,32 +82,6 @@ fun ProcessionaryIcon(tint: Color, modifier: Modifier = Modifier) {
         drawCircle(color = tint, radius = headRadius * s, center = hc)
         drawLine(tint, hc + Offset(-1f * s, 7f * s), hc + Offset(-4f * s, 12f * s), strokeWidth = 1.3f * s, cap = StrokeCap.Round)
         drawLine(tint, hc + Offset(3f * s, 7f * s), hc + Offset(2f * s, 13f * s), strokeWidth = 1.3f * s, cap = StrokeCap.Round)
-    }
-}
-
-/**
- * Icono de "cómo llegar"/compartir para la procesionaria del pino: con un
- * círculo rojo detrás (como una insignia de aviso) cuando toca avisar de
- * verdad, neutro el resto del tiempo — pero SIEMPRE visible, para que se
- * pueda reportar en cualquier escuela (Álvaro, 2026-09-05: no hay datos de
- * dónde hay pinos, solo lo que la gente confirma).
- */
-@Composable
-fun ProcessionaryButton(alertActive: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(38.dp)) {
-        if (alertActive) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(MaterialTheme.colorScheme.error),
-                contentAlignment = Alignment.Center
-            ) {
-                ProcessionaryIcon(tint = Color.White, modifier = Modifier.size(16.dp))
-            }
-        } else {
-            ProcessionaryIcon(tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(22.dp))
-        }
     }
 }
 

@@ -1,8 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
 import com.meteomontana.android.util.AppText
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
