@@ -36,7 +36,6 @@
     <string name="meetup_list_gear_missing">Missing %1$s</string>
     <string name="meetup_detail_my_gear">My gear</string>
     <string name="group_chat_screen_v2_ya_no_eres_miembro_de">You\'re no longer a member of this group</string>
-    <string name="share_group_invite">🧗 I invite you to the meetup *%1$s* on Cumbre\n👉 Join from here:\n%2$s</string>
     <string name="share_utils_v3_invitar_al_grupo">Invite to the group</string>
     <string name="new_group_screen_v2_nuevo_grupo">New group</string>
     <string name="new_group_screen_v2_nombre_del_grupo">Group name</string>

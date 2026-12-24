@@ -57,6 +57,9 @@
     <string name="fl_climb">Modalidad</string>
     <string name="fl_saved_offline">Sin conexión</string>
     <string name="fl_searching">Buscando…</string>
+    <string name="fl_lines_none">No hay vías ni bloques con estos filtros</string>
+    <string name="fl_lines_none_query">No hay nada que se llame «%1$s»</string>
+    <string name="fl_lines_failed">No se pudo buscar. Comprueba la conexión.</string>
     <!-- Escuela por dentro -->
     <string name="fl_here_now">%1$d aquí ahora</string>
     <string name="fl_kmh">%1$d km/h</string>

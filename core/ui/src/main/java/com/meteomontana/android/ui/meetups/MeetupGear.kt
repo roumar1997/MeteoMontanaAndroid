@@ -49,10 +49,10 @@ fun totalGear(members: List<MeetupMember>): Map<String, Int> {
 }
 
 /** Texto compacto de lo que lleva un miembro y sirve en esa quedada (e.g. "2 crashpads · 12 cintas"). */
-fun gearSummaryText(gearJson: String?, discipline: String?): String = gearText(parseGear(gearJson), discipline)
+fun gearSummaryText(gearJson: String?, discipline: String?, gym: Boolean): String = gearText(parseGear(gearJson), discipline, gym)
 
 /** Texto compacto del total (para el banner del chat). */
-fun totalGearSummary(members: List<MeetupMember>, discipline: String?): String = gearText(totalGear(members), discipline)
+fun totalGearSummary(members: List<MeetupMember>, discipline: String?, gym: Boolean): String = gearText(totalGear(members), discipline, gym)
 
-private fun gearText(gear: Map<String, Int>, discipline: String?): String =
-    GearJson.forDiscipline(gear, discipline).entries.joinToString(" · ") { "${it.value} ${gearLabel(it.key, it.value)}" }
+private fun gearText(gear: Map<String, Int>, discipline: String?, gym: Boolean): String =
+    GearJson.forDiscipline(gear, discipline, gym).entries.joinToString(" · ") { "${it.value} ${gearLabel(it.key, it.value)}" }

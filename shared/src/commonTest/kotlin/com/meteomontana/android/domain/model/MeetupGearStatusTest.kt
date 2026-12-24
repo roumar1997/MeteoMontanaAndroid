@@ -70,5 +70,7 @@ class MeetupGearStatusTest {
         assertEquals(mapOf("crashpads" to 2), GearJson.forDiscipline(mine, "BOULDER"))
         assertEquals(mapOf("cintas" to 9, "cuerda" to 1, "grigri" to 1), GearJson.forDiscipline(mine, "ROUTE"))
         assertEquals(mine, GearJson.forDiscipline(mine, null))
+        assertEquals(mapOf("cuerda" to 1, "grigri" to 1), GearJson.forDiscipline(mine, "ROUTE", gym = true))
+        assertEquals(emptyMap(), GearJson.forDiscipline(mine, null, gym = true))
     }
 }

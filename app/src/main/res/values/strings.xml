@@ -74,7 +74,6 @@
     <string name="contribute_school">Una escuela nueva</string>
     <string name="contribute_school_hint">Si el sitio no está en el catálogo</string>
     <string name="schools_empty">No hay escuelas con estos filtros</string>
-    <string name="schools_clear_filters">Quitar filtros</string>
 
     <!-- School detail -->
     <string name="detail_yes">SÍ</string>
@@ -281,7 +280,6 @@
     <string name="radar_screen_v2_fuerte">Fuerte</string>
     <string name="radar_screen_v2_media">Media</string>
     <string name="radar_screen_v2_aemet">AEMET</string>
-    <string name="school_list_screen_v2_error_1_s">Error: %1$s</string>
     <string name="school_list_screen_v2_elige_otra_para_comparar">Elige otra para comparar</string>
     <string name="school_list_screen_v2_sin_resultados">Sin resultados</string>
     <string name="school_list_screen_v2_escuelas">Escuelas</string>
@@ -625,7 +623,6 @@
     <!-- Rocódromos (docs/rocodromos/TEXTOS.md) -->
     <string name="gym_search_hint">Busca rocódromo, ciudad o cadena</string>
     <string name="gym_empty">Ningún resultado con estos filtros</string>
-    <string name="gym_clear_filters">Quitar filtros</string>
     <string name="gym_load_error">No se pudieron cargar los rocódromos. Comprueba la conexión.</string>
     <string name="gym_retry">Reintentar</string>
     <string name="gym_filter_free">Gratis</string>
@@ -717,6 +714,7 @@
     <string name="mw_step1_q">¿Dónde\nvais a escalar?</string>
     <string name="mw_step2_q">¿Qué vais\na hacer?</string>
     <string name="mw_step3_q">Material y detalles</string>
+    <string name="mw_step3_details">Últimos detalles</string>
     <string name="mw_place_school_hint">Busca escuela o zona</string>
     <string name="mw_no_results">Sin resultados</string>
     <string name="mw_when">¿Cuándo?</string>

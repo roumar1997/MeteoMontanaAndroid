@@ -36,6 +36,7 @@ import com.meteomontana.android.ui.components.okColor
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.formatWeekday
+import com.meteomontana.android.ui.meetups.gearKeysForPlace
 import com.meteomontana.android.ui.meetups.gearLabelRes
 import com.meteomontana.android.ui.theme.Sans
 
@@ -69,7 +70,9 @@ fun MeetupChatCard(
         val lon = state.schoolLon
         if (lat != null && lon != null) CardPill(CumbreIcons.Directions, stringResource(R.string.group_chat_screen_v3_como_llegar)) { onDirections(lat, lon) }
         CardPill(CumbreIcons.PersonAdd, stringResource(R.string.chat_invite), onInvite)
-        CardPill(CumbreIcons.Backpack, stringResource(R.string.meetup_detail_my_gear), onGear)
+        if (gearKeysForPlace(state.discipline, state.isGym).isNotEmpty()) {
+            CardPill(CumbreIcons.Backpack, stringResource(R.string.meetup_detail_my_gear), onGear)
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.domain.model.MeetupGearItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +112,9 @@ internal fun MeetupDescriptionCard(text: String?, editable: Boolean, onEdit: () 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MeetupGearCard(meetup: Meetup, canEdit: Boolean, onEdit: () -> Unit) {
-    if (meetup.gearCoverage.isEmpty() && !canEdit) return
+    // En un rocódromo sin vía no hay nada que llevar: la tarjeta solo ofrecía una hoja vacía.
+    val nothingToBring = MeetupGearItem.forPlace(meetup.discipline, meetup.gymId != null).isEmpty()
+    if (meetup.gearCoverage.isEmpty() && (!canEdit || nothingToBring)) return
     PageCard(stringResource(R.string.fl_meetup_gear), trailing = {
         if (canEdit) SmallAction(stringResource(com.meteomontana.android.feature.chat.R.string.meetup_detail_my_gear), CumbreIcons.Backpack, onEdit)
     }) {
@@ -143,7 +146,7 @@ internal fun MeetupPeopleCard(meetup: Meetup, myUid: String, onProfile: (String)
                         Strong(name, 15, Modifier.weight(1f, fill = false))
                         if (m.uid == meetup.creatorUid) MeetupTag(stringResource(R.string.meetup_detail_organized_by_short), onSoftTerraColor(), softTerraColor())
                     }
-                    val gear = gearSummaryText(m.gearJson, meetup.discipline)
+                    val gear = gearSummaryText(m.gearJson, meetup.discipline, meetup.gymId != null)
                     val line = listOfNotNull(m.username?.let { "@$it" }.takeIf { m.displayName != null }, gear.takeIf { it.isNotEmpty() }).joinToString(" · ")
                     if (line.isNotEmpty()) Soft(line, lines = 2)
                 }

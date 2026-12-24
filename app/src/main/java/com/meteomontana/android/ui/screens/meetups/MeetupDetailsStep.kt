@@ -28,7 +28,7 @@ internal fun MeetupDetailsStep(draft: MeetupDraft, onDraft: (MeetupDraft) -> Uni
     }
     val range = gradeRange(draft.gradeMin, draft.gradeMax)
     PageCard(listOfNotNull(stringResource(R.string.mw_grade_group), range).joinToString(" · ")) {
-        Pills { MeetupDraft.GRADE_LADDER.forEach { g -> ChoicePill(g, draft.isGradeSelected(g), { onDraft(draft.toggleGrade(g)) }) } }
+        Pills { MeetupDraft.GRADE_LADDER.forEach { g -> ChoicePill(g.uppercase(), draft.isGradeSelected(g), { onDraft(draft.toggleGrade(g)) }) } }
         SheetNote(stringResource(R.string.fl_meetup_grade_hint))
     }
     PageCard(stringResource(R.string.mw_partners_q)) {

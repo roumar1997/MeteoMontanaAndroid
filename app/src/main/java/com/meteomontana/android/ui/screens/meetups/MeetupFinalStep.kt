@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.domain.model.MeetupGearItem
 import com.meteomontana.android.ui.components.floating.SheetField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -38,7 +39,7 @@ private const val MAX_MESSAGE = 300
 internal fun MeetupFinalStep(
     draft: MeetupDraft, onDraft: (MeetupDraft) -> Unit, uploadingPhoto: Boolean, onPickPhoto: () -> Unit, defaultName: String
 ) {
-    WizardQuestion(stringResource(R.string.mw_step3_q))
+    WizardQuestion(stringResource(if (MeetupGearItem.forPlace(draft.discipline, draft.placeIsGym).isEmpty()) R.string.mw_step3_details else R.string.mw_step3_q))
     MeetupGearPicker(draft, onDraft)
     PageCard(stringResource(R.string.mw_who_joins)) {
         Pills {

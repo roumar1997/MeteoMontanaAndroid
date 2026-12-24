@@ -231,7 +231,7 @@ Fallos vistos al leer el código, por arreglar en este bloque:
 Android está hecho; todo esto falta en iOS. iOS manda en el aspecto: si algo no encaja, se cambia en los dos.
 
 **Reutilizar de `shared` (no volver a escribirlo en Swift):** `CardHours` (`SchoolListCards:185-223`), `SearchText`, `Decimals`, `Diary`, `NotificationTarget`, `SchoolComparison`,
-`MountainBulletin.stormWarning`, `HelpCatalog`, `GuideCatalog`, `GearJson.forDiscipline`, `GoalCalculator`, `WorkoutDraft`, `CatalogLabels.scoreLabel`.
+`MountainBulletin.stormWarning`, `MeetupShareText` (`MeetupDetailParts:12`, `GroupChatView:86`), `HelpCatalog`, `GuideCatalog`, `GearJson.forDiscipline`, `GoalCalculator`, `WorkoutDraft`, `CatalogLabels.scoreLabel`.
 
 **Fallos que ya se arreglaron en Android y siguen en iOS**
 - Buscadores sin tildes («albarracin»): `SchoolListViewModel:210`, `SchoolMapViewModel:51,56`, `AddBlockSheet:109,129,140`, `PhotoProposal:403`,
@@ -240,6 +240,8 @@ Android está hecho; todo esto falta en iOS. iOS manda en el aspecto: si algo no
 - Decir la verdad cuando algo falla: `ModerationViews:29-46`, `MeetupDetailView`, notas, favoritos, comentarios, betas, votos, avisos, grupo nuevo.
 - Pedir confirmación: entreno (`GymDetailView:84`), comentario y vídeo propios, dejar de seguir.
 - Textos falsos de ubicación: `Localizable.strings` (~922 y ~1484, es/en) y `project.yml:141`. En inglés, «school» y nunca «crag».
+- Vías y bloques: «No hay vías ni bloques…» y no «escuelas»; si la búsqueda falla, se dice y no se dejan los resultados anteriores.
+- Quedada de rocódromo: sin tarjeta de material si no hay nada que llevar; grados en mayúscula.
 - Decimales según idioma (`SchoolForecastViews:263`, `L10n:114`), grados en mayúscula también al proponer, nota en minúsculas, plurales.
 - Diario y objetivo cuentan lo mismo (línea repetida, una vez). Material por modalidad (`MeetupDetailParts:199`, `GroupChatView:82,172`).
 - Escuela guardada entera sin conexión (guía, orientación, favorita), diario y proyectos sin conexión, «Cargando» en los contadores.

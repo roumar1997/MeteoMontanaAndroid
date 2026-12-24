@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.screens.MessageCard
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,8 +26,6 @@ import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.shimmer
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.screens.gyms.WetRockBanner
-import com.meteomontana.android.ui.screens.schools.EmptyResults
-import com.meteomontana.android.ui.screens.schools.ErrorRow
 import com.meteomontana.android.ui.screens.schools.FavoritesCompareCard
 import com.meteomontana.android.ui.screens.schools.LocationWarning
 import com.meteomontana.android.ui.screens.schools.SchoolDryPill
@@ -83,9 +82,9 @@ internal fun rememberSchoolsTab(vm: SchoolListViewModel, selected: String?, hasL
     ) {
         when (val s = state) {
             is SchoolListUiState.Loading -> skeletonCards()
-            is SchoolListUiState.Error -> trayItem("error", "state") { Column(Modifier.fillMaxWidth().floatingCard()) { ErrorRow(s.message, vm::refresh) } }
+            is SchoolListUiState.Error -> messageCard(s.message, R.string.common_retry, vm::refresh)
             is SchoolListUiState.Success ->
-                if (s.schools.isEmpty()) emptyCard(vm::clearFilters)
+                if (s.schools.isEmpty()) messageCard(R.string.schools_empty, R.string.fl_filters_clear, vm::clearFilters)
                 else s.schools.forEachIndexed { i, school -> trayItem(school.id, "school") { SchoolCard(vm, school, first = i == 0, actions.openSchool) } }
         }
     }
@@ -124,6 +123,10 @@ internal fun LazyListScope.skeletonCards() = repeat(5) { i ->
     }
 }
 
-internal fun LazyListScope.emptyCard(onClear: () -> Unit) = trayItem("empty", "state") {
-    Column(Modifier.fillMaxWidth().floatingCard()) { EmptyResults(onClear) }
+internal fun LazyListScope.messageCard(text: Int, action: Int, onAction: () -> Unit) = trayItem("message", "state") {
+    Box(Modifier.padding(bottom = 10.dp)) { MessageCard(stringResource(text), null, stringResource(action), onAction) }
+}
+
+internal fun LazyListScope.messageCard(text: String, action: Int, onAction: () -> Unit) = trayItem("message", "state") {
+    Box(Modifier.padding(bottom = 10.dp)) { MessageCard(text, null, stringResource(action), onAction) }
 }

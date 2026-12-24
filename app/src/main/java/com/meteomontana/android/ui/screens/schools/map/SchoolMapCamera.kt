@@ -26,10 +26,11 @@ internal fun styleJsonFor(style: MapStyleOption): String = when (style) {
     MapStyleOption.TOPO      -> MapStyles.topoPaper
 }
 
-// Si el usuario está más lejos de esto del centro de los elementos de la
-// escuela, su ubicación NO entra en el encuadre inicial (evita que "verla
-// desde casa" estire el zoom para abarcarte a ti también).
-internal const val MAX_USER_LOCATION_INCLUDE_KM = 20.0
+/**
+ * Tu posición solo entra en el encuadre inicial si ya estás entre las piedras. Con 20 km, abrir una escuela a 7 km desde casa las
+ * dejaba todas amontonadas en una esquina (iOS encuadra solo las piedras).
+ */
+internal const val MAX_USER_LOCATION_INCLUDE_KM = 1.0
 
 // ── Cuánto se acerca el mapa al tocar algo ───────────────────────────────────
 // Son MÍNIMOS, nunca máximos: si el usuario ya está más cerca, se respeta su

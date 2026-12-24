@@ -78,13 +78,6 @@
     <string name="topo_editor_start_jump">Dyno</string>
     <string name="topo_editor_start_trav">Traverse</string>
     <string name="common_share">Share</string>
-    <string name="share_utils_v4_plazas">%1$s/%2$s spots</string>
-    <string name="share_utils_v4_bloque"> · Boulder</string>
-    <string name="share_utils_v4_via"> · Route</string>
-    <string name="share_utils_v4_bloque_via"> · Boulder + Route</string>
-    <string name="share_utils_v4_unete_desde_aqui_n">👉 Join from here:\n%1$s</string>
-    <string name="share_utils_v4_buscala_en_cumbre_pestana_quedadas">👉 Find it in Cumbre (Meetups tab)\n\n</string>
-    <string name="share_utils_v4_descarga_cumbre_n">Get Cumbre:\n</string>
     <string name="share_utils_v3_compartir_quedada">Share meetup</string>
     <string name="guide_exit">Close</string>
     <string name="guide_more">More help</string>
@@ -115,9 +108,6 @@
     <string name="help_sheet_escribe_aqui">Write here…</string>
     <string name="help_sheet_v2_no_se_pudo_enviar_intentalo">Couldn\'t send it. Try again.</string>
     <string name="help_sheet_v2_enviar">Send</string>
-    <string name="share_meetup_participants">%1$d participants</string>
-    <string name="share_meetup_name">Meetup: %1$s</string>
-    <string name="share_meetup_school">School: %1$s</string>
     <string name="hold_color_blanco">White</string>
     <string name="hold_color_amarillo">Yellow</string>
     <string name="hold_color_naranja">Orange</string>

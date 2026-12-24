@@ -87,6 +87,13 @@ class ExploreLinesViewModel @Inject constructor(
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
+    /** La última búsqueda no llegó: no es lo mismo que «no hay ninguna». */
+    private val _failed = MutableStateFlow(false)
+    val failed: StateFlow<Boolean> = _failed.asStateFlow()
+
+    /** Los filtros de lo que hay en pantalla. */
+    private var shown: LineExploreCriteria? = null
+
     private val _context = MutableStateFlow(ExploreContext())
 
     fun setTab(tab: ExploreTab) { _tab.value = tab; search() }
@@ -159,16 +166,22 @@ class ExploreLinesViewModel @Inject constructor(
                 beta = _height.value?.let { it + _heightSource.value }
             )
             // Una búsqueda cancelada por otra más nueva NO escribe nada (antes vaciaba la lista y apagaba el spinner de la nueva).
-            _hits.value = try {
-                exploreLines(criteria)
+            try {
+                _hits.value = exploreLines(criteria)
+                shown = criteria
+                _failed.value = false
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _hits.value
+                // Lo de unos filtros anteriores no se deja puesto: parecería el resultado de los nuevos.
+                if (criteria != shown) _hits.value = emptyList()
+                _failed.value = true
             }
             _loading.value = false
         }
     }
+
+    fun retry() = search()
 
     private fun score(schoolId: String) = _context.value.scoreBySchool[schoolId] ?: -1
 

@@ -64,6 +64,23 @@ class ExploreLinesViewModelTest {
         assertEquals(1.0, sent.captured.lat)
     }
 
+    @Test fun `si falla con otros filtros no deja los resultados de los anteriores`() = runTest(dispatcher) {
+        coEvery { exploreLines(any()) } returns listOf(hit("A", "1")) andThenThrows RuntimeException("sin red") andThen listOf(hit("B", "2"))
+        val vm = newVm()
+        backgroundScope.launch { vm.hits.collect {} }
+        vm.setTab(ExploreTab.Blocks)
+        advanceUntilIdle()
+        assertEquals(1, vm.hits.value.size)
+        vm.setSortBy(ExploreSortBy.MostRepeated)
+        advanceUntilIdle()
+        assertEquals(0, vm.hits.value.size)
+        assertEquals(true, vm.failed.value)
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(1, vm.hits.value.size)
+        assertEquals(false, vm.failed.value)
+    }
+
     @Test fun `si solo cambian las notas no se vuelve a pedir`() = runTest(dispatcher) {
         coEvery { exploreLines(any()) } returns emptyList()
         val vm = newVm()

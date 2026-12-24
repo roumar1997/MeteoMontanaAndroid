@@ -77,11 +77,11 @@ object GearJson {
 
     /**
      * Lo que pinta algo en una quedada de esa modalidad: en una de bloque no se cuentan las cuerdas ni las cintas de
-     * nadie. Sin modalidad, todo.
+     * nadie. Sin modalidad, todo; en un rocódromo ([gym]), solo lo que el rocódromo no pone.
      */
-    fun forDiscipline(gear: Map<String, Int>, discipline: String?): Map<String, Int> {
-        val keys = MeetupGearItem.forDiscipline(discipline).mapNotNull(::keyFor)
-        return if (keys.isEmpty()) gear else gear.filterKeys { it in keys }
+    fun forDiscipline(gear: Map<String, Int>, discipline: String?, gym: Boolean = false): Map<String, Int> {
+        val keys = MeetupGearItem.forPlace(discipline, gym).mapNotNull(::keyFor)
+        return if (keys.isEmpty() && !gym) gear else gear.filterKeys { it in keys }
     }
 
     /** Clave de la mochila que cubre cada material pedido. */

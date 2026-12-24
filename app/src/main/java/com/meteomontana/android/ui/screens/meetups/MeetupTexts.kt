@@ -22,10 +22,10 @@ internal fun disciplineLabel(discipline: String): String = when (discipline) {
     else -> discipline
 }
 
-/** «6a–6c», o un solo grado si el rango es de uno. */
+/** «6A–6C», o un solo grado si el rango es de uno. */
 internal fun gradeRange(min: String?, max: String?): String? {
-    val from = min?.lowercase() ?: return null
-    val to = max?.lowercase() ?: from
+    val from = min?.uppercase() ?: return null
+    val to = max?.uppercase() ?: from
     return if (from == to) from else "$from–$to"
 }
 

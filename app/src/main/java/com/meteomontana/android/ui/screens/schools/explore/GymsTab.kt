@@ -2,7 +2,6 @@ package com.meteomontana.android.ui.screens.schools.explore
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -26,9 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.trayCount
 import com.meteomontana.android.domain.util.GeoSpot
-import com.meteomontana.android.ui.screens.schools.OutlinedCumbreButton
 import com.meteomontana.android.ui.components.floating.floatingBar
-import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.screens.gyms.GymsViewModel
 import com.meteomontana.android.ui.theme.Sans
 
@@ -56,8 +53,8 @@ internal fun rememberGymsTab(
     ) {
         when {
             state.loading && state.all.isEmpty() -> skeletonCards()
-            state.loadFailed && state.all.isEmpty() -> message(R.string.gym_load_error, R.string.gym_retry, vm::refresh)
-            items.isEmpty() -> message(R.string.gym_empty, R.string.gym_clear_filters, vm::clearFilters)
+            state.loadFailed && state.all.isEmpty() -> messageCard(R.string.gym_load_error, R.string.gym_retry, vm::refresh)
+            items.isEmpty() -> messageCard(R.string.gym_empty, R.string.fl_filters_clear, vm::clearFilters)
             else -> items.forEach { item ->
                 trayItem("gym-${item.gym.id}", "gym") {
                     GymCard(item, item.gym.openStatusNow(), item.gym.id in state.favorites, { onOpenGym(item.gym.id) }, { vm.toggleFavorite(item.gym.id) })
@@ -72,12 +69,5 @@ internal fun rememberGymsTab(
                 )
             }
         }
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.message(text: Int, action: Int, onAction: () -> Unit) = trayItem("message", "state") {
-    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).floatingCard().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 12.dp))
-        OutlinedCumbreButton(text = stringResource(action), onClick = onAction)
     }
 }

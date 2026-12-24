@@ -114,7 +114,6 @@
     <string name="profile_requested">Requested</string>
     <string name="profile_saved_schools">Saved schools</string>
     <string name="profile_weather_alert">Weather alert</string>
-    <string name="schools_clear_filters">Clear filters</string>
     <string name="schools_empty">No schools match these filters</string>
     <string name="search_users_hint">Name or @username…</string>
     <string name="search_users_title">Search users</string>
@@ -222,7 +221,6 @@
     <string name="radar_screen_v2_fuerte">Heavy</string>
     <string name="radar_screen_v2_media">Medium</string>
     <string name="radar_screen_v2_aemet">AEMET</string>
-    <string name="school_list_screen_v2_error_1_s">Error: %1$s</string>
     <string name="school_list_screen_v2_elige_otra_para_comparar">Pick another to compare</string>
     <string name="school_list_screen_v2_sin_resultados">No results</string>
     <string name="school_list_screen_v2_escuelas">Schools</string>
@@ -566,7 +564,6 @@
     <!-- Rocódromos (docs/rocodromos/TEXTOS.md) -->
     <string name="gym_search_hint">Search gym, city or chain</string>
     <string name="gym_empty">No results with these filters</string>
-    <string name="gym_clear_filters">Clear filters</string>
     <string name="gym_load_error">Could not load the gyms. Check your connection.</string>
     <string name="gym_retry">Retry</string>
     <string name="gym_filter_free">Free</string>
@@ -658,6 +655,7 @@
     <string name="mw_step1_q">Where are\nyou climbing?</string>
     <string name="mw_step2_q">What are\nyou doing?</string>
     <string name="mw_step3_q">Gear and details</string>
+    <string name="mw_step3_details">Final details</string>
     <string name="mw_place_school_hint">Search a school or area</string>
     <string name="mw_no_results">No results</string>
     <string name="mw_when">When?</string>

@@ -78,13 +78,6 @@
     <string name="topo_editor_start_jump">Lance</string>
     <string name="topo_editor_start_trav">Travesía</string>
     <string name="common_share">Compartir</string>
-    <string name="share_utils_v4_plazas">%1$s/%2$s plazas</string>
-    <string name="share_utils_v4_bloque"> · Bloque</string>
-    <string name="share_utils_v4_via"> · Vía</string>
-    <string name="share_utils_v4_bloque_via"> · Bloque + Vía</string>
-    <string name="share_utils_v4_unete_desde_aqui_n">👉 Únete desde aquí:\n%1$s</string>
-    <string name="share_utils_v4_buscala_en_cumbre_pestana_quedadas">👉 Búscala en Cumbre (pestaña Quedadas)\n\n</string>
-    <string name="share_utils_v4_descarga_cumbre_n">Descarga Cumbre:\n</string>
     <string name="share_utils_v3_compartir_quedada">Compartir quedada</string>
     <string name="guide_exit">Salir</string>
     <string name="guide_more">Más ayuda</string>
@@ -115,9 +108,6 @@
     <string name="help_sheet_escribe_aqui">Escribe aquí…</string>
     <string name="help_sheet_v2_no_se_pudo_enviar_intentalo">No se pudo enviar. Inténtalo otra vez.</string>
     <string name="help_sheet_v2_enviar">Enviar</string>
-    <string name="share_meetup_participants">%1$d participantes</string>
-    <string name="share_meetup_name">Quedada: %1$s</string>
-    <string name="share_meetup_school">Escuela: %1$s</string>
     <string name="hold_color_blanco">Blanco</string>
     <string name="hold_color_amarillo">Amarillo</string>
     <string name="hold_color_naranja">Naranja</string>

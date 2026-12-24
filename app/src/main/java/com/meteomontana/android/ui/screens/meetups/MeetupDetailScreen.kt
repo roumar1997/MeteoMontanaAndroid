@@ -101,10 +101,7 @@ fun MeetupDetailScreen(meetupId: String, exits: MeetupExits, viewModel: MeetupsV
         meetup.name, exits.onBack,
         actions = {
             FloatingHeaderIcon(CumbreIcons.Share, stringResource(com.meteomontana.android.core.ui.R.string.common_share), {
-                shareMeetup(
-                    context, meetup.name, meetup.placeName ?: meetup.schoolName, meetup.days, meetup.discipline, meetup.memberCount, meetup.memberLimit,
-                    state.inviteLink
-                )
+                shareMeetup(context, meetup.name, meetup.placeName ?: meetup.schoolName, meetup.days, state.inviteLink)
             })
             if (!mine) FloatingHeaderIcon(CumbreIcons.Flag, stringResource(R.string.common_report), { sheet = MeetupSheet.Report })
         },

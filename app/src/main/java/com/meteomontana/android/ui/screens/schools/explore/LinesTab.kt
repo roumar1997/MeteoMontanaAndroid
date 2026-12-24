@@ -62,6 +62,7 @@ internal fun rememberLinesTab(
     val flat by explore.sortedHits.collectAsStateWithLifecycle()
     val hits by explore.hits.collectAsStateWithLifecycle()
     val grouped by explore.grouped.collectAsStateWithLifecycle()
+    val failed by explore.failed.collectAsStateWithLifecycle()
     val loading by explore.loading.collectAsStateWithLifecycle()
     val query by explore.query.collectAsStateWithLifecycle()
     val filters by vm.filters.collectAsStateWithLifecycle()
@@ -80,7 +81,8 @@ internal fun rememberLinesTab(
         if (grouped) LineRows.grouped(groups, open.schools, open.sectors, searching = query.isNotBlank()) else LineRows.flat(flat)
     }
     fun kind(schoolId: String) = SchoolKind.from(catalog[schoolId]?.style)
-    val count = if (loading && hits.isEmpty()) stringResource(R.string.fl_searching) else linesCount(hits.size)
+    val count = if (loading && hits.isEmpty()) stringResource(R.string.fl_searching) else if (failed && hits.isEmpty()) "–" else linesCount(hits.size)
+    val nothing = if (query.isBlank()) stringResource(R.string.fl_lines_none) else stringResource(R.string.fl_lines_none_query, query.trim())
     val lead = buildList {
         add(TrayItem("chips") { LineFilterChips(vm, explore, onFilter) })
         if (!hasLocation) add(TrayItem("location") { LocationCard(actions.requestLocation) })
@@ -98,7 +100,10 @@ internal fun rememberLinesTab(
         cardIndex = { id -> rows.indexOfFirst { it is LineRow.School && it.group.schoolId == id } }
     ) {
         if (loading && hits.isEmpty()) skeletonCards()
-        else if (hits.isEmpty()) emptyCard { explore.setQuery(""); vm.clearAllFilters(); explore.clearAll() }
+        else if (hits.isEmpty()) {
+            if (failed) messageCard(R.string.fl_lines_failed, R.string.common_retry, explore::retry)
+            else messageCard(nothing, R.string.fl_filters_clear) { explore.setQuery(""); vm.clearAllFilters(); explore.clearAll() }
+        }
         else rows.forEach { row ->
             trayItem(row.key, row::class.simpleName.orEmpty()) {
                 when (row) {

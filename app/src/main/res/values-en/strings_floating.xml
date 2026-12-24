@@ -56,6 +56,9 @@
     <string name="fl_climb">Type</string>
     <string name="fl_saved_offline">Offline</string>
     <string name="fl_searching">Searching…</string>
+    <string name="fl_lines_none">No routes or boulders match these filters</string>
+    <string name="fl_lines_none_query">Nothing is called “%1$s”</string>
+    <string name="fl_lines_failed">Could not search. Check your connection.</string>
     <!-- Inside a school -->
     <string name="fl_here_now">%1$d here now</string>
     <string name="fl_kmh">%1$d km/h</string>

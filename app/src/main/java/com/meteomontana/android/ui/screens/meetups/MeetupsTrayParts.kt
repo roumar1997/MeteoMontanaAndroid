@@ -1,8 +1,8 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.screens.MessageCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
@@ -25,7 +24,6 @@ import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.FloatingAction
 import com.meteomontana.android.ui.components.floating.FloatingHeader
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
-import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.shimmer
 import com.meteomontana.android.ui.guide.guideTarget
@@ -75,16 +73,4 @@ internal fun LazyListScope.meetupsPlaceholder(
             )
         }
     }
-}
-
-@Composable
-private fun MessageCard(title: String, text: String?, action: String, onAction: () -> Unit) = Column(
-    Modifier.fillMaxWidth().floatingCard().padding(horizontal = 20.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(6.dp)
-) {
-    Text(
-        title, color = MaterialTheme.colorScheme.onBackground, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center
-    )
-    if (text != null) Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Sans, fontSize = 14.sp, textAlign = TextAlign.Center)
-    FloatingTextButton(action, Modifier.padding(top = 10.dp), onClick = onAction)
 }

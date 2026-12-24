@@ -108,7 +108,7 @@ class GroupChatViewModel @Inject constructor(
             val meetup = getMeetupByConversation.execute(convId)
             if (meetup != null) {
                 val members = meetup.members
-                val gear = totalGearSummary(members, meetup.discipline)
+                val gear = totalGearSummary(members, meetup.discipline, meetup.gymId != null)
                 val myGear = members.firstOrNull { it.uid == me }?.gearJson
                 _state.value = _state.value.copy(
                     meetupId = meetup.id,
@@ -169,7 +169,7 @@ class GroupChatViewModel @Inject constructor(
     fun shareInvite(context: Context, meetupId: String, groupName: String) {
         viewModelScope.launch {
             val link = runCatching { getMeetupInviteLink.execute(meetupId) }.getOrNull() ?: return@launch
-            val text = context.getString(R.string.share_group_invite, groupName, link)
+            val text = com.meteomontana.android.domain.util.MeetupShareText.of(groupName, null, emptyList(), link, com.meteomontana.android.util.AppText.lang())
             val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(android.content.Intent.EXTRA_TEXT, text)
@@ -193,7 +193,7 @@ class GroupChatViewModel @Inject constructor(
             try {
                 val updated = updateMyGearUseCase.execute(meetupId, gearJson)
                 val members = updated.members
-                val gear = totalGearSummary(members, updated.discipline)
+                val gear = totalGearSummary(members, updated.discipline, updated.gymId != null)
                 val myGear = members.firstOrNull { it.uid == me }?.gearJson
                 _state.value = _state.value.copy(
                     gearSummary = gear.ifEmpty { null },
