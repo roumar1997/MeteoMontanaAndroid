@@ -146,13 +146,15 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
     }
 
     private func topBar(_ safeTop: CGFloat, _ geometry: MapTrayGeometry) -> some View {
-        let folded = state.mapOnly ? 0 : state.progress
+        let folded: CGFloat = state.mapOnly ? 0 : state.progress
+        let fade: Double = max(0, 1 - Double(folded) * 1.4)
+        let headerRoom: CGFloat = geometry.header * (1 - folded)
         return VStack(alignment: .trailing, spacing: 6) {
             VStack(spacing: 0) {
                 header()
                     .frame(height: Floating.headerHeight).padding(.bottom, Floating.gap)
-                    .opacity(max(0, 1 - folded * 1.4)).allowsHitTesting(folded < 0.6)
-                    .frame(height: geometry.header * (1 - folded), alignment: .bottom)
+                    .opacity(fade).allowsHitTesting(folded < 0.6)
+                    .frame(height: headerRoom, alignment: .bottom)
                 controls()
             }
             .padding(.horizontal, Floating.side).padding(.top, safeTop + 6)
