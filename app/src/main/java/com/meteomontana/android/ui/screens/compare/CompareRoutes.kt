@@ -11,7 +11,7 @@ fun NavGraphBuilder.compareRoutes(nav: Navigator) {
     composable(Routes.COMPARE) {
         CompareScreen(
             onBack = nav::back,
-            onSchoolDetail = { id -> nav.navigate(Destination.SchoolDetail(id)) }
+            onSchool = { id -> nav.navigate(Destination.SchoolDetail(id)) }
         )
     }
 }

@@ -24,6 +24,7 @@
     <string name="chat_load_older">Mensajes anteriores</string>
     <string name="chat_empty_title">Rompe el hielo</string>
     <string name="chat_empty_sub">Aún no hay mensajes. Escribe el primero.</string>
+    <string name="common_retry">Reintentar</string>
     <string name="common_back">Volver</string>
     <plurals name="chat_header_people">
         <item quantity="one">%1$d persona</item>
@@ -40,12 +41,12 @@
     <string name="new_group_screen_v2_volver">Volver</string>
     <string name="new_group_screen_v2_nuevo_grupo">Nuevo grupo</string>
     <string name="new_group_screen_v2_nombre_del_grupo">Nombre del grupo</string>
-    <string name="new_group_screen_v2_elige_miembros_1_s">ELIGE MIEMBROS (%1$s)</string>
+    <string name="new_group_screen_v2_elige_miembros_1_s">Elige a quién metes · %1$s</string>
     <string name="new_group_screen_v2_buscar_contacto">Buscar contacto</string>
     <string name="new_group_screen_sigue_a_alguien_o">Sigue a alguien (o que te sigan) para añadir miembros.</string>
     <string name="new_group_screen_v2_ningun_contacto_coincide_con_1">Ningún contacto coincide con «%1$s».</string>
     <string name="new_group_screen_v2_seleccionado">Seleccionado</string>
-    <string name="new_group_screen_v2_crear_grupo">CREAR GRUPO</string>
+    <string name="new_group_screen_v2_crear_grupo">Crear grupo</string>
     <string name="chat_reply">Responder</string>
     <string name="chat_copy">Copiar</string>
     <string name="chat_message">Mensaje</string>

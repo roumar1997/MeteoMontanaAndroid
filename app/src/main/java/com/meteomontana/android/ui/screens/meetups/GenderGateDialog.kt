@@ -1,40 +1,18 @@
 package com.meteomontana.android.ui.screens.meetups
 
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.WideButton
 
-/**
- * RC3: diálogo del gate «No Mixto». Antes salía un texto de error críptico abajo;
- * ahora una ventana que lo explica y ofrece ir DIRECTAMENTE a editar el perfil
- * (por si aún no has indicado tu género). Compartido por crear y unirse.
- */
+/** Una quedada no mixta pide decir el género en el perfil: se explica y se lleva directamente a editarlo. */
 @Composable
-fun GenderGateDialog(onEditProfile: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        // Cumbre usa esquinas afiladas (radius 0/2/4) → el diálogo por defecto salía
-        // "cuadrado". Lo redondeamos aquí para que se vea moderno, como el de iOS.
-        shape = RoundedCornerShape(24.dp),
-        title = { Text(stringResource(R.string.gender_gate_dialog_quedadas_no_mixto)) },
-        text = {
-            Text(
-                stringResource(R.string.gender_gate_dialog_v2_las_quedadas_no_mixto_son),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onDismiss(); onEditProfile() }) { Text(stringResource(R.string.gender_gate_dialog_v2_editar_perfil)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.gender_gate_dialog_v2_entendido)) }
-        }
-    )
-}
+fun GenderGateDialog(onEditProfile: () -> Unit, onDismiss: () -> Unit) = FloatingSheet(
+    stringResource(R.string.gender_gate_dialog_quedadas_no_mixto), onDismiss,
+    footer = { WideButton(stringResource(R.string.gender_gate_dialog_v2_editar_perfil), { onDismiss(); onEditProfile() }, Modifier.fillMaxWidth()) }
+) { SheetNote(stringResource(R.string.gender_gate_dialog_v2_las_quedadas_no_mixto_son)) }

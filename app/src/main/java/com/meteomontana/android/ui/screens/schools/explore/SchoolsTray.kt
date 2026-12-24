@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import androidx.compose.foundation.layout.Box
 import com.meteomontana.android.ui.components.FloatingSearchField
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
@@ -89,7 +90,7 @@ internal fun SchoolsTray(
         state = tray, isRefreshing = refreshing, onRefresh = onRefresh, listModifier = Modifier.dismissKeyboardOnScroll(), overlay = overlay,
         map = { insets ->
             PinMap(
-                content.pins, painter, map, modifier = Modifier.fillMaxSize().guideTarget("schools.map"),
+                content.pins, painter, map, modifier = Modifier.fillMaxSize(),
                 onSelect = { id -> onPin(id); scope.launch { content.listIndex(id)?.let { tray.reveal(it, gapPx = revealGap) } } },
                 userLat = location?.lat, userLon = location?.lon,
                 frame = content.frame.takeIf { tray.measured }, frameKey = content.frameKey,
@@ -97,7 +98,7 @@ internal fun SchoolsTray(
             )
         },
         mapControls = { collapsed ->
-            TrayMapControls(tray, map, location?.lat, location?.lon, collapsed, onRequestLocation)
+            Box(Modifier.guideTarget("schools.map")) { TrayMapControls(tray, map, location?.lat, location?.lon, collapsed, onRequestLocation) }
         },
         header = header,
         controls = {

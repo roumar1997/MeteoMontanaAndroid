@@ -1,92 +1,44 @@
 package com.meteomontana.android.ui.screens.detail
 
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.WideButton
 
-/**
- * Los tres avisos de las fotos para ver una escuela sin cobertura: la oferta,
- * el progreso y el resultado si algo falló.
- *
- * Separado de la pantalla porque es una conversación completa con el usuario y
- * `SchoolDetailScreen` ya es larga de sobra.
- */
+/** Las fotos para ver una escuela sin cobertura: se ofrecen, se ve cómo bajan y se cuenta si ha faltado alguna. */
 @Composable
-fun FotosOfflineDialogs(
-    oferta: OfertaFotosOffline?,
-    progreso: Float?,
-    fallidas: Int?,
-    onDescargar: () -> Unit,
-    onRechazar: () -> Unit,
-    onCerrarAviso: () -> Unit
-) {
-    // 1. ¿Bajamos las fotos?
+fun FotosOfflineDialogs(oferta: OfertaFotosOffline?, progreso: Float?, fallidas: Int?, onDescargar: () -> Unit, onRechazar: () -> Unit, onCerrarAviso: () -> Unit) {
     oferta?.let { o ->
-        AlertDialog(
-            onDismissRequest = onRechazar,
-            title = { Text(stringResource(R.string.fotos_offline_dialogs_guardar_tambien_las_fotos)) },
-            text = {
-                Text(
-                    stringResource(R.string.fotos_offline_dialogs_v2_la_escuela_ya_esta_guardada,
-                        o.cuantas, enMegas(o.bytesEstimados))
-                )
-            },
-            confirmButton = { TextButton(onClick = onDescargar) { Text(stringResource(R.string.fotos_offline_dialogs_v2_descargar)) } },
-            dismissButton = { TextButton(onClick = onRechazar) { Text(stringResource(R.string.fotos_offline_dialogs_v2_ahora_no)) } }
-        )
+        FloatingSheet(
+            stringResource(R.string.fotos_offline_dialogs_guardar_tambien_las_fotos), onRechazar,
+            footer = { WideButton(stringResource(R.string.fotos_offline_dialogs_v2_descargar), onDescargar, Modifier.fillMaxWidth()) }
+        ) { SheetNote(stringResource(R.string.fotos_offline_dialogs_v2_la_escuela_ya_esta_guardada, o.cuantas, enMegas(o.bytesEstimados))) }
     }
-
-    // 2. Bajando. Sin botón de cerrar: termina en segundos y cancelar a medias
-    //    dejaría la escuela con unas fotos sí y otras no, que es lo peor.
-    progreso?.let { p ->
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.fotos_offline_dialogs_v2_guardando_las_fotos)) },
-            text = {
-                Column(Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.fotos_offline_dialogs_v2_puedes_seguir_usando_la_app))
-                    Spacer(Modifier.height(12.dp))
-                    LinearProgressIndicator(
-                        progress = { p.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "${(p * 100).toInt()} %",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            },
-            confirmButton = {}
-        )
+    // Cerrar la hoja no para la descarga: se sigue usando la app mientras baja.
+    var hidden by remember(progreso == null) { mutableStateOf(false) }
+    if (progreso != null && !hidden) progreso.let { p ->
+        FloatingSheet(stringResource(R.string.fotos_offline_dialogs_v2_guardando_las_fotos), { hidden = true }) {
+            SheetNote(stringResource(R.string.fotos_offline_dialogs_v2_puedes_seguir_usando_la_app))
+            LinearProgressIndicator({ p.coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(vertical = 12.dp))
+            SheetNote("${(p * 100).toInt()} %")
+        }
     }
-
-    // 3. Faltaron algunas: se dice. Callar sería prometer unas fotos que no
-    //    están, y eso se descubre ya sin cobertura, cuando no tiene arreglo.
     fallidas?.let { n ->
-        AlertDialog(
-            onDismissRequest = onCerrarAviso,
-            title = { Text(stringResource(R.string.fotos_offline_dialogs_v2_faltaron_algunas_fotos)) },
-            text = {
-                Text(
-                    if (n == 1) stringResource(R.string.fotos_offline_dialogs_v3_una_foto_no_se_pudo)
-                    else stringResource(R.string.fotos_offline_dialogs_v3_fotos_no_se_pudieron_guardar, n)
-                )
-            },
-            confirmButton = { TextButton(onClick = onCerrarAviso) { Text(stringResource(R.string.fotos_offline_dialogs_v2_entendido)) } }
-        )
+        FloatingSheet(stringResource(R.string.fotos_offline_dialogs_v2_faltaron_algunas_fotos), onCerrarAviso) {
+            SheetNote(if (n == 1) stringResource(R.string.fotos_offline_dialogs_v3_una_foto_no_se_pudo) else stringResource(R.string.fotos_offline_dialogs_v3_fotos_no_se_pudieron_guardar, n))
+        }
     }
 }
 

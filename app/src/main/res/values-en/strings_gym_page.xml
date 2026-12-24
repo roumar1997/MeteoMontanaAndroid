@@ -14,4 +14,5 @@
     <string name="gp_price">Approximate price</string>
     <string name="gp_services">Services</string>
     <string name="gp_closed">This gym is no longer open.</string>
+    <string name="pf_unmark_note">It will be removed from your logbook and your stats. You can log it again if you made a mistake.</string>
 </resources>

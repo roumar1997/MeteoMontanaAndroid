@@ -87,8 +87,15 @@ class GuideController(
 
     private fun hasHost(key: String) = hosts.keys.any { isMine(it, key) }
 
-    fun setTarget(id: String, bounds: Rect) { if (targets[id] != bounds) targets[id] = bounds }
-    fun clearTarget(id: String) { targets.remove(id) }
+    private val owners = mutableMapOf<String, Any>()
+
+    /** [owner] es quien ocupa ahora ese hueco: al cambiar la primera tarjeta de una lista, la nueva se apunta antes de que se vaya la vieja. */
+    fun setTarget(id: String, bounds: Rect, owner: Any = this) {
+        owners[id] = owner
+        if (targets[id] != bounds) targets[id] = bounds
+    }
+
+    fun clearTarget(id: String, owner: Any = this) { if (owners[id] === owner) { owners.remove(id); targets.remove(id) } }
 
     /** Abre la guía de esa pantalla. `false` si no existe o su pantalla no está en pantalla (cae a la ayuda de texto). */
     fun start(key: String, then: String? = null): Boolean {

@@ -1,307 +1,141 @@
 package com.meteomontana.android.ui.screens.compare
 
-import com.meteomontana.android.ui.components.SkeletonWeather
-import com.meteomontana.android.util.CatalogLabels
-import android.content.Intent
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.net.Uri
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.model.Forecast
-import com.meteomontana.android.domain.usecase.forecast.GetForecastUseCase
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.ui.theme.scoreColor
-import com.meteomontana.android.util.toUserMessage
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import javax.inject.Inject
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.model.BestDay
+import com.meteomontana.android.domain.usecase.weather.ComparedSchool
+import com.meteomontana.android.domain.usecase.weather.SchoolComparison
+import com.meteomontana.android.ui.components.ScoreRing
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.WideButtonLook
+import com.meteomontana.android.ui.screens.FloatingPage
+import com.meteomontana.android.ui.screens.PageCard
+import com.meteomontana.android.ui.screens.profile.DiaryNotice
+import com.meteomontana.android.ui.screens.profile.MenuCard
+import com.meteomontana.android.ui.screens.profile.MenuChevron
+import com.meteomontana.android.ui.screens.profile.MenuLine
+import com.meteomontana.android.ui.screens.profile.TwoLines
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.util.CalendarLabels
+import com.meteomontana.android.util.CatalogLabels
+import java.time.LocalDate
+import kotlin.math.roundToInt
 
-/** Datos de una escuela ya listos para la tabla de comparación. */
-data class CompareItem(
-    val schoolId: String,
-    val name: String,
-    val lat: Double,
-    val lon: Double,
-    val score: Int,
-    val scoreLabel: String,
-    val rockType: String?,
-    val distanceKm: Double?,
-    val temp: Int,
-    val wind: Int,
-    val humidity: Int,
-    val rainProb: Int,
-    val dryRock: Boolean,
-    val optimal: String?,
-    val bestDay: String?
-)
-
-sealed interface CompareUiState {
-    data object Loading : CompareUiState
-    data class Success(val items: List<CompareItem>) : CompareUiState
-    data class Error(val message: String) : CompareUiState
-}
-
-@HiltViewModel
-class CompareViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-    private val getForecast: GetForecastUseCase,
-    private val getSchoolById: com.meteomontana.android.domain.usecase.schools.GetSchoolByIdUseCase,
-    private val locationProvider: com.meteomontana.android.domain.port.LocationProvider
-) : ViewModel() {
-
-    private val ids: List<String> =
-        checkNotNull(savedStateHandle.get<String>("ids")).split(",").filter { it.isNotBlank() }
-
-    private val _state = MutableStateFlow<CompareUiState>(CompareUiState.Loading)
-    val state: StateFlow<CompareUiState> = _state.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            _state.value = try {
-                val loc = runCatching { locationProvider.current() }.getOrNull()
-                // Forecast + escuela (para tipo de roca) de cada id, en paralelo.
-                val items = coroutineScope {
-                    ids.map { id ->
-                        async {
-                            val fc = getForecast(id)
-                            val school = runCatching { getSchoolById(id) }.getOrNull()
-                            val dist = loc?.let {
-                                com.meteomontana.android.domain.util.Geo.haversineKm(it.lat, it.lon, fc.lat, fc.lon)
-                            }
-                            CompareItem(
-                                schoolId = fc.schoolId,
-                                name = fc.schoolName,
-                                lat = fc.lat, lon = fc.lon,
-                                score = fc.current.score,
-                                scoreLabel = com.meteomontana.android.util.CatalogLabels.scoreLabel(fc.current.score),
-                                rockType = school?.rockType,
-                                distanceKm = dist,
-                                temp = fc.current.temperature.toInt(),
-                                wind = fc.current.windSpeed.toInt(),
-                                humidity = fc.current.humidity.toInt(),
-                                rainProb = fc.current.precipitationProbability,
-                                dryRock = fc.current.dryRock,
-                                optimal = fc.bestWindow?.let { "${shortHour(it.start)}–${shortHour(it.end)}h" },
-                                bestDay = fc.bestDay?.let { com.meteomontana.android.util.CatalogLabels.scoreLabel(it.score) }
-                            )
-                        }
-                    }.map { it.await() }
-                }
-                CompareUiState.Success(items)
-            } catch (t: Throwable) {
-                CompareUiState.Error(t.toUserMessage())
-            }
-        }
-    }
-}
-
-/** Comparador lado a lado de 2-3 escuelas (long-press en la lista). */
+/** Dos o tres escuelas lado a lado: cuál está mejor hoy y en qué gana cada una. */
 @Composable
-fun CompareScreen(
-    onBack: () -> Unit,
-    onSchoolDetail: (String) -> Unit,
-    viewModel: CompareViewModel = hiltViewModel()
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Encabezado común de hoja — mismo que Proponer, Editar y la ficha de
-        // piedra. Ver CumbreSheetHeader.
-        com.meteomontana.android.ui.components.CumbreSheetHeader(stringResource(R.string.w_compare), onBack)
-
-        when (val s = state) {
-            CompareUiState.Loading -> SkeletonWeather()
-            is CompareUiState.Error -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text(stringResource(R.string.compare_screen_v2_error_1_s, s.message), color = MaterialTheme.colorScheme.error)
-            }
-            is CompareUiState.Success -> CompareTable(
-                items = s.items,
-                onSchoolDetail = onSchoolDetail
-            )
+internal fun CompareScreen(onBack: () -> Unit, onSchool: (String) -> Unit, vm: CompareViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    FloatingPage(stringResource(R.string.compare_title), onBack) {
+        if (state.schools.isEmpty()) {
+            DiaryNotice(state.loading, state.error.orEmpty(), vm::load)
+            return@FloatingPage
         }
+        if (state.missing > 0) PageCard {
+            SheetNote(pluralStringResource(R.plurals.cmp_missing, state.missing, state.missing))
+            WideButton(stringResource(R.string.common_retry), vm::load, Modifier.fillMaxWidth(), look = WideButtonLook.Soft)
+        }
+        SchoolComparison.winner(state.schools)?.takeIf { state.schools.size > 1 }?.let { WinnerCard(it) { onSchool(it.id) } }
+        PageCard { CompareTable(state.schools, onSchool) }
     }
 }
 
 @Composable
-private fun CompareTable(items: List<CompareItem>, onSchoolDetail: (String) -> Unit) {
-    if (items.isEmpty()) return
-    val winner = items.maxByOrNull { it.score }!!
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacing.md)
-    ) {
-        // Cabecera: la mejor de hoy.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.small)
-                .background(scoreColor(winner.score).copy(alpha = 0.14f))
-                .clickable { onSchoolDetail(winner.schoolId) }
-                .padding(vertical = Spacing.md),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.compare_screen_v2_hoy_mejor), style = EyebrowTextStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(winner.name, style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface)
-                    Text("  ${winner.score}", style = MaterialTheme.typography.titleLarge,
-                        color = scoreColor(winner.score))
-                }
-            }
-        }
-        Spacer(Modifier.height(Spacing.md))
-
-        // Cabecera de columnas: nombre + badge de score, pulsable → detalle.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Spacer(Modifier.width(LABEL_W))
-            items.forEach { it ->
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable { onSchoolDetail(it.schoolId) }
-                        .padding(Spacing.xs),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(it.name, style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center, maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(Spacing.xs))
-                    Box(
-                        modifier = Modifier.clip(MaterialTheme.shapes.small)
-                            .background(scoreColor(it.score))
-                            .padding(horizontal = Spacing.sm, vertical = 2.dp)
-                    ) {
-                        Text("${it.score}", style = MaterialTheme.typography.titleMedium,
-                            color = androidx.compose.ui.graphics.Color.White)
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(Spacing.sm))
-
-        // Tabla de métricas, en una tarjeta con borde. Filas en bandas alternas y
-        // columnas separadas por divisorias verticales para que se lea bien.
-        val rows = listOf(
-            CompareMetric(stringResource(R.string.w_rock_caps), items.map { it.rockType?.let { r -> CatalogLabels.rock(r) } ?: "—" },
-                items.indices.filter { items[it].dryRock }.toSet()),
-            CompareMetric(stringResource(R.string.w_distance_caps), items.map { it.distanceKm?.let { d -> "${d.toInt()} km" } ?: "—" },
-                minIndices(items.map { it.distanceKm })),
-            CompareMetric("TEMP", items.map { "${it.temp}°" }, emptySet()),
-            CompareMetric(stringResource(R.string.w_wind_caps), items.map { "${it.wind} km/h" },
-                minIndices(items.map { it.wind.toDouble() })),
-            CompareMetric(stringResource(R.string.w_humidity_caps), items.map { "${it.humidity}%" },
-                minIndices(items.map { it.humidity.toDouble() })),
-            CompareMetric(stringResource(R.string.compare_screen_v3_prob_lluvia), items.map { "${it.rainProb}%" },
-                minIndices(items.map { it.rainProb.toDouble() })),
-            CompareMetric(stringResource(R.string.compare_screen_v3_optimo), items.map { it.optimal ?: "—" }, emptySet()),
-            CompareMetric(stringResource(R.string.compare_screen_v3_mejor_dia), items.map { it.bestDay?.replaceFirstChar { c -> c.uppercase() } ?: "—" }, emptySet())
-        )
-        Column(
-            Modifier.fillMaxWidth()
-                .clip(MaterialTheme.shapes.small)
-                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
-        ) {
-            rows.forEachIndexed { idx, m ->
-                CompareRow(m, zebra = idx % 2 == 1)
-            }
-        }
-    }
-}
-
-private val LABEL_W = 96.dp
-
-private data class CompareMetric(val label: String, val values: List<String>, val best: Set<Int>)
-
-/** Índices con el valor mínimo (los "mejores") de una lista de valores nullable. */
-private fun minIndices(values: List<Double?>): Set<Int> {
-    val present = values.mapIndexedNotNull { i, v -> v?.let { i to it } }
-    if (present.isEmpty()) return emptySet()
-    val min = present.minOf { it.second }
-    return present.filter { it.second == min }.map { it.first }.toSet()
-}
-
-/** "2026-..T08:00" o "08:00" → "8" (hora sin cero ni minutos, para que quepa). */
-private fun shortHour(t: String): String {
-    val hhmm = if (t.contains("T")) t.substringAfter("T") else t
-    val hh = hhmm.take(2).toIntOrNull() ?: return hhmm.take(5)
-    return hh.toString()
-}
-
-@Composable
-private fun CompareRow(metric: CompareMetric, zebra: Boolean) {
-    val bg = if (zebra) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-             else androidx.compose.ui.graphics.Color.Transparent
+private fun WinnerCard(best: ComparedSchool, onClick: () -> Unit) = MenuCard {
     Row(
-        Modifier.fillMaxWidth().background(bg).height(androidx.compose.foundation.layout.IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(metric.label, style = EyebrowTextStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(LABEL_W).padding(start = Spacing.sm, top = Spacing.md, bottom = Spacing.md))
-        metric.values.forEachIndexed { i, v ->
-            androidx.compose.material3.VerticalDivider(
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-            )
-            val best = i in metric.best
-            Text(
-                v,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (best) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
-                color = if (best) com.meteomontana.android.ui.theme.Terra
-                        else MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                modifier = Modifier.weight(1f).padding(vertical = Spacing.md, horizontal = 2.dp)
-            )
+        ScoreRing(best.score, wet = !best.dryRock)
+        TwoLines(best.name, stringResource(R.string.cmp_best_today), Modifier.weight(1f))
+        MenuChevron()
+    }
+}
+
+private class Metric(val label: Int, val values: List<String>, val best: Set<Int> = emptySet())
+
+@Composable
+private fun metricsOf(s: List<ComparedSchool>): List<Metric> {
+    val dry = s.indices.filter { s[it].dryRock }.toSet()
+    return listOf(
+        Metric(R.string.compare_rock, s.map { stringResource(if (it.dryRock) R.string.cmp_dry else R.string.cmp_wet) }, if (dry.size == s.size) emptySet() else dry),
+        Metric(R.string.cmp_rock_type, s.map { it.rockType?.let(CatalogLabels::rock) ?: NONE }),
+        Metric(R.string.compare_distance, s.map { c -> c.distanceKm?.let { "${it.roundToInt()} km" } ?: NONE }, SchoolComparison.lowest(s.map { it.distanceKm })),
+        Metric(R.string.cmp_temperature, s.map { "${it.temperature}°" }),
+        Metric(R.string.compare_wind, s.map { "${it.wind} km/h" }, SchoolComparison.lowest(s.map { it.wind.toDouble() })),
+        Metric(R.string.compare_humidity, s.map { "${it.humidity} %" }, SchoolComparison.lowest(s.map { it.humidity.toDouble() })),
+        Metric(R.string.cmp_rain, s.map { "${it.rainChance} %" }, SchoolComparison.lowest(s.map { it.rainChance.toDouble() })),
+        Metric(R.string.cmp_window, s.map { if (it.windowStart != null && it.windowEnd != null) "${it.windowStart}–${it.windowEnd} h" else NONE }),
+        Metric(R.string.compare_best_day, s.map { c -> c.bestDay?.let { bestDayText(it) } ?: NONE })
+    )
+}
+
+/** «sáb · 92»; hoy y mañana, por su nombre. */
+@Composable
+private fun bestDayText(day: BestDay): String {
+    val name = when (day.daysFromToday) {
+        0 -> stringResource(R.string.cmp_today)
+        1 -> stringResource(R.string.cmp_tomorrow)
+        else -> runCatching { CalendarLabels.daysShortMonFirst()[LocalDate.parse(day.date.take(10)).dayOfWeek.value - 1] }.getOrDefault(day.date)
+    }
+    return "$name · ${day.score}"
+}
+
+/** Cada dato con su nombre encima y un valor por escuela: así cabe con tres escuelas, pantalla estrecha y letra grande. */
+@Composable
+private fun CompareTable(schools: List<ComparedSchool>, onSchool: (String) -> Unit) = Column {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        schools.forEach { s ->
+            Column(
+                Modifier.weight(1f).clickable(role = Role.Button) { onSchool(s.id) }.padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ScoreRing(s.score, wet = !s.dryRock, diameter = 48.dp)
+                Text(
+                    s.name, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, lineHeight = 17.sp)
+                )
+            }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+    metricsOf(schools).forEach { m ->
+        MenuLine()
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(m.label), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp))
+            Row(Modifier.fillMaxWidth().heightIn(min = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                m.values.forEachIndexed { i, value ->
+                    val best = i in m.best
+                    Text(
+                        value, Modifier.weight(1f), textAlign = TextAlign.Center, color = if (best) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+                        style = TextStyle(fontFamily = Sans, fontWeight = if (best) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp, lineHeight = 19.sp)
+                    )
+                }
+            }
+        }
+    }
 }
+
+private const val NONE = "—"

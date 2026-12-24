@@ -1,5 +1,21 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.theme.onSoftTerraColor
+import com.meteomontana.android.ui.theme.softTerraColor
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.help.HelpItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalConfiguration
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.SheetField
+import com.meteomontana.android.ui.components.floating.SheetAction
+import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.background
@@ -7,14 +23,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CloudOff
@@ -22,38 +34,22 @@ import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.Feedback
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.meteomontana.android.help.HelpCatalog
-import com.meteomontana.android.help.HelpTopic
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Spacing
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.core.ui.R
@@ -111,232 +107,54 @@ private fun helpIcon(name: String): ImageVector = when (name) {
     else -> CumbreIcons.Info
 }
 
-/** Hoja de ayuda: cabecera, intro destacada y filas icono + título + descripción. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Hoja de ayuda de una pantalla: de qué va, qué se puede hacer en ella y cómo avisarnos de un fallo o una idea. */
 @Composable
 fun HelpSheet(topicKey: String, onDismiss: () -> Unit) {
-    val topic: HelpTopic = HelpCatalog.byKey(topicKey, androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
-        com.meteomontana.android.ui.guide.NOT_YET_ON_ANDROID) ?: return
-    // ARRASTRAR PARA CERRAR, solo desde arriba (mismo arreglo que
-    // BlockDetailDialog.kt/AddLinesFlow.kt): hojas largas competían el gesto
-    // de cierre con el scroll.
-    val contenidoScroll = rememberScrollState()
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { valor ->
-            valor != SheetValue.Hidden || contenidoScroll.value == 0
-        }
-    )
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        shape = CumbreSheetShape
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                // El fondo ANTES del scroll: puesto después se desplazaría con
-                // el contenido en vez de quedarse quieto detrás.
-                .cumbreSheetSurface()
-                .verticalScroll(contenidoScroll)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.help_sheet_v2_ayuda), style = EyebrowTextStyle, color = MaterialTheme.colorScheme.primary)
-                Text(
-                    topic.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            // Intro en caja tintada.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                        RoundedCornerShape(12.dp)
-                    )
-                    .padding(Spacing.md)
-            ) {
-                Text(
-                    topic.intro,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            // Botón "Sugerir algo / reportar un fallo" — buzón directo al
-            // admin (Álvaro, 2026-08-31: "quiero un botón para añadir fallos
-            // o mejoras que se le ocurran a la gente"). Arriba del todo:
-            // Álvaro pidió que no quedara perdido al final de la hoja.
-            var mostrandoSugerencia by remember { mutableStateOf(false) }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
-                    .clickable { mostrandoSugerencia = true }
-                    .padding(Spacing.md),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    Icon(
-                        Icons.Outlined.Feedback,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        stringResource(R.string.help_sheet_v2_sugerir_algo_reportar_un_fallo),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            if (mostrandoSugerencia) {
-                SuggestionDialog(onDismiss = { mostrandoSugerencia = false })
-            }
-            // Filas: icono en círculo + título + descripción.
-            topic.items.forEach { item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            helpIcon(item.icon),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            item.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            item.body,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            // Botón "Volver a ver las pistas" — accesible desde cualquier hoja de ayuda
-            val ctx = LocalContext.current
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
-                    .clickable {
-                        resetAllHints(ctx)
-                        android.widget.Toast.makeText(
-                            ctx,
-                            AppText.get(R.string.help_sheet_v3_pistas_reactivadas_vuelve_a_cada),
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    .padding(Spacing.md),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    Icon(
-                        CumbreIcons.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        stringResource(R.string.profile_show_hints),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            Spacer(Modifier.padding(bottom = Spacing.lg))
-        }
+    val topic = HelpCatalog.byKey(topicKey, LocalConfiguration.current.locales[0].language, com.meteomontana.android.ui.guide.NOT_YET_ON_ANDROID) ?: return
+    val context = LocalContext.current
+    var suggesting by remember { mutableStateOf(false) }
+    FloatingSheet(topic.title, onDismiss, subtitle = topic.intro) {
+        topic.items.forEach { HelpRow(it) }
+        HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outline)
+        SheetAction(Icons.Outlined.Feedback, stringResource(R.string.help_sheet_v2_sugerir_algo_reportar_un_fallo), { suggesting = true })
+        SheetAction(CumbreIcons.Undo, stringResource(R.string.profile_show_hints), {
+            resetAllHints(context)
+            android.widget.Toast.makeText(context, AppText.get(R.string.help_sheet_v3_pistas_reactivadas_vuelve_a_cada), android.widget.Toast.LENGTH_SHORT).show()
+        })
+    }
+    if (suggesting) SuggestionSheet { suggesting = false }
+}
+
+@Composable
+private fun HelpRow(item: HelpItem) = Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Box(Modifier.size(38.dp).background(softTerraColor(), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(helpIcon(item.icon), null, Modifier.size(20.dp), tint = onSoftTerraColor())
+    }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(item.title, color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp, lineHeight = 20.sp))
+        Text(item.body, color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 14.sp, lineHeight = 19.sp))
     }
 }
 
-/** Diálogo simple de texto libre → POST /api/suggestions (sin cola de revisión). */
+/** Una idea o un fallo, escrito con tus palabras. Si no se puede enviar, lo escrito sigue ahí. */
 @Composable
-private fun SuggestionDialog(onDismiss: () -> Unit) {
+private fun SuggestionSheet(onDismiss: () -> Unit) {
     val vm: SuggestionViewModel = hiltViewModel()
-    val state by vm.state.collectAsState()
-    var texto by remember { mutableStateOf("") }
-
-    LaunchedEffect(state) {
-        if (state == SuggestionSendState.SENT) {
-            kotlinx.coroutines.delay(1200)
-            onDismiss()
+    val state by vm.state.collectAsStateWithLifecycle()
+    var text by rememberSaveable { mutableStateOf("") }
+    // Lo enviado antes no cuenta: cada vez se puede escribir otra.
+    DisposableEffect(Unit) { vm.reset(); onDispose { vm.reset() } }
+    val sent = state == SuggestionSendState.SENT
+    FloatingSheet(
+        stringResource(R.string.help_sheet_v2_sugerir_algo_o_reportar_un), onDismiss,
+        footer = {
+            if (sent) WideButton(stringResource(R.string.common_close), onDismiss, Modifier.fillMaxWidth())
+            else WideButton(stringResource(R.string.help_sheet_v2_enviar), { vm.send(text) }, Modifier.fillMaxWidth(), enabled = text.isNotBlank() && state != SuggestionSendState.SENDING)
         }
+    ) {
+        if (sent) { SheetNote(stringResource(R.string.help_sheet_gracias_lo_hemos_recibido)); return@FloatingSheet }
+        SheetNote(stringResource(R.string.help_sheet_v2_cuentanos_que_te_gustaria_que))
+        SheetField(text, { text = it }, stringResource(R.string.help_sheet_escribe_aqui), Modifier.fillMaxWidth().padding(vertical = 8.dp), maxLines = 8, onCard = false)
+        if (state == SuggestionSendState.ERROR) Text(stringResource(R.string.help_sheet_v2_no_se_pudo_enviar_intentalo), color = MaterialTheme.colorScheme.error, fontFamily = Sans, fontSize = 14.sp)
     }
-
-    AlertDialog(
-        onDismissRequest = { if (state != SuggestionSendState.SENDING) onDismiss() },
-        title = { Text(stringResource(R.string.help_sheet_v2_sugerir_algo_o_reportar_un)) },
-        text = {
-            when (state) {
-                SuggestionSendState.SENT -> Text(stringResource(R.string.help_sheet_gracias_lo_hemos_recibido))
-                else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text(
-                        stringResource(R.string.help_sheet_v2_cuentanos_que_te_gustaria_que),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = texto,
-                        onValueChange = { texto = it },
-                        modifier = Modifier.fillMaxWidth().height(120.dp),
-                        placeholder = { Text(stringResource(R.string.help_sheet_escribe_aqui)) },
-                        enabled = state != SuggestionSendState.SENDING
-                    )
-                    if (state == SuggestionSendState.ERROR) {
-                        Text(
-                            stringResource(R.string.help_sheet_v2_no_se_pudo_enviar_intentalo),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (state != SuggestionSendState.SENT) {
-                TextButton(
-                    onClick = { vm.send(texto) },
-                    enabled = texto.isNotBlank() && state != SuggestionSendState.SENDING
-                ) {
-                    if (state == SuggestionSendState.SENDING) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp))
-                    } else {
-                        Text(stringResource(R.string.help_sheet_v2_enviar))
-                    }
-                }
-            }
-        },
-        dismissButton = {
-            if (state != SuggestionSendState.SENDING && state != SuggestionSendState.SENT) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.help_sheet_v2_cancelar)) }
-            }
-        }
-    )
 }

@@ -1,10 +1,13 @@
 package com.meteomontana.android.ui.onboarding
 
+import com.meteomontana.android.ui.components.floating.floatingCard
+import com.meteomontana.android.ui.components.floating.WideButton
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import com.meteomontana.android.ui.components.blockTouchesBelow
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +21,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,10 +36,8 @@ import com.meteomontana.android.R
 import com.meteomontana.android.ui.guide.GuideController
 import com.meteomontana.android.ui.guide.GuidesToggleRow
 import com.meteomontana.android.ui.guide.SharedGuidePrefs
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.ui.theme.terraFillColor
 
 private const val PREFS = "onboarding"
 // v2: se mantiene la clave para no volver a enseñar la bienvenida a quien ya la pasó (ahora es de una sola pantalla).
@@ -83,9 +83,9 @@ fun OnboardingOverlay(onFinish: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text("⛰", style = MaterialTheme.typography.displayLarge)
+            Image(painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre), null, Modifier.size(84.dp).clip(CircleShape))
             Spacer(Modifier.height(Spacing.md))
-            Text(stringResource(R.string.welcome_eyebrow), style = EyebrowTextStyle, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.welcome_eyebrow), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(Spacing.xs))
             Text("Cumbre",
                 style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Serif),
@@ -110,26 +110,9 @@ fun OnboardingOverlay(onFinish: () -> Unit) {
         }
 
         Spacer(Modifier.height(Spacing.md))
-        GuidesToggleRow(
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                .padding(14.dp)
-        )
+        GuidesToggleRow(Modifier.floatingCard().padding(14.dp))
         Spacer(Modifier.height(Spacing.md))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(CircleShape)
-                .background(terraFillColor())
-                .clickable(onClick = onFinish)
-                .padding(vertical = Spacing.md),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(stringResource(R.string.onb_continue),
-                style = MaterialTheme.typography.labelLarge, color = Color.White)
-        }
+        WideButton(stringResource(R.string.onb_continue), onFinish, Modifier.fillMaxWidth())
     }
 }
 

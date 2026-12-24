@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mb_title">Boletín de montaña</string>
+    <string name="mb_storms_expected">Tormentas: %1$s</string>
+    <string name="mb_sky">Cielo</string>
+    <string name="mb_rain">Precipitaciones</string>
+    <string name="mb_storms">Tormentas</string>
+    <string name="mb_temps">Temperaturas</string>
+    <string name="mb_wind">Viento</string>
+    <string name="mb_iso">Isoterma 0°: %1$s</string>
+    <string name="mb_height">Viento a %1$s m: %2$s</string>
+    <string name="mb_spots">Temperaturas por cotas</string>
+    <string name="mb_source">Fuente: AEMET. El texto viene en español.</string>
+    <string name="mb_open">Ver el boletín</string>
+    <string name="mb_close">Cerrar el boletín</string>
+    <string name="support_row">Invítame a un café</string>
+    <string name="support_section">Apóyanos</string>
+    <string name="support_title">¿Te ayuda Cumbre?</string>
+    <string name="support_text">Cumbre es gratis y se mantiene con mucho cariño por la escalada. Si te sirve, un café ayuda a seguir añadiendo cosas.</string>
+    <string name="support_button">Invítame a un café</string>
+    <string name="support_thanks">¡Gracias de corazón!</string>
+</resources>

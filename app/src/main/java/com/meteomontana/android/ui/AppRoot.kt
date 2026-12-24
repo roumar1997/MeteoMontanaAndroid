@@ -1,17 +1,15 @@
 package com.meteomontana.android.ui
 
-import com.meteomontana.android.ui.theme.terraFillColor
+import com.meteomontana.android.ui.components.floating.WideButton
+import androidx.compose.ui.text.style.TextAlign
 
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,8 +17,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,8 +34,6 @@ import com.meteomontana.android.domain.usecase.featureflags.RefreshFeatureFlagsU
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateFcmTokenUseCase
 import com.meteomontana.android.ui.screens.login.LoginScreen
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Terra
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -139,47 +133,16 @@ private fun ForceUpdateScreen(storeUrl: String) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            stringResource(R.string.force_update_eyebrow),
-            style = EyebrowTextStyle,
-            color = Terra
+            stringResource(R.string.force_update_title), color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall
         )
         Text(
-            stringResource(R.string.force_update_title),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 8.dp)
+            stringResource(R.string.force_update_body), Modifier.padding(top = 10.dp, bottom = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge
         )
-        Text(
-            stringResource(R.string.force_update_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp)
-        )
-        Box(
-            modifier = Modifier
-                .padding(top = 24.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(2.dp))
-                .background(terraFillColor())
-                .clickable {
-                    runCatching {
-                        context.startActivity(
-                            android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse(storeUrl)
-                            )
-                        )
-                    }
-                }
-                .padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                stringResource(R.string.force_update_button),
-                style = EyebrowTextStyle,
-                color = Color.White
-            )
-        }
+        WideButton(stringResource(R.string.force_update_button), {
+            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(storeUrl))) }
+        }, Modifier.fillMaxWidth())
     }
 }
 

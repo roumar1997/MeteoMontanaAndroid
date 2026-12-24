@@ -167,7 +167,10 @@ fun MainScreen(
                 "feed_post" -> deepLink.targetId?.let { openSheet(Routes.feedPost(it)) }
                 // Deep link antiguo a la pestaña Radar → Tiempo en modo radar.
                 "radar" -> { selectedTab = Tab.Weather.route; weatherShowsRadar = true }
-                "notifications" -> openSheet(Routes.NOTIFICATIONS)
+                // Mensajes del equipo, avisos y denuncias revisadas: se leen en la bandeja.
+                "notifications", "team", "warning", "report" -> openSheet(Routes.NOTIFICATIONS)
+                // Título nuevo por tus aportaciones: se ve en tu perfil.
+                "profile" -> selectedTab = Tab.Profile.route
                 "follow_request" -> openSheet(Routes.FOLLOW_REQUESTS)
                 "compare" -> deepLink.targetId?.let { openSheet("compare/$it") }
             }
@@ -485,7 +488,7 @@ fun MainScreen(
                             Tab.Profile.route -> profileLift.value
                             else -> 0.dp
                         }
-                        if (!sheetShowsChat && !(sheetVisible && sheetChrome.bubbleHidden) && lift != androidx.compose.ui.unit.Dp.Unspecified && !onboardingActive && hasAssistantAccess && assistantSwitchedOn) {
+                        if (!sheetShowsChat && !(sheetVisible && sheetChrome.bubbleHidden) && lift != androidx.compose.ui.unit.Dp.Unspecified && !onboardingActive && com.meteomontana.android.ui.guide.LocalGuideController.current.activeKey == null && hasAssistantAccess && assistantSwitchedOn) {
                             com.meteomontana.android.ui.assistant.AssistantBubble(
                                 viewModel = assistantVm,
                                 onOpenTarget = { schoolId, viaId -> openSheet(Routes.schoolDetail(schoolId, viaId = viaId)) },

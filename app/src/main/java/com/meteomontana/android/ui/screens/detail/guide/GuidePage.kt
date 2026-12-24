@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -91,7 +92,7 @@ fun GuidePage(
     val ticks = rememberTicks(state, actions)
     LazyColumn(
         Modifier.fillMaxSize(), list,
-        contentPadding = PaddingValues(start = Floating.Side, end = Floating.Side, top = 4.dp, bottom = LocalSheetInsets.current.bottom + 24.dp)
+        contentPadding = PaddingValues(start = Floating.Side, end = Floating.Side, top = 4.dp, bottom = LocalSheetInsets.current.bottom + BubbleRoom)
     ) {
         when {
             state.loading -> item { SkeletonList(count = 6) { SkeletonGradeRow() } }

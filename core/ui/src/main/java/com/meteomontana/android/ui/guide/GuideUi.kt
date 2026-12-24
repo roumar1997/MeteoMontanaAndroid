@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.guide
 
+import com.meteomontana.android.ui.components.floating.floatingCardColor
+import com.meteomontana.android.ui.theme.Sans
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.BackHandler
@@ -21,14 +24,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +60,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.ui.components.floating.CumbreSwitch
@@ -93,12 +91,11 @@ fun ProvideGuides(content: @Composable () -> Unit) {
 }
 
 /** Marca este elemento como señalable por una guía (`id` = el `target` del `GuideStep`). `enabled = false` lo ignora. */
-fun Modifier.guideTarget(id: String, enabled: Boolean = true): Modifier = composed {
+fun Modifier.guideTarget(id: String, enabled: Boolean = true): Modifier = if (!enabled) this else composed {
     val controller = LocalGuideController.current
-    DisposableEffect(id) { onDispose { controller.clearTarget(id) } }
-    onGloballyPositioned { coords ->
-        if (enabled && coords.isAttached) controller.setTarget(id, coords.boundsInRoot()) else controller.clearTarget(id)
-    }
+    val owner = remember { Any() }
+    DisposableEffect(id) { onDispose { controller.clearTarget(id, owner) } }
+    onGloballyPositioned { coords -> if (coords.isAttached) controller.setTarget(id, coords.boundsInRoot(), owner) else controller.clearTarget(id, owner) }
 }
 
 /**
@@ -173,23 +170,17 @@ private fun GuideOverlay(
                 drawRoundRect(terra, focus.topLeft, Size(focus.width, focus.height), CornerRadius(radius), style = Stroke(stroke))
             }
         }
-        // Debajo del elemento si está en la mitad de arriba; encima si está abajo. Sin elemento: centrada.
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val heightPx = with(density) { maxHeight.toPx() }
-            val card: @Composable (Modifier) -> Unit = { m ->
-                GuideCard(step, position, total, onNext, onStop, m)
+        // Debajo del elemento si cabe; si no, encima; y si tampoco, pegada abajo. Sin elemento: centrada.
+        Layout({ GuideCard(step, position, total, onNext, onStop, Modifier) }, Modifier.fillMaxSize()) { cards, limits ->
+            val card = cards.first().measure(limits.copy(minWidth = 0, minHeight = 0))
+            val floor = limits.maxHeight - bottomReserve - card.height
+            val y = when {
+                focus == null -> floor / 2f
+                focus.bottom + gap <= floor -> focus.bottom + gap
+                focus.top - gap - card.height >= gap -> focus.top - gap - card.height
+                else -> floor
             }
-            when {
-                focus == null -> card(Modifier.align(Alignment.Center).padding(bottom = with(density) { (bottomReserve / 2f).toDp() }))
-                focus.center.y < heightPx * 0.55f -> card(
-                    Modifier.align(Alignment.TopCenter)
-                        .offset { IntOffset(0, minOf(focus.bottom + gap, heightPx * 0.62f).toInt()) }
-                )
-                else -> card(
-                    Modifier.align(Alignment.BottomCenter)
-                        .offset { IntOffset(0, -maxOf(heightPx - focus.top + gap, bottomReserve).toInt()) }
-                )
-            }
+            layout(limits.maxWidth, limits.maxHeight) { card.place((limits.maxWidth - card.width) / 2, y.toInt().coerceAtLeast(0)) }
         }
     }
 }
@@ -203,34 +194,30 @@ private fun GuideCard(
     onStop: () -> Unit,
     modifier: Modifier
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
             .padding(horizontal = 20.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .background(floatingCardColor())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("$position/$total", color = Terra, fontFamily = Mono, fontWeight = FontWeight.Bold,
-            fontSize = 10.sp, letterSpacing = 1.6.sp)
+        if (total > 1) Text("$position/$total", color = MaterialTheme.colorScheme.primary, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Text(step.title, color = MaterialTheme.colorScheme.onBackground, fontFamily = Serif,
             fontWeight = FontWeight.Bold, fontSize = 20.sp)
         Text(step.body, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.5.sp, lineHeight = 20.sp)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.guide_exit),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono, fontWeight = FontWeight.Bold,
-                fontSize = 11.sp, letterSpacing = 0.8.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                 modifier = Modifier.defaultMinSize(minHeight = 40.dp).clickable(onClick = onStop).padding(vertical = 10.dp)
             )
             Box(Modifier.weight(1f))
             Text(
                 stringResource(if (position < total) R.string.guide_next else R.string.guide_done),
-                color = Color.White, fontFamily = Mono, fontWeight = FontWeight.Bold,
-                fontSize = 11.sp, letterSpacing = 0.8.sp,
+                color = Color.White, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(terraFillColor())

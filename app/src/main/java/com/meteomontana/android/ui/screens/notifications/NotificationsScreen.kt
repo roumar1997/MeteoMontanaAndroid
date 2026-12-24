@@ -1,296 +1,107 @@
 package com.meteomontana.android.ui.screens.notifications
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.components.SkeletonList
-import com.meteomontana.android.ui.components.SkeletonPersonRow
-import com.meteomontana.android.util.toUserMessage
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.model.Inbox
-import com.meteomontana.android.domain.model.Notification
-import com.meteomontana.android.domain.usecase.notifications.GetMyNotificationsUseCase
-import com.meteomontana.android.domain.usecase.notifications.MarkAllNotificationsReadUseCase
-import com.meteomontana.android.domain.usecase.notifications.MarkNotificationReadUseCase
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import javax.inject.Inject
+import com.meteomontana.android.domain.usecase.notifications.NotificationSection
+import com.meteomontana.android.domain.usecase.notifications.NotificationTarget
+import com.meteomontana.android.ui.components.EmptyState
+import com.meteomontana.android.ui.components.floating.ConfirmSheet
+import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.screens.FloatingListPage
+import com.meteomontana.android.ui.screens.PageLabel
+import com.meteomontana.android.ui.screens.profile.DiaryNotice
+import com.meteomontana.android.ui.screens.profile.cardOf
+import com.meteomontana.android.ui.screens.users.FailureSheet
+import com.meteomontana.android.ui.screens.users.FollowButton
 
-sealed interface NotificationsUiState {
-    data object Loading : NotificationsUiState
-    data class Success(val inbox: Inbox) : NotificationsUiState
-    data class Error(val message: String) : NotificationsUiState
-}
-
-@HiltViewModel
-class NotificationsViewModel @Inject constructor(
-    private val getMyNotifications: GetMyNotificationsUseCase,
-    private val markNotificationRead: MarkNotificationReadUseCase,
-    private val markAllNotificationsRead: MarkAllNotificationsReadUseCase,
-    private val deleteNotification: com.meteomontana.android.domain.usecase.notifications.DeleteNotificationUseCase,
-    private val deleteAllNotifications: com.meteomontana.android.domain.usecase.notifications.DeleteAllNotificationsUseCase,
-    private val followUser: com.meteomontana.android.domain.usecase.social.FollowUserUseCase,
-    private val unfollowUser: com.meteomontana.android.domain.usecase.social.UnfollowUserUseCase,
-    private val getFollowStatus: com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase
-) : ViewModel() {
-    /** Lo que he tocado en los botones de seguir (uid -> estado); si no, manda lo que dijo el servidor. */
-    private val _follow = MutableStateFlow<Map<String, FollowUi>>(emptyMap())
-    val follow: StateFlow<Map<String, FollowUi>> = _follow.asStateFlow()
-
-    /** Seguir / dejar de seguir a quien me acaba de seguir, sin salir de la bandeja. */
-    internal fun toggleFollow(uid: String, current: FollowUi) {
-        fun set(v: FollowUi) { _follow.value = _follow.value + (uid to v) }
-        if (current == FollowUi.REQUESTED) return
-        if (current == FollowUi.FOLLOWING) {
-            set(FollowUi.NONE)
-            viewModelScope.launch { runCatching { unfollowUser(uid) }.onFailure { set(FollowUi.FOLLOWING) } }
-        } else {
-            set(FollowUi.FOLLOWING)
-            viewModelScope.launch {
-                runCatching { followUser(uid); getFollowStatus(uid) }
-                    .onSuccess { st -> set(when { st.iFollowThem -> FollowUi.FOLLOWING; st.requestPending -> FollowUi.REQUESTED; else -> FollowUi.NONE }) }
-                    .onFailure { set(FollowUi.NONE) }
-            }
-        }
-    }
-
-    /** Borra varios avisos de golpe (un grupo de me gusta) y lo sincroniza. */
-    fun deleteMany(ids: List<String>) { ids.forEach(::delete) }
-
-    private val _state = MutableStateFlow<NotificationsUiState>(NotificationsUiState.Loading)
-    val state: StateFlow<NotificationsUiState> = _state.asStateFlow()
-
-    init { load() }
-
-    fun load() {
-        viewModelScope.launch {
-            _state.value = try {
-                NotificationsUiState.Success(getMyNotifications())
-            } catch (t: Throwable) {
-                NotificationsUiState.Error(t.toUserMessage())
-            }
-        }
-    }
-
-    fun markAllRead() {
-        val cur = _state.value
-        if (cur is NotificationsUiState.Success) {
-            val now = java.time.LocalDateTime.now().toString()
-            val updated = cur.inbox.copy(
-                unreadCount = 0,
-                items = cur.inbox.items.map { if (it.readAt == null) it.copy(readAt = now) else it }
-            )
-            _state.value = NotificationsUiState.Success(updated)
-        }
-        viewModelScope.launch { runCatching { markAllNotificationsRead() } }
-    }
-
-    /** Borra una notificación (optimista) y la sincroniza con el backend. */
-    fun delete(id: String) {
-        val cur = _state.value
-        if (cur is NotificationsUiState.Success) {
-            val removed = cur.inbox.items.firstOrNull { it.id == id }
-            val wasUnread = removed?.readAt == null
-            _state.value = NotificationsUiState.Success(cur.inbox.copy(
-                items = cur.inbox.items.filter { it.id != id },
-                unreadCount = if (wasUnread) (cur.inbox.unreadCount - 1).coerceAtLeast(0) else cur.inbox.unreadCount
-            ))
-        }
-        viewModelScope.launch { runCatching { deleteNotification(id) } }
-    }
-
-    /** Borra TODAS las notificaciones (optimista) y lo sincroniza. */
-    fun deleteAll() {
-        val cur = _state.value
-        if (cur is NotificationsUiState.Success) {
-            _state.value = NotificationsUiState.Success(cur.inbox.copy(items = emptyList(), unreadCount = 0))
-        }
-        viewModelScope.launch { runCatching { deleteAllNotifications() } }
-    }
-
-    fun onItemClick(id: String) {
-        val cur = _state.value
-        if (cur is NotificationsUiState.Success) {
-            val now = java.time.LocalDateTime.now().toString()
-            val updated = cur.inbox.copy(
-                items = cur.inbox.items.map {
-                    if (it.id == id && it.readAt == null) it.copy(readAt = now) else it
-                },
-                unreadCount = (cur.inbox.unreadCount - 1).coerceAtLeast(0)
-            )
-            _state.value = NotificationsUiState.Success(updated)
-        }
-        viewModelScope.launch { runCatching { markNotificationRead(id) } }
-    }
-}
-
+/** La bandeja: avisos de hoy, de esta semana y de antes. Al salir quedan todos leídos. */
 @Composable
-fun NotificationsScreen(
-    onBack: () -> Unit,
-    onOpenUser: (String) -> Unit = {},
-    onOpenSchool: (String) -> Unit = {},
-    onOpenSubmissions: () -> Unit = {},
-    onOpenChat: (String) -> Unit = {},
-    onOpenFollowRequests: () -> Unit = {},
-    onOpenFeedPost: (String) -> Unit = {},
-    viewModel: NotificationsViewModel = hiltViewModel()
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    var showDeleteAll by remember { mutableStateOf(false) }
-
-    // Al salir de la bandeja, marca todas como leídas (ya las has visto) → el
-    // badge de la campana desaparece al volver.
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        onDispose { viewModel.markAllRead() }
-    }
-
-    if (showDeleteAll) {
-        AlertDialog(
-            onDismissRequest = { showDeleteAll = false },
-            title = { Text(stringResource(R.string.notifications_screen_borrar_todas)) },
-            text = { Text(stringResource(R.string.notifications_screen_se_eliminaran_todas_tus)) },
-            confirmButton = {
-                TextButton(onClick = { showDeleteAll = false; viewModel.deleteAll() }) {
-                    Text(stringResource(R.string.notifications_delete_all), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showDeleteAll = false }) { Text(stringResource(R.string.common_cancel)) } }
-        )
-    }
-
-    // ¿Hay notificaciones? Solo entonces tienen sentido las acciones
-    // "Marcar leído" / "Borrar todas" (si está vacío, se ocultan).
-    val hasItems = (state as? NotificationsUiState.Success)?.inbox?.items?.isNotEmpty() == true
-
-    Column(modifier = Modifier.fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)) {
-        // Cabecera de sheet (título centrado + "Cerrar"), como Cuenta.
-        com.meteomontana.android.ui.components.SheetHeader(stringResource(R.string.notifications_title), onClose = onBack)
-        // Acciones en su propia fila a la derecha, solo si hay algo que tocar.
-        if (hasItems) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = viewModel::markAllRead) {
-                    Text(stringResource(R.string.notifications_mark_read),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge)
-                }
-                TextButton(onClick = { showDeleteAll = true }) {
-                    Text(stringResource(R.string.notifications_delete_all),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelLarge)
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+internal fun NotificationsScreen(onBack: () -> Unit, onOpen: (NotificationTarget) -> Unit, vm: NotificationsViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val follow by vm.follow.state.collectAsStateWithLifecycle()
+    var deletingAll by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { vm.readAll() } }
+    FloatingListPage(
+        stringResource(R.string.notifications_title), onBack,
+        actions = {
+            if (state.anyUnread) FloatingHeaderIcon(CumbreIcons.DoubleCheck, stringResource(R.string.notifications_mark_read), vm::readAll)
+            if (state.items.isNotEmpty()) FloatingHeaderIcon(CumbreIcons.Trash, stringResource(R.string.notifications_delete_all), { deletingAll = true })
         }
-
-        when (val s = state) {
-            NotificationsUiState.Loading -> SkeletonList(count = 8) { SkeletonPersonRow(avatar = 36.dp) }
-            is NotificationsUiState.Error -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text(s.message, color = MaterialTheme.colorScheme.error)
+    ) {
+        if (state.items.isEmpty()) {
+            item(key = "none") {
+                if (state.loading || state.error != null) DiaryNotice(state.loading, state.error.orEmpty(), vm::load)
+                else EmptyState(CumbreIcons.Bell, stringResource(R.string.notifications_empty), stringResource(R.string.notifications_screen_v3_aqui_te_avisaremos_de_nuevos))
             }
-            is NotificationsUiState.Success -> {
-                if (s.inbox.items.isEmpty()) {
-                    com.meteomontana.android.ui.components.EmptyState(
-                        icon = CumbreIcons.Bell,
-                        title = stringResource(R.string.notifications_empty),
-                        message = stringResource(R.string.notifications_screen_v3_aqui_te_avisaremos_de_nuevos)
-                    )
-                } else {
-                    val groups = remember(s.inbox.items) {
-                        com.meteomontana.android.domain.usecase.notifications.NotificationGrouping.group(s.inbox.items)
-                    }
-                    val followMap by viewModel.follow.collectAsStateWithLifecycle()
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        items(groups.size, key = { groups[it].id }) { idx ->
-                            val g = groups[idx]
-                            val n = g.lead
-                            if (idx == 0 || groups[idx - 1].section != g.section) {
-                                NotificationSectionHeader(stringResource(sectionLabelRes(g.section)))
-                            }
-                            val dismissState = rememberSwipeToDismissBoxState(
-                                confirmValueChange = { target ->
-                                    if (target != SwipeToDismissBoxValue.Settled) {
-                                        viewModel.deleteMany(g.memberIds); true
-                                    } else false
-                                }
-                            )
-                            SwipeToDismissBox(
-                                state = dismissState,
-                                backgroundContent = {
-                                    Box(Modifier.fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.errorContainer)
-                                        .padding(horizontal = 20.dp),
-                                        contentAlignment = Alignment.CenterEnd) {
-                                        Text(stringResource(R.string.notifications_screen_v2_borrar), color = MaterialTheme.colorScheme.error,
-                                            style = MaterialTheme.typography.labelLarge)
-                                    }
-                                }
-                            ) {
-                                val follow = n.actorUid?.let { followMap[it] }
-                                    ?: if (n.iFollowActor) FollowUi.FOLLOWING else if (n.followRequested) FollowUi.REQUESTED else FollowUi.NONE
-                                NotificationRow(g, follow, onToggleFollow = { n.actorUid?.let { viewModel.toggleFollow(it, follow) } }) {
-                                    g.memberIds.forEach(viewModel::onItemClick)
-                                    val tid = n.targetId
-                                    when (n.targetType) {
-                                        "user"          -> tid?.let(onOpenUser)
-                                        "school", "school_detail" -> tid?.let(onOpenSchool)
-                                        "submission", "contribution" -> onOpenSubmissions()
-                                        "chat", "message" -> tid?.let(onOpenChat)
-                                        "follow_request" -> onOpenFollowRequests()
-                                        // Actividad del feed Comunidad → detalle del post.
-                                        "feed_post"     -> tid?.let(onOpenFeedPost)
-                                        else            -> {}
-                                    }
-                                }
-                            }
-                        }
+            return@FloatingListPage
+        }
+        NotificationSection.entries.forEach { section ->
+            cardOf(
+                section.name, state.groups.filter { it.section == section }, { it.id },
+                header = { PageLabel(stringResource(labelOf(section)), Modifier.padding(top = 4.dp, bottom = 2.dp)) }
+            ) { group ->
+                SwipeToDelete({ vm.delete(group) }) {
+                    NotificationRow(group, { vm.open(group); NotificationTarget.of(group.lead)?.let(onOpen) }) {
+                        val uid = group.lead.actorUid
+                        if (group.lead.type == "NEW_FOLLOWER" && uid != null) FollowButton(uid, group.lead.actorName.orEmpty(), follow, vm.follow.me, {}) { vm.toggleFollow(uid) }
                     }
                 }
             }
         }
     }
+    if (deletingAll) ConfirmSheet(
+        stringResource(R.string.notifications_screen_borrar_todas), stringResource(R.string.notifications_screen_se_eliminaran_todas_tus),
+        stringResource(R.string.notifications_delete_all), vm::deleteAll
+    ) { deletingAll = false }
+    FailureSheet(state.failure ?: follow.failure, vm::failureSeen)
+}
+
+private fun labelOf(section: NotificationSection): Int = when (section) {
+    NotificationSection.TODAY -> R.string.notif_section_today
+    NotificationSection.THIS_WEEK -> R.string.notif_section_week
+    NotificationSection.EARLIER -> R.string.notif_section_earlier
+}
+
+/** Deslizar una fila la borra. La fila vuelve a su sitio y es la lista quien la quita: si no se puede borrar, sigue ahí entera. */
+@Composable
+private fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val delete by rememberUpdatedState(onDelete)
+    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { to ->
+        if (to != SwipeToDismissBoxValue.Settled) delete()
+        false
+    })
+    SwipeToDismissBox(
+        swipe,
+        backgroundContent = {
+            if (swipe.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
+            val end = swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = 18.dp),
+                contentAlignment = if (end) Alignment.CenterEnd else Alignment.CenterStart
+            ) { Icon(CumbreIcons.Trash, stringResource(R.string.notifications_screen_v2_borrar), Modifier.size(22.dp), tint = MaterialTheme.colorScheme.error) }
+        }
+    ) { content() }
 }

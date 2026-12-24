@@ -1,29 +1,21 @@
 package com.meteomontana.android.ui.assistant.photo
 
+import com.meteomontana.android.ui.components.floating.WideButtonLook
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -152,7 +142,6 @@ fun SchoolPhotoButton(school: School, viewModel: SchoolPhotoFinderViewModel, mod
 }
 
 /** Hoja con el resultado: las 3 piedras más probables con su foto. Tocar una abre esa piedra de la escuela. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SchoolPhotoSheet(viewModel: SchoolPhotoFinderViewModel, schoolName: String, onOpenBlock: (blockId: String) -> Unit) {
     val show by viewModel.showSheet.collectAsStateWithLifecycle()
@@ -160,37 +149,23 @@ fun SchoolPhotoSheet(viewModel: SchoolPhotoFinderViewModel, schoolName: String, 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val words = remember(AppLanguage.effective(context)) { StonePhotoWords(AppLanguage.effective(context)) }
-    ModalBottomSheet(
-        onDismissRequest = viewModel::cancel,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-        containerColor = MaterialTheme.colorScheme.background
-    ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(words.title, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Icon(CumbreIcons.Close, words.close, tint = Terra,
-                    modifier = Modifier.size(24.dp).clickable { viewModel.cancel() })
+    FloatingSheet(words.title, viewModel::cancel) {
+        when (val s = state) {
+            SchoolPhotoState.Idle -> Unit
+            is SchoolPhotoState.Working -> {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(color = Terra, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    Text(s.note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
+                }
+                WideButton(words.stop, viewModel::cancel, Modifier.fillMaxWidth().padding(top = 12.dp), look = WideButtonLook.Soft)
             }
-            when (val s = state) {
-                SchoolPhotoState.Idle -> Unit
-                is SchoolPhotoState.Working -> {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(color = Terra, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                        Text(s.note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
-                    }
-                    Text(words.stop, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
-                            .clickable { viewModel.cancel() }.padding(horizontal = 12.dp, vertical = 6.dp))
+            is SchoolPhotoState.Failed -> Text(s.text, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp)
+            is SchoolPhotoState.Found -> {
+                Text(words.intro(s.sure, s.approximate, schoolName, s.weak), color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp)
+                if ((s.top.firstOrNull()?.meters ?: 0.0) < 0) {
+                    Text(words.byLooksOnly, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp)
                 }
-                is SchoolPhotoState.Failed -> Text(s.text, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp)
-                is SchoolPhotoState.Found -> {
-                    Text(words.intro(s.sure, s.approximate, schoolName, s.weak), color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp)
-                    if ((s.top.firstOrNull()?.meters ?: 0.0) < 0) {
-                        Text(words.byLooksOnly, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp)
-                    }
-                    AssistantPhotoMatchesView(s.top, words) { c -> onOpenBlock(c.blockId) }
-                }
+                AssistantPhotoMatchesView(s.top, words) { c -> onOpenBlock(c.blockId) }
             }
         }
     }

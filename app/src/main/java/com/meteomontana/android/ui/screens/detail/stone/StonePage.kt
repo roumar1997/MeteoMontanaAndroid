@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.screens.detail.ascent.UnmarkDialog
 import com.meteomontana.android.domain.model.JournalSession
@@ -129,7 +130,7 @@ internal fun StonePage(
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}) {
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Floating.Side)
-                .padding(top = bars.top + Floating.HeaderHeight + 14.dp, bottom = bars.bottom + 24.dp),
+                .padding(top = bars.top + Floating.HeaderHeight + 14.dp, bottom = bars.bottom + BubbleRoom),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             StoneRestriction(block)

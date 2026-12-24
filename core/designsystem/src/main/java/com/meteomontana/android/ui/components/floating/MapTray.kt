@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components.floating
 
+import com.meteomontana.android.ui.components.BubbleRoom
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -222,7 +223,7 @@ private fun TrayList(
                     }
                 }
                 .then(listModifier),
-            contentPadding = PaddingValues(top = with(density) { geometry.listTop.toDp() }, bottom = bottomInset + 24.dp),
+            contentPadding = PaddingValues(top = with(density) { geometry.listTop.toDp() }, bottom = bottomInset + BubbleRoom),
             content = content
         )
         if (onRefresh != null) PullToRefreshDefaults.Indicator(

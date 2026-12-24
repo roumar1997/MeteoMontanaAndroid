@@ -1,11 +1,9 @@
 package com.meteomontana.android.ui.components
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Voto doble y filtros de grado sueltos (espejo de `nextVote`, `gradeParts` y `gradeMatches` de iOS). */
+/** Voto doble (espejo de `nextVote` y `gradeParts` de iOS). */
 class GradeVoteTest {
 
     @Test fun losGradosSueltosDeUnGradoDoble() {
@@ -13,15 +11,6 @@ class GradeVoteTest {
         assertEquals(listOf("6b"), gradeParts(" 6b "))
         assertEquals(emptyList<String>(), gradeParts(null))
         assertEquals(emptyList<String>(), gradeParts(""))
-    }
-
-    @Test fun unGradoDobleCuadraConCualquieraDeSusDosGrados() {
-        assertTrue(gradeMatches("6b+/6c", setOf("6b+")))
-        assertTrue(gradeMatches("6b+/6c", setOf("6c")))
-        assertFalse(gradeMatches("6b+/6c", setOf("6b")))
-        assertTrue(gradeMatches("6b", emptySet()))
-        assertTrue(gradeMatches(null, emptySet()))
-        assertFalse(gradeMatches(null, setOf("6b")))
     }
 
     @Test fun pulsarUnGradoSinVotoLoElige() {

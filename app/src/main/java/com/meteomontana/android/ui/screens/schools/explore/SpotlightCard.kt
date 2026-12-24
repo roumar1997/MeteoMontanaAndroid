@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.theme.Sans
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.clickable
@@ -24,7 +28,6 @@ import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.ui.components.LineThumb
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.GradePill
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
 
 /** Lo que encuentra el buscador de Escuelas (a partir de dos letras): escuelas y, debajo, vías y bloques sueltos. */
 @Composable
@@ -48,7 +51,7 @@ internal fun SpotlightCard(schools: List<School>, lines: List<LineSearchHit>, ac
 
 @Composable
 private fun SpotlightTitle(text: String, empty: Boolean) = Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-    Text(text, style = EyebrowTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (empty) Muted(stringResource(R.string.school_list_screen_v2_sin_resultados), Modifier.padding(top = 4.dp))
 }
 

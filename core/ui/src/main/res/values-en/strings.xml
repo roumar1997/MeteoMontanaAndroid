@@ -121,10 +121,10 @@
     <string name="share_utils_v4_mejor_momento_n">Best time: %1$s\n</string>
     <string name="share_utils_v4_ndescarga_cumbre_n">\nGet Cumbre:\n</string>
     <string name="share_utils_v3_compartir_escuela">Share school</string>
-    <string name="guide_exit">LEAVE</string>
-    <string name="guide_next">NEXT</string>
-    <string name="guide_done">GOT IT</string>
-    <string name="guide_help">HELP</string>
+    <string name="guide_exit">Close</string>
+    <string name="guide_next">Next</string>
+    <string name="guide_done">Got it</string>
+    <string name="guide_help">Help</string>
     <string name="guides_toggle_title">Explain each screen to me</string>
     <string name="guides_toggle_hint">A “?” blinks the first time you open a screen.</string>
     <string name="verified">Verified</string>
@@ -153,7 +153,7 @@
     <string name="help_sheet_v2_cuentanos_que_te_gustaria_que">Tell us what you\'d like the app to do or what isn\'t working well.</string>
     <string name="help_sheet_escribe_aqui">Write here…</string>
     <string name="help_sheet_v2_no_se_pudo_enviar_intentalo">Couldn\'t send it. Try again.</string>
-    <string name="help_sheet_v2_enviar">SEND</string>
+    <string name="help_sheet_v2_enviar">Send</string>
     <string name="help_sheet_v2_cancelar">CANCEL</string>
     <string name="share_conditions_head">%1$s — conditions on Cumbre</string>
     <string name="add_block_sheet_v3_via">ROUTE</string>

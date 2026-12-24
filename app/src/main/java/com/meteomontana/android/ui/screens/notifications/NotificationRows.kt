@@ -1,12 +1,22 @@
 package com.meteomontana.android.ui.screens.notifications
 
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.screens.profile.MenuChevron
+import com.meteomontana.android.ui.components.floating.floatingCardColor
+import com.meteomontana.android.ui.components.PersonAvatar
+import com.meteomontana.android.domain.usecase.notifications.NotificationTarget
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.Image
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,17 +45,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Notification
 import com.meteomontana.android.domain.usecase.notifications.NotificationGroup
-import com.meteomontana.android.ui.components.userRing
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
 
-/** Estado del botón de seguir de un aviso de «nuevo seguidor». */
-enum class FollowUi { NONE, FOLLOWING, REQUESTED }
-
-// Color del iconito de la esquina según el tipo (mismos valores que NotificationsView.swift).
+// Color del iconito de la esquina según el tipo.
 private val CornerBlue = Color(0xFF3B7DD8)
 private val CornerRed = Color(0xFFD64545)
 private val CornerGreen = Color(0xFF4F7A3A)
@@ -111,124 +117,48 @@ internal fun notificationText(g: NotificationGroup): AnnotatedString {
     }
 }
 
+/** Quién, qué ha hecho y cuándo; con un punto si aún no se ha leído. [follow] es el botón de seguir, si toca. */
 @Composable
-internal fun NotificationRow(
-    g: NotificationGroup,
-    follow: FollowUi,
-    onToggleFollow: () -> Unit,
-    onClick: () -> Unit
+internal fun NotificationRow(g: NotificationGroup, onClick: () -> Unit, follow: @Composable () -> Unit = {}) = Row(
+    Modifier.fillMaxWidth().background(floatingCardColor()).clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
 ) {
-    val n = g.lead
-    val unread = g.unread
-    val bg = if (unread) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else MaterialTheme.colorScheme.background
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .background(bg)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        NotificationAvatar(n)
-        Text(
-            notificationText(g),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 3, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        NotificationTrailing(n, follow, onClick, onToggleFollow)
-    }
-}
-
-/** Foto redonda real (con la aureola de su título) o la inicial; iconito del tipo en la esquina. */
-@Composable
-private fun NotificationAvatar(n: Notification) {
-    val size = 44.dp
-    Box(Modifier.size(size + 4.dp)) {
-        val shape = CircleShape
-        when {
-            n.type == "TEAM_MESSAGE" -> androidx.compose.foundation.Image(
-                painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre), contentDescription = null,
-                modifier = Modifier.align(Alignment.CenterStart).size(size).clip(shape)
-            )
-            n.actorPhotoUrl != null -> AsyncImage(
-                model = n.actorPhotoUrl, contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.align(Alignment.CenterStart)
-                    .userRing(n.actorUid, size).size(size).clip(shape)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            )
-            else -> Box(
-                Modifier.align(Alignment.CenterStart).size(size).clip(shape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                val initial = (n.actorName ?: n.title).trim().firstOrNull()?.uppercase().orEmpty()
-                Text(initial, style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (n.type != "TEAM_MESSAGE") {
-            val (icon, tint) = cornerIcon(n.type)
-            Box(
-                Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape)
-                    .background(tint)
-                    .border(2.dp, MaterialTheme.colorScheme.background, CircleShape),
-                contentAlignment = Alignment.Center
-            ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(11.dp)) }
-        }
-    }
-}
-
-@Composable
-private fun NotificationTrailing(n: Notification, follow: FollowUi, onOpen: () -> Unit, onToggleFollow: () -> Unit) {
-    val terra = MaterialTheme.colorScheme.primary
-    when {
-        n.type == "NEW_FOLLOWER" && n.actorUid != null -> {
-            val following = follow != FollowUi.NONE
-            Text(
-                when (follow) {
-                    FollowUi.NONE -> stringResource(R.string.profile_follow)
-                    FollowUi.FOLLOWING -> stringResource(R.string.profile_following)
-                    FollowUi.REQUESTED -> stringResource(R.string.profile_requested)
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = if (following) MaterialTheme.colorScheme.onSurface else Color.White,
-                maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                    .background(if (following) MaterialTheme.colorScheme.surfaceVariant else terra)
-                    .clickable(onClick = onToggleFollow)
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-            )
-        }
-        n.type == "MEETUP_NEW" -> Text(
-            stringResource(R.string.notif_view),
-            style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(terra)
-                .clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-        n.thumbUrl != null -> AsyncImage(
-            model = n.thumbUrl, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpen)
-        )
-        n.type == "TEAM_MESSAGE" || n.type == "FOLLOW_REQUEST" || n.type == "FOLLOW_ACCEPTED" ->
-            Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** Cabecera de tramo: HOY / ESTA SEMANA / ANTES. */
-@Composable
-internal fun NotificationSectionHeader(label: String) {
+    NotificationAvatar(g.lead)
     Text(
-        label, style = EyebrowTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp)
+        notificationText(g), Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground, maxLines = 5, overflow = TextOverflow.Ellipsis,
+        style = TextStyle(fontFamily = Sans, fontSize = 14.5.sp, lineHeight = 19.sp)
     )
+    follow()
+    NotificationEnd(g.lead)
+    if (g.unread) UnreadDot()
 }
 
-internal fun sectionLabelRes(s: com.meteomontana.android.domain.usecase.notifications.NotificationSection): Int = when (s) {
-    com.meteomontana.android.domain.usecase.notifications.NotificationSection.TODAY -> R.string.notif_section_today
-    com.meteomontana.android.domain.usecase.notifications.NotificationSection.THIS_WEEK -> R.string.notif_section_week
-    com.meteomontana.android.domain.usecase.notifications.NotificationSection.EARLIER -> R.string.notif_section_earlier
+@Composable
+private fun UnreadDot() {
+    val unread = stringResource(R.string.notif_unread)
+    Box(Modifier.size(9.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).semantics { contentDescription = unread })
+}
+
+/** La foto de quien provoca el aviso (o el logo, si es del equipo) con el tipo de aviso en la esquina. */
+@Composable
+private fun NotificationAvatar(n: Notification) = Box(Modifier.size(48.dp)) {
+    if (n.type == "TEAM_MESSAGE") {
+        Image(painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre), null, Modifier.align(Alignment.CenterStart).size(44.dp).clip(CircleShape))
+        return@Box
+    }
+    Box(Modifier.align(Alignment.CenterStart)) { PersonAvatar(n.actorPhotoUrl, n.actorName ?: n.title, n.actorUid, 44.dp) }
+    val (icon, tint) = cornerIcon(n.type)
+    Box(
+        Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(tint).border(2.dp, floatingCardColor(), CircleShape),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(11.dp)) }
+}
+
+/** La miniatura de lo que ha gustado o comentado; si no hay, una flecha en los avisos que llevan a algún sitio. */
+@Composable
+private fun NotificationEnd(n: Notification) = when {
+    n.type == "NEW_FOLLOWER" -> Unit
+    n.thumbUrl != null -> AsyncImage(n.thumbUrl, null, Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+    NotificationTarget.of(n) != null -> MenuChevron()
+    else -> Unit
 }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cmp_best_today">La mejor hoy</string>
+    <string name="cmp_dry">Seca</string>
+    <string name="cmp_wet">Mojada</string>
+    <string name="cmp_rock_type">Tipo de roca</string>
+    <string name="cmp_temperature">Temperatura</string>
+    <string name="cmp_rain">Probabilidad de lluvia</string>
+    <string name="cmp_window">Mejores horas de hoy</string>
+    <string name="cmp_today">hoy</string>
+    <string name="cmp_tomorrow">mañana</string>
+    <string name="cmp_cancel">Dejar de comparar</string>
+    <plurals name="cmp_selected">
+        <item quantity="one">%1$d escuela</item>
+        <item quantity="other">%1$d escuelas</item>
+    </plurals>
+    <plurals name="cmp_missing">
+        <item quantity="one">No se ha podido traer la previsión de %1$d escuela.</item>
+        <item quantity="other">No se ha podido traer la previsión de %1$d escuelas.</item>
+    </plurals>
+</resources>

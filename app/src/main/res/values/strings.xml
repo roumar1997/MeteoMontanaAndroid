@@ -417,7 +417,7 @@
     <string name="force_update_eyebrow">ACTUALIZACIÓN NECESARIA</string>
     <string name="force_update_title">Hay una versión nueva obligatoria</string>
     <string name="force_update_body">Esta versión de Cumbre ya no es compatible. Actualiza para seguir usándola.</string>
-    <string name="force_update_button">ACTUALIZAR AHORA</string>
+    <string name="force_update_button">Actualizar ahora</string>
     <string name="line_variant_caption">Si este ascenso es una variante de otro con el mismo nombre (directa, extensión, desde el pie…). Se mostrará como «Nombre (variante)».</string>
 
     <!-- Donate -->
@@ -443,7 +443,7 @@
     <string name="a11y_zoom_photo">Ampliar foto de perfil</string>
 
     <!-- Extraccion exhaustiva de textos hardcodeados (Alvaro, 2026-09-17) -->
-    <string name="community_vote_ui_sol_en_esta_pared">SOL EN ESTA PARED · HOY</string>
+    <string name="community_vote_ui_sol_en_esta_pared">Sol en esta pared, hoy</string>
     <string name="favorites_grid_table_favoritos_7_dias">FAVORITOS · 7 DÍAS</string>
     <string name="grade_filter_bar_esta_escuela_todavia_no">Esta escuela todavía no tiene ascensos con grado.</string>
     <string name="grade_filter_bar_1_via">1 ascenso</string>
@@ -531,7 +531,7 @@
     <string name="weekend_alert_screen_guardado">✓ Guardado</string>
     <string name="radar_screen_debil">Débil</string>
     <string name="school_list_screen_busca_escuelas_vias_y">Busca escuelas, vías y bloques…</string>
-    <string name="school_list_screen_vias_y_bloques">VÍAS Y BLOQUES</string>
+    <string name="school_list_screen_vias_y_bloques">Vías y bloques</string>
     <string name="school_list_screen_apoyanos">Apóyanos</string>
     <string name="school_list_screen_te_es_util_la">¿Te es útil la app?</string>
     <string name="school_list_screen_invitame_a_un_cafe">☕ INVÍTAME A UN CAFÉ</string>
@@ -790,7 +790,7 @@
     <string name="school_list_screen_v2_1_s_seleccionada_2_s">%1$s seleccionada%2$s</string>
     <string name="school_list_screen_v2_sin_resultados">Sin resultados</string>
     <string name="school_list_screen_v2_sin_resultados_2">Sin resultados</string>
-    <string name="school_list_screen_v2_escuelas">ESCUELAS</string>
+    <string name="school_list_screen_v2_escuelas">Escuelas</string>
     <string name="schools_map_panel_v2_estilo">ESTILO</string>
     <string name="schools_map_panel_v2_dist">DIST.</string>
     <string name="submit_block_photo_flow_v2_cancelar">CANCELAR</string>
@@ -1081,8 +1081,8 @@
     <string name="sort_best_conditions">Mejores condiciones</string>
     <string name="sort_most_repeated">Más repetidos</string>
     <string name="explore_location_button">Mi ubicación</string>
-    <string name="explore_no_location">Sin ubicación — toca para activarla</string>
-    <string name="explore_activate">ACTIVAR</string>
+    <string name="explore_no_location">Sin tu ubicación no hay distancias</string>
+    <string name="explore_activate">Activar</string>
     <string name="explore_tab_schools">Escuelas</string>
     <string name="explore_tab_blocks">Vías/Bloques</string>
     <string name="explore_grado">GRADO</string>
@@ -1123,7 +1123,7 @@
     <!-- Guías por pantalla y botón "? AYUDA" (2026-10-14) -->
 
     <!-- Bienvenida de una sola pantalla -->
-    <string name="welcome_eyebrow">BIENVENIDO</string>
+    <string name="welcome_eyebrow">Te damos la bienvenida a</string>
     <string name="welcome_lead">Te decimos si hoy se puede escalar y dónde, según el tiempo y lo que tarda en secar cada roca.</string>
     <string name="welcome_scale_good">70+ a escalar</string>
     <string name="welcome_scale_fair">50–69 regular</string>
@@ -1185,9 +1185,9 @@
     <string name="height_prompt_title">Antes, tu altura</string>
     <string name="height_prompt_body">Así tu voto cuenta con los que miden como tú. La guardamos en tu mochilita y no se muestra a nadie.</string>
     <string name="height_unsaid">sin decir</string>
-    <string name="height_group_tall">MÁS DE 1,70</string>
-    <string name="height_group_short">MENOS DE 1,70</string>
-    <string name="height_group_none">SIN DATO</string>
+    <string name="height_group_tall">Más de 1,70</string>
+    <string name="height_group_short">Menos de 1,70</string>
+    <string name="height_group_none">Sin dato</string>
     <string name="height_votes_one_caps">1 VOTO</string>
     <string name="height_votes_caps">%1$d VOTOS</string>
     <string name="grade_split_note">Opinión repartida según la altura</string>
@@ -1369,8 +1369,8 @@
     <string name="projects_empty_routes">Aún no tienes vías como proyecto</string>
     <string name="favs_chip">FAVS</string>
     <string name="favs_chip_desc">Comparar tus favoritas</string>
-    <string name="favs_card_title">TUS FAVORITAS · %1$d DÍAS</string>
-    <string name="favs_card_empty">Marca escuelas con la estrella ☆ para compararlas aquí día a día.</string>
+    <string name="favs_card_title">Tus favoritas, %1$d días</string>
+    <string name="favs_card_empty">Marca escuelas con la estrella para compararlas aquí día a día.</string>
     <string name="favs_card_best_today">Mejor día: hoy (%1$d)</string>
     <string name="favs_card_best_day">Mejor día: %1$s (%2$d)</string>
     <string name="map_card_directions">Cómo llegar</string>
@@ -1426,7 +1426,7 @@
     <string name="report_sent_body">Lo revisará el equipo de Cumbre y te avisaremos cuando esté revisado. Mientras tanto, ya no lo verás.</string>
     <string name="report_ok">Entendido</string>
     <string name="notif_team_title">Equipo Cumbre</string>
-    <string name="feature_off_eyebrow">EN PAUSA</string>
+    <string name="feature_off_eyebrow">En pausa</string>
     <string name="feature_off_message">Esta función está en pausa un momento. Lo estamos arreglando; vuelve a probar en un rato.</string>
     <string name="bar_help">Ayuda</string>
     <string name="bar_people">Gente</string>
@@ -1441,9 +1441,10 @@
     <string name="bar_save">Guardar</string>
     <string name="bar_caterpillar">Oruga</string>
     <string name="bar_contribute">Aportar</string>
-    <string name="notif_section_today">HOY</string>
-    <string name="notif_section_week">ESTA SEMANA</string>
-    <string name="notif_section_earlier">ANTES</string>
+    <string name="notif_section_today">Hoy</string>
+    <string name="notif_section_week">Esta semana</string>
+    <string name="notif_section_earlier">Antes</string>
+    <string name="notif_unread">Sin leer</string>
     <string name="notif_and">y</string>
     <string name="notif_n_more">%1$d más</string>
     <string name="notif_act_follow">empezó a seguirte</string>

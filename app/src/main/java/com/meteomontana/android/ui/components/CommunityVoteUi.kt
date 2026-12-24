@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.components
 
 
+import androidx.compose.ui.text.font.FontWeight
 import com.meteomontana.android.util.CatalogLabels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,8 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.domain.model.OrientationSummary
 import com.meteomontana.android.domain.model.SunHours
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
 import com.meteomontana.android.ui.theme.Terra
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
@@ -49,7 +47,7 @@ internal fun VoteBars(votes: Map<String, Int>, highlight: String?, myVote: Strin
         ) {
             Text(
                 option,
-                style = EyebrowTextStyle.copy(fontSize = 12.sp),
+                fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 color = if (option == highlight) Terra else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.widthIn(min = 38.dp)
             )
@@ -61,7 +59,7 @@ internal fun VoteBars(votes: Map<String, Int>, highlight: String?, myVote: Strin
             }
             Text(
                 "$count" + if (option == myVote) stringResource(R.string.community_vote_ui_v3_tu) else "",
-                fontSize = 11.sp,
+                fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -122,10 +120,10 @@ fun SunStrip(sun: SunHours, modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.community_vote_ui_sol_en_esta_pared), style = EyebrowTextStyle.copy(fontSize = 10.sp),
+            Text(stringResource(R.string.community_vote_ui_sol_en_esta_pared), modifier = Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LegendDot(Color(0xFFE8B84B), stringResource(R.string.w_sun)); LegendDot(Color(0xFF3D4A5C), stringResource(R.string.w_shade))
+                LegendDot(sunColor, stringResource(R.string.w_sun)); LegendDot(shadeColor, stringResource(R.string.w_shade))
             }
         }
         Row(
@@ -137,7 +135,7 @@ fun SunStrip(sun: SunHours, modifier: Modifier = Modifier) {
                     Box(Modifier.fillMaxWidth().height(18.dp)
                         .background(if (h.inSun) sunColor else shadeColor, RoundedCornerShape(4.dp)))
                     val hour = h.time.substringAfter('T').take(2).trimStart('0').ifEmpty { "0" }
-                    Text(hour, fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(hour, fontSize = 10.sp, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -148,6 +146,6 @@ fun SunStrip(sun: SunHours, modifier: Modifier = Modifier) {
 private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.width(9.dp).height(9.dp).background(color, RoundedCornerShape(2.dp)))
-        Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -17,21 +17,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
-/** Foto redonda con la aureola de su titulo (o la inicial si no tiene foto): la misma que el feed. */
+/** Foto redonda con la aureola de su titulo. Debajo va la inicial: se ve si no hay foto, mientras llega y si no se puede traer. */
 @Composable
-fun PersonAvatar(photoUrl: String?, name: String?, uid: String?, size: androidx.compose.ui.unit.Dp) {
-    if (photoUrl != null) {
-        AsyncImage(
+fun PersonAvatar(photoUrl: String?, name: String?, uid: String?, size: androidx.compose.ui.unit.Dp) =
+    Box((if (photoUrl != null) Modifier.userRing(uid, size) else Modifier).size(size).clip(CircleShape).background(PEOPLE_LIGHT[personIndex(uid)]), contentAlignment = Alignment.Center) {
+        Text(name?.trim()?.trimStart('@')?.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, color = Color.White)
+        if (photoUrl != null) AsyncImage(
             model = photoUrl, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.userRing(uid, size).size(size).clip(CircleShape)
-                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+            modifier = Modifier.size(size).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         )
-    } else {
-        Box(Modifier.size(size).clip(CircleShape).background(PEOPLE_LIGHT[personIndex(uid)]), contentAlignment = Alignment.Center) {
-            Text(name?.trim()?.trimStart('@')?.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, color = Color.White)
-        }
     }
-}
 
 private val PEOPLE_LIGHT = listOf(0xFFC2410C, 0xFF2F7D6B, 0xFF3D67B8, 0xFF8A4FA8, 0xFF96700F).map { Color(it) }
 private val PEOPLE_DARK = listOf(0xFFF0A27A, 0xFF7CC9B6, 0xFF8FB2F2, 0xFFCFA0E6, 0xFFE0BC5E).map { Color(it) }

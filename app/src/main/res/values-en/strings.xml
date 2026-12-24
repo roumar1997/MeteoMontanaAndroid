@@ -63,7 +63,7 @@
     <string name="force_update_eyebrow">UPDATE REQUIRED</string>
     <string name="force_update_title">A new version is required</string>
     <string name="force_update_body">This version of Cumbre is no longer supported. Update to keep using it.</string>
-    <string name="force_update_button">UPDATE NOW</string>
+    <string name="force_update_button">Update now</string>
     <string name="line_variant_caption">If this climb is a variant of another with the same name (direct, extension, low start…). Shown as “Name (variant)”.</string>
     <string name="a11y_toggle_theme">Switch between light and dark theme</string>
     <string name="a11y_fullscreen_map">Full-screen map</string>
@@ -384,7 +384,7 @@
     <string name="widget_favorites_description">Today\'s score for your favorite schools</string>
 
     <!-- Extraccion exhaustiva de textos hardcodeados (Alvaro, 2026-09-17) -->
-    <string name="community_vote_ui_sol_en_esta_pared">SUN ON THIS WALL · TODAY</string>
+    <string name="community_vote_ui_sol_en_esta_pared">Sun on this wall, today</string>
     <string name="favorites_grid_table_favoritos_7_dias">FAVORITES · 7 DAYS</string>
     <string name="grade_filter_bar_esta_escuela_todavia_no">This crag doesn\'t have graded climbs yet.</string>
     <string name="grade_filter_bar_1_via">1 climb</string>
@@ -472,7 +472,7 @@
     <string name="weekend_alert_screen_guardado">✓ Saved</string>
     <string name="radar_screen_debil">Light</string>
     <string name="school_list_screen_busca_escuelas_vias_y">Search schools, routes and boulders…</string>
-    <string name="school_list_screen_vias_y_bloques">ROUTES AND BOULDERS</string>
+    <string name="school_list_screen_vias_y_bloques">Routes and boulders</string>
     <string name="school_list_screen_apoyanos">Support us</string>
     <string name="school_list_screen_te_es_util_la">Does the app help you?</string>
     <string name="school_list_screen_invitame_a_un_cafe">☕ BUY ME A COFFEE</string>
@@ -731,7 +731,7 @@
     <string name="school_list_screen_v2_1_s_seleccionada_2_s">%1$s selected%2$s</string>
     <string name="school_list_screen_v2_sin_resultados">No results</string>
     <string name="school_list_screen_v2_sin_resultados_2">No results</string>
-    <string name="school_list_screen_v2_escuelas">SCHOOLS</string>
+    <string name="school_list_screen_v2_escuelas">Schools</string>
     <string name="schools_map_panel_v2_estilo">STYLE</string>
     <string name="schools_map_panel_v2_dist">DIST.</string>
     <string name="submit_block_photo_flow_v2_cancelar">CANCEL</string>
@@ -1022,8 +1022,8 @@
     <string name="sort_best_conditions">Best conditions</string>
     <string name="sort_most_repeated">Most repeated</string>
     <string name="explore_location_button">My location</string>
-    <string name="explore_no_location">No location — tap to turn it on</string>
-    <string name="explore_activate">TURN ON</string>
+    <string name="explore_no_location">No distances without your location</string>
+    <string name="explore_activate">Turn on</string>
     <string name="explore_tab_schools">Schools</string>
     <string name="explore_tab_blocks">Routes/Boulders</string>
     <string name="explore_grado">GRADE</string>
@@ -1064,7 +1064,7 @@
     <!-- Per-screen guides and the "? HELP" button (2026-10-14) -->
 
     <!-- Single-screen welcome -->
-    <string name="welcome_eyebrow">WELCOME</string>
+    <string name="welcome_eyebrow">Welcome to</string>
     <string name="welcome_lead">We tell you if you can climb today and where, based on the weather and how long each rock takes to dry.</string>
     <string name="welcome_scale_good">70+ go climb</string>
     <string name="welcome_scale_fair">50–69 fair</string>
@@ -1126,9 +1126,9 @@
     <string name="height_prompt_title">First, your height</string>
     <string name="height_prompt_body">That way your vote counts with people your height. We keep it in your pack and never show it to anyone.</string>
     <string name="height_unsaid">not said</string>
-    <string name="height_group_tall">OVER 1.70</string>
-    <string name="height_group_short">UNDER 1.70</string>
-    <string name="height_group_none">NO DATA</string>
+    <string name="height_group_tall">Over 1.70</string>
+    <string name="height_group_short">Under 1.70</string>
+    <string name="height_group_none">Not given</string>
     <string name="height_votes_one_caps">1 VOTE</string>
     <string name="height_votes_caps">%1$d VOTES</string>
     <string name="grade_split_note">Opinion split by height</string>
@@ -1310,8 +1310,8 @@
     <string name="projects_empty_routes">You have no route projects yet</string>
     <string name="favs_chip">FAVS</string>
     <string name="favs_chip_desc">Compare your favorites</string>
-    <string name="favs_card_title">YOUR FAVORITES · %1$d DAYS</string>
-    <string name="favs_card_empty">Mark crags with the ☆ star to compare them here day by day.</string>
+    <string name="favs_card_title">Your favorites, %1$d days</string>
+    <string name="favs_card_empty">Star schools to compare them here day by day.</string>
     <string name="favs_card_best_today">Best day: today (%1$d)</string>
     <string name="favs_card_best_day">Best day: %1$s (%2$d)</string>
     <string name="map_card_directions">Directions</string>
@@ -1367,7 +1367,7 @@
     <string name="report_sent_body">The Cumbre team will review it and let you know once it has been reviewed. Meanwhile you will not see it.</string>
     <string name="report_ok">Got it</string>
     <string name="notif_team_title">Cumbre team</string>
-    <string name="feature_off_eyebrow">PAUSED</string>
+    <string name="feature_off_eyebrow">Paused</string>
     <string name="feature_off_message">This feature is paused for a moment. We\'re fixing it — try again shortly.</string>
     <string name="bar_help">Help</string>
     <string name="bar_people">People</string>
@@ -1382,9 +1382,10 @@
     <string name="bar_save">Save</string>
     <string name="bar_caterpillar">Caterpillar</string>
     <string name="bar_contribute">Contribute</string>
-    <string name="notif_section_today">TODAY</string>
-    <string name="notif_section_week">THIS WEEK</string>
-    <string name="notif_section_earlier">EARLIER</string>
+    <string name="notif_section_today">Today</string>
+    <string name="notif_section_week">This week</string>
+    <string name="notif_section_earlier">Earlier</string>
+    <string name="notif_unread">Unread</string>
     <string name="notif_and">and</string>
     <string name="notif_n_more">%1$d more</string>
     <string name="notif_act_follow">started following you</string>

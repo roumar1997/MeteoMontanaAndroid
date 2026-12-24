@@ -1,5 +1,16 @@
 package com.meteomontana.android.ui.onboarding
 
+import com.meteomontana.android.ui.theme.Serif
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.SheetField
+import com.meteomontana.android.ui.components.DialogSystemBars
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
@@ -8,19 +19,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,8 +38,6 @@ import com.meteomontana.android.R
 import com.meteomontana.android.data.api.dto.UpdateProfileRequest
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateMyProfileUseCase
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Spacing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.ktor.client.plugins.ClientRequestException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,70 +115,28 @@ fun UsernameGate(viewModel: UsernameGateViewModel = hiltViewModel()) {
 
     Dialog(
         onDismissRequest = { /* obligatorio: no se puede cerrar sin elegir */ },
-        properties = DialogProperties(
-            dismissOnBackPress = false,
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false
-        )
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        DialogSystemBars()
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .imePadding()
-                .padding(Spacing.xl),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.Start
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            Text(
-                stringResource(R.string.username_gate_title).uppercase(),
-                style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                stringResource(R.string.username_gate_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.lg)
-            )
-            OutlinedTextField(
-                value = username,
-                onValueChange = { raw ->
-                    username = raw.lowercase().replace(" ", "_").take(20)
-                },
-                prefix = { Text("@", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                placeholder = { Text(stringResource(R.string.username_gate_hint)) },
-                singleLine = true,
-                isError = state.error != null,
-                supportingText = {
-                    Text(
-                        state.error ?: stringResource(R.string.username_gate_rules),
-                        color = if (state.error != null) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(2.dp)
-            )
-            Button(
-                onClick = { viewModel.save(username, taken, invalid, generic) },
-                enabled = valid && !state.saving,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                ),
-                shape = RoundedCornerShape(2.dp),
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg)
-            ) {
-                if (state.saving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.padding(2.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text(stringResource(com.meteomontana.android.core.ui.R.string.common_save).uppercase(), style = EyebrowTextStyle)
-                }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
+                Text(
+                    stringResource(R.string.username_gate_title), color = MaterialTheme.colorScheme.onBackground,
+                    style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 31.sp)
+                )
+                SheetNote(stringResource(R.string.username_gate_body), Modifier.padding(top = 6.dp, bottom = 16.dp))
+                SheetField(
+                    username, { raw -> username = raw.lowercase().replace(" ", "_").take(20) }, stringResource(R.string.username_gate_hint), Modifier.fillMaxWidth(),
+                    onCard = false, leading = { Text("@", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp) }
+                )
+                Text(
+                    state.error ?: stringResource(R.string.username_gate_rules), Modifier.padding(top = 6.dp), fontSize = 13.sp,
+                    color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+            WideButton(stringResource(com.meteomontana.android.core.ui.R.string.common_save), { viewModel.save(username, taken, invalid, generic) }, Modifier.fillMaxWidth(), enabled = valid && !state.saving)
         }
     }
 }

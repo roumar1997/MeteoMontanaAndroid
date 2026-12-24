@@ -1,5 +1,16 @@
 package com.meteomontana.android.ui.screens.schools
 
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import com.meteomontana.android.util.toUserMessage
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.components.floating.FloatingTextButton
+import com.meteomontana.android.ui.components.floating.floatingCard
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,10 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,15 +38,12 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.FavoriteRow
 import com.meteomontana.android.domain.model.FavoritesGrid
 import com.meteomontana.android.domain.usecase.favorites.GetFavoritesGridUseCase
 import com.meteomontana.android.ui.components.ScoreRing
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
 import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.Terra
 import com.meteomontana.android.ui.theme.scoreColor
 import com.meteomontana.android.util.CalendarLabels
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,57 +54,50 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
-// Comparar tus favoritas desde Escuelas (Álvaro, 2026-10-28, espejo de FavoritesCompareCard.swift): la estrella «FAVS»
-// de la fila de FILTROS enciende esta tarjeta encima de la lista. Antes era la tabla «TUS FAVORITAS» del Tiempo.
-// Anillo con la nota de hoy y una tira de barras por día con el mejor día recuadrado y dicho con palabras.
+data class FavoritesWeek(val loading: Boolean = true, val grid: FavoritesGrid? = null, val error: String? = null)
 
 @HiltViewModel
-class FavoritesCompareViewModel @Inject constructor(
-    private val getFavoritesGrid: GetFavoritesGridUseCase
-) : ViewModel() {
-    private val _grid = MutableStateFlow<FavoritesGrid?>(null)
-    val grid: StateFlow<FavoritesGrid?> = _grid.asStateFlow()
-    private val _loading = MutableStateFlow(true)
-    val loading: StateFlow<Boolean> = _loading.asStateFlow()
+class FavoritesCompareViewModel @Inject constructor(private val getFavoritesGrid: GetFavoritesGridUseCase) : ViewModel() {
+    private val _state = MutableStateFlow(FavoritesWeek())
+    val state: StateFlow<FavoritesWeek> = _state.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            runCatching { getFavoritesGrid() }.onSuccess { _grid.value = it }
-            _loading.value = false
+    suspend fun load() {
+        _state.update { it.copy(loading = it.grid == null, error = null) }
+        runCatching { getFavoritesGrid() }
+            .onSuccess { _state.value = FavoritesWeek(loading = false, grid = it) }
+            .onFailure { e -> if (e is CancellationException) throw e else _state.update { it.copy(loading = false, error = e.toUserMessage()) } }
+    }
+}
+
+/** Tus favoritas, día a día: la nota de hoy, una barra por día y el mejor. Al marcar o quitar una estrella se pone al día. */
+@Composable
+internal fun FavoritesCompareCard(favorites: Set<String>, onOpen: (String) -> Unit, modifier: Modifier = Modifier, vm: FavoritesCompareViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(favorites) {
+        // La estrella se marca al momento y se guarda justo después: hay que darle ese rato.
+        if (state.grid != null) delay(900)
+        vm.load()
+    }
+    val rows = state.grid?.rows.orEmpty().filter { it.schoolId in favorites }
+    Column(modifier.fillMaxWidth().floatingCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(R.string.favs_card_title, state.grid?.days?.size ?: 7), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp
+        )
+        rows.forEachIndexed { i, row ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            FavoriteCompareRow(row, state.grid?.days.orEmpty(), Modifier.clickable { onOpen(row.schoolId) })
         }
+        if (rows.isEmpty()) WeekNotice(state.loading, state.error, stringResource(R.string.favs_card_empty)) { scope.launch { vm.load() } }
     }
 }
 
 @Composable
-fun FavoritesCompareCard(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
-    val vm: FavoritesCompareViewModel = hiltViewModel()
-    val grid by vm.grid.collectAsStateWithLifecycle()
-    val loading by vm.loading.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Filled.Star, contentDescription = null, tint = Terra, modifier = Modifier.height(11.dp))
-            Text(stringResource(R.string.favs_card_title, grid?.days?.size ?: 7),
-                style = EyebrowTextStyle.copy(fontSize = 10.5.sp), color = Terra)
-        }
-        val g = grid
-        if (g != null && g.rows.isNotEmpty()) {
-            g.rows.forEachIndexed { i, row ->
-                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                FavoriteCompareRow(row, g.days, Modifier.clickable { onOpen(row.schoolId) })
-            }
-        } else if (!loading) {
-            Text(stringResource(R.string.favs_card_empty), fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+private fun WeekNotice(loading: Boolean, error: String?, empty: String, onRetry: () -> Unit) {
+    if (loading) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp); return }
+    Text(error ?: empty, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Sans, fontSize = 14.sp, lineHeight = 19.sp)
+    if (error != null) FloatingTextButton(stringResource(R.string.common_retry), onClick = onRetry)
 }
 
 /** Una favorita: anillo con la nota de hoy, nombre, barras por día (la de hoy en negrita) y su mejor día. */
@@ -129,9 +127,9 @@ private fun FavoriteCompareRow(row: FavoriteRow, days: List<String>, modifier: M
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 scores.indices.forEach { i ->
                     Text(
-                        if (i == 0) stringResource(R.string.w_today_caps) else dayShort(days.getOrNull(i)),
+                        if (i == 0) stringResource(R.string.cmp_today) else dayShort(days.getOrNull(i)),
                         modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1,
-                        style = EyebrowTextStyle.copy(fontSize = 9.5.sp, fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal),
+                        fontFamily = Sans, fontSize = 11.sp, fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal,
                         color = if (i == 0) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -149,9 +147,9 @@ private fun FavoriteCompareRow(row: FavoriteRow, days: List<String>, modifier: M
     }
 }
 
-/** "2026-10-30" → "VIE" (mismas etiquetas que el resto de la app). */
+/** "2026-10-30" → «vie». */
 private fun dayShort(iso: String?): String = runCatching {
-    CalendarLabels.daysShortMonFirst()[LocalDate.parse(iso).dayOfWeek.value - 1].uppercase()
+    CalendarLabels.daysShortMonFirst()[LocalDate.parse(iso).dayOfWeek.value - 1]
 }.getOrDefault("")
 
 /** "2026-10-30" → "viernes" en el idioma de la app. */

@@ -1,88 +1,20 @@
 package com.meteomontana.android.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Spacing
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetAction
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.icons.CumbreIcons
 
-// Diálogos auxiliares de la ficha de piedra (reparto del antiguo
-// BlockDetailDialog.kt): elegir vía a corregir, confirmar borrado y elegir sector.
-
-/** Picker de sector para "ASIGNAR / CAMBIAR SECTOR". */
+/** A qué sector pertenece la piedra. El que ya tiene no se ofrece: solo tiene sentido cambiar a otro. */
 @Composable
-internal fun BlockSectorPickerDialog(
-    block: Block,
-    availableSectors: List<Block>,
-    onPick: (sectorBlockId: String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.block_detail_pickers_v2_elegir_sector)) },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.block_detail_pickers_v2_el_admin_revisara_la_propuesta),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(Spacing.sm))
-                // Excluye el sector actual: solo tiene sentido cambiar a otro.
-                val otherSectors = availableSectors.filter { it.id != block.sectorBlockId }
-                if (otherSectors.isEmpty()) {
-                    Text(
-                        stringResource(R.string.block_detail_pickers_v2_esta_escuela_solo_tiene_este),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                otherSectors.forEach { sect ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .clickable { onPick(sect.id) }
-                            .padding(vertical = Spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(Color(0xFF1FA84E))
-                                .padding(horizontal = Spacing.sm, vertical = 2.dp)
-                        ) {
-                            Text(stringResource(R.string.block_detail_pickers_v2_zona), style = EyebrowTextStyle, color = Color.White)
-                        }
-                        Spacer(Modifier.padding(horizontal = Spacing.xs))
-                        Text(sect.name, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_cancel))
-            }
-        }
-    )
+internal fun BlockSectorPickerDialog(block: Block, availableSectors: List<Block>, onPick: (sectorBlockId: String) -> Unit, onDismiss: () -> Unit) {
+    val others = availableSectors.filter { it.id != block.sectorBlockId }
+    FloatingSheet(stringResource(R.string.block_detail_pickers_v2_elegir_sector), onDismiss) {
+        SheetNote(stringResource(if (others.isEmpty()) R.string.block_detail_pickers_v2_esta_escuela_solo_tiene_este else R.string.block_detail_pickers_v2_el_admin_revisara_la_propuesta))
+        others.forEach { sector -> SheetAction(CumbreIcons.Pin, sector.name, { onPick(sector.id) }) }
+    }
 }

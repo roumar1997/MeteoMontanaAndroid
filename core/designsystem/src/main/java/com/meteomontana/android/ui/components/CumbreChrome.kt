@@ -91,6 +91,21 @@ class SheetChrome {
 
 val LocalSheetChrome = staticCompositionLocalOf { SheetChrome() }
 
+/** Hueco al final de lo que se desliza: con él, la última fila puede subir por encima de la burbuja del asistente. */
+val BubbleRoom = 72.dp
+
+/** En una página con botones abajo se está rellenando algo: la burbuja del asistente se esconde para no tapar interruptores ni campos. */
+@Composable
+fun Modifier.hidesBubble(): Modifier {
+    val chrome = LocalSheetChrome.current
+    val owner = androidx.compose.runtime.remember { Any() }
+    androidx.compose.runtime.DisposableEffect(owner) {
+        chrome.lift(owner, androidx.compose.ui.unit.Dp.Unspecified)
+        onDispose { chrome.release(owner) }
+    }
+    return this
+}
+
 /** Hueco que el armazón reserva arriba (reloj) y abajo (pestañas) a lo que se abre encima. */
 @androidx.compose.runtime.Immutable
 data class SheetInsets(val top: androidx.compose.ui.unit.Dp = 0.dp, val bottom: androidx.compose.ui.unit.Dp = 0.dp)

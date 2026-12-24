@@ -14,4 +14,5 @@
     <string name="gp_price">Precio orientativo</string>
     <string name="gp_services">Servicios</string>
     <string name="gp_closed">Este rocódromo ya no está abierto.</string>
+    <string name="pf_unmark_note">Se borra de tu diario y de tus estadísticas. Si te equivocas, puedes volver a apuntarlo.</string>
 </resources>

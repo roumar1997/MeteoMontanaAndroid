@@ -50,15 +50,15 @@ object GuideCatalog {
             GuideStep("schools.score", "La nota de hoy",
                 "Este número (0–100) dice si hoy se puede escalar en esa escuela. Cuanto más alto y más verde, mejor."),
             GuideStep("schools.filters", "Afina la lista",
-                "FILTROS elige distancia, roca y estilo. El chip HOY abre los días: marca hasta 5 para comparar un tramo y ver dónde llueve."),
+                "Elige distancia, roca y estilo. Con «Hoy» marcas hasta 5 días para comparar un tramo y ver dónde llueve."),
             GuideStep("schools.map", "Todo en un mapa",
-                "MAPA enseña todas las escuelas en el mapa, coloreadas por su nota de hoy.")
+                "Está siempre detrás de la lista. Aquí lo ves entero, con cada escuela del color de su nota.")
         ),
         "detail" to listOf(
             GuideStep("detail.hoy", "Hoy, de un vistazo",
-                "SÍ o NO, la nota y el estado de la roca. Tócala para ver las próximas 16 horas y por qué sale esa nota."),
+                "Sí o no, la nota y el estado de la roca. Tócala para ver las próximas 16 horas y por qué sale esa nota."),
             GuideStep("detail.tabs", "Cuatro pestañas",
-                "MAPA: sectores, parkings y piedras. BLOQUES: busca ascensos por grado, sector o beta. TIEMPO: los próximos días. NOTAS: lo que cuenta la comunidad."),
+                "El mapa con sectores, parkings y piedras; la guía, para buscar por grado, sector o beta; el tiempo de los próximos días, y las notas de la comunidad."),
             GuideStep("detail.photo", "¿Qué piedra es esta?",
                 "Haz una foto a una piedra (o elige una de la galería) y te digo cuál de esta escuela es. También desde casa, con fotos sin ubicación.")
         ),
@@ -68,13 +68,13 @@ object GuideCatalog {
             GuideStep("detail_map.orientation", "Orientación",
                 "Filtra las piedras por hacia dónde miran, para buscar sol o sombra."),
             GuideStep("detail_map.propose", "¿Falta algo?",
-                "Con PROPONER añades una piedra, un parking o un sector. Un admin lo revisa antes de publicarlo.")
+                "Añade una piedra, un parking o un sector. Se revisa antes de publicarlo.")
         ),
         "detail_blocks" to listOf(
             GuideStep("detail_blocks.search", "Busca por nombre",
                 "Escribe el nombre de un bloque, una vía, una piedra o un sector."),
             GuideStep("detail_blocks.filters", "Grado y beta",
-                "FILTROS: uno o varios grados, y los ascensos con vídeo de beta para +1,70 o −1,70 (o las dos)."),
+                "Uno o varios grados, y los ascensos con vídeo de beta de gente de más o de menos de 1,70."),
             GuideStep("detail_blocks.podium", "Las más repetidas",
                 "El podio son los 3 ascensos que más gente ha hecho. Debajo, el resto por sectores: toca un sector para abrirlo.")
         ),
@@ -92,7 +92,7 @@ object GuideCatalog {
             GuideStep("ascent.grade", "Tu opinión del grado",
                 "Toca solo si te parece otro. Si dudas entre dos seguidos, toca los dos."),
             GuideStep("ascent.share", "El feed",
-                "Apagado, solo queda en tu diario. Encendido, lo ve quien te sigue. Recuerda lo último que elegiste.")
+                "Apagado, solo queda en tu diario. Encendido, sale también en el feed. Recuerda lo último que elegiste.")
         ),
         "detail_weather" to listOf(
             GuideStep("detail_weather.heat", "El día de un vistazo",
@@ -112,9 +112,7 @@ object GuideCatalog {
             GuideStep("weather.toggle", "Tiempo y radar",
                 "Tiempo es la previsión para escalar; Radar, la lluvia de hoy y de ayer sobre el mapa."),
             GuideStep("weather.chips", "Tu sitio o tus favoritas",
-                "Tu ubicación y tus escuelas favoritas. También puedes tocar cualquier escuela del mapa."),
-            GuideStep("weather.compare", "Compáralas",
-                "La tabla compara el índice medio de cada favorita para los próximos días.")
+                "Tu ubicación y tus escuelas favoritas. También puedes tocar cualquier escuela del mapa.")
         ),
         "community" to listOf(
             GuideStep("community.tabs", "Tres vistas",
@@ -134,7 +132,7 @@ object GuideCatalog {
         ),
         "profile" to listOf(
             GuideStep("profile.diary", "Tu diario",
-                "Toca BLOQUES, VÍAS o ESCUELAS para ver lo que has hecho. El grado máximo se calcula solo."),
+                "Toca «Bloques», «Vías» o «Escuelas» para ver lo que has hecho. El grado máximo se calcula solo."),
             GuideStep("profile.stats", "Tus estadísticas",
                 "Tu pirámide de grados, tu objetivo del año, tus logros y cuánto has escalado cada mes."),
             GuideStep("profile.follows", "Seguidores",
@@ -149,19 +147,19 @@ object GuideCatalog {
         ),
         "schools" to listOf(
             GuideStep("schools.score", "Today's score",
-                "This number (0–100) tells you if you can climb at that crag today. The higher and greener, the better."),
+                "This number (0–100) tells you if you can climb at that school today. The higher and greener, the better."),
             GuideStep("schools.filters", "Narrow the list",
-                "FILTERS picks distance, rock and style. The TODAY chip opens the days: pick up to 5 to compare a range and see where it rains."),
+                "Pick distance, rock and style. With \"Today\" you mark up to 5 days to compare a range and see where it rains."),
             GuideStep("schools.map", "Everything on a map",
-                "MAP shows all crags on the map, coloured by today's score.")
+                "It is always behind the list. Here you see it whole, with each school in the colour of its score.")
         ),
         "detail" to listOf(
             GuideStep("detail.hoy", "Today at a glance",
-                "YES or NO, the score and the rock's condition. Tap it to see the next 16 hours and why the score is what it is."),
+                "Yes or no, the score and the rock's condition. Tap it to see the next 16 hours and why the score is what it is."),
             GuideStep("detail.tabs", "Four tabs",
-                "MAP: sectors, car parks and boulders. BOULDERS: find climbs by grade, sector or beta. WEATHER: the next days. NOTES: what the community says."),
+                "The map with sectors, car parks and boulders; the guide, to search by grade, sector or beta; the weather for the next days, and the community notes."),
             GuideStep("detail.photo", "Which boulder is this?",
-                "Take a photo of a boulder (or pick one from your gallery) and I'll tell you which one of this crag it is. Works from home too, with photos without location.")
+                "Take a photo of a boulder (or pick one from your gallery) and I'll tell you which one of this school it is. Works from home too, with photos without location.")
         ),
         "detail_map" to listOf(
             GuideStep("detail_map.places", "Sectors and car parks",
@@ -169,13 +167,13 @@ object GuideCatalog {
             GuideStep("detail_map.orientation", "Aspect",
                 "Filter boulders by the way they face, to look for sun or shade."),
             GuideStep("detail_map.propose", "Something missing?",
-                "PROPOSE adds a boulder, a car park or a sector. An admin reviews it before it goes live.")
+                "Add a boulder, a car park or a sector. It is reviewed before it goes live.")
         ),
         "detail_blocks" to listOf(
             GuideStep("detail_blocks.search", "Search by name",
                 "Type the name of a boulder, a route, a rock or a sector."),
             GuideStep("detail_blocks.filters", "Grade and beta",
-                "FILTERS: one or more grades, and climbs with a beta video for +1.70 m or −1.70 m (or both)."),
+                "One or more grades, and climbs with a beta video from people over or under 1.70 m."),
             GuideStep("detail_blocks.podium", "Most repeated",
                 "The podium is the 3 climbs most people have done. Below, the rest by sector: tap a sector to open it.")
         ),
@@ -193,7 +191,7 @@ object GuideCatalog {
             GuideStep("ascent.grade", "Your take on the grade",
                 "Only tap if you think it is different. Torn between two in a row? Tap both."),
             GuideStep("ascent.share", "The feed",
-                "Off, it stays in your logbook. On, your followers see it. It remembers your last choice.")
+                "Off, it stays in your logbook. On, it also goes to the feed. It remembers your last choice.")
         ),
         "detail_weather" to listOf(
             GuideStep("detail_weather.heat", "The day at a glance",
@@ -207,15 +205,13 @@ object GuideCatalog {
             GuideStep("detail_notes.order", "Most useful first",
                 "Sort notes by votes. Vote ▲ or ▼ on the ones that help."),
             GuideStep("detail_notes.write", "Add your note",
-                "Share what you know about the crag (access, parking, restrictions) and add a photo if you like.")
+                "Share what you know about the school (access, parking, restrictions) and add a photo if you like.")
         ),
         "weather" to listOf(
             GuideStep("weather.toggle", "Weather and radar",
                 "Weather is the climbing forecast; Radar shows today's and yesterday's rain on the map."),
             GuideStep("weather.chips", "Your spot or your favourites",
-                "Your location and your favourite schools. You can also tap any school on the map."),
-            GuideStep("weather.compare", "Compare them",
-                "The table compares each favourite's average score for the coming days.")
+                "Your location and your favourite schools. You can also tap any school on the map.")
         ),
         "community" to listOf(
             GuideStep("community.tabs", "Three views",
@@ -223,19 +219,19 @@ object GuideCatalog {
             GuideStep("community.ranking", "Top contributors",
                 "The trophy shows who adds the most boulders and routes, of all time or by month."),
             GuideStep("community.post", "React and open the boulder",
-                "Tap the heart or the bubble to react, and the photo or the climb name to open its boulder at the crag.")
+                "Tap the heart or the bubble to react, and the photo or the climb name to open its boulder at the school.")
         ),
         "meetups" to listOf(
             GuideStep("meetups.create", "Create a meetup",
                 "With “+ Create” you choose place, days and who can go, and people join."),
             GuideStep("meetups.alert", "Alerts",
-                "The bell tells you when someone creates a meetup on the days, crag or distance you care about."),
+                "The bell tells you when someone creates a meetup on the days, school or distance you care about."),
             GuideStep("meetups.filters", "Filter",
                 "The filter button keeps only meetups on certain days, distance or group type, and remembers them for next time.")
         ),
         "profile" to listOf(
             GuideStep("profile.diary", "Your logbook",
-                "Tap BOULDERS, ROUTES or CRAGS to see what you've done. Your max grade is worked out for you."),
+                "Tap \"Boulders\", \"Routes\" or \"Schools\" to see what you've done. Your max grade is worked out for you."),
             GuideStep("profile.stats", "Your statistics",
                 "Your grade pyramid, your yearly goal, your achievements and how much you climbed each month."),
             GuideStep("profile.follows", "Followers",

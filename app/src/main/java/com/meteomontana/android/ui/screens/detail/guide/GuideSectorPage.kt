@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -86,7 +87,7 @@ internal fun GuideSectorPage(sector: GuideSector, hours: SectorHours?, state: Sc
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}) {
         LazyColumn(
             Modifier.fillMaxSize(), list, verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(start = Floating.Side, end = Floating.Side, top = bars.top + Floating.HeaderHeight + 16.dp, bottom = bars.bottom + 24.dp)
+            contentPadding = PaddingValues(start = Floating.Side, end = Floating.Side, top = bars.top + Floating.HeaderHeight + 16.dp, bottom = bars.bottom + BubbleRoom)
         ) {
             item(key = "map") {
                 SectorAerial(sector, state, vm) { blockId ->

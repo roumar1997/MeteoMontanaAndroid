@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apr_fork">Fork</string>
+    <string name="apr_hazard">Hazard</string>
+    <string name="apr_key">Key point</string>
+    <string name="apr_landmark">Landmark</string>
+    <string name="apr_verified">Checked</string>
+    <string name="apr_unverified">Not checked yet</string>
+    <string name="apr_follow">Follow the line. The blue dot is you.</string>
+    <plurals name="apr_pins">
+        <item quantity="one">%1$d pin</item>
+        <item quantity="other">%1$d pins</item>
+    </plurals>
+    <plurals name="height_votes">
+        <item quantity="one">%1$d vote</item>
+        <item quantity="other">%1$d votes</item>
+    </plurals>
+</resources>

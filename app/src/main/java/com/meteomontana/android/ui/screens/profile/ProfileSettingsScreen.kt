@@ -43,6 +43,7 @@ import com.meteomontana.android.ui.screens.FloatingPage
 import com.meteomontana.android.ui.screens.PageCard
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.util.AppLanguage
+import com.meteomontana.android.util.openInApp
 import com.meteomontana.android.util.AppText
 
 /** Ajustes: yo, mi actividad, cómo se comporta la app y la sesión. */
@@ -65,6 +66,8 @@ internal fun ProfileSettingsScreen(onBack: () -> Unit, go: (Destination) -> Unit
         MenuTitle(stringResource(R.string.pf_section_prefs))
         MenuCard { Preferences(go) }
         PageCard { GuidesToggleRow() }
+        MenuTitle(stringResource(R.string.support_section))
+        MenuCard { SupportRow() }
         WideButton(stringResource(R.string.pf_sign_out), vm::signOut, Modifier.fillMaxWidth(), look = WideButtonLook.Soft, enabled = !state.deleting)
         WideButton(
             stringResource(if (state.deleting) R.string.pf_deleting else R.string.pf_delete_account), { deleting = true }, Modifier.fillMaxWidth(),
@@ -134,6 +137,23 @@ private fun LanguageRow() {
         }
     }
 }
+
+/** Apoyar la app con un café (Ko-fi); se cuenta qué es antes de salir de la app. */
+@Composable
+private fun SupportRow() {
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    MenuRow(CumbreIcons.Heart, stringResource(R.string.support_row), { open = true })
+    if (open) FloatingSheet(
+        stringResource(R.string.support_title), { open = false },
+        footer = { WideButton(stringResource(R.string.support_button), { open = false; openInApp(context, SUPPORT_URL) }, Modifier.fillMaxWidth(), icon = CumbreIcons.Heart) }
+    ) {
+        SheetNote(stringResource(R.string.support_text))
+        SheetNote(stringResource(R.string.support_thanks))
+    }
+}
+
+private const val SUPPORT_URL = "https://ko-fi.com/climbingteams"
 
 /** Qué versión es (sin esto, «no me ha llegado el arreglo» y «no está arreglado» no se distinguen) y de quién son los datos. */
 @Composable

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.domain.model.presence.PresencePlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +71,7 @@ internal fun SchoolTabPages(
                 verticalArrangement = Arrangement.spacedBy(Floating.Gap)
             ) {
                 Page(tab, s, models, exits)
-                Spacer(Modifier.height(LocalSheetInsets.current.bottom + 24.dp))
+                Spacer(Modifier.height(LocalSheetInsets.current.bottom + BubbleRoom))
             }
         }
     }
@@ -85,7 +86,7 @@ private fun Page(tab: SchoolTab, s: SchoolDetailUiState.Success, models: SchoolD
             val forecast = s.forecast
             if (forecast == null) WeatherPending(s.forecastError, viewModel::load, Modifier.padding(horizontal = Floating.Side))
             else {
-                SchoolWeatherTab(forecast, exits.onDayClick)
+                SchoolWeatherTab(forecast, s.mountainBulletin, exits.onDayClick)
                 GymsNearbyBanner(forecast.lat, forecast.lon, forecast.current)
             }
         }

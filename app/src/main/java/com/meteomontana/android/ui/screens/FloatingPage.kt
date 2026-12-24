@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens
 
+import com.meteomontana.android.ui.components.BubbleRoom
+import com.meteomontana.android.ui.components.hidesBubble
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,15 +24,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.meteomontana.android.ui.components.LocalSheetChrome
 import com.meteomontana.android.ui.components.LocalSheetInsets
 import com.meteomontana.android.ui.components.SheetInsets
 import com.meteomontana.android.ui.components.bleedInto
@@ -58,7 +56,7 @@ internal fun FloatingPage(
         PageTop(title, onBack, actions)
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)
-                .padding(top = 2.dp, bottom = 20.dp + if (footer == null) bars.bottom else 0.dp),
+                .padding(top = 2.dp, bottom = if (footer == null) bars.bottom + BubbleRoom else 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp), content = content
         )
         if (footer != null) PageFoot(footer)
@@ -76,7 +74,7 @@ internal fun FloatingListPage(
         PageTop(title, onBack, actions)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 20.dp + if (footer == null) bars.bottom else 0.dp), content = content
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = if (footer == null) bars.bottom + BubbleRoom else 20.dp), content = content
         )
         if (footer != null) PageFoot(footer)
     }
@@ -94,18 +92,6 @@ private fun PageTop(title: String, onBack: () -> Unit, actions: @Composable RowS
 private fun PageFoot(footer: @Composable () -> Unit) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     Box(Modifier.fillMaxWidth().hidesBubble().padding(horizontal = 12.dp, vertical = 10.dp)) { footer() }
-}
-
-/** En una página con botones abajo se está rellenando algo: la burbuja del asistente se esconde para no tapar interruptores ni campos. */
-@Composable
-private fun Modifier.hidesBubble(): Modifier {
-    val chrome = LocalSheetChrome.current
-    val owner = remember { Any() }
-    DisposableEffect(owner) {
-        chrome.lift(owner, Dp.Unspecified)
-        onDispose { chrome.release(owner) }
-    }
-    return this
 }
 
 /** Tarjeta de una página, con su rótulo y, si hace falta, algo a la derecha de él. */

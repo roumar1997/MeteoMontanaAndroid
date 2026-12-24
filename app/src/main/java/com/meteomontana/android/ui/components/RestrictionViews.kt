@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.util.AppText
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.FloatingSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,19 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -42,8 +38,6 @@ import com.meteomontana.android.domain.model.RestrictionKind
 import com.meteomontana.android.domain.model.SchoolRestrictions
 import com.meteomontana.android.ui.theme.Bad
 import com.meteomontana.android.ui.theme.BadDark
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Warn
 import com.meteomontana.android.ui.theme.WarnDark
 
@@ -121,8 +115,7 @@ fun RestrictionsPill(restrictions: SchoolRestrictions?, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         RestrictionMark(strongest)
-        Text(label.uppercase(), style = EyebrowTextStyle.copy(fontSize = 10.sp, letterSpacing = 1.sp), color = color,
-            maxLines = 1)
+        Text(label, color = color, maxLines = 1, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
     }
 }
 
@@ -132,7 +125,7 @@ fun restrictionWhenText(r: Restriction): String {
     val kind = stringResource(kindLabel(r.kind))
     if (r.permanent) return stringResource(R.string.restriction_permanent, kind)
     val months = androidx.compose.ui.res.stringArrayResource(com.meteomontana.android.core.ui.R.array.cal_months_short)
-    val end = r.endDay?.let { d -> r.endMonth?.let { m -> "$d ${months[m - 1]}" } } ?: return kind
+    val end = r.endDay?.let { d -> r.endMonth?.let { m -> "$d ${months[m - 1].let { if (AppText.lang() == "es") it.lowercase() else it }}" } } ?: return kind
     return stringResource(R.string.restriction_until, kind, end)
 }
 
@@ -156,7 +149,7 @@ fun RestrictionRow(r: Restriction, place: String?) {
             Text(
                 stringResource(R.string.restriction_source, r.sourceName),
                 color = if (r.sourceUrl != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = Mono, fontSize = 11.sp,
+                fontSize = 13.sp,
                 modifier = if (r.sourceUrl != null) Modifier.clickable { runCatching { uri.openUri(r.sourceUrl!!) } } else Modifier
             )
         }
@@ -175,20 +168,12 @@ fun restrictionPlace(r: Restriction, blocks: List<Block>): String? {
 }
 
 /** Hoja con las restricciones (de la escuela entera o de un sector / piedra). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RestrictionsSheet(items: List<Restriction>, blocks: List<Block>, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding()) {
-            Text(stringResource(R.string.restriction_sheet_title).uppercase(), style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            items.sortedBy { it.kind.ordinal }.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                RestrictionRow(r, restrictionPlace(r, blocks))
-            }
-            Text(stringResource(R.string.restriction_disclaimer), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
+fun RestrictionsSheet(items: List<Restriction>, blocks: List<Block>, onDismiss: () -> Unit) =
+    FloatingSheet(stringResource(R.string.restriction_sheet_title), onDismiss) {
+        items.sortedBy { it.kind.ordinal }.forEachIndexed { i, r ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            RestrictionRow(r, restrictionPlace(r, blocks))
         }
+        SheetNote(stringResource(R.string.restriction_disclaimer), Modifier.padding(top = 8.dp))
     }
-}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mb_title">Mountain bulletin</string>
+    <string name="mb_storms_expected">Storms: %1$s</string>
+    <string name="mb_sky">Sky</string>
+    <string name="mb_rain">Precipitation</string>
+    <string name="mb_storms">Storms</string>
+    <string name="mb_temps">Temperatures</string>
+    <string name="mb_wind">Wind</string>
+    <string name="mb_iso">0° isotherm: %1$s</string>
+    <string name="mb_height">Wind at %1$s m: %2$s</string>
+    <string name="mb_spots">Temperatures by altitude</string>
+    <string name="mb_source">Source: AEMET. The text is in Spanish.</string>
+    <string name="mb_open">Show the bulletin</string>
+    <string name="mb_close">Hide the bulletin</string>
+    <string name="support_row">Buy me a coffee</string>
+    <string name="support_section">Support us</string>
+    <string name="support_title">Is Cumbre useful to you?</string>
+    <string name="support_text">Cumbre is free and made with a lot of love for climbing. If it helps you, a coffee helps us keep adding things.</string>
+    <string name="support_button">Buy me a coffee</string>
+    <string name="support_thanks">Thank you so much!</string>
+</resources>

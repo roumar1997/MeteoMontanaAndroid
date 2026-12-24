@@ -37,7 +37,9 @@ class FollowActions @Inject constructor(
         return following
     }
 
-    fun know(following: Set<String>) = _state.update { s -> s.copy(marks = s.marks + following.associateWith { FollowMark.Following }) }
+    fun know(following: Set<String>) = know(following.associateWith { FollowMark.Following })
+
+    fun know(marks: Map<String, FollowMark>) = _state.update { it.copy(marks = it.marks + marks) }
 
     /** Al verse la fila de alguien a quien no sigo: puede que ya se lo haya pedido. */
     suspend fun check(uid: String) {

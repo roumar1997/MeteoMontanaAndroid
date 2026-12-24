@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apr_fork">Desvío</string>
+    <string name="apr_hazard">Peligro</string>
+    <string name="apr_key">Punto clave</string>
+    <string name="apr_landmark">Referencia</string>
+    <string name="apr_verified">Comprobado</string>
+    <string name="apr_unverified">Sin comprobar</string>
+    <string name="apr_follow">Sigue la línea. El punto azul eres tú.</string>
+    <plurals name="apr_pins">
+        <item quantity="one">%1$d chincheta</item>
+        <item quantity="other">%1$d chinchetas</item>
+    </plurals>
+    <plurals name="height_votes">
+        <item quantity="one">%1$d voto</item>
+        <item quantity="other">%1$d votos</item>
+    </plurals>
+</resources>

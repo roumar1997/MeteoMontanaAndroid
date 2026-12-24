@@ -48,25 +48,29 @@ internal fun PersonRow(p: PublicProfile, onClick: () -> Unit, detail: String? = 
 
 /** Seguir a alguien desde la lista. Dejar de seguir y retirar la solicitud se preguntan antes. */
 @Composable
-internal fun FollowButton(p: PublicProfile, state: FollowMarks, me: String?, onSeen: suspend () -> Unit, onToggle: () -> Unit) {
-    if (p.uid == me) return
-    LaunchedEffect(p.uid) { onSeen() }
-    val mark = state.marks[p.uid] ?: return
+internal fun FollowButton(uid: String, name: String, state: FollowMarks, me: String?, onSeen: suspend () -> Unit, onToggle: () -> Unit) {
+    if (uid == me) return
+    LaunchedEffect(uid) { onSeen() }
+    val mark = state.marks[uid] ?: return
     var asking by remember { mutableStateOf(false) }
     val label = when (mark) {
         FollowMark.None -> R.string.pf_follow
         FollowMark.Following -> R.string.pf_unfollow
         FollowMark.Requested -> R.string.profile_requested
     }
-    ChoicePill(stringResource(label), mark == FollowMark.None, { if (p.uid !in state.busy) { if (mark == FollowMark.None) onToggle() else asking = true } })
+    ChoicePill(stringResource(label), mark == FollowMark.None, { if (uid !in state.busy) { if (mark == FollowMark.None) onToggle() else asking = true } })
     if (!asking) return
     val pending = mark == FollowMark.Requested
     ConfirmSheet(
-        stringResource(if (pending) R.string.pf_cancel_request_title else R.string.public_profile_unfollow_title, p.shownName()),
+        stringResource(if (pending) R.string.pf_cancel_request_title else R.string.public_profile_unfollow_title, name),
         stringResource(if (pending) R.string.pf_cancel_request_note else R.string.pf_unfollow_note),
         stringResource(if (pending) R.string.pf_cancel_request else R.string.pf_unfollow_confirm), onToggle
     ) { asking = false }
 }
+
+@Composable
+internal fun FollowButton(p: PublicProfile, state: FollowMarks, me: String?, onSeen: suspend () -> Unit, onToggle: () -> Unit) =
+    FollowButton(p.uid, p.shownName(), state, me, onSeen, onToggle)
 
 /** Lo que no se ha podido hacer, con su porqué. */
 @Composable

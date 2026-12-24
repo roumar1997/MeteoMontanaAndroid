@@ -121,10 +121,10 @@
     <string name="share_utils_v4_mejor_momento_n">Mejor momento: %1$s\n</string>
     <string name="share_utils_v4_ndescarga_cumbre_n">\nDescarga Cumbre:\n</string>
     <string name="share_utils_v3_compartir_escuela">Compartir escuela</string>
-    <string name="guide_exit">SALIR</string>
-    <string name="guide_next">SIGUIENTE</string>
-    <string name="guide_done">ENTENDIDO</string>
-    <string name="guide_help">AYUDA</string>
+    <string name="guide_exit">Salir</string>
+    <string name="guide_next">Siguiente</string>
+    <string name="guide_done">Entendido</string>
+    <string name="guide_help">Ayuda</string>
     <string name="guides_toggle_title">Explicarme cada pantalla</string>
     <string name="guides_toggle_hint">Un “?” parpadea la primera vez que entras.</string>
     <string name="verified">Verificado</string>
@@ -153,7 +153,7 @@
     <string name="help_sheet_v2_cuentanos_que_te_gustaria_que">Cuéntanos qué te gustaría que hiciera la app o qué no funciona bien.</string>
     <string name="help_sheet_escribe_aqui">Escribe aquí…</string>
     <string name="help_sheet_v2_no_se_pudo_enviar_intentalo">No se pudo enviar. Inténtalo otra vez.</string>
-    <string name="help_sheet_v2_enviar">ENVIAR</string>
+    <string name="help_sheet_v2_enviar">Enviar</string>
     <string name="help_sheet_v2_cancelar">CANCELAR</string>
     <string name="share_conditions_head">%1$s — condiciones en Cumbre</string>
     <string name="add_block_sheet_v3_via">VÍA</string>

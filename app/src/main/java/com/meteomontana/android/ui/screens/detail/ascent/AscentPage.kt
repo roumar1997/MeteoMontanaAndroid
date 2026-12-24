@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,10 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -121,8 +120,5 @@ private fun HeightCard(height: AscentHeight, needed: Boolean) {
 
 /** Quitar un «Hecho» borra esa entrada del diario: se pregunta. */
 @Composable
-internal fun UnmarkDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
-    onDismissRequest = onDismiss, title = { Text(stringResource(R.string.sguide_unmark_title)) },
-    confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.sguide_unmark), color = MaterialTheme.colorScheme.error) } },
-    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
-)
+internal fun UnmarkDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) =
+    ConfirmSheet(stringResource(R.string.sguide_unmark_title), stringResource(R.string.pf_unmark_note), stringResource(R.string.sguide_unmark), onConfirm, onDismiss)

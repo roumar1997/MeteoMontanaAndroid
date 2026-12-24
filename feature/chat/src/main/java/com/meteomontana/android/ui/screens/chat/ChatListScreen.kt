@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.ui.components.BubbleRoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -71,7 +72,7 @@ fun ChatListScreen(
     val below = LocalSheetInsets.current.bottom
     Column(Modifier.bleedInto(SheetInsets(bottom = below)).fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ListHeader(onBack, onNewGroup) { viewModel.loadContacts(); writing = true }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = below + 16.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = below + BubbleRoom)) {
             item(key = "search") {
                 FloatingSearchField(query, { query = it }, stringResource(R.string.chat_list_search), Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 9.dp), onPage = true)
                 FilterRow(filter, ui.rows.count { it.pending }) { filter = it }

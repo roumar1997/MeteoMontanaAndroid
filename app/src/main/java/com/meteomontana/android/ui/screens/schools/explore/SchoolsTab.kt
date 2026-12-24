@@ -50,6 +50,7 @@ internal fun rememberSchoolsTab(vm: SchoolListViewModel, selected: String?, hasL
     val days by vm.selectedDays.collectAsStateWithLifecycle()
     val location by vm.userLocation.collectAsStateWithLifecycle()
     val lineHits by vm.viaHits.collectAsStateWithLifecycle()
+    val favorites by vm.favoriteIds.collectAsStateWithLifecycle()
     val schools = (state as? SchoolListUiState.Success)?.schools.orEmpty()
     val searching = filters.query.trim().length >= 2
     fun score(id: String) = if (days.isNotEmpty()) ranges[id]?.combinedScore else scores[id]?.todayScore
@@ -63,7 +64,7 @@ internal fun rememberSchoolsTab(vm: SchoolListViewModel, selected: String?, hasL
     val lead = buildList {
         if (!hasLocation) add(TrayItem("location") { LocationCard(actions.requestLocation) })
         if (searching) add(TrayItem("spotlight") { SpotlightCard(schools.take(5), lineHits, actions) })
-        if (filters.onlyFavorites) add(TrayItem("favorites") { FavoritesCompareCard(actions.openSchool, Modifier.padding(bottom = 10.dp)) })
+        if (filters.onlyFavorites) add(TrayItem("favorites") { FavoritesCompareCard(favorites, actions.openSchool, Modifier.padding(bottom = 10.dp)) })
         val showGyms = actions.showGyms
         if (showGyms != null && days.isEmpty() && WetRockAdvisor.isMostlyWet(schools.map { scores[it.id]?.dryRock })) {
             add(TrayItem("wet") { Box(Modifier.padding(bottom = 10.dp)) { WetRockBanner(showGyms) } })

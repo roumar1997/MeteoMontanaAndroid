@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cmp_best_today">Best today</string>
+    <string name="cmp_dry">Dry</string>
+    <string name="cmp_wet">Wet</string>
+    <string name="cmp_rock_type">Rock type</string>
+    <string name="cmp_temperature">Temperature</string>
+    <string name="cmp_rain">Chance of rain</string>
+    <string name="cmp_window">Best hours today</string>
+    <string name="cmp_today">today</string>
+    <string name="cmp_tomorrow">tomorrow</string>
+    <string name="cmp_cancel">Stop comparing</string>
+    <plurals name="cmp_selected">
+        <item quantity="one">%1$d school</item>
+        <item quantity="other">%1$d schools</item>
+    </plurals>
+    <plurals name="cmp_missing">
+        <item quantity="one">Couldn\'t load the forecast for %1$d school.</item>
+        <item quantity="other">Couldn\'t load the forecast for %1$d schools.</item>
+    </plurals>
+</resources>
