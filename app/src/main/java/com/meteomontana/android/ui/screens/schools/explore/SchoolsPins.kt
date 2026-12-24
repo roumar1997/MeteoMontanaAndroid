@@ -4,7 +4,7 @@ import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.gym.GymListItem
 import com.meteomontana.android.ui.components.PinKey
 import com.meteomontana.android.ui.components.pinmap.MapPin
-import com.meteomontana.android.ui.screens.schools.ExploreGroup
+import com.meteomontana.android.domain.util.ExploreGroup
 
 private const val SELECTED_ORDER = 1_000
 

@@ -57,7 +57,7 @@ import com.meteomontana.android.ui.screens.detail.gradeLabel
 import com.meteomontana.android.ui.components.FloatingSearchField
 import com.meteomontana.android.ui.screens.schools.explore.LineGroupTitle
 import com.meteomontana.android.ui.screens.schools.explore.LineResultRow
-import com.meteomontana.android.ui.screens.schools.explore.LineRow
+import com.meteomontana.android.domain.util.LineRow
 import com.meteomontana.android.ui.theme.Sans
 
 /** Lo que la guía pide hacer FUERA de ella: abrir una piedra, verla en el mapa, el diario. */

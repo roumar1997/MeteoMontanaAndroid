@@ -126,7 +126,7 @@ enum GymPresentation {
         let b = to.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0.uppercased() }
         guard let a else { return b }
         guard let b, a != b else { return a }
-        return "(a)–(b)"
+        return "\(a)–\(b)"
     }
 
     /// Color de un «#RRGGBB» del servidor (escala de colores); gris si no se entiende.

@@ -1,7 +1,7 @@
 package com.meteomontana.android.schools
 
 import com.meteomontana.android.domain.model.School
-import com.meteomontana.android.ui.screens.schools.effectiveMaxDistanceKm
+import com.meteomontana.android.domain.usecase.schools.SchoolFilterEngine.effectiveMaxDistanceKm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

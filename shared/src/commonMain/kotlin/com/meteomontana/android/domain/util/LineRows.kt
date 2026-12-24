@@ -1,33 +1,44 @@
-package com.meteomontana.android.ui.screens.schools.explore
+package com.meteomontana.android.domain.util
 
 import com.meteomontana.android.domain.model.LineSearchHit
-import com.meteomontana.android.domain.util.LineResults
-import com.meteomontana.android.domain.util.SectorBucket
-import com.meteomontana.android.ui.screens.schools.ExploreGroup
 
-/** Una fila de «Vías y bloques». La lista se aplana para que cada fila sea un elemento perezoso: hay escuelas con cientos. */
-sealed interface LineRow {
-    val key: String
+/** Los resultados de «Vías y bloques» de una escuela. */
+data class ExploreGroup(val schoolId: String, val schoolName: String, val hits: List<LineSearchHit>)
+
+/** Una fila de «Vías y bloques». La lista se aplana para que cada fila sea un elemento suelto: hay escuelas con cientos. */
+sealed class LineRow {
+    abstract val key: String
 
     /** Última fila de su tarjeta: redondea por abajo y deja hueco. */
-    val last: Boolean
+    abstract val last: Boolean
 
-    data class School(val group: ExploreGroup, val open: Boolean) : LineRow {
+    data class School(val group: ExploreGroup, val open: Boolean) : LineRow() {
         override val key get() = "school-${group.schoolId}"
         override val last get() = !open
     }
 
-    data class Sector(val schoolId: String, val bucket: SectorBucket, val open: Boolean, override val last: Boolean) : LineRow {
+    data class Sector(val schoolId: String, val bucket: SectorBucket, val open: Boolean, override val last: Boolean) : LineRow() {
         override val key get() = "sector-$schoolId|${bucket.name.orEmpty()}"
     }
 
-    data class Line(val hit: LineSearchHit, val inSector: Boolean, val first: Boolean, override val last: Boolean) : LineRow {
+    data class Line(val hit: LineSearchHit, val inSector: Boolean, val first: Boolean, override val last: Boolean) : LineRow() {
         override val key get() = "line-${hit.schoolId}-${hit.blockId}-${hit.lineId}"
     }
 }
 
+/** Cómo se colocan los resultados en la lista. Compartido por Android e iOS. */
 object LineRows {
     fun sectorKey(schoolId: String, sector: String?) = "$schoolId|${sector.orEmpty()}"
+
+    /** Resultados por escuela, en el orden en que llegan; con [scores], la escuela de mejor nota primero. */
+    fun bySchool(hits: List<LineSearchHit>, scores: Map<String, Int>?): List<ExploreGroup> {
+        val groups = hits.groupBy { it.schoolId }.map { (id, list) -> ExploreGroup(id, list.first().schoolName, list) }
+        return if (scores == null) groups else groups.sortedByDescending { scores[it.schoolId] ?: NO_SCORE }
+    }
+
+    /** Lista seguida, con el mismo criterio de orden que [bySchool]. */
+    fun sorted(hits: List<LineSearchHit>, scores: Map<String, Int>?): List<LineSearchHit> =
+        if (scores == null) hits else hits.sortedByDescending { scores[it.schoolId] ?: NO_SCORE }
 
     /**
      * Escuela > sector > líneas. Todo empieza plegado salvo que se esté buscando o solo quede una escuela. Si la escuela no
@@ -55,4 +66,6 @@ object LineRows {
     private fun MutableList<LineRow>.addLines(hits: List<LineSearchHit>, inSector: Boolean, closes: Boolean, firstOpensCard: Boolean = false) {
         hits.forEachIndexed { i, h -> add(LineRow.Line(h, inSector, first = firstOpensCard && i == 0, last = closes && i == hits.lastIndex)) }
     }
+
+    private const val NO_SCORE = -1
 }

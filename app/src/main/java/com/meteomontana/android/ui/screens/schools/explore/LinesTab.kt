@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.domain.util.LineRows
+import com.meteomontana.android.domain.util.LineRow
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

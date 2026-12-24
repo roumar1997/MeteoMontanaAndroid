@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.schools
 
+import com.meteomontana.android.domain.util.LineRows
+import com.meteomontana.android.domain.util.ExploreGroup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.LineExploreCriteria
@@ -183,24 +185,18 @@ class ExploreLinesViewModel @Inject constructor(
 
     fun retry() = search()
 
-    private fun score(schoolId: String) = _context.value.scoreBySchool[schoolId] ?: -1
+    /** Las notas solo cuentan con «Mejor nota»; si no, manda el orden del servidor. */
+    private fun scoresFor(sort: ExploreSortBy) = if (sort == ExploreSortBy.BestConditions) _context.value.scoreBySchool else null
 
     /** Agrupados por escuela en el orden del servidor (distancia), salvo «Mejores condiciones», que ordena por nota. */
     val groups: StateFlow<List<ExploreGroup>> =
         combine(hits, _sortBy, _context) { hits, sortBy, _ ->
-            val order = mutableListOf<String>()
-            val byId = mutableMapOf<String, MutableList<LineSearchHit>>()
-            for (h in hits) {
-                if (h.schoolId !in byId) { byId[h.schoolId] = mutableListOf(); order.add(h.schoolId) }
-                byId.getValue(h.schoolId).add(h)
-            }
-            val groups = order.map { id -> ExploreGroup(id, byId[id]?.firstOrNull()?.schoolName.orEmpty(), byId[id].orEmpty()) }
-            if (sortBy == ExploreSortBy.BestConditions) groups.sortedByDescending { score(it.schoolId) } else groups
+            LineRows.bySchool(hits, scoresFor(sortBy))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** Lista plana (sin agrupar) con el mismo criterio de orden. */
     val sortedHits: StateFlow<List<LineSearchHit>> =
         combine(hits, _sortBy, _context) { hits, sortBy, _ ->
-            if (sortBy == ExploreSortBy.BestConditions) hits.sortedByDescending { score(it.schoolId) } else hits
+            LineRows.sorted(hits, scoresFor(sortBy))
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }

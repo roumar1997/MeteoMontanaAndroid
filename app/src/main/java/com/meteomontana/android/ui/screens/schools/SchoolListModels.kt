@@ -6,13 +6,6 @@ import com.meteomontana.android.ui.screens.detail.BOULDER_GRADES
 
 // Tipos de la pantalla Escuelas: filtros, orden, pestañas, grupos de Vías/Bloques y estado de la lista.
 
-/** Un grupo de resultados "Vías/Bloques" por escuela (docs/BLOCK_SEARCH_DESIGN.md §8.3). */
-data class ExploreGroup(
-    val schoolId: String,
-    val schoolName: String,
-    val hits: List<com.meteomontana.android.domain.model.LineSearchHit>
-)
-
 // Orden y etiquetas alineados con iOS (Todas/Bloque/Vía).
 enum class StyleFilter(@androidx.annotation.StringRes val labelRes: Int, val apiValue: String?) {
     All(R.string.w_all, null),

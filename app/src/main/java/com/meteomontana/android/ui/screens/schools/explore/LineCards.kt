@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.domain.util.LineRow
 import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.ui.platform.LocalDensity

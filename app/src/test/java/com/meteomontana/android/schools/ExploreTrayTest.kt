@@ -3,9 +3,9 @@ package com.meteomontana.android.schools
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.util.GeoSpot
-import com.meteomontana.android.ui.screens.schools.ExploreGroup
-import com.meteomontana.android.ui.screens.schools.explore.LineRow
-import com.meteomontana.android.ui.screens.schools.explore.LineRows
+import com.meteomontana.android.domain.util.ExploreGroup
+import com.meteomontana.android.domain.util.LineRow
+import com.meteomontana.android.domain.util.LineRows
 import com.meteomontana.android.ui.screens.schools.explore.SchoolsPins
 import com.meteomontana.android.ui.screens.schools.explore.trayFrame
 import org.junit.Assert.assertEquals
@@ -44,6 +44,13 @@ class ExploreTrayTest {
         assertEquals(1, rows.count { it.last })
         assertTrue(rows.last().last)
         assertEquals(rows.size, rows.map { it.key }.toSet().size)
+    }
+
+    @Test fun `con «Mejor nota» va antes la escuela mejor y sin notas manda el servidor`() {
+        val hits = plain.hits + withSectors.hits
+        assertEquals(listOf("b", "a"), LineRows.bySchool(hits, null).map { it.schoolId })
+        assertEquals(listOf("a", "b"), LineRows.bySchool(hits, mapOf("a" to 80)).map { it.schoolId })
+        assertEquals("a", LineRows.sorted(hits, mapOf("a" to 80)).first().schoolId)
     }
 
     @Test fun `la elegida va encima y una escuela fuera del catalogo no se pinta`() {
