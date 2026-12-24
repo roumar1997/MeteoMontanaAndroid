@@ -4,6 +4,7 @@ import com.meteomontana.android.data.api.dto.FcmTokenRequest
 import com.meteomontana.android.data.api.dto.HeightDto
 import com.meteomontana.android.data.api.dto.PrivateProfileDto
 import com.meteomontana.android.data.api.dto.UpdateProfileRequest
+import com.meteomontana.android.data.api.dto.SchoolAlertsDto
 import com.meteomontana.android.data.api.dto.WeekendAlertDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -37,4 +38,8 @@ class KtorProfileApi(private val client: HttpClient) {
 
     suspend fun updateWeekendAlert(req: WeekendAlertDto): WeekendAlertDto =
         client.put("me/weekend-alert") { setBody(req) }.body()
+
+    suspend fun getSchoolAlerts(): SchoolAlertsDto = client.get("me/school-alerts").body()
+
+    suspend fun updateSchoolAlerts(req: SchoolAlertsDto): SchoolAlertsDto = client.put("me/school-alerts") { setBody(req) }.body()
 }

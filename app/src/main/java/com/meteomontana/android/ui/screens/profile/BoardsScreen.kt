@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -70,8 +71,6 @@ import com.meteomontana.android.ui.screens.gyms.BoardBlockPage
 import com.meteomontana.android.ui.screens.gyms.BoardFace
 import com.meteomontana.android.ui.screens.gyms.FieldTitle
 import com.meteomontana.android.ui.screens.gyms.WorkoutViewModel
-import com.meteomontana.android.ui.screens.gyms.boardBase
-import com.meteomontana.android.ui.screens.gyms.boardInk
 import com.meteomontana.android.ui.screens.gyms.boardName
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
@@ -102,7 +101,7 @@ private fun BoardCard(kind: BoardKind, items: List<GymAscent>, onAdd: (() -> Uni
     Modifier.padding(bottom = 10.dp).fillMaxWidth().floatingCard().clip(Floating.CardShape).clickable(role = Role.Button, onClick = onOpen)
 ) {
     val count = items.sumOf { it.count }
-    Box(Modifier.fillMaxWidth().height(92.dp).background(boardBase(kind))) {
+    Box(Modifier.fillMaxWidth().height(104.dp)) {
         BoardFace(kind, Modifier.fillMaxSize())
         if (onAdd != null) Box(
             Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp).clip(CircleShape).background(Color.White).clickable(role = Role.Button, onClick = onAdd), contentAlignment = Alignment.Center
@@ -160,9 +159,11 @@ private class BoardForm(val entry: BoardEntry?)
 private fun BoardHero(kind: BoardKind, s: GymSummary, items: List<GymAscent>) {
     val flash = remember(s, kind) { BoardBlocks.rows(s, kind, null, "").sumOf { r -> r.days.filter { Attempts.isFlash(it.attempts) }.sumOf { it.reps } } }
     Column(Modifier.padding(bottom = 10.dp).fillMaxWidth().floatingCard().clip(Floating.CardShape)) {
-        Box(Modifier.fillMaxWidth().height(132.dp).background(boardBase(kind)), contentAlignment = Alignment.BottomStart) {
+        Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.BottomStart) {
             BoardFace(kind, Modifier.fillMaxSize())
-            Text(boardName(kind), Modifier.padding(14.dp), color = boardInk(kind), style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 26.sp))
+            // Se oscurece por abajo para que el nombre se lea sobre cualquier pared.
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))))
+            Text(boardName(kind), Modifier.padding(14.dp), color = Color.White, style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 26.sp))
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             HeroStat("${items.sumOf { it.count }}", stringResource(R.string.bd_blocks), Modifier.weight(1f))

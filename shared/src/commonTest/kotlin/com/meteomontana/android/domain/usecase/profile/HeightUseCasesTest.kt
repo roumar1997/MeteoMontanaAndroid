@@ -4,6 +4,7 @@ import com.meteomontana.android.data.api.dto.FcmTokenRequest
 import com.meteomontana.android.data.api.dto.UpdateProfileRequest
 import com.meteomontana.android.domain.model.HeightGroup
 import com.meteomontana.android.domain.model.PrivateProfile
+import com.meteomontana.android.domain.model.SchoolAlerts
 import com.meteomontana.android.domain.model.WeekendAlert
 import com.meteomontana.android.domain.port.KeyValueStore
 import com.meteomontana.android.domain.port.PendingHeightStore
@@ -29,6 +30,8 @@ class HeightUseCasesTest {
         }
         override suspend fun getWeekendAlert(): WeekendAlert = error("no")
         override suspend fun updateWeekendAlert(alert: WeekendAlert): WeekendAlert = error("no")
+        override suspend fun getSchoolAlerts(): SchoolAlerts = error("no")
+        override suspend fun updateSchoolAlerts(alerts: SchoolAlerts): SchoolAlerts = error("no")
     }
 
     private class MemoryStore : PendingHeightStore {

@@ -124,6 +124,18 @@ internal fun DiaryNotice(state: DiaryState, icon: ImageVector, emptyTitle: Strin
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { WideButton(stringResource(R.string.dy_retry), onRetry, Modifier.widthIn(max = 240.dp), look = WideButtonLook.Soft) }
 }
 
+/** Cargando una lista o, si ha fallado, el motivo con «Reintentar». */
+@Composable
+internal fun DiaryNotice(loading: Boolean, error: String?, onRetry: () -> Unit) =
+    DiaryNotice(DiaryState(loading = loading, error = error), CumbreIcons.Refresh, "", null, onRetry)
+
+/** Una sola frase cuando no hay nada en la lista. */
+@Composable
+internal fun EmptyNotice(text: String) = Text(
+    text, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+    style = TextStyle(fontFamily = Sans, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+)
+
 @Composable
 internal fun EmptyNotice(icon: ImageVector, title: String, note: String?) = Column(
     Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)

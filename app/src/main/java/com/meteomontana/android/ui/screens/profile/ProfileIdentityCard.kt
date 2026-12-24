@@ -97,7 +97,7 @@ private fun FollowCount(count: Long?, label: String, enabled: Boolean, onClick: 
     val ink = MaterialTheme.colorScheme.onBackground
     Text(
         buildAnnotatedString { withStyle(SpanStyle(color = ink, fontWeight = FontWeight.Bold)) { append(count?.toString() ?: "—") }; append(" $label") },
-        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(vertical = 2.dp),
+        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, style = identityText()
     )
 }

@@ -26,9 +26,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.ui.components.LocalSheetChrome
@@ -94,17 +93,19 @@ private fun PageTop(title: String, onBack: () -> Unit, actions: @Composable RowS
 @Composable
 private fun PageFoot(footer: @Composable () -> Unit) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-    Box(Modifier.fillMaxWidth().liftsBubble().padding(horizontal = 12.dp, vertical = 10.dp)) { footer() }
+    Box(Modifier.fillMaxWidth().hidesBubble().padding(horizontal = 12.dp, vertical = 10.dp)) { footer() }
 }
 
-/** La burbuja del asistente se sube lo que mide esto, para no tapar los botones del pie. */
+/** En una página con botones abajo se está rellenando algo: la burbuja del asistente se esconde para no tapar interruptores ni campos. */
 @Composable
-private fun Modifier.liftsBubble(): Modifier {
+private fun Modifier.hidesBubble(): Modifier {
     val chrome = LocalSheetChrome.current
-    val density = LocalDensity.current
     val owner = remember { Any() }
-    DisposableEffect(owner) { onDispose { chrome.release(owner) } }
-    return onSizeChanged { chrome.lift(owner, with(density) { it.height.toDp() }) }
+    DisposableEffect(owner) {
+        chrome.lift(owner, Dp.Unspecified)
+        onDispose { chrome.release(owner) }
+    }
+    return this
 }
 
 /** Tarjeta de una página, con su rótulo y, si hace falta, algo a la derecha de él. */

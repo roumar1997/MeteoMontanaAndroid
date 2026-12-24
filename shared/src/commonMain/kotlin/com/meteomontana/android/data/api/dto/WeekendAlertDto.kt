@@ -24,3 +24,7 @@ data class WeekendAlertDto(
     /** Umbral 0-100 que debe superar la ventana óptima para avisar. */
     val optimalThreshold: Int? = null
 )
+
+/** GET/PUT me/school-alerts. */
+@Serializable
+data class SchoolAlertsDto(val dryEnabled: Boolean = false, val windEnabled: Boolean = false)

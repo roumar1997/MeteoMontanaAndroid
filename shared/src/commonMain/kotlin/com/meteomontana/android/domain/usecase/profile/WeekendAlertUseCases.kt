@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.usecase.profile
 
+import com.meteomontana.android.domain.model.SchoolAlerts
 import com.meteomontana.android.domain.model.WeekendAlert
 import com.meteomontana.android.domain.repository.ProfileRepository
 
@@ -17,4 +18,15 @@ class UpdateWeekendAlertUseCase(private val repo: ProfileRepository) {
     @Throws(Exception::class)
     suspend operator fun invoke(alert: WeekendAlert): WeekendAlert =
         repo.updateWeekendAlert(alert)
+}
+
+/** Avisos sobre mis escuelas (GET/PUT /api/me/school-alerts). */
+class GetSchoolAlertsUseCase(private val repo: ProfileRepository) {
+    @Throws(Exception::class)
+    suspend operator fun invoke(): SchoolAlerts = repo.getSchoolAlerts()
+}
+
+class UpdateSchoolAlertsUseCase(private val repo: ProfileRepository) {
+    @Throws(Exception::class)
+    suspend operator fun invoke(alerts: SchoolAlerts): SchoolAlerts = repo.updateSchoolAlerts(alerts)
 }

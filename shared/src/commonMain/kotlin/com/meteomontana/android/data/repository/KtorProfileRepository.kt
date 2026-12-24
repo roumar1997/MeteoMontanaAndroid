@@ -7,6 +7,8 @@ import com.meteomontana.android.data.api.dto.UpdateProfileRequest
 import com.meteomontana.android.data.api.dto.toDomain
 import com.meteomontana.android.domain.model.HeightGroup
 import com.meteomontana.android.domain.model.PrivateProfile
+import com.meteomontana.android.data.api.dto.SchoolAlertsDto
+import com.meteomontana.android.domain.model.SchoolAlerts
 import com.meteomontana.android.domain.model.WeekendAlert
 import com.meteomontana.android.domain.repository.ProfileRepository
 
@@ -30,6 +32,11 @@ class KtorProfileRepository(private val api: KtorProfileApi) : ProfileRepository
 
     override suspend fun updateWeekendAlert(alert: WeekendAlert): WeekendAlert =
         api.updateWeekendAlert(alert.toDto()).toDomain()
+
+    override suspend fun getSchoolAlerts(): SchoolAlerts = api.getSchoolAlerts().let { SchoolAlerts(it.dryEnabled, it.windEnabled) }
+
+    override suspend fun updateSchoolAlerts(alerts: SchoolAlerts): SchoolAlerts =
+        api.updateSchoolAlerts(SchoolAlertsDto(alerts.dry, alerts.wind)).let { SchoolAlerts(it.dryEnabled, it.windEnabled) }
 }
 
 private fun com.meteomontana.android.data.api.dto.WeekendAlertDto.toDomain() = WeekendAlert(

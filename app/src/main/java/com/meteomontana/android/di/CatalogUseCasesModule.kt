@@ -168,6 +168,12 @@ object CatalogUseCasesModule {
     @Provides @Singleton
     fun provideUpdateWeekendAlertUseCase(repo: ProfileRepository) =
         com.meteomontana.android.domain.usecase.profile.UpdateWeekendAlertUseCase(repo)
+    @Provides @Singleton
+    fun provideGetSchoolAlertsUseCase(repo: ProfileRepository) =
+        com.meteomontana.android.domain.usecase.profile.GetSchoolAlertsUseCase(repo)
+    @Provides @Singleton
+    fun provideUpdateSchoolAlertsUseCase(repo: ProfileRepository) =
+        com.meteomontana.android.domain.usecase.profile.UpdateSchoolAlertsUseCase(repo)
 
     // Contributions
     @Provides @Singleton

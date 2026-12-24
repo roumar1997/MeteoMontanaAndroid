@@ -3,14 +3,14 @@ package com.meteomontana.android.profile
 import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.data.api.dto.UpdateProfileRequest
 import com.meteomontana.android.domain.model.PrivateProfile
-import com.meteomontana.android.domain.port.FileReader
-import com.meteomontana.android.domain.port.PhotoUploader
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateMyProfileUseCase
 import com.meteomontana.android.ui.screens.profile.EditProfileViewModel
-import com.meteomontana.android.ui.screens.profile.EditState
+import com.meteomontana.android.ui.screens.profile.Gender
+import com.meteomontana.android.ui.screens.profile.ProfileForm
 import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,65 +20,75 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * EditProfileViewModel: load → Editing; save exitoso → Saved; error → Error.
- * (uploadPhoto usa android.net.Uri + FileReader/Storage → prueba de
- * instrumentación, no unitaria.)
- */
+/** Editar perfil: lo que se manda y que un fallo nunca se lleve lo escrito. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditProfileViewModelTest {
     init { EsTextSource.install() }
 
-
-    private val d = StandardTestDispatcher()
-    private lateinit var getMyProfile: GetMyProfileUseCase
-    private lateinit var updateMyProfile: UpdateMyProfileUseCase
-    private lateinit var photoUploader: PhotoUploader
-    private lateinit var fileReader: FileReader
-
+    private val get: GetMyProfileUseCase = mockk()
+    private val update: UpdateMyProfileUseCase = mockk()
     private val profile = PrivateProfile(
         uid = "me", email = "e", username = "yo", displayName = "Yo", photoUrl = null,
-        bio = null, topGrade = null, isPublic = true, isAdmin = false, isPremium = false)
+        bio = "hola", topGrade = null, isPublic = true, isAdmin = false, isPremium = false
+    )
 
     @Before fun setUp() {
-        Dispatchers.setMain(d)
-        getMyProfile = mockk(); updateMyProfile = mockk()
-        photoUploader = mockk(relaxed = true); fileReader = mockk(relaxed = true)
+        Dispatchers.setMain(StandardTestDispatcher())
+        coEvery { get() } returns profile
     }
+
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm() = EditProfileViewModel(getMyProfile, updateMyProfile, photoUploader, fileReader)
-
-    @Test fun `load produce Editing con el perfil`() = runTest {
-        coEvery { getMyProfile() } returns profile
-        val vm = vm(); advanceUntilIdle()
-        val s = vm.state.value as EditState.Editing
-        assertEquals("yo", s.profile.username)
+    @Test fun `al abrir sale lo que ya tengo`() = runTest {
+        val vm = EditProfileViewModel(get, update); advanceUntilIdle()
+        assertEquals(ProfileForm("Yo", "yo", "hola", isPrivate = false, gender = Gender.UNSPECIFIED), vm.state.value.form)
     }
 
-    @Test fun `load con error produce Error`() = runTest {
-        coEvery { getMyProfile() } throws RuntimeException("500")
-        val vm = vm(); advanceUntilIdle()
-        assertTrue(vm.state.value is EditState.Error)
+    @Test fun `sin conexion se dice y se puede reintentar`() = runTest {
+        coEvery { get() } throws RuntimeException("500")
+        val vm = EditProfileViewModel(get, update); advanceUntilIdle()
+        assertNotNull(vm.state.value.error)
+        coEvery { get() } returns profile
+        vm.load(); advanceUntilIdle()
+        assertNull(vm.state.value.error)
+        assertEquals("Yo", vm.state.value.form.name)
     }
 
-    @Test fun `save exitoso pasa a Saved`() = runTest {
-        coEvery { getMyProfile() } returns profile
-        coEvery { updateMyProfile(any()) } returns profile
-        val vm = vm(); advanceUntilIdle()
-        vm.save(UpdateProfileRequest(bio = "hola")); advanceUntilIdle()
-        assertEquals(EditState.Saved, vm.state.value)
+    @Test fun `guardar manda lo escrito, la biografia vacia y no indicar el genero`() = runTest {
+        val sent = slot<UpdateProfileRequest>()
+        coEvery { update(capture(sent)) } returns profile
+        val vm = EditProfileViewModel(get, update); advanceUntilIdle()
+        vm.edit { copy(name = " Ana ", bio = "", isPrivate = true) }
+        vm.save(); advanceUntilIdle()
+        assertTrue(vm.state.value.saved)
+        assertEquals(UpdateProfileRequest(username = "yo", displayName = "Ana", bio = "", isPublic = false, gender = "UNSPECIFIED"), sent.captured)
     }
 
-    @Test fun `save con error pasa a Error`() = runTest {
-        coEvery { getMyProfile() } returns profile
-        coEvery { updateMyProfile(any()) } throws RuntimeException("no")
-        val vm = vm(); advanceUntilIdle()
-        vm.save(UpdateProfileRequest(bio = "hola")); advanceUntilIdle()
-        assertTrue(vm.state.value is EditState.Error)
+    @Test fun `si no se puede guardar, lo escrito sigue ahi`() = runTest {
+        coEvery { update(any()) } throws RuntimeException("no")
+        val vm = EditProfileViewModel(get, update); advanceUntilIdle()
+        vm.edit { copy(name = "Ana") }
+        vm.save(); advanceUntilIdle()
+        assertEquals("Ana", vm.state.value.form.name)
+        assertNotNull(vm.state.value.failure)
+        assertFalse(vm.state.value.saved)
     }
+
+    @Test fun `cambiar la foto no pisa lo que se esta escribiendo`() = runTest {
+        val vm = EditProfileViewModel(get, update); advanceUntilIdle()
+        vm.edit { copy(bio = "a medias") }
+        coEvery { get() } returns profile.copy(photoUrl = "nueva")
+        vm.photoChanged(); advanceUntilIdle()
+        assertEquals("nueva", vm.state.value.profile?.photoUrl)
+        assertEquals("a medias", vm.state.value.form.bio)
+    }
+
+    @Test fun `el usuario va en minusculas y sin espacios`() = assertEquals("ana_roca", ProfileForm.cleanUsername("Ana Roca"))
 }

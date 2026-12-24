@@ -304,6 +304,8 @@ class IosDependencyContainer(
     // Alerta de tiempo (preferencias en /api/me/weekend-alert).
     val getWeekendAlert = GetWeekendAlertUseCase(profileRepository)
     val updateWeekendAlert = UpdateWeekendAlertUseCase(profileRepository)
+    val getSchoolAlerts = com.meteomontana.android.domain.usecase.profile.GetSchoolAlertsUseCase(profileRepository)
+    val updateSchoolAlerts = com.meteomontana.android.domain.usecase.profile.UpdateSchoolAlertsUseCase(profileRepository)
 
     // Notificaciones / inbox.
     val getMyNotifications = GetMyNotificationsUseCase(notificationsRepository)

@@ -13,6 +13,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.meteomontana.android.ui.navigation.Destination
 import com.meteomontana.android.navigation.Routes
 import com.meteomontana.android.ui.components.LocalSheetChrome
 import com.meteomontana.android.ui.components.LocalSheetInsets
@@ -70,7 +71,7 @@ internal fun ProfileOverMap(content: @Composable (onBubble: (Dp?) -> Unit) -> Un
 
 /** Diario: listados de ascensiones, escuelas, sectores y proyectos. */
 private fun NavGraphBuilder.journalRoutes(nav: Navigator) {
-    composable(Routes.EDIT_PROFILE) { EditProfileScreen(onBack = nav::back) }
+    composable(Routes.EDIT_PROFILE) { EditProfileScreen(nav::back, { nav.navigate(Destination.ProfileGear) }) }
     composable(Routes.WEEKEND_ALERT) { WeekendAlertScreen(onBack = nav::back) }
     composable(
         route = Routes.JOURNAL_ENTRIES,

@@ -14,6 +14,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.meteomontana.android.ui.screens.schools.explore.rowTitle
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +56,10 @@ fun MySubmissionsScreen(onBack: () -> Unit, viewModel: MySubmissionsViewModel = 
             }
             is MySubmissionsUiState.Success -> {
                 if (s.all.isEmpty()) EmptyState(CumbreIcons.Pin, stringResource(R.string.submissions_empty_proposals), stringResource(R.string.submissions_empty_message))
+                else Row(Modifier.fillMaxWidth().floatingCard().padding(14.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
+                    Text("${s.all.size}", color = MaterialTheme.colorScheme.onBackground, style = rowTitle(28))
+                    Text(pluralStringResource(R.plurals.ac_contributions, s.all.size), Modifier.padding(bottom = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 14.sp))
+                }
                 s.all.forEach { ProposalRow(it) }
             }
         }

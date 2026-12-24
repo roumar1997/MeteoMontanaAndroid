@@ -1,468 +1,121 @@
 package com.meteomontana.android.ui.screens.profile
 
-import com.meteomontana.android.ui.components.floating.CumbreSwitch
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.components.SkeletonList
-import com.meteomontana.android.ui.components.SkeletonSchoolRow
-import com.meteomontana.android.util.CalendarLabels
-import com.meteomontana.android.util.AppText
-import androidx.compose.foundation.background
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.usecase.profile.GetWeekendAlertUseCase
-import com.meteomontana.android.domain.usecase.profile.UpdateWeekendAlertUseCase
-import com.meteomontana.android.domain.model.WeekendAlert
-import com.meteomontana.android.data.saved.CachedSchoolsRepository
-import com.meteomontana.android.domain.model.School
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.util.toUserMessage
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import javax.inject.Inject
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.model.SchoolAlerts
+import com.meteomontana.android.domain.model.WeekendAlert
+import com.meteomontana.android.ui.components.floating.ChoicePill
+import com.meteomontana.android.ui.components.floating.FloatingPill
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.screens.propose.FieldLabel
+import com.meteomontana.android.ui.screens.FloatingPage
+import com.meteomontana.android.ui.screens.PageCard
+import com.meteomontana.android.ui.screens.profile.PageNote
+import com.meteomontana.android.ui.screens.meetups.Pills
+import com.meteomontana.android.ui.screens.meetups.SchoolPickerSheet
+import com.meteomontana.android.ui.screens.users.FailureSheet
+import com.meteomontana.android.util.CalendarLabels
 
-data class WeekendAlertUiState(
-    val loading: Boolean = true,
-    val enabled: Boolean = false,
-    val notifyDay: Int = 4,        // ISO: 1=lunes .. 7=domingo
-    val notifyHour: Int = 20,
-    /** Días ISO (1=lunes .. 7=domingo) que se comparan en el aviso. */
-    val alertDays: Set<Int> = setOf(5, 6, 7),
-    val nearbyMode: Boolean = false,   // false = MIS ESCUELAS, true = POR CERCANÍA
-    val radiusKm: Int = 50,
-    val selected: List<School> = emptyList(),
-    val query: String = "",
-    val suggestions: List<School> = emptyList(),
-    /** Alerta "ventana óptima hoy" sobre las favoritas. */
-    val optimalEnabled: Boolean = false,
-    val optimalThreshold: Int = 70,
-    val saving: Boolean = false,
-    val savedOk: Boolean = false,
-    val error: String? = null
-)
+private val HOURS = listOf(7, 8, 9, 10, 20, 21)
+private val RADII = listOf(25, 50, 100, 200)
+private val THRESHOLDS = listOf(60, 70, 80)
 
-@HiltViewModel
-class WeekendAlertViewModel @Inject constructor(
-    private val getWeekendAlert: GetWeekendAlertUseCase,
-    private val updateWeekendAlert: UpdateWeekendAlertUseCase,
-    private val cachedSchools: CachedSchoolsRepository,
-    private val locationProvider: com.meteomontana.android.domain.port.LocationProvider
-) : ViewModel() {
-
-    private val _state = MutableStateFlow(WeekendAlertUiState())
-    val state: StateFlow<WeekendAlertUiState> = _state.asStateFlow()
-
-    private var catalog: List<School> = emptyList()
-
-    init {
-        viewModelScope.launch {
-            catalog = runCatching { cachedSchools.load() }.getOrDefault(emptyList())
-            val dto = runCatching { getWeekendAlert() }.getOrNull()
-            val byId = catalog.associateBy { it.id }
-            _state.update {
-                it.copy(
-                    loading = false,
-                    enabled = dto?.enabled ?: false,
-                    notifyDay = dto?.notifyDay ?: 4,
-                    notifyHour = dto?.notifyHour ?: 20,
-                    alertDays = dto?.alertDays?.toSet()?.ifEmpty { setOf(5, 6, 7) } ?: setOf(5, 6, 7),
-                    nearbyMode = dto?.mode.equals("NEARBY", ignoreCase = true),
-                    radiusKm = dto?.radiusKm ?: 50,
-                    selected = dto?.schoolIds.orEmpty().mapNotNull { id -> byId[id] },
-                    optimalEnabled = dto?.optimalEnabled ?: false,
-                    optimalThreshold = dto?.optimalThreshold ?: 70
-                )
-            }
-        }
-    }
-
-    fun setEnabled(v: Boolean)  { _state.update { it.copy(enabled = v, savedOk = false) } }
-    fun setOptimalEnabled(v: Boolean) { _state.update { it.copy(optimalEnabled = v, savedOk = false, error = null) } }
-    fun setOptimalThreshold(t: Int)   { _state.update { it.copy(optimalThreshold = t, savedOk = false) } }
-    fun setDay(d: Int)          { _state.update { it.copy(notifyDay = d, savedOk = false) } }
-    fun setHour(h: Int)         { _state.update { it.copy(notifyHour = h, savedOk = false) } }
-
-    fun toggleAlertDay(d: Int) {
-        _state.update {
-            val days = if (d in it.alertDays) it.alertDays - d else it.alertDays + d
-            it.copy(alertDays = days, savedOk = false, error = null)
-        }
-    }
-    fun setNearby(v: Boolean)   { _state.update { it.copy(nearbyMode = v, savedOk = false, error = null) } }
-    fun setRadius(km: Int)      { _state.update { it.copy(radiusKm = km, savedOk = false) } }
-
-    fun setQuery(q: String) {
-        val needle = q.trim().lowercase()
-        val sugg = if (needle.length < 2) emptyList() else catalog
-            .filter { it.name.lowercase().contains(needle) }
-            .filter { c -> _state.value.selected.none { it.id == c.id } }
-            .take(5)
-        _state.update { it.copy(query = q, suggestions = sugg) }
-    }
-
-    fun addSchool(s: School) {
-        if (_state.value.selected.size >= 3) return
-        _state.update {
-            it.copy(selected = it.selected + s, query = "", suggestions = emptyList(), savedOk = false)
-        }
-    }
-
-    fun removeSchool(id: String) {
-        _state.update { it.copy(selected = it.selected.filterNot { s -> s.id == id }, savedOk = false) }
-    }
-
-    fun save() {
-        val s = _state.value
-        // Las escuelas/días solo son obligatorios si la alerta de tiempo está
-        // activa: se puede guardar solo el toggle de "ventana óptima hoy".
-        if (s.enabled && !s.nearbyMode && s.selected.isEmpty()) {
-            _state.update { it.copy(error = AppText.get(R.string.weekend_alert_screen_v4_elige_al_menos_una_escuela)) }
-            return
-        }
-        if (s.enabled && s.alertDays.isEmpty()) {
-            _state.update { it.copy(error = AppText.get(R.string.weekend_alert_screen_v4_elige_al_menos_un_dia)) }
-            return
-        }
-        viewModelScope.launch {
-            _state.update { it.copy(saving = true, error = null) }
-            // En modo cercanía mandamos tu posición actual (el job la usa como centro).
-            val loc = if (s.nearbyMode) runCatching { locationProvider.current() }.getOrNull() else null
-            if (s.nearbyMode && loc == null) {
-                _state.update { it.copy(saving = false,
-                    error = AppText.get(R.string.weekend_alert_screen_v4_no_pudimos_obtener_tu_ubicacion)) }
-                return@launch
-            }
-            runCatching {
-                updateWeekendAlert(
-                    WeekendAlert(
-                        enabled = s.enabled, notifyDay = s.notifyDay, notifyHour = s.notifyHour,
-                        schoolIds = if (s.nearbyMode) emptyList() else s.selected.map { it.id },
-                        mode = if (s.nearbyMode) "NEARBY" else "SCHOOLS",
-                        radiusKm = if (s.nearbyMode) s.radiusKm else null,
-                        lat = loc?.lat, lon = loc?.lon,
-                        alertDays = s.alertDays.sorted(),
-                        optimalEnabled = s.optimalEnabled,
-                        optimalThreshold = s.optimalThreshold
-                    )
-                )
-            }.onSuccess {
-                _state.update { it.copy(saving = false, savedOk = true) }
-            }.onFailure { t ->
-                _state.update { it.copy(saving = false, error = t.toUserMessage()) }
-            }
-        }
-    }
-}
-
-private val DAY_LABELS get() = CalendarLabels.dayLettersMonFirst()
-private val HOUR_OPTIONS = listOf(7, 8, 9, 10, 20, 21)
-
-@OptIn(ExperimentalLayoutApi::class)
+/** Alerta de tiempo: qué avisos quiero y, al encender cada uno, cómo. */
 @Composable
-fun WeekendAlertScreen(
-    onBack: () -> Unit,
-    viewModel: WeekendAlertViewModel = hiltViewModel()
-) {
-    val s by viewModel.state.collectAsStateWithLifecycle()
-
-    // Al guardar con éxito, volvemos atrás (breve pausa para que se vea el ✓).
-    androidx.compose.runtime.LaunchedEffect(s.savedOk) {
-        if (s.savedOk) {
-            kotlinx.coroutines.delay(600)
-            onBack()
+internal fun WeekendAlertScreen(onBack: () -> Unit, vm: WeatherAlertViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.saved) { if (state.saved) onBack() }
+    FloatingPage(stringResource(R.string.weekend_alert_screen_v2_alerta_de_tiempo), onBack, footer = {
+        if (state.alert != null) WideButton(stringResource(if (state.saving) R.string.ac_saving else R.string.ac_save), vm::save, Modifier.fillMaxWidth(), enabled = !state.saving)
+    }) {
+        val alert = state.alert
+        if (alert == null) {
+            DiaryNotice(state.loading, state.error, vm::load)
+            return@FloatingPage
         }
+        PageNote(stringResource(R.string.ac_alerts_note))
+        PageCard {
+            SwitchRow(stringResource(R.string.ac_weekend), stringResource(R.string.ac_weekend_note), alert.enabled) { on -> vm.edit { copy(enabled = on) } }
+            if (alert.enabled) WeekendOptions(state, alert, vm)
+        }
+        PageCard {
+            SwitchRow(stringResource(R.string.ac_today), stringResource(R.string.ac_today_note), alert.optimalEnabled == true) { on -> vm.edit { copy(optimalEnabled = on) } }
+            if (alert.optimalEnabled == true) Column {
+                FieldLabel(stringResource(R.string.ac_threshold))
+                Options(THRESHOLDS, alert.optimalThreshold ?: WeatherAlertState.DEFAULT_THRESHOLD, { "$it" }) { t -> vm.edit { copy(optimalThreshold = t) } }
+            }
+        }
+        state.schools?.let { SchoolSwitches(it, vm::editSchools) }
     }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(R.string.weekend_alert_screen_v2_volver),
-                    tint = MaterialTheme.colorScheme.onBackground)
-            }
-            Text(stringResource(R.string.weekend_alert_screen_v2_alerta_de_tiempo), style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground)
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-        if (s.loading) {
-            SkeletonList(count = 6) { SkeletonSchoolRow() }
-            return
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.lg)
-        ) {
-            Text(
-                stringResource(R.string.weekend_alert_screen_v2_te_enviamos_una_notificacion_comparando),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(Spacing.lg))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.weekend_alert_screen_v2_activada_2), style = EyebrowTextStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f))
-                CumbreSwitch(s.enabled, viewModel::setEnabled)
-            }
-
-            Spacer(Modifier.height(Spacing.lg))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            Spacer(Modifier.height(Spacing.lg))
-
-            Text(stringResource(R.string.weekend_alert_screen_ventana_optima_hoy), style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(Spacing.sm))
-            Text(
-                stringResource(R.string.weekend_alert_screen_v2_te_avisamos_por_la_manana),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.weekend_alert_screen_v2_activada), style = EyebrowTextStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f))
-                CumbreSwitch(s.optimalEnabled, viewModel::setOptimalEnabled)
-            }
-            if (s.optimalEnabled) {
-                Spacer(Modifier.height(Spacing.sm))
-                Text(stringResource(R.string.weekend_alert_screen_umbral_de_indice), style = EyebrowTextStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(Spacing.sm))
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    listOf(60, 70, 80).forEach { t ->
-                        SelectChip("$t", selected = s.optimalThreshold == t) {
-                            viewModel.setOptimalThreshold(t)
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(Spacing.lg))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            Spacer(Modifier.height(Spacing.lg))
-            Text(stringResource(R.string.weekend_alert_screen_que_dias_comparar), style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(Spacing.sm))
-            // Próximos 7 días empezando hoy, con su fecha. Se guarda el día de la
-            // semana, así la alerta se repite cada semana con esos días.
-            val today = java.time.LocalDate.now()
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                (0..6).forEach { offset ->
-                    val date = today.plusDays(offset.toLong())
-                    val iso = date.dayOfWeek.value
-                    val label = "${DAY_LABELS[iso - 1]} ${date.dayOfMonth}"
-                    SelectChip(label, selected = iso in s.alertDays) { viewModel.toggleAlertDay(iso) }
-                }
-            }
-            Spacer(Modifier.height(Spacing.sm))
-            Text(
-                stringResource(R.string.weekend_alert_screen_v2_marca_los_dias_que_te,
-                    DAY_LABELS[today.dayOfWeek.value - 1], today.dayOfMonth),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(Spacing.lg))
-            Text(stringResource(R.string.weekend_alert_screen_dia_del_aviso), style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(Spacing.sm))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                DAY_LABELS.forEachIndexed { i, label ->
-                    SelectChip(label, selected = s.notifyDay == i + 1) { viewModel.setDay(i + 1) }
-                }
-            }
-
-            Spacer(Modifier.height(Spacing.lg))
-            Text(stringResource(R.string.weekend_alert_screen_v2_hora), style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(Spacing.sm))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                HOUR_OPTIONS.forEach { h ->
-                    SelectChip("${h}h", selected = s.notifyHour == h) { viewModel.setHour(h) }
-                }
-            }
-
-            Spacer(Modifier.height(Spacing.lg))
-            Text(stringResource(R.string.weekend_alert_screen_que_comparar), style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(Spacing.sm))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                SelectChip(stringResource(R.string.weekend_alert_screen_v3_mis_escuelas), selected = !s.nearbyMode) { viewModel.setNearby(false) }
-                SelectChip(stringResource(R.string.weekend_alert_screen_v3_por_cercania), selected = s.nearbyMode) { viewModel.setNearby(true) }
-            }
-
-            Spacer(Modifier.height(Spacing.lg))
-            if (s.nearbyMode) {
-                Text(stringResource(R.string.weekend_alert_screen_radio_desde_tu_ubicacion), style = EyebrowTextStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(Spacing.sm))
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    listOf(25, 50, 100, 200).forEach { km ->
-                        SelectChip("$km km", selected = s.radiusKm == km) { viewModel.setRadius(km) }
-                    }
-                }
-                Spacer(Modifier.height(Spacing.sm))
-                Text(
-                    stringResource(R.string.weekend_alert_screen_v2_compararemos_las_3_mejores_escuelas),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (!s.nearbyMode) {
-            Text(stringResource(R.string.weekend_alert_screen_escuelas_a_comparar_max), style = EyebrowTextStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(Spacing.sm))
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                s.selected.forEach { school ->
-                    Row(
-                        modifier = Modifier
-                            .clip(MaterialTheme.shapes.small)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .clickable { viewModel.removeSchool(school.id) }
-                            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(school.name, style = MaterialTheme.typography.labelLarge, color = Color.White)
-                        Text("  ✕", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                    }
-                }
-            }
-
-            if (s.selected.size < 3) {
-                Spacer(Modifier.height(Spacing.sm))
-                val closeKeyboard = com.meteomontana.android.ui.components.rememberKeyboardDismisser()
-                OutlinedTextField(
-                    value = s.query,
-                    onValueChange = viewModel::setQuery,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.weekend_alert_screen_v2_buscar_escuela)) },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                    )
-                )
-                s.suggestions.forEach { sugg ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { closeKeyboard(); viewModel.addSchool(sugg) }
-                            .padding(vertical = Spacing.sm, horizontal = Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(sugg.name, style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f))
-                        sugg.region?.let {
-                            Text(it.uppercase(), style = EyebrowTextStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
-                }
-            }
-            }   // fin modo MIS ESCUELAS
-
-            Spacer(Modifier.height(Spacing.xl))
-
-            s.error?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.height(Spacing.sm))
-            }
-            if (s.savedOk) {
-                Text(stringResource(R.string.weekend_alert_screen_guardado), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.secondary)
-                Spacer(Modifier.height(Spacing.sm))
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable(enabled = !s.saving) { viewModel.save() }
-                    .padding(vertical = Spacing.md),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(if (s.saving) stringResource(R.string.common_saving_caps) else stringResource(R.string.edit_profile_screen_v2_guardar),
-                    style = MaterialTheme.typography.labelLarge, color = Color.White)
-            }
-            Spacer(Modifier.height(Spacing.xl))
-        }
-    }
+    FailureSheet(state.failure, vm::dismissFailure)
 }
 
 @Composable
-private fun SelectChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(
-                if (selected) MaterialTheme.colorScheme.onBackground
-                else MaterialTheme.colorScheme.surface
-            )
-            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
-            .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
-    ) {
-        Text(label, style = EyebrowTextStyle,
-            color = if (selected) MaterialTheme.colorScheme.background
-                    else MaterialTheme.colorScheme.onSurface)
+private fun SchoolSwitches(alerts: SchoolAlerts, edit: (SchoolAlerts.() -> SchoolAlerts) -> Unit) = PageCard {
+    SwitchRow(stringResource(R.string.ac_dry), stringResource(R.string.ac_dry_note), alerts.dry) { on -> edit { copy(dry = on) } }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+    SwitchRow(stringResource(R.string.ac_wind), stringResource(R.string.ac_wind_note), alerts.wind) { on -> edit { copy(wind = on) } }
+}
+
+/** Qué días comparo, cuándo me avisan y entre qué escuelas. */
+@Composable
+private fun WeekendOptions(state: WeatherAlertState, alert: WeekendAlert, vm: WeatherAlertViewModel) = Column {
+    FieldLabel(stringResource(R.string.ac_days))
+    WeekRow({ it in alert.alertDays }, vm::toggleDay)
+    FieldLabel(stringResource(R.string.ac_notify_day))
+    WeekRow({ it == alert.notifyDay }) { d -> vm.edit { copy(notifyDay = d) } }
+    FieldLabel(stringResource(R.string.ac_notify_hour))
+    // Si se guardó otra hora (desde el asistente), también sale.
+    Options((HOURS + alert.notifyHour).distinct().sorted(), alert.notifyHour, { "$it:00" }) { h -> vm.edit { copy(notifyHour = h) } }
+    FieldLabel(stringResource(R.string.ac_compare))
+    Options(listOf(false, true), state.nearby, { stringResource(if (it) R.string.ac_nearby else R.string.ac_my_schools) }, vm::setNearby)
+    if (state.nearby) {
+        FieldLabel(stringResource(R.string.ac_radius))
+        Options(RADII, alert.radiusKm ?: WeatherAlertState.DEFAULT_RADIUS, { "$it km" }) { km -> vm.edit { copy(radiusKm = km) } }
+        PageNote(stringResource(R.string.weekend_alert_screen_v2_compararemos_las_3_mejores_escuelas))
+    } else ChosenSchools(state, alert, vm)
+}
+
+@Composable
+private fun ChosenSchools(state: WeatherAlertState, alert: WeekendAlert, vm: WeatherAlertViewModel) {
+    var picking by remember { mutableStateOf(false) }
+    FieldLabel(stringResource(R.string.ac_schools_max, WeatherAlertState.MAX_SCHOOLS))
+    Pills {
+        alert.schoolIds.forEach { id -> FloatingPill(state.names[id] ?: id, { vm.remove(id) }, active = true, trailing = CumbreIcons.Close) }
+        if (alert.schoolIds.size < WeatherAlertState.MAX_SCHOOLS) FloatingPill(stringResource(R.string.ac_add_school), { picking = true }, leading = CumbreIcons.Plus)
+    }
+    if (picking) SchoolPickerSheet(state.results, vm::search, { vm.add(it.id); picking = false }, { vm.search(""); picking = false })
+}
+
+/** La semana entera en una fila, de lunes (1) a domingo (7). */
+@Composable
+private fun WeekRow(selected: (Int) -> Boolean, onDay: (Int) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    val names = CalendarLabels.daysLongMonFirst()
+    CalendarLabels.dayLettersMonFirst().forEachIndexed { i, letter ->
+        ChoicePill(letter, selected(i + 1), { onDay(i + 1) }, Modifier.weight(1f).semantics { contentDescription = names[i] })
     }
 }
+
+/** Una opción entre varias. */
+@Composable
+private fun <T> Options(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) =
+    Pills { options.forEach { ChoicePill(label(it), it == selected, { onSelect(it) }) } }
