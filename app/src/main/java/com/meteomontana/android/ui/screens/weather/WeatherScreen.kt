@@ -1,7 +1,6 @@
 package com.meteomontana.android.ui.screens.weather
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,8 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +39,7 @@ import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingMapControls
 import com.meteomontana.android.ui.components.floating.FloatingPill
 import com.meteomontana.android.ui.components.floating.MapControl
+import com.meteomontana.android.ui.components.floating.StatusBarShade
 import com.meteomontana.android.ui.components.pinmap.PinMap
 import com.meteomontana.android.ui.components.pinmap.PinMapPadding
 import com.meteomontana.android.ui.components.pinmap.PinMapState
@@ -85,10 +82,11 @@ fun WeatherScreen(visible: Boolean, exits: WeatherExits, header: @Composable () 
             val school = state.onMap.schools.firstOrNull { it.id == pin }
             if (stone != null) state.place?.let { exits.onStone(it.id, stone) } else if (school != null) viewModel.choose(WeatherPlace(school.id, school.name))
         }
+        StatusBarShade()
         Column(Modifier.fillMaxWidth()) {
             Column(
-                Modifier.fillMaxWidth().fadeToMap().onSizeChanged { topHeight = with(density) { it.height.toDp() } }.statusBarsPadding()
-                    .padding(top = 6.dp, bottom = 12.dp),
+                Modifier.fillMaxWidth().onSizeChanged { topHeight = with(density) { it.height.toDp() } }.statusBarsPadding()
+                    .padding(top = 6.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(Floating.Gap)
             ) {
                 header()
@@ -123,13 +121,6 @@ private val MIN_CARD = 160.dp
 internal fun LiftBubble(height: Dp?) {
     val lift = LocalBubbleLift.current
     LaunchedEffect(height) { lift.value = height ?: Dp.Unspecified }
-}
-
-/** El papel de la app detrás de lo de arriba, que se deshace en el mapa. */
-@Composable
-private fun Modifier.fadeToMap(): Modifier {
-    val paper = MaterialTheme.colorScheme.background
-    return background(Brush.verticalGradient(0f to paper, 0.82f to paper.copy(alpha = 0.96f), 1f to Color.Transparent))
 }
 
 @Composable

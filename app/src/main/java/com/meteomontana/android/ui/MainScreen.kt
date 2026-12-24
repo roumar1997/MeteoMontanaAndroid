@@ -233,11 +233,9 @@ fun MainScreen(
         val inTabs = currentRoute == TABS_HOST
         val statusTop = if (inTabs && online) padding.calculateTopPadding() else 0.dp
         fun mapBehindClock(route: String) = route == Tab.Schools.route || route == Tab.Meetups.route || route == Tab.Weather.route || route == Tab.Profile.route
-        // Tiempo lleva papel detrás del reloj, no el mapa.
-        fun whiteClock(route: String) = mapBehindClock(route) && (route != Tab.Weather.route || weatherShowsRadar)
         val sheetChrome = remember { com.meteomontana.android.ui.components.SheetChrome() }
         com.meteomontana.android.ui.components.floating.StatusBarOverMap(
-            active = inTabs && online && !onboardingActive && if (sheetVisible) sheetChrome.mapBehindClock else whiteClock(selectedTab)
+            active = inTabs && online && !onboardingActive && if (sheetVisible) sheetChrome.mapBehindClock else mapBehindClock(selectedTab)
         )
         val effectivePadding = when {
             armazonConMaterial -> androidx.compose.foundation.layout.PaddingValues(
