@@ -83,18 +83,11 @@ internal fun InputBar(
                 .padding(horizontal = 16.dp, vertical = 11.dp),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (state.input.isEmpty()) {
-                Text(words.placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-            androidx.compose.foundation.text.BasicTextField(
-                value = state.input, onValueChange = vm::setInput,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = androidx.compose.ui.text.TextStyle(color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(Terra),
-                maxLines = 4,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { onSend() })
+            com.meteomontana.android.ui.components.floating.CumbreTextField(
+                state.input, vm::setInput, words.placeholder,
+                androidx.compose.ui.text.TextStyle(color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp),
+                Modifier.fillMaxWidth(), maxLines = 4, cursor = Terra,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { onSend() })
             )
         }
         val listening = voice.isListening

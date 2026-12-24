@@ -225,3 +225,33 @@ Se conservan los borradores, el envío sin cobertura, la guía por pasos y el EX
 Fallos vistos al leer el código, por arreglar en este bloque:
 - Mover una posición: si el envío falla, no se avisa.
 - Piedra guardada sin cobertura: se pierde la orientación (`QueuedBoulder` no la lleva).
+
+## Pendiente en iOS (se hace de una vez, con pocas compilaciones)
+
+Android está hecho; todo esto falta en iOS. iOS manda en el aspecto: si algo no encaja, se cambia en los dos.
+
+**Reutilizar de `shared` (no volver a escribirlo en Swift):** `CardHours` (`SchoolListCards:185-223`), `SearchText`, `Decimals`, `Diary`, `NotificationTarget`, `SchoolComparison`,
+`MountainBulletin.stormWarning`, `HelpCatalog`, `GuideCatalog`, `GearJson.forDiscipline`, `GoalCalculator`, `WorkoutDraft`, `CatalogLabels.scoreLabel`.
+
+**Fallos que ya se arreglaron en Android y siguen en iOS**
+- Buscadores sin tildes («albarracin»): `SchoolListViewModel:210`, `SchoolMapViewModel:51,56`, `AddBlockSheet:109,129,140`, `PhotoProposal:403`,
+  `ChatListView:145,329`, `NewGroupView:58`, `FollowListView:128`, `WeekendAlertView:60`, `AdminManageTab:39`, `AdminUsersScreens:121,193`, `AdminGymsView:144`.
+- Salida de la línea siempre abajo (`TopoRenderer.fromTopToStart`): copia a mano en `TopoPainter.swift` y `TopoSharedSegments.swift` + `TopoSharedTests`.
+- Decir la verdad cuando algo falla: `ModerationViews:29-46`, `MeetupDetailView`, notas, favoritos, comentarios, betas, votos, avisos, grupo nuevo.
+- Pedir confirmación: entreno (`GymDetailView:84`), comentario y vídeo propios, dejar de seguir.
+- Textos falsos de ubicación: `Localizable.strings` (~922 y ~1484, es/en) y `project.yml:141`. En inglés, «school» y nunca «crag».
+- Decimales según idioma (`SchoolForecastViews:263`, `L10n:114`), grados en mayúscula también al proponer, nota en minúsculas, plurales.
+- Diario y objetivo cuentan lo mismo (línea repetida, una vez). Material por modalidad (`MeetupDetailParts:199`, `GroupChatView:82,172`).
+- Escuela guardada entera sin conexión (guía, orientación, favorita), diario y proyectos sin conexión, «Cargando» en los contadores.
+- Radar que se refresca el mismo día; el tiempo no se vacía si falla; sin permiso de ubicación no se inventa Madrid.
+- Perfil privado: al dejar de seguir se limpia el mapa. Retirar una solicitud pendiente. Borrar la cuenta avisa si falla.
+- Enlace de la tienda en las imágenes de compartir; `NotOnIOS.swift` aún lista `weather.compare`.
+
+**Pantallas por hacer:** barra y cabeceras flotantes, Escuelas (mapa y bandeja), escuela por dentro (Mapa, Guía, Tiempo, Notas), piedra, sector,
+hecho, proponer/editar (todas las hojas), Tiempo y radar, Feed, comentarios, ranking, Quedadas (lista, detalle, crear, aviso), Chats, avisos, comparar,
+aproximación, perfil (diario, proyectos, escuelas, paredes, logros, material, título, objetivo, ajustes, compartir), personas, rocódromo (ficha, entreno,
+historial, aviso de error, nuevo), entrada, bienvenida, esqueletos, imágenes de compartir (escuela, estadísticas, piedra, línea, perfil), Cumbri.
+
+**Detalles:** iconos propios (también proyecto = P: `GymClimbScreens:73`, `ProfileClimbBlocks:123`, `ProjectsView:65,128`), imágenes de las paredes
+(`GymTrainRoutesBoards:34-41`), insignias de tres letras en inglés, la burbuja se esconde si no cabe y deja hueco al final de las listas,
+Ko-fi en Ajustes (`SchoolListHeader:185`), «?» de Vías y Rocódromos abre la ayuda, campos nuevos de `FeedPost` (`FeedView:268`).

@@ -31,7 +31,7 @@ const val SCHOOL_SEARCH_MIN_CHARS = 2
 fun searchSchool(blocks: List<Block>, query: String, limit: Int = 10): List<SchoolSearchHit> {
     val q = query.trim()
     if (q.length < SCHOOL_SEARCH_MIN_CHARS) return emptyList()
-    fun Block.matches() = name.contains(q, ignoreCase = true)
+    fun Block.matches() = SearchText.matches(q, name)
     fun Block.stoneKind() =
         if (discipline.equals("ROUTE", ignoreCase = true)) SchoolSearchKind.ROUTE else SchoolSearchKind.BOULDER
 
@@ -44,7 +44,7 @@ fun searchSchool(blocks: List<Block>, query: String, limit: Int = 10): List<Scho
     }
     blocks.filter { it.type == "BLOCK" }.forEach { b ->
         b.lines.forEach { l ->
-            if (l.name.contains(q, ignoreCase = true)) hits += SchoolSearchHit(
+            if (SearchText.matches(q, l.name)) hits += SchoolSearchHit(
                 kind = b.stoneKind(),
                 label = l.name, grade = l.grade?.takeIf { it.isNotBlank() },
                 lineId = l.id, name = l.name, blockId = b.id, parentName = b.name, lineCount = b.lines.size

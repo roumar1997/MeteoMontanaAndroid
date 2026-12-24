@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.ui.components.hidesBubble
 import com.meteomontana.android.ui.components.floating.WideButton
 import com.meteomontana.android.ui.components.floating.SheetField
@@ -60,7 +61,7 @@ fun NewGroupScreen(onBack: () -> Unit, onCreated: (convId: String) -> Unit, view
     var query by rememberSaveable { mutableStateOf("") }
     var chosen by remember { mutableStateOf(setOf<String>()) }
     val shown = remember(state.contacts, query) {
-        state.contacts.filter { p -> query.isBlank() || listOfNotNull(p.username, p.displayName).any { it.contains(query.trim(), ignoreCase = true) } }
+        state.contacts.filter { p -> SearchText.matches(query, p.username, p.displayName) }
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {

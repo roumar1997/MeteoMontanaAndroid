@@ -51,6 +51,13 @@ class DayHoursTest {
     }
 
     @Test
+    fun `las proximas horas empiezan en la que esta en curso`() {
+        val next = day(emptyMap()).fromNow(3, "2026-12-25T14:45")
+        assertEquals(listOf("14", "15", "16"), next.map { it.time.substring(11, 13) })
+        assertEquals(3, day(emptyMap()).fromNow(3, "2026-12-27T10:00").size)
+    }
+
+    @Test
     fun `separa las horas de cada dia`() {
         val two = day(emptyMap()) + day(emptyMap(), date = "2026-12-26")
         assertEquals(24, DayHours.of(two, "2026-12-26").size)

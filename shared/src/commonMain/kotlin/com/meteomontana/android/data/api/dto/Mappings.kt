@@ -36,7 +36,8 @@ import com.meteomontana.android.domain.model.TopContributor
 
 // School
 fun SchoolDto.toDomain() = School(
-    id = id, name = name, location = location, region = region,
+    // El catálogo trae sitios vacíos o con espacios delante (« Ahedo»).
+    id = id, name = name.trim(), location = location?.trim()?.ifBlank { null }, region = region,
     style = style, rockType = rockType, lat = lat, lon = lon, source = source,
     // Un servidor antiguo no manda pais: lo que existia era espanol.
     country = country?.uppercase()?.takeIf { it.isNotBlank() } ?: "ES",

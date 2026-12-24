@@ -1,7 +1,7 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.domain.model.presence.PresencePlace
-import java.text.Normalizer
 
 /** Adónde lleva una fila de la lista. */
 sealed interface ChatTarget {
@@ -47,4 +47,4 @@ fun visibleChats(rows: List<ChatRow>, filter: ChatFilter, query: String): List<C
     }.sortedByDescending { it.atMillis ?: 0 }
 }
 
-private fun String.plain() = Normalizer.normalize(trim().lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}"), "")
+private fun String.plain() = SearchText.normalize(trim())

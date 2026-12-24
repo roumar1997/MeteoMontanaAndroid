@@ -2,38 +2,16 @@ package com.meteomontana.android.domain.util
 
 import com.meteomontana.android.domain.model.Forecast
 import com.meteomontana.android.domain.model.HourForecast
-import kotlinx.datetime.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+
+private const val HOUR_CHARS = 13
 
 /**
- * Devuelve las próximas N horas a partir de la hora local actual.
- * Si no hay datos a partir de ahora (forecast en el pasado), devuelve las primeras N.
- *
- * KMP-friendly: usa kotlinx.datetime, vive en commonMain.
+ * Las próximas [count] horas, contando desde [now] (hora de España, como las de la previsión: con la del móvil, en Canarias la
+ * primera era una hora ya pasada). Si la previsión se ha quedado entera en el pasado, las primeras que haya.
  */
-fun Forecast.hoursFromNow(count: Int = 16): List<HourForecast> =
-    hours.fromNow(count)
+fun Forecast.hoursFromNow(count: Int = 16, now: String = nowInSpain()): List<HourForecast> = hours.fromNow(count, now)
 
-fun List<HourForecast>.fromNow(count: Int = 16): List<HourForecast> {
-    val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-    val cmp = "%04d-%02d-%02dT%02d".format(now.year, now.monthNumber, now.dayOfMonth, now.hour)
-    val fromNow = dropWhile { it.time.substring(0, minOf(13, it.time.length)) < cmp }
-    return if (fromNow.isEmpty()) take(count) else fromNow.take(count)
-}
-
-/**
- * Helper portable de String.format("%04d", ...) — Kotlin Multiplatform no tiene String.format,
- * así que reimplementamos lo mínimo necesario.
- */
-private fun String.format(vararg args: Any?): String {
-    var out = this
-    val regex = Regex("%(0(\\d+))?d")
-    var i = 0
-    out = regex.replace(out) {
-        val pad = it.groupValues[2].toIntOrNull() ?: 0
-        val v = (args[i++] as Number).toLong().toString()
-        if (pad > 0) v.padStart(pad, '0') else v
-    }
-    return out
+fun List<HourForecast>.fromNow(count: Int = 16, now: String = nowInSpain()): List<HourForecast> {
+    val ahead = dropWhile { it.time.take(HOUR_CHARS) < now.take(HOUR_CHARS) }
+    return ahead.ifEmpty { this }.take(count)
 }

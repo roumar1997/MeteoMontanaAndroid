@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.domain.util.CardHours
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.domain.util.oneDecimal
 import com.meteomontana.android.ui.theme.scoreInk
@@ -175,7 +176,7 @@ fun SchoolListItem(
                 RainSummaryTag(range)
             }
         } else if (!hourlyScores.isNullOrEmpty()) {
-            HourBars(hourlyScores.take(10), wind)
+            HourBars(hourlyScores.take(10), school, wind)
         }
     }
 }
@@ -210,15 +211,16 @@ internal fun SoftPill(text: String, fg: Color, bg: Color) {
 
 /** Las próximas horas como barras con su color, su hora debajo y la mejor hora dicha con palabras. */
 @Composable
-private fun HourBars(scores: List<Int>, wind: SchoolScore?) {
+private fun HourBars(scores: List<Int>, school: School, wind: SchoolScore?) {
     // La hora y las etiquetas se calculan una vez por lista de scores (no en cada recomposición).
-    val now = remember(scores) { java.time.LocalTime.now().hour }
-    val best = remember(scores) { scores.indices.maxByOrNull { scores[it] } ?: 0 }
-    val hourLabels = remember(now, scores.size) { List(scores.size) { i -> "%02d".format((now + i) % 24) } }
-    val bestHour = (now + best) % 24
-    val bestText = if (best == 0) stringResource(R.string.schools_card_best_now, scores[best])
-                   else stringResource(R.string.schools_card_best_at, bestHour, scores[best])
-    Column(Modifier.semantics(mergeDescendants = true) { contentDescription = bestText }) {
+    val card = remember(scores, school.id) { CardHours.of(scores, school.lat, school.lon) }
+    val best = card.best
+    val bestText = when (best) {
+        null -> null
+        0 -> stringResource(R.string.schools_card_best_now, scores[best])
+        else -> stringResource(R.string.schools_card_best_at, card.hours[best], scores[best])
+    }
+    Column(Modifier.semantics(mergeDescendants = true) { bestText?.let { contentDescription = it } }) {
         Row(Modifier.fillMaxWidth().height(30.dp), horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.Bottom) {
             scores.forEachIndexed { i, v ->
@@ -238,7 +240,7 @@ private fun HourBars(scores: List<Int>, wind: SchoolScore?) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             scores.indices.forEach { i ->
                 Text(
-                    hourLabels[i],
+                    "%02d".format(card.hours[i]),
                     fontFamily = Mono, fontSize = 9.5.sp,
                     fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal,
                     color = if (i == 0) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -248,11 +250,10 @@ private fun HourBars(scores: List<Int>, wind: SchoolScore?) {
             }
         }
         if (wind != null && wind.hourlyWind.isNotEmpty()) HourWindRows(wind, scores.size)
-        Spacer(Modifier.height(4.dp))
-        Text(
+        if (bestText != null) Text(
             bestText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
+            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
         )
     }
 }

@@ -27,13 +27,3 @@ object LineResults {
             .map { (name, list) -> SectorBucket(name, list) }
             .sortedBy { it.name == null }
 }
-
-/** Texto listo para comparar: en minúsculas y sin tildes. */
-object SearchText {
-    private const val FROM = "áàäâãéèëêíìïîóòöôõúùüûñç"
-    private const val TO = "aaaaaeeeeiiiiooooouuuunc"
-
-    fun normalize(text: String): String = buildString(text.length) {
-        text.lowercase().forEach { c -> append(FROM.indexOf(c).let { if (it >= 0) TO[it] else c }) }
-    }
-}

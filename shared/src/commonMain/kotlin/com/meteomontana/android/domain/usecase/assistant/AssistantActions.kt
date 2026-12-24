@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.usecase.assistant
 
+import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.data.api.dto.CreateJournalRequest
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.LineSearchHit
@@ -82,6 +83,5 @@ object AssistantActions {
         else AlertChange(current.copy(optimalEnabled = true,
             optimalThreshold = current.optimalThreshold ?: DEFAULT_MORNING_THRESHOLD))
 
-    private fun fold(s: String): String = s.trim().lowercase()
-        .replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u').replace('ü', 'u')
+    private fun fold(s: String): String = SearchText.normalize(s.trim())
 }

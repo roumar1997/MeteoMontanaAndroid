@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.feature.chat.R
+import com.meteomontana.android.ui.components.floating.CumbreTextField
 import com.meteomontana.android.ui.components.floating.floatingCardColor
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.theme.Sans
@@ -65,18 +64,9 @@ fun ChatComposer(
         ) {
             RoundIcon(CumbreIcons.Plus, stringResource(R.string.chat_add), MaterialTheme.colorScheme.onSurfaceVariant, Color.Transparent, onClick = onAdd)
             val style = TextStyle(fontFamily = Sans, fontSize = 16.sp, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onBackground)
-            BasicTextField(
-                text, onTextChange, Modifier.weight(1f).padding(vertical = 11.dp), textStyle = style, maxLines = 5,
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                decorationBox = { field ->
-                    Box {
-                        if (text.isEmpty()) Text(
-                            stringResource(R.string.chat_write), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                        field()
-                    }
-                }
+            CumbreTextField(
+                text, onTextChange, stringResource(R.string.chat_write), style, Modifier.weight(1f).padding(vertical = 11.dp), maxLines = 5,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
             )
             val ready = text.isNotBlank()
             RoundIcon(CumbreIcons.Send, stringResource(R.string.common_send), Color.White, terraFillColor().copy(alpha = if (ready) 1f else 0.45f), ready, onSend)

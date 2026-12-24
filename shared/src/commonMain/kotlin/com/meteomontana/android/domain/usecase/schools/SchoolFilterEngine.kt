@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.usecase.schools
 
+import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.util.Geo
 
@@ -11,16 +12,9 @@ import com.meteomontana.android.domain.util.Geo
  */
 object SchoolFilterEngine {
 
-    /** Búsqueda por texto: nombre o ubicación contienen la query (sin distinguir
-     *  mayúsculas). Blanco → devuelve la lista tal cual. */
-    fun filterByQuery(schools: List<School>, query: String): List<School> {
-        val needle = query.trim().lowercase()
-        if (needle.isBlank()) return schools
-        return schools.filter {
-            it.name.lowercase().contains(needle) ||
-                it.location?.lowercase()?.contains(needle) == true
-        }
-    }
+    /** Búsqueda por texto en el nombre o la ubicación, sin distinguir mayúsculas ni tildes. En blanco → la lista tal cual. */
+    fun filterByQuery(schools: List<School>, query: String): List<School> =
+        if (query.isBlank()) schools else schools.filter { SearchText.matches(query, it.name, it.location) }
 
     /**
      * Filtro de exploración (estilo/roca/distancia/favoritos). REGLA: si [query]

@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.usecase.schools
 
+import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.util.StoneFilter
 import com.meteomontana.android.domain.util.gradeScore
@@ -144,20 +145,7 @@ object SchoolLinesExplorer {
     }
 
     /** Sin mayúsculas, sin tildes y sin espacios en los extremos: "fuente" encuentra "La Fuente". */
-    fun fold(text: String): String = buildString {
-        for (c in text.trim().lowercase()) append(foldChar(c))
-    }
-
-    private fun foldChar(c: Char): Char = when (c) {
-        'á', 'à', 'â', 'ä', 'ã', 'å' -> 'a'
-        'é', 'è', 'ê', 'ë' -> 'e'
-        'í', 'ì', 'î', 'ï' -> 'i'
-        'ó', 'ò', 'ô', 'ö', 'õ' -> 'o'
-        'ú', 'ù', 'û', 'ü' -> 'u'
-        'ñ' -> 'n'
-        'ç' -> 'c'
-        else -> c
-    }
+    fun fold(text: String): String = SearchText.normalize(text.trim())
 
     private fun repetitions(h: LineSearchHit): Int = h.repetitions ?: 0
 

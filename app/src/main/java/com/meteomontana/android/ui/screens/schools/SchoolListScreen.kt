@@ -169,7 +169,7 @@ fun SchoolListScreen(
         )
         Sheet.StonePhoto -> SubmitBlockPhotoFlow(
             // El catálogo entero: la escuela de la foto puede estar fuera del filtro.
-            schools = viewModel.catalogoCompleto(), seedStore = viewModel.photoSeed,
+            schools = viewModel.catalogoCompleto(), near = location, seedStore = viewModel.photoSeed,
             onOpenSchool = { id -> sheet = null; onSchoolClick(id) }, onDismiss = { sheet = null }
         )
         Sheet.NewWall -> NewGymSheet(

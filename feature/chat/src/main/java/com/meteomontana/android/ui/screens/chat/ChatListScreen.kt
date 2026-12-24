@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.ui.components.BubbleRoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -129,7 +130,7 @@ private fun FilterRow(filter: ChatFilter, unread: Int, onFilter: (ChatFilter) ->
 @Composable
 private fun NewChatSheet(contacts: List<PublicProfile>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
-    val shown = contacts.filter { p -> query.isBlank() || listOfNotNull(p.username, p.displayName).any { it.contains(query.trim(), ignoreCase = true) } }
+    val shown = contacts.filter { p -> SearchText.matches(query, p.username, p.displayName) }
     FloatingSheet(stringResource(R.string.chat_list_screen_v2_nuevo_mensaje), onDismiss) {
         if (contacts.isEmpty()) { SheetNote(stringResource(R.string.chat_list_screen_v2_sigue_a_alguien_o_que)); return@FloatingSheet }
         FloatingSearchField(query, { query = it }, stringResource(R.string.chat_list_screen_v2_buscar_entre_seguidores_seguidos), Modifier.fillMaxWidth().padding(vertical = 6.dp), onPage = true)

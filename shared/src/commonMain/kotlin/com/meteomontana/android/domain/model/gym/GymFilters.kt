@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.model.gym
 
+import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.domain.util.Geo
 import kotlinx.datetime.Instant
 
@@ -87,16 +88,5 @@ object GymFilterEngine {
             .distinctBy { it.lowercase() }
             .sortedBy { it.lowercase() }
 
-    private fun matchesQuery(g: Gym, q: String): Boolean {
-        val needle = fold(q)
-        return fold(g.name).contains(needle) || fold(g.city).contains(needle) ||
-            fold(g.province).contains(needle) || (g.chain?.let { fold(it).contains(needle) } ?: false)
-    }
-
-    /** Minusculas y sin tildes, para que "cadiz" encuentre "Cádiz". */
-    private fun fold(s: String): String = buildString(s.length) {
-        for (c in s.lowercase()) append(
-            when (c) { 'á' -> 'a'; 'é' -> 'e'; 'í' -> 'i'; 'ó' -> 'o'; 'ú', 'ü' -> 'u'; else -> c }
-        )
-    }
+    private fun matchesQuery(g: Gym, q: String): Boolean = SearchText.matches(q, g.name, g.city, g.province, g.chain)
 }

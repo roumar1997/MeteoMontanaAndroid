@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.util.SearchText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.chat.ChatLink
@@ -27,7 +28,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.text.Normalizer
 import javax.inject.Inject
 
 data class SchoolChoice(val school: School, val km: Int?, val score: Int?)
@@ -112,7 +112,7 @@ class SendToChatViewModel @Inject constructor(
         private const val MIN_CHARS = 2
         private const val MAX_SCHOOLS = 25
 
-        private fun String.plain() = Normalizer.normalize(trim().lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}"), "")
+        private fun String.plain() = SearchText.normalize(trim())
 
         fun message(line: LineSearchHit): String = compose(
             ChatLink.Line(line.schoolId, line.lineId.orEmpty()), line.lineName, line.grade?.uppercase(), line.schoolName

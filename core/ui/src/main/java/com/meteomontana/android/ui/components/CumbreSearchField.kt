@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,22 +12,20 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.meteomontana.android.ui.components.floating.CumbreTextField
 import com.meteomontana.android.core.ui.R
 
 /**
@@ -59,17 +56,11 @@ fun CumbreSearchField(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(CumbreIcons.Search, null, Modifier.size(20.dp), tint = muted)
-        Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            if (value.isEmpty()) Text(placeholder, color = muted, fontSize = 17.sp, maxLines = 1)
-            BasicTextField(
-                value = value, onValueChange = onValueChange, singleLine = true,
-                textStyle = TextStyle(color = ink, fontSize = 17.sp),
-                cursorBrush = SolidColor(ink),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { closeKeyboard(); onSearch() }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus)
-            )
-        }
+        CumbreTextField(
+            value, onValueChange, placeholder, TextStyle(color = ink, fontSize = 17.sp),
+            Modifier.weight(1f).padding(vertical = 10.dp).focusRequester(focus), cursor = ink,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { closeKeyboard(); onSearch() })
+        )
         if (value.isNotEmpty()) {
             Icon(CumbreIcons.Close, stringResource(com.meteomontana.android.core.ui.R.string.common_close),
                 Modifier.size(18.dp).clip(CircleShape).clickable { onValueChange("") }, tint = muted)
