@@ -120,10 +120,8 @@ struct SchoolPhotoButton: View {
             Button { takePhoto() } label: { Label(L("Hacer una foto"), systemImage: "camera") }
             Button { pickPhoto() } label: { Label(L("Elegir de la galería"), systemImage: "photo.on.rectangle") }
         } label: {
-            // Botón redondo terracota con la cámara (sin nombre), junto al «? AYUDA» del título.
-            Image(systemName: "camera.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(Cumbre.terraFill, in: Circle())
+            Image(systemName: "camera").font(.system(size: 18)).foregroundStyle(Cumbre.ink)
+                .frame(width: 40, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(L("¿Qué piedra es esta?"))
         .guideTarget("detail.photo")

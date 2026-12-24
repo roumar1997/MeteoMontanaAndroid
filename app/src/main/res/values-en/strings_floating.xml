@@ -51,6 +51,7 @@
     <string name="fl_sort_near">Nearest</string>
     <string name="fl_sort_score">Best score</string>
     <string name="fl_sort_repeated">Most repeated</string>
+    <string name="fl_beta_failed">Couldn\'t check what has beta. Try again.</string>
     <string name="fl_beta_source">With that height</string>
     <string name="fl_only_favorites">Favorites only</string>
     <string name="fl_climb">Type</string>

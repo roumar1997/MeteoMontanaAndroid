@@ -1,6 +1,5 @@
 package com.meteomontana.android.domain.repository
 
-import com.meteomontana.android.domain.model.SchoolPresence
 import com.meteomontana.android.domain.model.gym.Gym
 import com.meteomontana.android.domain.model.gym.GymAdminEdit
 import com.meteomontana.android.domain.model.gym.GymAscent
@@ -47,13 +46,6 @@ interface GymReportRepository {
     suspend fun submitCorrection(correction: GymCorrection): GymReport
     suspend fun submitNewGym(draft: NewGymDraft): GymReport
     suspend fun uploadPhoto(bytes: ByteArray): String
-}
-
-/** "Quien va hoy" en un rocodromo; devuelve el mismo modelo que la presencia de escuelas. */
-interface GymPresenceRepository {
-    suspend fun getActivePresence(gymId: Long): List<SchoolPresence>
-    suspend fun markPresence(gymId: Long): SchoolPresence
-    suspend fun clearPresence(gymId: Long)
 }
 
 /** Entrenos del usuario en rocodromos (v1.1). Primero en el movil; el servidor se entera cuando puede. */

@@ -19,6 +19,9 @@ import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.ui.screens.detail.guide.GuideActions
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -88,6 +91,12 @@ internal fun rememberGuideActions(
 @Composable
 private fun SharePdfWhenReady(viewModel: SchoolBlocksViewModel) {
     val ctx = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.state.map { it.betaFailed }.distinctUntilChanged().filter { it }.collect {
+            android.widget.Toast.makeText(ctx, R.string.fl_beta_failed, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.betaFailureShown()
+        }
+    }
     LaunchedEffect(Unit) {
         viewModel.pdfReady.collect { file ->
             if (file == null) {

@@ -9,7 +9,7 @@ import CoreLocation
 /// - Bounding box: ~2 km cuadrados alrededor del centro (mismos deltas que Android).
 /// - Zoom: 10..16.
 /// - Tile source: OpenTopoMap (mismo estilo que MapStyleKind.topo — el que usa
-///   SchoolMapSection en modo TOPO).
+///   SchoolDetailView en modo TOPO).
 ///
 /// Sin esto, offline el mapa solo mostraba los marcadores sin el mapa de fondo
 /// si no se había visitado antes esa zona con red (Android sí cacheaba tiles).

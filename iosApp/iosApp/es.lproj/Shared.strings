@@ -518,6 +518,7 @@
 "fl_back_to_list" = "Volver a la lista";
 "fl_best_hour_by_sector" = "Mejor hora por sector";
 "fl_best_hours" = "mejor de %1$@ a %2$@ h";
+"fl_beta_failed" = "No se ha podido mirar qué tiene beta. Prueba otra vez.";
 "fl_beta_source" = "Con esa altura";
 "fl_both_kinds" = "Bloque y vía";
 "fl_boulders_one" = "%1$@ bloque";

@@ -73,6 +73,8 @@ class SchoolBlocksViewModel @Inject constructor(
         /** Alturas de beta marcadas. Vacío = sin filtrar; las dos = cualquier vía con beta. */
         val betas: Set<String> = emptySet(),
         val betaLineIds: Map<String, Set<String>> = emptyMap(),
+        /** No se ha podido saber qué líneas tienen beta: hay que decirlo una vez. */
+        val betaFailed: Boolean = false,
         /** QUÉ BUSCAS con la altura: "" vídeo o encadenes, "_VIDEO" solo vídeo, "_SENDS" solo encadenes. */
         val betaSource: String = "",
         val order: Order = Order.Repeated,
@@ -253,6 +255,8 @@ class SchoolBlocksViewModel @Inject constructor(
         _state.value.betas.forEach(::loadBetaIds)
     }
 
+    fun betaFailureShown() = _state.update { it.copy(betaFailed = false) }
+
     private fun loadBetaIds(height: String) {
         // «Cualquier vídeo» no distingue de dónde viene el dato.
         val source = if (height == BetaHeights.ANY) "" else _state.value.betaSource
@@ -264,8 +268,8 @@ class SchoolBlocksViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Sin conexión a medias: se quita el filtro en vez de dejar la lista vacía sin explicación.
-                _state.update { it.copy(betas = it.betas - height) }
+                // Se quita el filtro en vez de dejar la lista vacía, y se dice.
+                _state.update { it.copy(betas = it.betas - height, betaFailed = true) }
             }
         }
     }

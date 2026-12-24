@@ -11,7 +11,7 @@ struct EditLinesSheet: View {
     /// Cara que se abre primero (deep-link "corregir esta vía"): la de esa vía.
     var focusVia: String? = nil
     /// Otras piedras/sectores + mi ubicación, para orientarme al re-trazar el
-    /// muro (contexto de solo lectura). Los pasa SchoolMapSection.
+    /// muro (contexto de solo lectura). Los pasa SchoolDetailView.
     var contextMarkers: [CumbreMarker] = []
     /// Declarado el ÚLTIMO para que el closure final del caller enlace con él
     /// sin ambigüedad (focusVia/contextMarkers tienen default y van antes).

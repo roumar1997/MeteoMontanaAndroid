@@ -529,7 +529,7 @@ struct MeetupsView: View {
                 }
             }
             .toolbar(filtersOpen ? .hidden : .visible, for: .tabBar)
-            .onChange(of: filtersOpen) { open in AppChrome.shared.hideAssistant = open }
+            .assistantRoom(hidden: filtersOpen)
             .guideHost("meetups")
             .navigationBarHidden(true)
             .sheet(item: $activeSheet) { sheet in

@@ -19,6 +19,7 @@ import com.meteomontana.android.domain.usecase.blocks.*
 import com.meteomontana.android.domain.usecase.forecast.*
 import com.meteomontana.android.domain.usecase.schools.*
 import com.meteomontana.android.domain.usecase.meetups.*
+import com.meteomontana.android.domain.usecase.weather.GetMountainBulletinUseCase
 
 /**
  * Grafo de dependencias para iOS, construido en Kotlin (commonMain).
@@ -87,6 +88,7 @@ class IosDependencyContainer(
 
     // Rocodromos (catalogo con copia sin conexion, filtros, mapa, reportes, presencia). Apagado hasta gyms_enabled.
     val gyms = GymsModule(httpClient, keyValueStore)
+    val presence = PlacePresenceModule(httpClient, keyValueStore)
 
     // Catálogo de efectos de título (aureola animada), con copia en disco.
     private val titleEffects = TitleEffectsModule(httpClient, keyValueStore)
@@ -97,7 +99,7 @@ class IosDependencyContainer(
     val schoolApi = KtorSchoolApi(httpClient)
     private val forecastApi = KtorForecastApi(httpClient)
     val radarApi = KtorRadarApi(httpClient)
-    val mountainApi = KtorMountainApi(httpClient)
+    val getMountainBulletin = GetMountainBulletinUseCase(KtorMountainRepository(KtorMountainApi(httpClient)))
     val appVersionApi = com.meteomontana.android.data.api.KtorAppVersionApi(httpClient)
     /** Catalogo de paises y regiones para el desplegable de proponer escuela. */
     val geoApi = com.meteomontana.android.data.api.KtorGeoApi(httpClient)
@@ -453,15 +455,6 @@ class IosDependencyContainer(
     val updateMyGear      = UpdateMyGearUseCase(meetupRepo)
     val getMeetupAlert    = GetMeetupAlertUseCase(meetupRepo)
     val setMeetupAlert    = SetMeetupAlertUseCase(meetupRepo)
-
-    // "Estoy aquí" (presencia en una escuela). Sin caché: es información en
-    // vivo, no tiene sentido offline como el resto de quedadas.
-    private val presenceApi = com.meteomontana.android.data.api.KtorSchoolPresenceApi(httpClient)
-    private val presenceRepo: com.meteomontana.android.domain.repository.SchoolPresenceRepository =
-        com.meteomontana.android.data.repository.KtorSchoolPresenceRepository(presenceApi)
-    val getSchoolPresence   = com.meteomontana.android.domain.usecase.presence.GetSchoolPresenceUseCase(presenceRepo)
-    val markSchoolPresence  = com.meteomontana.android.domain.usecase.presence.MarkSchoolPresenceUseCase(presenceRepo)
-    val clearSchoolPresence = com.meteomontana.android.domain.usecase.presence.ClearSchoolPresenceUseCase(presenceRepo)
 
     // ─── Cola offline (outbox) ───────────────────────────────────────────────
     // La lógica vive en OutboxSyncService (SRP); aquí solo se instancia y se

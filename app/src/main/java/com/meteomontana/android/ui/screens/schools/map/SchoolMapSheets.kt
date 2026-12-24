@@ -1,6 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.map
 
-import com.meteomontana.android.domain.util.oneDecimal
+import com.meteomontana.android.domain.util.shortDistance
 import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
 import android.content.Intent
@@ -85,7 +85,7 @@ internal fun MapPlaceSheet(
     val best = hours?.let { h -> h.bestFrom?.let { from -> h.bestTo?.let { stringResource(R.string.fl_best_hours, from, it + 1) } } }
     val subtitle = listOfNotNull(
         if (stones.isEmpty()) null else AppText.plural(R.plurals.fl_stones, stones.size, stones.size),
-        best, user?.let { distanceText(it, place) }
+        best, user?.let { shortDistance(Geo.haversineKm(it.lat, it.lon, place.lat, place.lon), AppText.lang()) }
     ).joinToString(" · ")
     val fallback = stringResource(if (place.type == "PARKING") R.string.school_map_view_parking_fallback else R.string.school_map_view_sector_fallback)
     FloatingSheet(place.name.ifBlank { fallback }, close, subtitle) {
@@ -98,7 +98,7 @@ internal fun MapPlaceSheet(
         SheetAction(CumbreIcons.Directions, stringResource(R.string.map_card_directions), { close(); openDirections(context, place.lat, place.lon) })
         if (place.type == "PARKING") SectoresDesdeParking.calcular(place, blocks).forEach { s ->
             SheetAction(Icons.Outlined.Signpost, s.sector.name.ifBlank { stringResource(R.string.school_map_view_sector_fallback) },
-                { state.tap(s.sector, blocks) }, detail = s.distanciaTexto)
+                { state.tap(s.sector, blocks) }, detail = shortDistance(s.metros / 1000.0, AppText.lang()))
         }
         if (stones.isNotEmpty()) {
             val folded = place.id in state.collapsedSectors
@@ -109,9 +109,4 @@ internal fun MapPlaceSheet(
             )
         }
     }
-}
-
-private fun distanceText(user: UserLocation, place: Block): String {
-    val km = Geo.haversineKm(user.lat, user.lon, place.lat, place.lon)
-    return if (km < 1.0) "${(km * 1000).toInt()} m" else "${oneDecimal(km, AppText.lang())} km"
 }

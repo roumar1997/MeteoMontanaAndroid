@@ -142,8 +142,7 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
         .preference(key: GuideRectKey.self, value: guide.activeKey == nil ? [:] : state.guideRects.mapValues { state.onScreen($0) })
         .onChange(of: guide.activeKey) { _, key in if key != nil { state.scrollToTop(animated: false) } }
         .animation(.easeInOut(duration: 0.2), value: state.mapOnly)
-        .onChange(of: state.mapOnly) { _, on in AppChrome.shared.bubbleLift = on ? 66 : 0 }
-        .onDisappear { AppChrome.shared.bubbleLift = 0 }
+        .assistantRoom(lift: state.mapOnly ? 66 : 0)
     }
 
     private func topBar(_ safeTop: CGFloat, _ geometry: MapTrayGeometry) -> some View {

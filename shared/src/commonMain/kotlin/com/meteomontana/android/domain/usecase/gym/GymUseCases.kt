@@ -1,6 +1,5 @@
 package com.meteomontana.android.domain.usecase.gym
 
-import com.meteomontana.android.domain.model.SchoolPresence
 import com.meteomontana.android.domain.model.gym.Gym
 import com.meteomontana.android.domain.model.gym.GymAdminEdit
 import com.meteomontana.android.domain.model.gym.GymClusterer
@@ -15,7 +14,6 @@ import com.meteomontana.android.domain.model.gym.GymReport
 import com.meteomontana.android.domain.model.gym.NewGymDraft
 import com.meteomontana.android.domain.repository.GymAdminRepository
 import com.meteomontana.android.domain.repository.GymFavoriteRepository
-import com.meteomontana.android.domain.repository.GymPresenceRepository
 import com.meteomontana.android.domain.repository.GymReportRepository
 import com.meteomontana.android.domain.repository.GymRepository
 import kotlinx.datetime.Clock
@@ -108,21 +106,6 @@ class SubmitNewGymUseCase(private val repo: GymReportRepository) {
 class UploadGymReportPhotoUseCase(private val repo: GymReportRepository) {
     @Throws(Exception::class)
     suspend fun execute(bytes: ByteArray): String = repo.uploadPhoto(bytes)
-}
-
-class GetGymPresenceUseCase(private val repo: GymPresenceRepository) {
-    @Throws(Exception::class)
-    suspend fun execute(gymId: Long): List<SchoolPresence> = repo.getActivePresence(gymId)
-}
-
-class MarkGymPresenceUseCase(private val repo: GymPresenceRepository) {
-    @Throws(Exception::class)
-    suspend fun execute(gymId: Long): SchoolPresence = repo.markPresence(gymId)
-}
-
-class ClearGymPresenceUseCase(private val repo: GymPresenceRepository) {
-    @Throws(Exception::class)
-    suspend fun execute(gymId: Long) = repo.clearPresence(gymId)
 }
 
 // Admin (solo iOS): cola de reportes pendientes y edicion de fichas.

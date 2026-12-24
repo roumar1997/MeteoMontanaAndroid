@@ -31,7 +31,7 @@ struct PhotoWhere {
 /// reabriría el flujo de proponer sin que nadie lo haya pedido.
 /// ObservableObject A PROPÓSITO, no una clase suelta: el HUD de diagnóstico
 /// (Rodrigo, 2026-08-22) probó que llamar a onOpenSchool() y mutar el @State
-/// de SchoolMapSection DIRECTAMENTE desde la cadena de closures que arranca
+/// de SchoolDetailView DIRECTAMENTE desde la cadena de closures que arranca
 /// en el completion handler de UIKit (dismiss de la cámara) NO llega a la
 /// pantalla real -- ni siquiera `.onChange` lo detecta -- exactamente el
 /// mismo fallo que ya tuvo la foto de celebración (builds 71/72, ver

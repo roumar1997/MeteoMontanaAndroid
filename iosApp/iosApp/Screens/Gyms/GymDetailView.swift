@@ -8,10 +8,6 @@ final class GymDetailViewModel: ObservableObject {
     @Published var gym: Gym?
     @Published var loadFailed = false
     @Published var favorite = false
-    @Published var people: [SchoolPresence] = []
-    @Published var iAmHere = false
-    @Published var presenceBusy = false
-    @Published var presenceError = false
     /// Ya hay entreno apuntado hoy en este rocódromo.
     @Published var trainedToday = false
 
@@ -37,43 +33,6 @@ final class GymDetailViewModel: ObservableObject {
         }
     }
 
-    func loadPresence(myUid: String?) async {
-        do {
-            let list = try await c.getGymPresence.execute(gymId: gymId)
-            people = list
-            iAmHere = myUid.map { uid in list.contains { $0.uid == uid } } ?? false
-            presenceError = false
-        } catch is CancellationError {
-            // Cancelada al salir de la pantalla: no es un fallo real.
-        } catch {
-            presenceError = true
-        }
-    }
-
-    func togglePresence(myUid: String?) async {
-        guard !presenceBusy else { return }
-        let here = iAmHere
-        presenceBusy = true
-        presenceError = false
-        do {
-            if here {
-                try await c.clearGymPresence.execute(gymId: gymId)
-            } else {
-                _ = try await c.markGymPresence.execute(gymId: gymId)
-            }
-            iAmHere = !here
-        } catch {
-            presenceError = true
-        }
-        presenceBusy = false
-        await loadPresence(myUid: myUid)
-        // Marcar «Aquí» ya apunta el entreno en el servidor (PRESENCE): se relee para que el botón lo refleje.
-        if !presenceError && !here {
-            try? await c.recordGymSession.refresh()
-            trainedToday = c.recordGymSession.hasSessionToday(gymId: gymId)
-        }
-    }
-
     /// «He entrenado aquí hoy»: apunta el día de hoy o, si ya estaba apuntado, lo quita. Funciona sin red.
     func toggleTraining() {
         let done = trainedToday
@@ -89,6 +48,12 @@ final class GymDetailViewModel: ObservableObject {
                 trainedToday = done
             }
         }
+    }
+
+    /// Marcar «Aquí» ya apunta el entreno en el servidor: se relee para que el botón lo refleje.
+    func trainedByPresence() async {
+        try? await c.recordGymSession.refresh()
+        refreshTrained()
     }
 
     /// Relee si hay entreno de hoy (tras guardar la hoja de entreno).
@@ -118,21 +83,22 @@ struct GymPlace: Identifiable, Hashable {
 struct GymDetailView: View {
     let gymId: Int64
     @StateObject private var vm: GymDetailViewModel
+    @StateObject private var presence: PlacePresenceModel
     @Environment(\.dismiss) private var dismiss
     @State private var reportOpen = false
     @State private var trainOpen = false
-    @State private var privacyOpen = false
     @State private var chatOpen = false
     @State private var web: WebLink?
     @State private var meetupPlace: GymPlace?
     @State private var openMeetupId: String?
     @State private var userLat: Double?
     @State private var userLon: Double?
-    private let myUid = AppDependencies.shared.authBridge.currentUid()
 
     init(gymId: Int64) {
         self.gymId = gymId
-        _vm = StateObject(wrappedValue: GymDetailViewModel(gymId: gymId))
+        let vm = GymDetailViewModel(gymId: gymId)
+        _vm = StateObject(wrappedValue: vm)
+        _presence = StateObject(wrappedValue: PlacePresenceModel(place: PresencePlaceGym(id: gymId), name: vm.gym?.name ?? ""))
     }
 
     var body: some View {
@@ -162,11 +128,10 @@ struct GymDetailView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task { await vm.load() }
         .task { await loadLocation() }
-        .task { await vm.loadPresence(myUid: myUid) }
+        .task { await presence.load() }
+        .onChange(of: presence.here) { _, here in if here { Task { await vm.trainedByPresence() } } }
         .sheet(isPresented: $reportOpen) { if let gym = vm.gym { GymReportSheet(gym: gym) } }
-        .sheet(isPresented: $privacyOpen) {
-            PresencePrivacySheet { privacyOpen = false; Task { await vm.togglePresence(myUid: myUid) } }
-        }
+        .sheet(isPresented: $presence.askingPrivacy) { HerePrivacySheet { presence.acceptPrivacy() } }
         .sheet(isPresented: $trainOpen, onDismiss: { vm.refreshTrained() }, content: {
             if let gym = vm.gym { GymTrainSheet(gym: gym, dateLabel: L("gym_train_today_label", GymDates.todayLong())) }
         })
@@ -178,7 +143,7 @@ struct GymDetailView: View {
             }, gym: place)
         }
         .navigationDestination(isPresented: $chatOpen) {
-            if let gym = vm.gym { GymChatView(gymId: gym.id, gymName: gym.name) }
+            if let gym = vm.gym { PlaceChatView(gymId: gym.id, gymName: gym.name) }
         }
         .navigationDestination(isPresented: Binding(get: { openMeetupId != nil }, set: { if !$0 { openMeetupId = nil } })) {
             if let id = openMeetupId { MeetupDetailView(meetupId: id) }
@@ -196,9 +161,7 @@ struct GymDetailView: View {
     private func detail(_ gym: Gym) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             header(gym)
-            GymPresenceCard(people: vm.people, iAmHere: vm.iAmHere, busy: vm.presenceBusy, error: vm.presenceError,
-                            onJoin: { privacyOpen = true },
-                            onLeave: { Task { await vm.togglePresence(myUid: myUid) } })
+            GymPresenceCard(people: presence.people, iAmHere: presence.here, busy: presence.busy, onTap: { presence.tap() })
             GymQuickActions(gym: gym) { web = WebLink(url: $0) }.padding(.top, 4)
             if let handle = gym.instagram, !handle.trimmingCharacters(in: .whitespaces).isEmpty,
                let url = GymPresentation.instagramUrl(handle) {

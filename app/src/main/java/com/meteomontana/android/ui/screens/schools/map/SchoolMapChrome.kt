@@ -48,7 +48,7 @@ import com.meteomontana.android.ui.components.floating.FloatingMapControls
 import com.meteomontana.android.ui.components.floating.FloatingPill
 import com.meteomontana.android.ui.components.floating.MapControl
 import com.meteomontana.android.ui.components.floating.floatingCard
-import com.meteomontana.android.ui.components.orderedByProximity
+import com.meteomontana.android.domain.util.PlaceOrder
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.ui.theme.NoFontPadding
@@ -120,8 +120,8 @@ private val CHIP = 38.dp
 @Composable
 internal fun MapPlacesRows(blocks: List<Block>, user: UserLocation?, lit: String?, onPlace: (Block) -> Unit) {
     val restrictions = LocalSchoolRestrictions.current
-    val sectors = orderedByProximity(blocks.filter { it.type == "ZONE" }, user)
-    val parkings = orderedByProximity(blocks.filter { it.type == "PARKING" }, user)
+    val sectors = PlaceOrder.byProximity(blocks.filter { it.type == "ZONE" }, user?.lat, user?.lon)
+    val parkings = PlaceOrder.byProximity(blocks.filter { it.type == "PARKING" }, user?.lat, user?.lon)
     if (sectors.isEmpty() && parkings.isEmpty()) return
     val stones = blocks.groupingBy { it.sectorBlockId }.eachCount()
     val sectorWord = stringResource(R.string.school_map_view_sector_fallback)

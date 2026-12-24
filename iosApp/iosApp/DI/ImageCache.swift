@@ -74,26 +74,31 @@ enum ImageCache {
     }
 
     /// Pre-descarga (al guardar offline) para que luego se vean sin red. Varias a la vez, con límite.
-    static func prefetch(_ urls: [String], parallel: Int = 4) async {
+    /// Devuelve cuántas no se han podido bajar.
+    @discardableResult
+    static func prefetch(_ urls: [String], parallel: Int = 4) async -> Int {
         let pending = urls.filter { !$0.isEmpty && !FileManager.default.fileExists(atPath: fileURL($0).path) }
-        await withTaskGroup(of: Void.self) { group in
+        return await withTaskGroup(of: Bool.self) { group in
+            var missing = 0
             var it = pending.makeIterator()
             for _ in 0..<max(1, parallel) {
                 guard let u = it.next() else { break }
                 group.addTask { await download(u) }
             }
-            while await group.next() != nil {
+            while let saved = await group.next() {
+                if !saved { missing += 1 }
                 if let u = it.next() { group.addTask { await download(u) } }
             }
+            return missing
         }
     }
 
     /// Solo baja el fichero al disco (sin decodificar): lo justo para tenerlo offline.
-    private static func download(_ url: String) async {
+    private static func download(_ url: String) async -> Bool {
         let local = fileURL(url)
         guard let u = URL(string: url), let (data, _) = try? await URLSession.shared.data(from: u),
-              UIImage(data: data) != nil else { return }
-        try? data.write(to: local, options: .atomic)
+              UIImage(data: data) != nil else { return false }
+        return (try? data.write(to: local, options: .atomic)) != nil
     }
 
     /// Decodifica unos bytes (reducidos si hay `maxPixel`). Llamar fuera del hilo principal.

@@ -7,12 +7,7 @@ data class SectorCercano(
     val sector: Block,
     val metros: Int,
     val piedras: Int
-) {
-    /** "350 m" / "1,2 km" — la unidad que se lee de un vistazo. */
-    val distanciaTexto: String
-        get() = if (metros < 1000) "$metros m"
-                else "${(metros / 100) / 10.0}".replace('.', ',') + " km"
-}
+)
 
 /**
  * Los sectores de una escuela ordenados por cercanía A UN PARKING.

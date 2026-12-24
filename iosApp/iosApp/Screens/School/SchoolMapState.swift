@@ -1,0 +1,197 @@
+import SwiftUI
+import CoreLocation
+import MapLibre
+import Shared
+
+/// El mapa de una escuela: qué se ve, dónde mira y qué hay elegido. Lo que flota encima (chips, sectores, botones) le
+/// pide cosas a este objeto y no sabe nada de MapLibre. Gemelo de `SchoolMapState.kt`.
+@MainActor
+final class SchoolMapState: ObservableObject {
+    @Published var satellite = true
+    /// Capas apagadas: PARKING, BLOCK o ZONE.
+    @Published var hiddenTypes: Set<String> = []
+    /// Sectores con sus piedras recogidas.
+    @Published var collapsedSectors: Set<String> = []
+    /// Chip encendido: a dónde se ha ido.
+    @Published var litPlace: String?
+    /// Piedra señalada desde la guía («Ver en el mapa»).
+    @Published var pointed: Block?
+    /// Abre la ficha de lo que se ha tocado.
+    var onOpen: ((Block) -> Void)?
+    /// Para enseñar el nombre de los sectores al acercarse.
+    @Published private(set) var showsSectorNames = false
+    @Published private(set) var bearing: Double = 0
+    @Published private(set) var painted = false
+
+    /// Alguien ha movido el mapa, ido a un sitio o plegado la tarjeta: el encuadre ya es suyo.
+    var handled = false
+    private(set) weak var map: MLNMapView?
+    private(set) var insets = MapInsets(top: 0, bottom: 0)
+    private var framed = false
+    private var framedStones: GeoBounds?
+
+    private static let sectorZoom = 16.5
+    private static let stoneZoom = 17.0
+    private static let sectorNameZoom = 13.5
+    private static let nearParkingKm = 0.8
+    private static let includeUserKm = 1.0
+
+    // MARK: - Qué se ve
+
+    func toggleLayer(_ type: String) { hiddenTypes.formSymmetricDifference([type]) }
+
+    func toggleSectorStones(_ id: String) { collapsedSectors.formSymmetricDifference([id]) }
+
+    /// Las piedras y sitios que tocan ahora, sin las capas apagadas ni los sectores recogidos.
+    func visible(_ blocks: [Block]) -> [Block] {
+        blocks.filter { b in
+            !hiddenTypes.contains(b.type.uppercased())
+                && !(b.isStone && b.sectorBlockId.map { collapsedSectors.contains($0) } == true)
+        }
+    }
+
+    // MARK: - Cámara
+
+    func attach(_ map: MLNMapView) {
+        self.map = map
+        placeCompass()
+    }
+
+    func zoomChanged(_ zoom: Double) {
+        let names = zoom >= Self.sectorNameZoom
+        if names != showsSectorNames { showsSectorNames = names }
+    }
+
+    func turned(_ degrees: Double) { if abs(degrees - bearing) > 0.5 { bearing = degrees } }
+
+    func didPaint() { if !painted { painted = true } }
+
+    /// Lo que tapan arriba y abajo las piezas flotantes. Hasta que alguien toca algo el mapa se reajusta (el tiempo llega
+    /// después y la tarjeta crece); luego, nunca más solo.
+    func cover(_ next: MapInsets, blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D) {
+        insets = next
+        placeCompass()
+        guard next.top > 0, !(framed && handled) else { return }
+        frame(blocks, user: user, school: school, animated: false)
+    }
+
+    /// Las piedras llegan después que el mapa, y cambian con los filtros. Si no queda ninguna, no se mueve.
+    func stonesChanged(_ blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D) {
+        let now = MapGeometry.shared.boundsForVisibleBlocks(blocks: blocks, dimmedIds: [])
+        guard now != framedStones else { return }
+        let first = framedStones == nil
+        framedStones = now
+        guard framed, now != nil else { return }
+        if first { if litPlace == nil { frame(blocks, user: user, school: school, animated: false) } }
+        else { frame(blocks, user: nil, school: school, animated: true) }
+    }
+
+    /// Vuelve a la escuela entera.
+    func frameSchool(_ blocks: [Block], school: CLLocationCoordinate2D) {
+        litPlace = nil
+        frame(blocks, user: nil, school: school, animated: true)
+    }
+
+    /// Solo las piedras; sin ninguna, todo lo que haya. Quien mira entra si ya está al lado.
+    private func frame(_ blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D, animated: Bool) {
+        guard let map, map.bounds.height > 1 else {
+            // Sin tamaño, MapLibre encuadra el mundo entero: se repite cuando lo tenga.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                guard let self, self.map != nil, !(self.framed && self.handled) else { return }
+                self.frame(blocks, user: user, school: school, animated: animated)
+            }
+            return
+        }
+        framed = true
+        var points: [CLLocationCoordinate2D]
+        if let b = MapGeometry.shared.boundsForVisibleBlocks(blocks: blocks, dimmedIds: []) {
+            points = [.init(latitude: b.south, longitude: b.west), .init(latitude: b.north, longitude: b.east)]
+        } else {
+            points = blocks.map(\.coordinate) + [school]
+        }
+        if let user {
+            let lat = points.map(\.latitude).reduce(0, +) / Double(points.count)
+            let lon = points.map(\.longitude).reduce(0, +) / Double(points.count)
+            if Geo.shared.haversineKm(lat1: user.latitude, lon1: user.longitude, lat2: lat, lon2: lon) <= Self.includeUserKm { points.append(user) }
+        }
+        let lats = points.map(\.latitude), lons = points.map(\.longitude)
+        let sw = CLLocationCoordinate2D(latitude: lats.min()!, longitude: lons.min()!)
+        let ne = CLLocationCoordinate2D(latitude: lats.max()!, longitude: lons.max()!)
+        // Un solo punto no define ningún marco.
+        guard ne.latitude - sw.latitude > 0.00002 || ne.longitude - sw.longitude > 0.00002 else {
+            center(sw, zoom: Self.sectorZoom, animated: animated)
+            return
+        }
+        let room = map.bounds.height - insets.top - insets.bottom
+        let top = insets.top + 20, bottom = insets.bottom + 40
+        let pad = room > 120 ? UIEdgeInsets(top: top, left: 40, bottom: bottom, right: 40) : UIEdgeInsets(top: 60, left: 40, bottom: 60, right: 40)
+        map.setVisibleCoordinateBounds(MLNCoordinateBounds(sw: sw, ne: ne), edgePadding: pad, animated: animated, completionHandler: nil)
+    }
+
+    func flyTo(_ at: CLLocationCoordinate2D, zoom: Double) {
+        handled = true
+        framed = true
+        center(at, zoom: zoom, animated: true)
+    }
+
+    /// El punto queda en medio de lo que se ve, no de la pantalla: abajo tapa la tarjeta y arriba los chips.
+    private func center(_ at: CLLocationCoordinate2D, zoom: Double, animated: Bool) {
+        guard let map else { return }
+        let c = MapGeometry.shared.centerForVisibleArea(target: GeoPoint(lat: at.latitude, lon: at.longitude), zoom: zoom,
+                                                        bearingDeg: map.direction, shiftDp: Double(insets.bottom - insets.top) / 2)
+        map.setCenter(CLLocationCoordinate2D(latitude: c.lat, longitude: c.lon), zoomLevel: zoom, direction: map.direction, animated: animated)
+    }
+
+    /// Nunca aleja: si ya se está más cerca, solo centra.
+    private func approach(_ at: CLLocationCoordinate2D, minZoom: Double) { flyTo(at, zoom: max(map?.zoomLevel ?? 0, minZoom)) }
+
+    private func placeCompass() {
+        guard let map else { return }
+        map.compassViewMargins = CGPoint(x: 12, y: max(8, insets.top + 8 - map.safeAreaInsets.top))
+    }
+
+    // MARK: - Ir a un sitio
+
+    /// Va a un sector, un parking o una piedra, enseñando las piedras de alrededor aunque estuvieran recogidas.
+    func goTo(_ target: Block, blocks: [Block]) {
+        litPlace = target.id
+        switch target.type.uppercased() {
+        case "PARKING":
+            let near = MapGeometry.shared.blocksWithinKm(blocks: blocks, lat: target.lat, lon: target.lon, km: Self.nearParkingKm, excludeId: target.id)
+            collapsedSectors.subtract(near.filter { $0.type.uppercased() == "ZONE" }.map(\.id))
+            collapsedSectors.subtract(near.compactMap(\.sectorBlockId))
+            flyTo(target.coordinate, zoom: near.isEmpty ? 14.3 : 14.6)
+        case "ZONE":
+            collapsedSectors.remove(target.id)
+            let points = ([target] + blocks.filter { $0.sectorBlockId == target.id }).map { GeoPoint(lat: $0.lat, lon: $0.lon) }
+            guard let c = MapGeometry.shared.centroid(points: points) else { return }
+            approach(.init(latitude: c.lat, longitude: c.lon), minZoom: Self.sectorZoom)
+        default:
+            if let sector = target.sectorBlockId { collapsedSectors.remove(sector) }
+            approach(target.coordinate, minZoom: Self.stoneZoom)
+        }
+    }
+
+    /// Toque en un marcador: se va allí y se abre su ficha.
+    func tap(_ target: Block, blocks: [Block]) {
+        goTo(target, blocks: blocks)
+        pointed = nil
+        onOpen?(target)
+    }
+
+    /// «Ver en el mapa»: la señala sin abrir nada.
+    func point(at stone: Block, blocks: [Block]) {
+        goTo(stone, blocks: blocks)
+        pointed = stone
+    }
+}
+
+extension Block {
+    /// Dónde va su marcador: en un muro, el medio de la línea y no la esquina donde se empezó.
+    var coordinate: CLLocationCoordinate2D {
+        if geometry.uppercased() == "LINE", let mid = MapGeometry.shared.wallMidpoint(path: path) {
+            return CLLocationCoordinate2D(latitude: mid.lat, longitude: mid.lon)
+        }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+}

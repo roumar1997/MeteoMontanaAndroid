@@ -39,7 +39,7 @@ struct MainTabView: View {
         }
         // Burbuja del asistente, encima de la cápsula y de lo que cada pantalla ponga justo sobre ella.
         .overlay(alignment: .bottomTrailing) {
-            if !chrome.hideAssistant {
+            if !chrome.hideAssistant && !chrome.hideTabBar {
                 AssistantBubble().padding(.trailing, 14).padding(.bottom, MainTabBar.height + 8 + chrome.bubbleLift)
             }
         }

@@ -104,19 +104,7 @@ enum GuidePDF {
 
     /// Abre la hoja de compartir del sistema (Guardar en Archivos, WhatsApp, imprimir…).
     @MainActor
-    static func share(_ url: URL) {
-        guard let scene = UIApplication.shared.connectedScenes
-                .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
-              let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return }
-        var top = root
-        while let presented = top.presentedViewController { top = presented }
-        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        if let pop = vc.popoverPresentationController {
-            pop.sourceView = top.view
-            pop.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
-        }
-        top.present(vc, animated: true)
-    }
+    static func share(_ url: URL) { shareItems([url]) }
 
     // MARK: - Piezas de dibujo
 

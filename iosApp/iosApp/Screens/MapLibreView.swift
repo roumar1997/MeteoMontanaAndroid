@@ -53,6 +53,8 @@ struct CumbreMarker: Identifiable {
     var drawSignature: String {
         "\(id)|\(kindKey)|\(color.hexKey)|\(score ?? -1)|\(showName ? (name ?? "") : "")|\(discipline ?? "")|\(glyph ?? "")|\(selected)|\(badge ?? "")"
     }
+    /// Para saber si hay que volver a ponerlo: también si se ha movido.
+    var placeSignature: String { drawSignature + String(format: "@%.6f,%.6f", coordinate.latitude, coordinate.longitude) }
     private var kindKey: String {
         switch kind {
         case .parking: return "p"
@@ -133,22 +135,11 @@ struct MapLibreView: UIViewRepresentable {
     /// el re-centrado aunque la coordenada sea la misma que la última vez.
     var focusCoordinate: CLLocationCoordinate2D? = nil
     var focusZoom: Double = 15.2
-    /// Si true, `focusZoom` es un MÍNIMO: nunca aleja al usuario de donde ya
-    /// estaba. Lo usa el mapa de escuela; el radar no, porque allí enfocar
-    /// significa precisamente alejarse.
-    var nuncaAlejar: Bool = false
     var focusToken: Int = 0
     /// Si tiene ≥2 coordenadas, el foco ENCUADRA todas (bounds) en vez de
     /// centrar en focusCoordinate — p. ej. parking + sus sectores/piedras
     /// cercanos ("parking como puerta de entrada a su zona").
     var focusFitCoordinates: [CLLocationCoordinate2D] = []
-    /// Margen mínimo del encuadre, en grados de latitud. El de por defecto
-    /// (~450 m) está pensado para encuadrar ESCUELAS; al ir a un SECTOR, cuyas
-    /// piedras ocupan 30-55 m, ese margen lo dejaba casi sin acercar.
-    var focusMargenMinimo: Double = 0.004
-    /// Alto (pt) tapado ARRIBA del mapa por algo flotante (la tarjeta de sector/parking). El foco deja lo enfocado
-    /// en el hueco libre de debajo en vez de en el centro, donde quedaría detrás de la tarjeta.
-    var focusTopInset: CGFloat = 0
     /// Capa de radar (lluvia AEMET cocinada por el backend): imagen
     /// georreferenciada que se estira entre las esquinas dadas.
     var radarImage: UIImage? = nil
@@ -162,6 +153,11 @@ struct MapLibreView: UIViewRepresentable {
     /// Rumbo del mapa mientras se gira (las estelas del viento giran con él).
     var onBearingChange: ((Double) -> Void)? = nil
     var onPainted: (() -> Void)? = nil   // el mapa ya está pintado entero
+    /// Lo dan los mapas con piezas flotando encima: reciben el mapa y llevan ellos la cámara, la brújula solo sale al
+    /// girar, no se inclina y un toque avisa siempre (también sobre un marcador).
+    var onReady: ((MLNMapView) -> Void)? = nil
+    /// Alguien ha movido el mapa con los dedos.
+    var onUserMove: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -175,6 +171,12 @@ struct MapLibreView: UIViewRepresentable {
         // Arriba a la derecha chocaba con el boton de PROPONER.
         map.compassViewPosition = .topLeft
         map.compassViewMargins = CGPoint(x: 12, y: compassTopMargin)
+        if onReady != nil {
+            map.compassView.compassVisibility = .adaptive
+            map.logoView.isHidden = true
+            map.attributionButton.isHidden = true
+            map.allowsTilting = false
+        }
         map.styleURL = style.styleURL()
         map.setCenter(center, zoomLevel: zoom, animated: false)
         map.delegate = context.coordinator
@@ -184,11 +186,13 @@ struct MapLibreView: UIViewRepresentable {
         // Solo activo cuando hace falta fijar una coordenada (proponer/corregir).
         // Si no, robaría el tap a la selección de marcadores de MapLibre.
         tap.isEnabled = (onMapTap != nil)
+        if onReady != nil { tap.delegate = context.coordinator }
         map.addGestureRecognizer(tap)
         context.coordinator.tapRecognizer = tap
         context.coordinator.mapView = map
         context.coordinator.currentStyle = style
         context.coordinator.applyMarkersIfChanged(to: map, markers: markers, force: true)
+        if let onReady { DispatchQueue.main.async { onReady(map) } }
         return map
     }
 
@@ -224,19 +228,11 @@ struct MapLibreView: UIViewRepresentable {
                 }
                 map.setVisibleCoordinateBounds(
                     context.coordinator.inflated(minLat: minLat, maxLat: maxLat,
-                                                 minLon: minLon, maxLon: maxLon,
-                                                 margenMinimo: focusMargenMinimo),
-                    edgePadding: UIEdgeInsets(top: 60 + focusTopInset, left: 50, bottom: 60, right: 50),
+                                                 minLon: minLon, maxLon: maxLon),
+                    edgePadding: UIEdgeInsets(top: 60, left: 50, bottom: 60, right: 50),
                     animated: true)
             } else if let coord = focusCoordinate {
-                // Con nuncaAlejar, focusZoom es un MÍNIMO y no un valor exacto:
-                // si el usuario ya se había acercado con los dedos, tocar una
-                // piedra no debe devolverle atrás (al cerrar su ficha tocaba
-                // rehacer el zoom cada vez — Rodrigo, 2026-08-16). El radar NO
-                // lo usa: allí enfocar sí significa alejarse a ver toda España.
-                let zoom = nuncaAlejar ? max(map.zoomLevel, focusZoom) : focusZoom
-                map.setCenter(Self.shiftedNorth(coord, byPoints: focusTopInset / 2, atZoom: zoom),
-                              zoomLevel: zoom, animated: true)
+                map.setCenter(coord, zoomLevel: focusZoom, animated: true)
             }
         }
 
@@ -250,7 +246,7 @@ struct MapLibreView: UIViewRepresentable {
         context.coordinator.lastRefitKey = refitKey
     }
 
-    final class Coordinator: NSObject, MLNMapViewDelegate {
+    final class Coordinator: NSObject, MLNMapViewDelegate, UIGestureRecognizerDelegate {
         var parent: MapLibreView
         weak var mapView: MLNMapView?
         var currentStyle: MapStyleKind = .topo
@@ -307,6 +303,15 @@ struct MapLibreView: UIViewRepresentable {
             applyRadar(to: mapView)
         }
 
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            other is UITapGestureRecognizer
+        }
+
+        func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            let byHand: MLNCameraChangeReason = [.gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom]
+            if !reason.isDisjoint(with: byHand) { parent.onUserMove?() }
+        }
+
         @objc func handleTap(_ g: UITapGestureRecognizer) {
             guard let onTap = parent.onMapTap, let map = mapView else { return }
             let point = g.location(in: map)
@@ -321,11 +326,11 @@ struct MapLibreView: UIViewRepresentable {
             // de 15° → trabajo pesado sostenido en el hilo principal (watchdog).
             let others = markers.filter { $0.id != "__USER__" }
             let userMarker = markers.first { $0.id == "__USER__" }
-            let baseSig = others.map { $0.drawSignature }.joined(separator: ";")
+            let baseSig = others.map { $0.placeSignature }.joined(separator: ";")
                 + "||" + parent.polylines.map { $0.signature }.joined(separator: ";")
             if !force && baseSig == lastSignature {
-                if let u = userMarker, u.drawSignature != lastUserSignature {
-                    lastUserSignature = u.drawSignature
+                if let u = userMarker, u.placeSignature != lastUserSignature {
+                    lastUserSignature = u.placeSignature
                     if let old = byAnnotation.first(where: { $0.value.id == "__USER__" }) {
                         if let ann = map.annotations?.first(where: { ObjectIdentifier($0) == old.key }) {
                             map.removeAnnotation(ann)
@@ -343,7 +348,7 @@ struct MapLibreView: UIViewRepresentable {
             }
             let sig = baseSig
             lastSignature = sig
-            lastUserSignature = userMarker?.drawSignature ?? ""
+            lastUserSignature = userMarker?.placeSignature ?? ""
             if let existing = map.annotations, !existing.isEmpty { map.removeAnnotations(existing) }
             byAnnotation.removeAll()
             polylineStyle.removeAll()
@@ -413,17 +418,9 @@ struct MapLibreView: UIViewRepresentable {
 
         /// Infla unos bounds con margen proporcional y un MÍNIMO absoluto: con
         /// puntos casi coincidentes, fitBounds se iba a zoom extremo.
-        ///
-        /// @param margenMinimo margen mínimo a cada lado, en grados de latitud.
-        ///   Por defecto 0,004° (~450 m), pensado para encuadrar ESCUELAS en el
-        ///   mapa general. Para un SECTOR es enorme: sus piedras ocupan 30-55 m
-        ///   (medido en Zarzalejo), así que ese mínimo convertía una caja de 55 m
-        ///   en casi 1 km y el mapa "no se acercaba" al pulsar el sector
-        ///   (reportado por Rodrigo en el build 142). Los sectores pasan un
-        ///   margen mucho menor.
         func inflated(minLat: Double, maxLat: Double,
-                      minLon: Double, maxLon: Double,
-                      margenMinimo: Double = 0.004) -> MLNCoordinateBounds {
+                      minLon: Double, maxLon: Double) -> MLNCoordinateBounds {
+            let margenMinimo = 0.004
             // El margen en longitud se corrige por la latitud: a 40°, un grado
             // de longitud mide un 77% de uno de latitud, y sin corregirlo el
             // encuadre sale más estrecho de lo pedido.

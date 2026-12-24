@@ -1,387 +1,378 @@
-import SwiftUI
-import Shared
 import CoreLocation
-import UIKit
-import PhotosUI
-import FirebaseAuth
+import Shared
+import SwiftUI
 
-// PANTALLA DE DETALLE de escuela (orquestador) — las piezas viven en:
-// SchoolForecastViews / SchoolMapSection / BlockInfoSheet / ContributionSheets /
-// SchoolNotesViews / SchoolDetailHelpers (espejo del reparto de Android).
-
-/// Lo que se ofrece descargar para ver la escuela sin cobertura. Espejo de
-/// `OfertaFotosOffline` en Android.
-/// Salta el intento de red en `load()` cuando `NetworkMonitor` ya dice que no
-/// hay conexión en absoluto — cae directo al `catch` genérico (Álvaro, 2026-09-30).
-struct KnownOfflineError: Error {}
-
+/// La ficha de una escuela: el mapa siempre detrás y, encima, cabecera, pestañas y la tarjeta de hoy. Guía, tiempo y
+/// notas son páginas que lo tapan sin destruirlo. Gemela de `SchoolDetailContent.kt`; las hojas, en `+Sheets`.
 struct SchoolDetailView: View {
     let school: School
-    /// Si se indica, al abrir se despliega el mapa y se abre la piedra que
-    /// contiene esa vía (deep-link desde el diario).
-    var openVia: String? = nil
-    @StateObject private var vm = SchoolDetailViewModel()
-    @State private var factorsExpanded = false
-    @State private var selectedDay: DayForecast?
+    @StateObject var vm = SchoolDetailViewModel()
+    @StateObject var data = SchoolMapViewModel()
+    @StateObject var map = SchoolMapState()
+    @StateObject var placing = SchoolPlacing()
+    @StateObject var presence: PlacePresenceModel
+    @StateObject var guide = SchoolBlocksExplorerModel()
+    @StateObject var restrictions = SchoolRestrictionsModel()
+    @StateObject var finder = SchoolPhotoFinder()
+    @StateObject var approaches = ApproachesLoader()
+    @StateObject var sectorHours = SectorHoursModel()
+    @StateObject var moving = ProposalSending()
+    @StateObject private var compass = HeadingProvider()
+    @ObservedObject private var seeds = PhotoProposalSeedStore.shared
+
+    @State var tab: SchoolTab = .map
+    /// Páginas ya abiertas: siguen vivas para conservar por dónde se iba leyendo.
+    @State private var visited: Set<SchoolTab> = []
+    @State var sheet: SchoolSheet?
+    @State var stage: TodayStage = .hours
+    @State private var windOn = false
+    @State var user: CLLocationCoordinate2D?
+    /// Lo que trae el enlace, hasta que lleguen las piedras.
+    @State private var pendingVia: String?
+    @State var showsChat = false
+    @State var chatWith: PersonTarget?
+    @State var following: Approach?
+    /// Piedra desde una foto: qué foto, y la elección en marcha.
+    @State var choosingPhoto = false
+    @State var seed: PhotoProposalSeedStore.Seed?
+    /// Piedra a medias guardada en este móvil, y si se está siguiendo con ella.
+    @State var draft: BoulderDraftStore.Draft?
+    @State var resuming = false
+    @State var placeName = ""
+    @State var placeNotes = ""
+    @State private var topHeight: CGFloat = 0
+    @State private var cardHeight: CGFloat = 0
+    /// Si el mapa no llega a pintarse (sin red), no se deja el velo puesto.
+    @State private var waitedForMap = false
     @Environment(\.dismiss) private var dismiss
-    // Deslizar hacia abajo pide otra vez quién hay en "Estoy aquí" Y las
-    // piedras del mapa (nuevas o de otros) — mejor a demanda que sondear
-    // sola cada X segundos (Álvaro, 2026-09-04).
-    @State private var presenceRefreshTrigger = 0
-    @State private var showProcessionary = false
-    @State private var showHelp = false
-    /// Pestaña activa (opción B del rediseño, 2026-10-13). El mapa va por defecto.
-    @State private var tab: SchoolTab = .map
-    /// Posición de scroll de cada pestaña (se guarda al salir y se repone al volver).
-    @State private var tabScroll = SchoolTabScrollMemory()
-    /// Vía que debe abrir el mapa al mostrarse: la del deep-link, o la que se toca en la pestaña BLOQUES.
-    @State private var mapOpenVia: String?
-    /// "Ver en mapa" desde la guía: piedra a centrar (sin abrirla).
-    @State private var mapFocusBlock: String?
-    /// Se abrió una vía DESDE la lista de BLOQUES: al cerrar su ficha se vuelve a la lista, no se queda en el mapa.
-    @State private var returnToBlocks = false
-    /// Estado de la pestaña BLOQUES: aquí para que sobreviva al cambiar de pestaña.
-    @StateObject private var blocksModel = SchoolBlocksExplorerModel()
-    /// Restricciones en vigor ("!" en sectores y piedras): se cargan aquí y las leen los hijos por el entorno.
-    @StateObject private var restrictionsModel = SchoolRestrictionsModel()
-    @State private var showRestrictions = false
-    /// Tarjeta HOY abierta a mano. En la pestaña TIEMPO se muestra abierta sola (es justo el tiempo).
-    @State private var hoyManual = false
-    /// "¿Qué piedra es esta?": foto de una piedra de ESTA escuela (botón de cámara junto a AYUDA).
-    @StateObject private var photoFinder = SchoolPhotoFinder()
-    /// Lupa junto al nombre: buscador de vías y bloques de la escuela.
-    @State private var showViaSearch = false
-    private var hoyOpen: Binding<Bool> {
-        Binding(get: { hoyManual || tab == .weather }, set: { hoyManual = $0 })
-    }
+    @Environment(\.tabBarInset) private var tabBar
 
     init(school: School, openVia: String? = nil) {
         self.school = school
-        self.openVia = openVia
-        _mapOpenVia = State(initialValue: openVia)
+        _pendingVia = State(initialValue: openVia)
+        _presence = StateObject(wrappedValue: PlacePresenceModel(place: PresencePlaceSchool(id: school.id), name: school.name))
     }
 
+    /// Los grados que hay en la escuela, de fácil a difícil.
+    private var grades: [String] {
+        let present = Set(StoneFilter.companion.gradeCounts(blocks: data.blocks, discipline: nil).keys)
+        return StoneFilter.companion.gradeRows(present: present).flatMap { $0 }.filter { present.contains($0) }
+    }
+
+    var shown: [Block] { data.shown(guide.stoneFilter) }
+
     var body: some View {
-        VStack(spacing: 0) {
-            // Fijo, fuera del scroll (Álvaro, 2026-09-03: si no, nadie sabe que hay alguien ahí). Desde 2026-10-14 la
-            // misma fila lleva la cabecera (nombre + iconos) y el chat de la escuela.
-            SchoolPresenceRow(schoolId: school.id, schoolName: school.name,
-                              myUid: AppDependencies.shared.authBridge.currentUid(),
-                              refreshTrigger: presenceRefreshTrigger,
-                              tileCount: 7,
-                              leading: { w in
-                                  SchoolDetailHeaderTitle(onBack: { dismiss() }, width: w)
-                              },
-                              trailing: { w in
-                                  SchoolDetailHeaderActions(vm: vm, school: school, tile: w,
-                                                            onProcessionary: { showProcessionary = true })
-                              })
-            // CABECERA FIJA, FUERA del ScrollView: nombre + «? AYUDA» + cámara, y las pestañas MAPA · GUÍA · TIEMPO ·
-            // NOTAS. Es un VStack con el bloque arriba y el scroll debajo (no `pinnedViews` ni anclas aproximadas): así
-            // no se mueve nunca, ni en el mapa, ni en la guía, ni en tiempo/notas.
-            schoolTitle
-            SchoolTabBar(selection: tabSelection, schoolStyle: school.style)
-                .guideTarget("detail.tabs")
-            Rectangle().fill(Cumbre.rule).frame(height: 1)
-            scrollContent
+        GeometryReader { outer in
+            let safeTop = outer.safeAreaInsets.top
+            let full = outer.size.height + safeTop + outer.safeAreaInsets.bottom
+            let bottom = max(tabBar, outer.safeAreaInsets.bottom)
+            let card = placing.onMap ? 0 : cardHeight
+            let noRoom = full - topHeight - card - bottom < 72
+            ZStack(alignment: .top) {
+                mapLayer.ignoresSafeArea()
+                StatusBarShade(height: safeTop).ignoresSafeArea(edges: .top)
+                if tab == .map, !placing.onMap { mapControls.padding(.top, topHeight + 8).ignoresSafeArea(edges: .top) }
+                pages(top: topHeight + 4, bottom: bottom + Floating.bubbleRoom)
+                if !placing.onMap { top(safeTop).ignoresSafeArea(edges: .top) }
+                if tab == .map { foot(screen: full).padding(.bottom, bottom + Floating.gap).ignoresSafeArea(edges: .bottom) }
+            }
+            .assistantRoom(lift: tab == .map ? card : 0, hidden: tab == .map && (noRoom || stage == .full || placing.onMap))
+            .onChange(of: MapInsets(top: topHeight, bottom: bottom + card), initial: true) { _, insets in
+                map.cover(insets, blocks: shown, user: user, school: school.coordinate)
+            }
         }
         .background(Cumbre.bg.ignoresSafeArea())
+        .environment(\.schoolRestrictions, restrictions.ui)
         .guideHost("detail")
         .navigationBarHidden(true)
-        .sheet(item: $selectedDay) { d in
-            DayDetailView(day: d, allHours: vm.forecast?.hours ?? [])
+        .overlay { photoChooser }
+        .modifier(SchoolDetailSheets(screen: self))
+        .modifier(SchoolDetailLoading(screen: self))
+        .onChange(of: linesLoaded, initial: true) { _, _ in openPending() }
+        .onChange(of: stage) { _, _ in map.handled = true }
+        .onChange(of: seeds.pendingSchoolId, initial: true) { _, id in if id == school.id { takeSeed() } }
+        .onChange(of: moving.busy) { _, busy in placing.busy = busy }
+        .onChange(of: moving.failed) { _, failed in placing.error = failed ? L("pr_send_error") : nil }
+        .onAppear {
+            map.onOpen = { open($0) }
+            draft = BoulderDraftStore.load(schoolId: school.id)
+            compass.start()
+            followUser()
         }
-        .sheet(isPresented: $showHelp) { HelpSheet(topicKey: "detail") }
-        .sheet(isPresented: $showViaSearch) {
-            SchoolViaSearchSheet(school: school) { id, isPlace in
-                // Vía/piedra: se abre en el mapa, como al tocarla en la lista de bloques. Sector/parking: el mapa lo
-                // enfoca y enseña su mini-tarjeta (el mismo flujo que «Ver en mapa» de la guía).
-                mapOpenVia = isPlace ? nil : id
-                mapFocusBlock = isPlace ? id : nil
-                returnToBlocks = false
-                tab = .map
-            }
-        }
-        .sheet(isPresented: $photoFinder.showSheet) {
-            SchoolPhotoSheet(finder: photoFinder, schoolName: school.name) { lineId in
-                // Se abre la piedra en el mapa de la escuela, como al tocarla en la lista de bloques.
-                photoFinder.cancel()
-                mapOpenVia = lineId
-                returnToBlocks = false
-                tab = .map
-            }
-        }
-        // El mapa se recrea al volver a él: sin esto reabriría otra vez la piedra del deep-link o de BLOQUES.
-        .onChange(of: tab) { newTab in
-            tabScroll.switchTab(to: newTab)
-            if newTab != .map { mapOpenVia = nil; mapFocusBlock = nil }
-            // Si el usuario cambia de pestaña a mano, ya no hay "vuelta a la lista" pendiente.
-            if newTab != .map { returnToBlocks = false }
-        }
-        .sheet(isPresented: $showProcessionary) {
-            ProcessionaryInfoSheet(
-                vm: vm,
-                onConfirm: { vm.confirmProcessionary(schoolId: school.id) },
-                onRetract: { vm.retractProcessionary(schoolId: school.id) },
-                onActiveNow: { vm.reportProcessionaryActiveNow(schoolId: school.id) },
-                onClearActiveNow: { vm.clearProcessionaryActiveNow(schoolId: school.id) }
-            )
-        }
-        .task { await vm.load(school: school) }
-        .task { await restrictionsModel.load(schoolId: school.id) }
-        .environment(\.schoolRestrictions, restrictionsModel.ui)
-        .sheet(isPresented: $showRestrictions) {
-            if let ui = restrictionsModel.ui {
-                RestrictionsSheet(items: ui.restrictions.active, blocks: ui.blocks)
-            }
-        }
-        .alert("¿Guardar también las fotos?",
-               isPresented: Binding(get: { vm.ofertaFotos != nil },
-                                    set: { if !$0 { vm.ofertaFotos = nil } })) {
-            Button("Descargar") {
-                // Se captura AQUÍ, antes de que el Binding del alert la borre.
-                if let oferta = vm.ofertaFotos {
-                    Task { await vm.descargarFotosOffline(oferta) }
-                }
-            }
-            Button("Ahora no", role: .cancel) { vm.ofertaFotos = nil }
-        } message: {
-            if let o = vm.ofertaFotos {
-                Text(L("La escuela ya está guardada. Bajar sus %@ fotos (%@) te deja ver los topos en la roca aunque no haya cobertura.\n\nSi dices que no, tendrás los nombres, los grados y las líneas, pero no las fotos sobre las que van dibujadas.", o.urls.count, o.pesoTexto))
-            }
-        }
-        .overlay {
-            if vm.descargandoFotos {
-                ProgressView("Guardando las fotos…")
-                    .padding(20)
-                    .background(Cumbre.paper)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Cumbre.rule, lineWidth: 1))
-            }
+        .onDisappear {
+            compass.stop()
+            AppDependencies.shared.locationBridge.stopStream()
         }
     }
 
-    @ViewBuilder private func tabbedContent(_ f: Forecast?) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            switch tab {
-            case .map:
-                // Boletín de montaña AEMET QUITADO (Álvaro, 2026-11-05): unas veces llega y otras no.
-                // Para volver: MountainBulletinSection(lat: school.lat, lon: school.lon, country: school.country)
-                SchoolMapSection(school: school, openVia: mapOpenVia, focusBlockId: mapFocusBlock, showsSearch: false,
-                                 onBlockSheetClosed: {
-                                     // Una sola vuelta: la lista conserva sus filtros (viven en blocksModel).
-                                     guard returnToBlocks else { return }
-                                     returnToBlocks = false
-                                     tab = .blocks
-                                     // Vuelve a la piedra que se abrió (antes quedaba arriba del todo y había que
-                                     // bajar otra vez). Espera a que la guía esté pintada para poder desplazarse.
-                                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                                         blocksModel.scrollToBlock = blocksModel.openBookmarkedSector()
-                                     }
-                                 },
-                                 refreshTrigger: presenceRefreshTrigger,
-                                 current: f?.current)
-                    .id(mapOpenVia ?? mapFocusBlock ?? "")
-            case .blocks:
-                SchoolBlocksExplorerView(school: school, model: blocksModel, onShowOnMap: { blockId in
-                    mapFocusBlock = blockId
-                    returnToBlocks = false
-                    tab = .map
-                }) { lineId in
-                    mapOpenVia = lineId
-                    returnToBlocks = true
-                    tab = .map
-                }
-            case .weather:
-                if let f {
-                    ForecastBodyView.weatherTab(f, onSelectDay: { selectedDay = $0 })
-                }
-                // Mejores meses del año (stats mensuales del backend, cacheadas).
-                if !vm.monthlyScores.isEmpty {
-                    MonthlyStatsSection(scores: vm.monthlyScores, bestRange: vm.monthlyBestRange)
-                }
-            case .notes:
-                NotesSectionView(
-                    notes: vm.notes,
-                    publishing: vm.publishing,
-                    onPublish: { text, image in Task { await vm.publishNote(schoolId: school.id, text: text, image: image) } },
-                    onVote: { note, v in Task { await vm.voteNote(note, value: v) } },
-                    alwaysOpen: true,
-                    schoolName: school.name
-                )
+    // MARK: - Mapa
+
+    private var mapLayer: some View {
+        ZStack {
+            SchoolMapCanvas(school: school, blocks: shown, state: map, placing: placing, user: user, heading: compass.heading, allBlocks: data.blocks)
+            if windOn, tab == .map, !placing.onMap, let now = vm.forecast?.current, let from = now.windDirection?.intValue {
+                WindStreaks(fromDegrees: from, speedKmh: now.windSpeed, mapBearing: map.bearing).allowsHitTesting(false)
+            }
+            if !map.painted, !waitedForMap {
+                Rectangle().fill(Cumbre.paper).shimmer().allowsHitTesting(false).transition(.opacity)
+                    .task { try? await Task.sleep(nanoseconds: 4_000_000_000); waitedForMap = true }
             }
         }
+        .accessibilityHidden(tab != .map)
     }
 
-    /// El nombre de la escuela (fijo, fuera del scroll) con el botón "? AYUDA" y la cámara a la derecha: un solo botón
-    /// de ayuda que reconoce pantalla y pestaña. La 1ª vez cuenta la pantalla y encadena la de la pestaña; luego solo
-    /// la de la pestaña. Sin guía, la ayuda de texto de siempre.
-    private var schoolTitle: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(school.name)
-                .font(Cumbre.serif(26, .bold))
-                .foregroundStyle(Cumbre.ink)
-                .lineLimit(2).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            // "! 2 CERRADOS" junto al nombre: solo DENTRO de la escuela (nunca en la lista).
-            if let ui = restrictionsModel.ui {
-                RestrictionsPill(ui: ui) { showRestrictions = true }
+    private var mapControls: some View {
+        SchoolMapControls(state: map, school: school, blocks: shown, user: user) { sheet = .layers }
+            .padding(.trailing, 10).frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    // MARK: - Arriba
+
+    private func top(_ safeTop: CGFloat) -> some View {
+        VStack(spacing: Floating.gap) {
+            VStack(spacing: Floating.gap) {
+                SchoolDetailHeader(school: school, vm: vm, finder: finder, onBack: { dismiss() }, onSheet: { sheet = $0 })
+                FloatingSegmented(segments: SchoolTab.allCases.map { FloatingSegment($0, $0.label) }, selected: tab, onSelect: select)
+                    .guideTarget("detail.tabs")
+                SchoolStaleBanner(vm: vm) { Task { await vm.load(school: school) } }
             }
-            SchoolViaSearchButton { showViaSearch = true }
-            GuidePill(topicKey: "detail") {
-                if !GuideStore.shared.startScreenAndTab(screen: "detail", tab: tab.guideKey) { showHelp = true }
-            }
-            SchoolPhotoButton(finder: photoFinder, school: school)
-        }
-        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 2)
-    }
-
-    /// Ancla de los saltos a sector o piedra: el borde de arriba del scroll. La cabecera (baldosas, nombre y pestañas)
-    /// está FUERA del ScrollView, así que no hay que descontar su altura.
-    private static let belowTabs = UnitPoint.top
-
-    /// Lo que toca la barra de pestañas: otra pestaña la cambia; la que ya está activa sube arriba del todo.
-    private var tabSelection: Binding<SchoolTab> {
-        Binding(get: { tab }, set: { picked in
-            if picked == tab { tabScroll.scrollToTop() } else { tab = picked }
-        })
-    }
-
-    private var scrollContent: some View {
-        ScrollViewReader { proxy in
-        ScrollView {
-            VStack(spacing: 0) {
-            ScrollViewGrabber(memory: tabScroll).frame(width: 0, height: 0)
-            if vm.loading {
-                SkeletonSchoolDetail()
-                    .frame(maxWidth: .infinity, minHeight: 320)
-            } else if let err = vm.errorText {
-                ContentUnavailableView(L("Sin previsión"), systemImage: "cloud.slash", description: Text(err))
-                    .padding(.top, 60)
-            } else if let f = vm.forecast {
-                if vm.offlineForecast {
-                    HStack(spacing: 6) {
-                        Image(systemName: "wifi.slash").font(.system(size: 11))
-                        Text(vm.offlineSince.map { L("SIN CONEXIÓN · ACTUALIZADO %@", relativeUpdated($0).uppercased()) }
-                             ?? L("SIN CONEXIÓN · PREVISIÓN GUARDADA")).eyebrow()
-                    }
-                    .foregroundStyle(Cumbre.terra)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 8)
-                    .background(Cumbre.terraBg)
+            .padding(.horizontal, Floating.side)
+            if tab == .map {
+                VStack(spacing: 2) {
+                    SchoolMapChips(filter: guide.stoneFilter, withBeta: guide.withBeta, grades: grades,
+                                   people: presence.people.count, wind: vm.forecast?.current, windOn: $windOn,
+                                   aspects: !data.orientations.isEmpty, aspect: data.aspect, onSheet: { sheet = $0 })
+                    SchoolPlacesRows(blocks: data.blocks, user: user, lit: map.litPlace) { map.tap($0, blocks: data.blocks) }
                 }
-                ForecastBodyView(
-                    forecast: f,
-                    directions: (lat: school.lat, lon: school.lon, label: school.name),
-                    factorsExpanded: $factorsExpanded,
-                    onSelectDay: { selectedDay = $0 },
-                    tabsSlot: AnyView(tabbedContent(f)),
-                    hoyOpen: hoyOpen,
-                    showsHoy: tab != .blocks
-                )
+            }
+        }
+        .padding(.top, safeTop + 6)
+        .readHeight { topHeight = $0 }
+    }
+
+    private func select(_ next: SchoolTab) {
+        hideKeyboard()
+        if next != .map { visited.insert(next) }
+        tab = next
+    }
+
+    // MARK: - Abajo
+
+    @ViewBuilder private func foot(screen: CGFloat) -> some View {
+        VStack(spacing: Floating.gap) {
+            Spacer(minLength: 0)
+            if placing.onMap {
+                PlacingBar(placing: placing, onNext: placingNext)
             } else {
-                // Sin previsión: las pestañas van igualmente (el tiempo no tiene nada que enseñar).
-                tabbedContent(nil)
-            }
-            }
-        }
-        // Deslizar hacia abajo recarga el tiempo Y pide otra vez quién hay en
-        // "Estoy aquí" (Álvaro, 2026-09-04: mejor a demanda que sondear sola).
-        .refreshable {
-            await Task { await vm.load(school: school) }.value
-            presenceRefreshTrigger += 1
-            // La guía también: si has cambiado el sector de una piedra, al recargar tiene que verse.
-            await blocksModel.loadIfNeeded(schoolId: school.id, schoolName: school.name, force: true)
-            await blocksModel.loadOverview(schoolId: school.id)
-        }
-        // Sector tocado en el mapa general de la guía.
-        .onChange(of: blocksModel.scrollToSector) { key in
-            guard let key else { return }
-            blocksModel.scrollToSector = nil
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(GuideAnchor.sector(key), anchor: Self.belowTabs) }
-            }
-        }
-        // Vía tocada en el listado del inicio de sector: baja a la tarjeta de su piedra.
-        .onChange(of: blocksModel.scrollToBlock) { id in
-            guard let id else { return }
-            blocksModel.scrollToBlock = nil
-            withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(GuideAnchor.id(id), anchor: Self.belowTabs) }
-        }
-        }
-    }
-}
-
-/// "Mejores meses del año" — barras de score medio por mes (3 años de histórico,
-/// calculado en el backend). Espejo de la sección mensual de Android.
-struct MonthlyStatsSection: View {
-    let scores: [Int]
-    let bestRange: String?
-    private let months = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(L("MEJORES MESES"))
-            if let r = bestRange, !r.isEmpty {
-                Text(L("Mejor época: %@", ForecastText.monthsIn(r)))
-                    .font(Cumbre.mono(12)).foregroundStyle(Cumbre.ink2)
-                    .padding(.horizontal, 16)
-            }
-            HStack(alignment: .bottom, spacing: 6) {
-                ForEach(Array(scores.prefix(12).enumerated()), id: \.offset) { i, s in
-                    VStack(spacing: 4) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(Cumbre.score(s))
-                            .frame(height: max(4, CGFloat(s) * 0.7))
-                        Text(months[i % 12]).font(Cumbre.mono(9)).foregroundStyle(Cumbre.ink3)
+                VStack(spacing: Floating.gap) {
+                    if let stone = map.pointed {
+                        PointedStoneCard(stone: stone, onOpen: { map.pointed = nil; open(stone) }, onClose: { map.pointed = nil })
                     }
-                    .frame(maxWidth: .infinity)
+                    if let f = vm.forecast {
+                        SchoolTodayCard(forecast: f, sectors: sectorHours.sectors ?? [], stage: $stage, screen: screen).guideTarget("detail.hoy")
+                    } else {
+                        WeatherPending(error: vm.loading ? nil : vm.errorText ?? L("error_unknown")) { Task { await vm.load(school: school) } }
+                    }
+                }
+                .readHeight { cardHeight = $0 + Floating.gap }
+            }
+        }
+        .padding(.horizontal, Floating.side)
+    }
+
+    // MARK: - Páginas
+
+    private func pages(top: CGFloat, bottom: CGFloat) -> some View {
+        ForEach([SchoolTab.blocks, .weather, .notes].filter { visited.contains($0) }, id: \.self) { t in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    page(t).padding(.top, top).padding(.bottom, bottom)
+                }
+                .refreshable { await Task { await refresh() }.value }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: guide.scrollToSector) { _, key in
+                    guard t == .blocks, let key else { return }
+                    guide.scrollToSector = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { jump(proxy, GuideAnchor.sector(key)) }
+                }
+                .onChange(of: guide.scrollToBlock) { _, id in
+                    guard t == .blocks, let id else { return }
+                    guide.scrollToBlock = nil
+                    jump(proxy, GuideAnchor.id(id))
                 }
             }
-            .frame(height: 90, alignment: .bottom)
-            .padding(.horizontal, 16)
+            .background(Cumbre.bg)
+            .ignoresSafeArea(edges: .vertical)
+            .opacity(tab == t ? 1 : 0).allowsHitTesting(tab == t).accessibilityHidden(tab != t)
         }
-        .padding(.vertical, 12)
+    }
+
+    private func jump(_ proxy: ScrollViewProxy, _ id: String) {
+        withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.2)) }
+    }
+
+    @ViewBuilder private func page(_ t: SchoolTab) -> some View {
+        switch t {
+        case .map: EmptyView()
+        case .blocks:
+            SchoolBlocksExplorerView(school: school, model: guide, onShowOnMap: showOnMap) { lineId in
+                if let found = data.resolve(lineId) { sheet = .stone(found.stone, line: found.line) }
+            }
+        case .weather:
+            if let f = vm.forecast {
+                SchoolWeatherTab(school: school, forecast: f) { sheet = .day($0) }
+            } else {
+                WeatherPending(error: vm.loading ? nil : vm.errorText ?? L("error_unknown")) { Task { await vm.load(school: school) } }
+                    .padding(.horizontal, Floating.side)
+            }
+        case .notes:
+            VStack(spacing: 10) {
+                NotesSectionView(notes: vm.notes, publishing: vm.publishing,
+                                 onPublish: { text, image in await vm.publishNote(schoolId: school.id, text: text, image: image) },
+                                 onVote: { note, v in Task { await vm.voteNote(note, value: v) } },
+                                 alwaysOpen: true, schoolName: school.name)
+                if !vm.monthlyScores.isEmpty {
+                    MonthlyStatsSection(scores: vm.monthlyScores, bestRange: vm.monthlyBestRange).padding(.horizontal, Floating.side)
+                }
+            }
+        }
+    }
+
+    // MARK: - Qué pasa al tocar
+
+    /// Piedra → su ficha; sector o parking → la corta.
+    func open(_ b: Block, line: String? = nil) {
+        // La tarjeta abierta del todo taparía el sitio al que se acaba de ir.
+        if stage == .full { stage = .hours }
+        sheet = b.isStone ? .stone(b, line: line) : .place(b)
+    }
+
+    /// «Ver en el mapa» desde la guía: la señala sin abrirla.
+    private func showOnMap(_ blockId: String) {
+        guard let b = data.blocks.first(where: { $0.id == blockId }) else { return }
+        select(.map)
+        if stage == .full { stage = .hours }
+        map.point(at: b, blocks: data.blocks)
+    }
+
+    /// La copia guardada puede traer las piedras sin sus líneas: se vuelve a intentar cuando cambia cualquiera de las dos.
+    private var linesLoaded: Int { data.blocks.reduce(0) { $0 + 1 + $1.lines.count } }
+
+    private func openPending() {
+        guard let via = pendingVia, let found = data.resolve(via) else { return }
+        pendingVia = nil
+        map.goTo(found.stone, blocks: data.blocks)
+        open(found.stone, line: found.line)
+    }
+
+    func refresh() async {
+        async let detail: Void = vm.load(school: school)
+        async let people: Void = presence.load(quiet: true)
+        await reloadStones()
+        await guide.loadIfNeeded(schoolId: school.id, schoolName: school.name, force: true)
+        await guide.loadOverview(schoolId: school.id)
+        _ = await (detail, people)
+    }
+
+    func reloadStones() async { _ = await data.reloadBlocks(school: school, selectedId: nil) }
+
+    private func followUser() {
+        let bridge = AppDependencies.shared.locationBridge
+        guard bridge.hasPermission() else { return }
+        bridge.startStream { at in
+            DispatchQueue.main.async { user = CLLocationCoordinate2D(latitude: at.lat, longitude: at.lon) }
+        }
+    }
+
+    // MARK: - Proponer
+
+    @ViewBuilder private var photoChooser: some View {
+        if choosingPhoto {
+            SubmitBlockPhotoFlow(schools: [school], escuelaFijada: school, onOpenSchool: { _ in choosingPhoto = false }, onDismiss: { choosingPhoto = false })
+        }
+    }
+
+    /// La foto llega desde la galería o la cámara, que son UIKit: sin forzar la animación, estos cambios a veces no se pintaban.
+    private func takeSeed() {
+        guard let taken = PhotoProposalSeedStore.shared.take(schoolId: school.id) else { return }
+        withAnimation(.default) {
+            choosingPhoto = false
+            resuming = false
+            seed = taken
+            select(.map)
+            placing.startFromPhoto(at: CLLocationCoordinate2D(latitude: taken.lat, longitude: taken.lon), known: !taken.aproximada)
+        }
     }
 }
 
-/// Sección de mapa de la escuela (plegable). Muestra un MapLibre con tiles
-/// topográficos, un marcador en la escuela y el botón "CÓMO LLEGAR". Los bloques
-/// (parking/piedras/zonas) se añadirán como marcadores en una iteración siguiente.
+/// Lo que se pide al entrar.
+private struct SchoolDetailLoading: ViewModifier {
+    let screen: SchoolDetailView
+    func body(content: Content) -> some View {
+        let id = screen.school.id
+        content
+            .task { await screen.vm.load(school: screen.school) }
+            .task { await screen.reloadStones() }
+            .task { await screen.data.loadAdminFlag() }
+            .task { await screen.data.loadOrientations(schoolId: id) }
+            .task { await screen.presence.load(quiet: true) }
+            .task { await screen.restrictions.load(schoolId: id) }
+            .task { await screen.sectorHours.load(schoolId: id) }
+            .task { screen.approaches.load(schoolId: id) }
+    }
+}
 
+private struct ReadHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+extension View {
+    /// Avisa de lo que ocupa cuando cambia más de un punto.
+    func readHeight(_ onChange: @escaping (CGFloat) -> Void) -> some View {
+        background(GeometryReader { g in Color.clear.preference(key: ReadHeightKey.self, value: g.size.height.rounded()) })
+            .onPreferenceChange(ReadHeightKey.self) { h in onChange(h) }
+            .transformPreference(ReadHeightKey.self) { $0 = 0 }
+    }
+}
+
+/// Abre una escuela de la que solo se sabe el id (enlaces, avisos).
 struct SchoolDetailLoaderView: View {
     let schoolId: String
     @State private var school: School?
-    @State private var failed = false
+    @State private var error: String?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Group {
-            if let s = school {
-                SchoolDetailView(school: s)
-            } else if failed {
-                ContentUnavailableView(L("Escuela no encontrada"), systemImage: "mappin.slash")
-            } else {
-                SkeletonSchoolDetail()
+        if let school {
+            SchoolDetailView(school: school)
+        } else {
+            VStack(spacing: Floating.gap) {
+                FloatingHeader {
+                    FloatingHeaderIcon(icon: "chevron.left", label: L("fl_back")) { dismiss() }.frame(width: 40)
+                    Spacer(minLength: 0)
+                }
+                if let error {
+                    MessageCard(title: error, action: L("common_retry")) { Task { await load() } }
+                    Spacer(minLength: 0)
+                } else {
+                    SkeletonSchoolDetail()
+                }
             }
+            .padding(.horizontal, Floating.side)
+            .background(Cumbre.bg.ignoresSafeArea())
+            .navigationBarHidden(true)
+            .task { await load() }
         }
-        .task {
-            if let s = try? await AppDependencies.shared.container.getSchoolById.invoke(id: schoolId) {
-                school = s
-            } else { failed = true }
+    }
+
+    private func load() async {
+        error = nil
+        do {
+            school = try await AppDependencies.shared.container.getSchoolById.invoke(id: schoolId)
+            if school == nil { error = L("error_gone") }
+        } catch {
+            self.error = ErrorPresenter.friendly(error, fallback: L("error_unknown"))
         }
     }
 }
-
-/// Cuerpo del forecast (réplica de ForecastBody.kt). Reutilizado por el detalle
-/// de escuela y por el tab Tiempo (en tu ubicación). `directions` es opcional:
-/// el tab Tiempo no muestra "CÓMO LLEGAR" (no hay escuela destino).
-
-#Preview {
-    NavigationStack {
-        SchoolDetailView(school: School(id: "x", name: "Demo", location: "Demo", region: "Aragón",
-                                        style: "Boulder", rockType: "Caliza", lat: 0, lon: 0, source: nil,
-                                        country: "ES", hasKnownProcessionary: false, processionaryAlertActive: false, processionaryActiveNowSet: false))
-    }
-}
-
-/// Polígono irregular con la silueta del marcador de piedra (botonera).

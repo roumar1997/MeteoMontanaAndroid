@@ -53,7 +53,9 @@ final class LocationBridge: NSObject, IosLocationBridge, CLLocationManagerDelega
             return
         }
         // Si no, pedimos una nueva (resuelve en el delegate).
-        pending = callback
+        // Dos peticiones a la vez: la segunda no puede dejar a la primera esperando para siempre.
+        let waiting = pending
+        pending = { waiting?($0); callback($0) }
         // OJO: si el mapa de la escuela ya tiene un stream CONTINUO activo
         // (startStream, el puntito de "mi ubicación"), NO se debe pedir
         // requestLocation() a la vez sobre el mismo manager — Apple no

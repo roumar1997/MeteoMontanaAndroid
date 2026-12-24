@@ -1,16 +1,9 @@
 import SwiftUI
 import Shared
 
-// ViewModel del mapa de escuela — extraído de SchoolMapSection (894 líneas y
-// ~25 @State sueltos, auditoría 2026-07-19): aquí viven los DATOS (bloques,
-// flag admin, capas, sectores colapsados, buscador); en la vista queda solo
-// cámara/gestos/hojas, que es lo intrínsecamente visual. Los workarounds de
-// ciclo de vida de MapLibre NO se tocan (frágiles por naturaleza, no por deuda).
+// Los DATOS del mapa de una escuela: sus piedras, sectores y parkings, hacia dónde miran y si se puede administrar.
 @MainActor
 final class SchoolMapViewModel: ObservableObject {
-    // Inyección por init con default (regla para VMs NUEVOS, auditoría
-    // 2026-07-19): en la app no cambia nada; en un test se le pasa un
-    // container con fakes y el VM por fin se puede testear.
     private let container: IosDependencyContainer
     init(container: IosDependencyContainer = AppDependencies.shared.container) {
         self.container = container
@@ -18,12 +11,32 @@ final class SchoolMapViewModel: ObservableObject {
 
     @Published var blocks: [Block] = []
     @Published var isAdmin = false
-    /// Capas ocultas por la botonera (BLOCK/PARKING/ZONE).
-    @Published var hiddenTypes: Set<String> = []
-    /// Zonas (sectores) con sus piedras plegadas.
-    @Published var collapsedSectors: Set<String> = []
-    @Published var searchQuery = ""
-    @Published var searchHighlight: String?
+    /// Hacia dónde mira cada piedra, según quien ha votado.
+    @Published private(set) var orientations: [String: String] = [:]
+    @Published var aspect: String?
+
+    /// Cuántas piedras miran a cada lado.
+    var aspectCounts: [String: Int] { Dictionary(orientations.values.map { ($0, 1) }, uniquingKeysWith: +) }
+
+    /// Las que pasan los filtros. Los sectores y parkings no miran a ningún lado: se quedan.
+    func shown(_ filter: StoneFilter) -> [Block] {
+        blocks.filter { b in filter.shows(block: b) && (aspect == nil || !b.isStone || orientations[b.id] == aspect) }
+    }
+
+    func loadOrientations(schoolId: String) async {
+        // Es un añadido: sin él no sale el filtro, y ya está.
+        guard let found = try? await container.getSchoolOrientations.invoke(schoolId: schoolId) else { return }
+        orientations = (found as NSDictionary as? [String: String]) ?? [:]
+    }
+
+    /// Lo que trae un enlace, el diario o la guía: el id o el nombre de una línea, o los de una piedra.
+    func resolve(_ via: String) -> (stone: Block, line: String?)? {
+        let stones = blocks.filter(\.isStone)
+        if let b = stones.first(where: { $0.lines.contains { $0.id == via } }) { return (b, via) }
+        if let b = blocks.first(where: { $0.id == via }) { return (b, nil) }
+        for b in stones { if let l = b.lines.first(where: { $0.name.caseInsensitiveCompare(via) == .orderedSame }) { return (b, l.id) } }
+        return blocks.first { $0.name.caseInsensitiveCompare(via) == .orderedSame }.map { ($0, nil) }
+    }
 
     func loadAdminFlag() async {
         var profile = try? await container.getMyProfile.invoke()
@@ -32,32 +45,6 @@ final class SchoolMapViewModel: ObservableObject {
             profile = try? await container.getMyProfile.invoke()
         }
         isAdmin = profile?.isAdmin ?? false
-    }
-
-    func toggleLayer(_ type: String) {
-        if hiddenTypes.contains(type) { hiddenTypes.remove(type) } else { hiddenTypes.insert(type) }
-    }
-
-    struct SearchHit {
-        let id: String; let label: String; let sub: String; let viaName: String?; let block: Block
-        /// Para pintar el grado partido por altura: la vía (nil si el resultado es una piedra), su nombre y su grado.
-        var lineId: String? = nil
-        var name: String = ""
-        var grade: String? = nil
-    }
-    func searchHits(_ q: String) -> [SearchHit] {
-        var out: [SearchHit] = []
-        for b in blocks where b.type.uppercased() == "BLOCK" {
-            for l in b.lines where l.name.localizedCaseInsensitiveContains(q) {
-                let grade = (l.grade?.isEmpty == false) ? " · \(l.grade!)" : ""
-                out.append(SearchHit(id: l.id, label: l.name + grade, sub: b.name, viaName: l.name, block: b,
-                                     lineId: l.id, name: l.name, grade: l.grade))
-            }
-            if b.name.localizedCaseInsensitiveContains(q) {
-                out.append(SearchHit(id: b.id, label: b.name, sub: lineCount(b.lines.count, b.discipline), viaName: nil, block: b))
-            }
-        }
-        return Array(out.prefix(8))
     }
 
     /// Recarga y devuelve el bloque fresco de [selectedId] si sigue existiendo

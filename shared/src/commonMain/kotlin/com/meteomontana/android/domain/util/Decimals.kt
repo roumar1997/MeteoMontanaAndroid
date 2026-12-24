@@ -15,3 +15,7 @@ fun oneDecimal(value: Double, lang: String): String {
 /** Los números que ya vienen escritos («0.0 mm»), con la coma del español. */
 fun localDecimals(text: String, lang: String): String =
     if (lang == "es") text.replace(POINT_IN_NUMBER, "$1,$2") else text
+
+/** Una distancia a pie como se dice: «350 m», «1,2 km». */
+fun shortDistance(km: Double, lang: String): String =
+    if (km < 1.0) "${(km * 1000).toInt()} m" else "${oneDecimal(km, lang)} km"

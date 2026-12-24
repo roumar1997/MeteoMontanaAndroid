@@ -56,7 +56,7 @@ internal fun SchoolDetailSheets(
         DetailSheet.MENU -> SchoolMenuSheet(s, ui, models, tab, exits, presence, toggleHere)
         DetailSheet.GRADE -> {
             val state by models.blocks.state.collectAsStateWithLifecycle()
-            SchoolGradeSheet(state, s.blocks, models.blocks, { block, line -> close(); ui.map.stoneLine = line.name; ui.map.stone = block }, close)
+            SchoolGradeSheet(state, s.blocks, models.blocks, { block, line -> close(); ui.map.stoneLine = line.id; ui.map.stone = block }, close)
         }
         DetailSheet.LAYERS -> MapLayersSheet(ui.map, close)
         DetailSheet.ASPECT -> {

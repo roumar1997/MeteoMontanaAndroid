@@ -67,13 +67,4 @@ class SectoresDesdeParkingTest {
 
         assertTrue(SectoresDesdeParking.calcular(parking, todos).isEmpty())
     }
-
-    @Test
-    fun `la distancia se lee en metros de cerca y en km de lejos`() {
-        val cerca = SectorCercano(bloque("s", "ZONE", 0.0, 0.0), metros = 350, piedras = 0)
-        val lejos = SectorCercano(bloque("s", "ZONE", 0.0, 0.0), metros = 1234, piedras = 0)
-
-        assertEquals("350 m", cerca.distanciaTexto)
-        assertEquals("1,2 km", lejos.distanciaTexto)
-    }
 }

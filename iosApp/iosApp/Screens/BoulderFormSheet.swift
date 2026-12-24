@@ -11,7 +11,7 @@ struct BoulderFormSheet: View {
     let coord: CLLocationCoordinate2D
     let sectors: [Block]              // ZONEs de la escuela (sector opcional)
     /// Piedras/sectores/parkings + mi ubicación, para orientarme al trazar el
-    /// muro (contexto de solo lectura). Los pasa SchoolMapSection.
+    /// muro (contexto de solo lectura). Los pasa SchoolDetailView.
     var contextMarkers: [CumbreMarker] = []
     /// Foto de "Enviar piedra": entra como primera cara, con la orientación que
     /// sugiere el rumbo con el que se hizo (si la foto lo traía).

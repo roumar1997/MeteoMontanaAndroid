@@ -8,9 +8,7 @@ struct GymPresenceCard: View {
     let people: [SchoolPresence]
     let iAmHere: Bool
     let busy: Bool
-    let error: Bool
-    let onJoin: () -> Void
-    let onLeave: () -> Void
+    let onTap: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -35,7 +33,7 @@ struct GymPresenceCard: View {
                         }
                     }
                 }
-                Button { if iAmHere { onLeave() } else { onJoin() } } label: {
+                Button(action: onTap) {
                     Text(L(iAmHere ? "gym_here_leave" : "gym_here_top").uppercased())
                         .font(.system(size: 11, weight: .bold)).tracking(0.6).lineLimit(2).multilineTextAlignment(.center)
                         .foregroundStyle(iAmHere ? Cumbre.ink2 : .white)
@@ -48,9 +46,6 @@ struct GymPresenceCard: View {
             .padding(.horizontal, 14).padding(.vertical, 12)
             .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 18))
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(Cumbre.rule, lineWidth: 1))
-            if error {
-                Text(L("gym_here_error")).font(.system(size: 12)).foregroundStyle(Cumbre.bad)
-            }
         }
     }
 }

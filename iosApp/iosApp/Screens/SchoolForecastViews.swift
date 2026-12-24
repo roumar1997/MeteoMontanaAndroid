@@ -18,51 +18,11 @@ struct ForecastBodyView: View {
     /// Mapa de la escuela, insertado entre el tiempo actual y "Próximas 16 h"
     /// (el tab Tiempo no lo pasa). AnyView para no acoplar el tipo.
     var mapSlot: AnyView? = nil
-    /// Ficha de escuela (2026-10-13): tras la puntuación y las próximas 16 horas van PESTAÑAS (mapa, bloques,
-    /// tiempo, notas) en vez de una columna larga. Si se pasa, sustituye al mapa suelto y al resto del cuerpo.
-    var tabsSlot: AnyView? = nil
-    /// Tarjeta HOY plegable de la ficha con pestañas (nil = la ficha de siempre). La ficha la abre sola en TIEMPO.
-    var hoyOpen: Binding<Bool>? = nil
-    /// En GUÍA no se enseña la tarjeta HOY (Álvaro, 2026-11-14): allí se busca la roca; queda la mejor hora por sector.
-    var showsHoy: Bool = true
 
     var body: some View {
-        let f = forecast
         VStack(alignment: .leading, spacing: 0) {
-            if let tabsSlot {
-                // Ficha de escuela: UNA tarjeta HOY (SÍ/NO, índice, roca, óptimo) que se despliega con las 16 horas
-                // y el "por qué"; así las pestañas y el mapa empiezan mucho más arriba.
-                if showsHoy {
-                    HoyCard(forecast: f, open: hoyOpen ?? .constant(false), factorsExpanded: $factorsExpanded)
-                    .guideTarget("detail.hoy")
-                    if let d = directions { GymsNearbyBanner(lat: d.lat, lon: d.lon, current: f.current) }
-                }
-                SectorHoursSection(schoolId: f.schoolId, dryRock: f.current.dryRock, dryingMessage: f.current.drying?.message,
-                                   rainHours: todayRainHours(f.hours))
-                tabsSlot
-            } else {
-                HeroSection(forecast: f)
-                classicBody(f)
-            }
-        }
-    }
-
-    /// El "TIEMPO" de siempre (ahora una pestaña): condiciones de ahora y los próximos 7 días.
-    static func weatherTab(_ f: Forecast, onSelectDay: ((DayForecast) -> Void)?) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HeatmapStrip(hours: upcomingHours(f.hours, 24)).padding(16)
-                .guideTarget("detail_weather.heat")
-            Divider().overlay(Cumbre.rule)
-            CurrentWeather(current: f.current)
-                .guideTarget("detail_weather.now")
-            Divider().overlay(Cumbre.rule)
-            ConditionsGrid(current: f.current)
-            Divider().overlay(Cumbre.rule)
-            SectionTitle(L("PRÓXIMOS 7 DÍAS"))
-                .guideTarget("detail_weather.days")
-            ForEach(Array(f.days.prefix(7).enumerated()), id: \.offset) { _, d in
-                Button { onSelectDay?(d) } label: { DayRow(day: d) }.buttonStyle(.plain)
-            }
+            HeroSection(forecast: forecast)
+            classicBody(forecast)
         }
     }
 
@@ -130,62 +90,6 @@ private struct HeroSection: View {
         // Tarjeta redondeada, como las de Escuelas.
         .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Cumbre.rule, lineWidth: 1))
-        .padding(.horizontal, 12).padding(.vertical, 6)
-    }
-}
-
-// MARK: - Tarjeta HOY (ficha de escuela con pestañas)
-
-/// Plegada: SÍ/NO + índice + estado de la roca + ventana óptima en UNA fila. Desplegada: además el motivo de
-/// la roca, el "¿por qué este índice?" y las próximas 16 horas.
-private struct HoyCard: View {
-    let forecast: Forecast
-    @Binding var open: Bool
-    @Binding var factorsExpanded: Bool
-
-    var body: some View {
-        let c = forecast.current
-        let score = Int(c.score)
-        let yes = score >= 55
-        let dry = c.dryRock
-        let accent = dry ? Cumbre.ok : Cumbre.bad
-        let subtitle = c.drying?.message ?? (dry ? L("Lista para escalar") : L("Mejor esperar a que seque"))
-        VStack(alignment: .leading, spacing: 0) {
-            Button { withAnimation(.easeInOut(duration: 0.2)) { open.toggle() } } label: {
-                HStack(spacing: 10) {
-                    Text(yes ? "SÍ" : "NO").font(Cumbre.serif(26, .bold)).foregroundStyle(yes ? Cumbre.ok : Cumbre.bad)
-                    HStack(alignment: .lastTextBaseline, spacing: 1) {
-                        Text("\(score)").font(Cumbre.serif(24, .bold)).foregroundStyle(Cumbre.score(score))
-                        Text("/100").font(Cumbre.mono(9)).foregroundStyle(Cumbre.ink3)
-                    }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(dry ? L("● ROCA SECA") : L("● ROCA HÚMEDA")).font(Cumbre.mono(10.5, .bold)).foregroundStyle(accent)
-                        if let w = forecast.bestWindow {
-                            Text(L("Óptimo %@–%@", short(w.start), short(w.end)))
-                                .font(.system(size: 11.5)).foregroundStyle(Cumbre.ink2).lineLimit(1).minimumScaleFactor(0.8)
-                        }
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: open ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink3)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            // Las próximas 16 horas van SIEMPRE a la vista, algo más apretadas (Álvaro, 2026-10-18).
-            Divider().overlay(Cumbre.rule)
-            HoursGrid(hours: upcomingHours(forecast.hours, 16), compact: true).padding(.vertical, 6)
-            if open {
-                Divider().overlay(Cumbre.rule)
-                Text(subtitle).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
-                    .padding(.horizontal, 12).padding(.top, 8)
-                FactorsAccordion(current: c, expanded: $factorsExpanded, compact: true, alwaysOpen: true)
-                    .padding(.bottom, 4)
-            }
-        }
-        .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Cumbre.rule, lineWidth: 1))
         .padding(.horizontal, 12).padding(.vertical, 6)
     }
 }
@@ -404,13 +308,6 @@ private struct DayRow: View {
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
         .padding(.horizontal, 12).padding(.vertical, 4)
     }
-}
-
-/// Horas (0-23) de HOY con lluvia en la previsión; «hoy» = el día de la primera hora que trae.
-private func todayRainHours(_ hours: [HourForecast]) -> Set<Int> {
-    guard let day = hours.first?.time.prefix(10) else { return [] }
-    return Set(hours.filter { $0.time.hasPrefix(day) && $0.precipitation >= 0.1 }
-        .compactMap { Int($0.time.dropFirst(11).prefix(2)) })
 }
 
 private func short(_ iso: String) -> String {

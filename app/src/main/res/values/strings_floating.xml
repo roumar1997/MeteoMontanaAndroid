@@ -52,6 +52,7 @@
     <string name="fl_sort_near">Más cerca</string>
     <string name="fl_sort_score">Mejor nota</string>
     <string name="fl_sort_repeated">Más repetidos</string>
+    <string name="fl_beta_failed">No se ha podido mirar qué tiene beta. Prueba otra vez.</string>
     <string name="fl_beta_source">Con esa altura</string>
     <string name="fl_only_favorites">Solo favoritas</string>
     <string name="fl_climb">Modalidad</string>

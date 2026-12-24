@@ -7,6 +7,10 @@ import FirebaseAuth
 
 // Estado de la ficha de escuela y la oferta de fotos sin conexión (separados de la vista).
 
+/// Sin red en absoluto (el sistema ya lo sabe): se va directo a lo guardado en vez de esperar a que la petición se rinda.
+struct KnownOfflineError: Error {}
+
+/// Lo que se ofrece descargar para ver la escuela sin cobertura.
 struct OfertaFotosOffline {
     let urls: [String]
     let bytes: Int64
@@ -15,7 +19,7 @@ struct OfertaFotosOffline {
     var pesoTexto: String {
         let mb = Double(bytes) / (1024 * 1024)
         if mb < 1 { return "\(Int(Double(bytes) / 1024)) KB" }
-        return String(format: "%.1f MB", mb).replacingOccurrences(of: ".", with: ",")
+        return "\(ForecastHours.decimal(mb)) MB"
     }
 }
 
@@ -76,7 +80,7 @@ final class SchoolDetailViewModel: ObservableObject {
 
     func load(school: School) async {
         let schoolId = school.id
-        loading = true; errorText = nil; offlineForecast = false; offlineSince = nil
+        loading = forecast == nil; errorText = nil; offlineForecast = false; offlineSince = nil
         hasKnownProcessionary = school.hasKnownProcessionary
         processionaryAlertActive = school.processionaryAlertActive
         processionaryActiveNowSet = school.processionaryActiveNowSet
@@ -107,7 +111,7 @@ final class SchoolDetailViewModel: ObservableObject {
                 offlineSince = cached.fetchedAtMillis
                 offlineForecast = true
             } else {
-                errorText = L("Sin conexión. Conéctate a internet para ver la previsión (esta escuela no tiene previsión guardada).")
+                errorText = ErrorPresenter.friendly(error, fallback: L("error_offline"))
             }
         }
         loading = false
@@ -126,7 +130,8 @@ final class SchoolDetailViewModel: ObservableObject {
     /// Re-guarda en silencio el snapshot offline con los datos frescos ya cargados.
     func refreshOffline(school: School) async {
         guard let repo = savedSchools, let f = forecast else { return }
-        let blocks = (try? await getBlocks.invoke(schoolId: school.id)) ?? []
+        // Si las piedras no llegan, lo guardado se queda como estaba: vaciarlo sería peor que tenerlo de ayer.
+        guard let blocks = try? await getBlocks.invoke(schoolId: school.id), !blocks.isEmpty else { return }
         try? await repo.saveOffline(school: school, blocks: blocks, forecast: f)
         await ImageCache.prefetch(FotosDeEscuela.shared.urlsParaGuardar(blocks: blocks))
     }
@@ -141,8 +146,16 @@ final class SchoolDetailViewModel: ObservableObject {
     func saveOffline(school: School) async {
         guard let repo = savedSchools else { return }
         savingOffline = true
-        let blocks = (try? await getBlocks.invoke(schoolId: school.id)) ?? []
-        try? await repo.saveOffline(school: school, blocks: blocks, forecast: forecast)
+        // Sin las piedras no se da por guardada: dentro no habría mapa ni guía, y no se sabría hasta estar allí.
+        let blocks: [Block]
+        do {
+            blocks = try await getBlocks.invoke(schoolId: school.id)
+            try await repo.saveOffline(school: school, blocks: blocks, forecast: forecast)
+        } catch {
+            savingOffline = false
+            ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown")))
+            return
+        }
         // Tiles del mapa offline (mismo punto que Android): sin esto, offline el
         // mapa solo mostraba los marcadores, no el mapa de fondo, si no se había
         // visitado antes esa zona con red.
@@ -150,6 +163,7 @@ final class SchoolDetailViewModel: ObservableObject {
         // El mapa general de la GUÍA (imagen), para verla entera sin conexión.
         _ = await GuideOverviewStore.generate(schoolId: school.id, blocks: blocks)
         isSaved = true; savingOffline = false
+        ErrorPresenter.shared.show(L("fl_menu_saved"), error: false)
         // Las fotos se PREGUNTAN (paridad con Android; petición de Rodrigo
         // 2026-08-16: "que avise, así sienten que tienen el control"). Los datos
         // pesan poco y se guardan sin molestar; las fotos son casi todo el peso
@@ -171,13 +185,17 @@ final class SchoolDetailViewModel: ObservableObject {
     func descargarFotosOffline(_ oferta: OfertaFotosOffline) async {
         ofertaFotos = nil
         descargandoFotos = true
-        await ImageCache.prefetch(oferta.urls)
+        ErrorPresenter.shared.show(L("fotos_offline_dialogs_v2_guardando_las_fotos"), error: false)
+        let missing = await ImageCache.prefetch(oferta.urls)
         descargandoFotos = false
+        if missing > 0 {
+            ErrorPresenter.shared.show(missing == 1 ? L("fotos_offline_dialogs_v3_una_foto_no_se_pudo") : L("fotos_offline_dialogs_v3_fotos_no_se_pudieron_guardar", missing))
+        }
     }
 
     func removeOffline(schoolId: String) async {
         guard let repo = savedSchools else { return }
-        try? await repo.remove(id: schoolId)
+        guard await reporting(L("error_unknown"), { try await repo.remove(id: schoolId) }) != nil else { return }
         OfflineTileManager.removeFor(schoolId: schoolId)
         isSaved = false
     }
@@ -197,24 +215,29 @@ final class SchoolDetailViewModel: ObservableObject {
 
     /** Voto de utilidad (1/-1; repetir retira) y recarga: vuelve ordenado por utilidad. */
     func voteNote(_ note: Note, value: Int) async {
-        _ = try? await AppDependencies.shared.container.noteApi
-            .voteNote(noteId: note.id, value: Int32(value))
+        await reporting(L("error_unknown")) { try await AppDependencies.shared.container.noteApi.voteNote(noteId: note.id, value: Int32(value)) }
         notes = (try? await getNotes.invoke(schoolId: note.schoolId)) ?? notes
     }
 
     /// Publica una nota (texto + foto opcional) y refresca la lista. Si hay
     /// imagen, la sube a Firebase Storage y adjunta su URL.
-    func publishNote(schoolId: String, text: String, image: UIImage?) async {
+    /// Devuelve si ha salido: si no, quien escribe conserva lo escrito.
+    func publishNote(schoolId: String, text: String, image: UIImage?) async -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty, !publishing else { return false }
         publishing = true
-        var photoUrl: String?
-        if let img = image {
-            photoUrl = try? await StorageUploader.uploadNotePhoto(img, schoolId: schoolId)
+        defer { publishing = false }
+        do {
+            // Sin su foto no se manda: publicarla sin ella y sin decirlo sería perderla.
+            var photoUrl: String?
+            if let image { photoUrl = try await StorageUploader.uploadNotePhoto(image, schoolId: schoolId) }
+            _ = try await createNote.invoke(schoolId: schoolId, text: trimmed, photoUrl: photoUrl)
+        } catch {
+            ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown")))
+            return false
         }
-        _ = try? await createNote.invoke(schoolId: schoolId, text: trimmed, photoUrl: photoUrl)
         await loadNotes(schoolId: schoolId)
-        publishing = false
+        return true
     }
 
     /// Toggle optimista con revert si falla (espejo de Android).
@@ -225,7 +248,10 @@ final class SchoolDetailViewModel: ObservableObject {
             do {
                 if was { try await removeFavorite.invoke(schoolId: schoolId) }
                 else { try await addFavorite.invoke(schoolId: schoolId) }
-            } catch { isFavorite = was }
+            } catch {
+                isFavorite = was
+                ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown")))
+            }
         }
     }
 
@@ -238,7 +264,7 @@ final class SchoolDetailViewModel: ObservableObject {
                 hasKnownProcessionary = true
                 processionaryAlertActive = ProcessionarySeason.shared.isInSeason() || processionaryActiveNowSet
                 ProcessionaryOverrideStore.shared.set(schoolId: schoolId, alertActive: processionaryAlertActive)
-            } catch {}
+            } catch { ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown"))) }
         }
     }
 
@@ -252,7 +278,7 @@ final class SchoolDetailViewModel: ObservableObject {
                 processionaryAlertActive = false
                 processionaryActiveNowSet = false
                 ProcessionaryOverrideStore.shared.set(schoolId: schoolId, alertActive: false)
-            } catch {}
+            } catch { ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown"))) }
         }
     }
 
@@ -265,7 +291,7 @@ final class SchoolDetailViewModel: ObservableObject {
                 processionaryAlertActive = true
                 processionaryActiveNowSet = true
                 ProcessionaryOverrideStore.shared.set(schoolId: schoolId, alertActive: true)
-            } catch {}
+            } catch { ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown"))) }
         }
     }
 
@@ -278,7 +304,7 @@ final class SchoolDetailViewModel: ObservableObject {
                 processionaryActiveNowSet = false
                 processionaryAlertActive = hasKnownProcessionary && ProcessionarySeason.shared.isInSeason()
                 ProcessionaryOverrideStore.shared.set(schoolId: schoolId, alertActive: processionaryAlertActive)
-            } catch {}
+            } catch { ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown"))) }
         }
     }
 }

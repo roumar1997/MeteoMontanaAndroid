@@ -1,72 +1,40 @@
 import SwiftUI
 import UIKit
 
-/// Presentador GLOBAL de errores de usuario — el helper que faltaba de la
-/// regla P2.1 (ARCHITECTURE.md §2): las acciones del usuario nunca fallan en
-/// silencio. En vez de `try?` (que se traga el error), las vistas envuelven
-/// la llamada con `reporting { ... }` y, si falla, aparece un banner arriba
-/// con un mensaje entendible que se oculta solo.
-///
-/// Espejo conceptual del patrón Android (StateFlow<String?> de error + Toast).
+/// Avisos cortos de toda la app: una acción del usuario nunca falla en silencio (regla P2.1, ARCHITECTURE.md §2). En vez
+/// de `try?`, las vistas envuelven la llamada con `reporting { ... }` y, si falla, sale arriba una píldora con un mensaje
+/// entendible que se va sola. Va en la VENTANA: se ve también por encima de las hojas.
 @MainActor
-final class ErrorPresenter: ObservableObject {
+final class ErrorPresenter {
     static let shared = ErrorPresenter()
+    private weak var shown: UIView?
 
-    @Published var message: String? = nil
-
-    private var hideTask: Task<Void, Never>? = nil
-
-    func show(_ text: String) {
-        hideTask?.cancel()
-        withAnimation(.easeOut(duration: 0.2)) { message = text }
-        // P1: ADEMAS del banner SwiftUI (que las hojas presentadas tapan),
-        // un toast UIKit en la VENTANA — visible sobre sheets y covers.
-        Self.showWindowToast(text)
-        hideTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.2)) { self?.message = nil }
-        }
-    }
-
-    /// Toast UIKit anclado a la ventana activa: se ve por encima de cualquier
-    /// sheet/fullScreenCover (el overlay SwiftUI de RootView no).
-    private static func showWindowToast(_ text: String) {
-        guard let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first(where: { $0.activationState == .foregroundActive }),
-              let window = scene.keyWindow else { return }
-
-        let label = UILabel()
-        label.text = "  \u{26A0} " + text + "  "
-        label.font = .systemFont(ofSize: 13, weight: .medium)
-        label.textColor = UIColor(red: 0.10, green: 0.10, blue: 0.10, alpha: 1)
-        label.backgroundColor = UIColor(red: 0.94, green: 0.92, blue: 0.85, alpha: 1)
-        label.layer.borderColor = UIColor(red: 0.75, green: 0.33, blue: 0.17, alpha: 1).cgColor
-        label.layer.borderWidth = 1
-        label.layer.cornerRadius = 6
-        label.clipsToBounds = true
-        label.numberOfLines = 2
-        label.textAlignment = .center
-        label.alpha = 0
-
-        let maxW = window.bounds.width - 32
-        let size = label.sizeThatFits(CGSize(width: maxW, height: 80))
-        label.frame = CGRect(x: (window.bounds.width - min(size.width + 8, maxW)) / 2,
-                             y: window.safeAreaInsets.top + 8,
-                             width: min(size.width + 8, maxW), height: size.height + 14)
-        window.addSubview(label)
-        UIView.animate(withDuration: 0.2) { label.alpha = 1 }
+    /// `error: false` = un aviso normal («Los demás ven que estás aquí»), sin el triángulo.
+    func show(_ text: String, error: Bool = true) {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState == .foregroundActive }), let window = scene.keyWindow else { return }
+        shown?.removeFromSuperview()
+        let host = UIHostingController(rootView: NoticePill(text: text, error: error))
+        host.view.backgroundColor = .clear
+        host.safeAreaRegions = []
+        let width = window.bounds.width - 2 * Floating.side
+        let size = host.sizeThatFits(in: CGSize(width: width, height: 400))
+        host.view.frame = CGRect(x: (window.bounds.width - size.width) / 2, y: window.safeAreaInsets.top + 6,
+                                 width: size.width, height: size.height)
+        host.view.overrideUserInterfaceStyle = window.traitCollection.userInterfaceStyle
+        host.view.alpha = 0
+        host.view.isUserInteractionEnabled = false
+        window.addSubview(host.view)
+        shown = host.view
+        UIAccessibility.post(notification: .announcement, argument: text)
+        let view = host.view!
+        UIView.animate(withDuration: 0.2) { view.alpha = 1 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-            UIView.animate(withDuration: 0.25, animations: { label.alpha = 0 }) { _ in
-                label.removeFromSuperview()
+            UIView.animate(withDuration: 0.25, animations: { view.alpha = 0 }) { _ in
+                view.removeFromSuperview()
+                withExtendedLifetime(host) {}
             }
         }
-    }
-
-    func dismiss() {
-        hideTask?.cancel()
-        withAnimation(.easeIn(duration: 0.15)) { message = nil }
     }
 
     /// Mensaje entendible a partir de la excepción: sin red → mensaje de
@@ -94,7 +62,7 @@ final class ErrorPresenter: ObservableObject {
     }
 }
 
-/// Ejecuta una acción async que puede fallar; si falla, muestra el banner con
+/// Ejecuta una acción async que puede fallar; si falla, muestra el aviso con
 /// un mensaje amable y devuelve nil. Uso:
 ///     if let created = await reporting("No se pudo enviar el comentario", {
 ///         try await container.addLineComment.invoke(...)
@@ -110,34 +78,16 @@ func reporting<T>(_ fallback: String, _ op: () async throws -> T) async -> T? {
     }
 }
 
-/// Banner visual (estilo Cumbre: papel, borde, sin sombras). RootView lo
-/// superpone una sola vez para toda la app.
-struct ErrorBannerView: View {
-    @ObservedObject private var presenter = ErrorPresenter.shared
-
+private struct NoticePill: View {
+    let text: String
+    let error: Bool
     var body: some View {
-        if let message = presenter.message {
-            HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 13, weight: .semibold))
-                Text(message)
-                    .font(.system(size: 13, weight: .medium))
-                    .lineLimit(2)
-                Spacer(minLength: 0)
-                Button { presenter.dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
-                }
-                .accessibilityLabel("Cerrar aviso")
-            }
-            .foregroundStyle(Cumbre.ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(Cumbre.paper2)
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Cumbre.terra, lineWidth: 1))
-            .padding(.horizontal, 12)
-            .padding(.top, 4)
-            .transition(.move(edge: .top).combined(with: .opacity))
+        HStack(spacing: 8) {
+            if error { Image(systemName: "exclamationmark.triangle").font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.bad) }
+            Text(text).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Cumbre.ink).fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, 16).padding(.vertical, 11)
+        .floatingCard()
+        .padding(6)
     }
 }

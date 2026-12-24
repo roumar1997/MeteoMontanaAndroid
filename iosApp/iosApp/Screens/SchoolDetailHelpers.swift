@@ -22,45 +22,13 @@ func relativeUpdated(_ millis: Int64) -> String {
     let mins = Int(secs / 60); if mins < 60 { return L("hace %@ min", mins) }
     let hours = Int(secs / 3600); if hours < 24 { return L("hace %@ h", hours) }
     let days = Int(secs / 86400); if days < 30 { return L("hace %@ d", days) }
-    let f = DateFormatter(); f.dateFormat = "dd/MM/yy"
-    return "el \(f.string(from: date))"
+    let f = DateFormatter()
+    f.locale = Locale(identifier: LanguageManager.shared.effectiveCode)
+    f.dateStyle = .short
+    return f.string(from: date)
 }
 
-// Detalle de escuela — réplica fiel de ForecastBody.kt de Android:
-// veredicto SÍ/NO "¿PUEDO ESCALAR HOY?" + ÍNDICE, banda de roca, heatmap,
-// desglose de factores, tiempo actual, próximas 16 h, condiciones (8 celdas),
-// próximos 7 días y mejor día. Datos del GetForecastUseCase compartido.
-
-struct DirectionsButton: View {
-    let lat: Double
-    let lon: Double
-    let label: String
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        Button {
-            let g = URL(string: "comgooglemaps://?daddr=\(lat),\(lon)&directionsmode=driving")!
-            let web = URL(string: "https://www.google.com/maps/dir/?api=1&destination=\(lat),\(lon)")!
-            openURL(UIApplication.shared.canOpenURL(g) ? g : web)
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.turn.up.right.diamond")
-                Text("CÓMO LLEGAR").font(Cumbre.mono(12, .bold)).tracking(0.8)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(Cumbre.terraFill)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// Botón COMPARTIR — comparte un resumen de condiciones por el share sheet del
-/// sistema (paridad con Android, que comparte una tarjeta). De momento texto;
-/// la imagen-tarjeta es una mejora posterior.
-/// Resumen de condiciones para compartir (texto). Reutilizado por el icono del
-/// toolbar del detalle.
+/// Resumen de condiciones para compartir como texto.
 func conditionsShareSummary(_ forecast: Forecast) -> String {
     // Formato WhatsApp (los *asteriscos* son negrita allí) + nuestro enlace
     // inteligente: abre la app si la tienes, o la página con las stores si no.
@@ -90,3 +58,17 @@ struct SectionTitle: View {
 }
 
 // MARK: - Helpers
+
+/// La hoja de compartir del sistema, encima de lo que haya abierto.
+@MainActor
+func shareItems(_ items: [Any]) {
+    let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
+    guard var top = scene?.windows.first(where: \.isKeyWindow)?.rootViewController else { return }
+    while let presented = top.presentedViewController { top = presented }
+    let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    if let pop = vc.popoverPresentationController {
+        pop.sourceView = top.view
+        pop.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+    }
+    top.present(vc, animated: true)
+}

@@ -20,7 +20,8 @@ extension Note: Identifiable {}
 struct NotesSectionView: View {
     let notes: [Note]
     let publishing: Bool
-    let onPublish: (String, UIImage?) -> Void
+    /// Devuelve si ha salido; si no, lo escrito se queda en la caja.
+    let onPublish: (String, UIImage?) async -> Bool
     var onVote: (Note, Int) -> Void = { _, _ in }
     /// Ficha de escuela con pestañas: las notas SIEMPRE abiertas (la pestaña ya es el desplegable).
     var alwaysOpen = false
@@ -107,8 +108,7 @@ struct NotesSectionView: View {
                     .accessibilityLabel(L("Añadir foto"))
                     Button {
                         let text = draft; let img = pickedImage
-                        draft = ""; pickedImage = nil; pickerItem = nil
-                        onPublish(text, img)
+                        Task { if await onPublish(text, img) { draft = ""; pickedImage = nil; pickerItem = nil } }
                     } label: {
                         Group {
                             if publishing { ProgressView().tint(.white) } else { Image(systemName: "paperplane.fill").font(.system(size: 15)).foregroundStyle(.white) }

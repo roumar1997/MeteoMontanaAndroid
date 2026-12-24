@@ -150,7 +150,6 @@ struct CompareBar: View {
         }
         .padding(.leading, 4).padding(.trailing, 10).padding(.vertical, 6)
         .floatingCard().padding(.horizontal, Floating.side).padding(.vertical, 8)
-        .onAppear { AppChrome.shared.hideAssistant = true }
-        .onDisappear { AppChrome.shared.hideAssistant = false }
+        .assistantRoom(hidden: true)
     }
 }

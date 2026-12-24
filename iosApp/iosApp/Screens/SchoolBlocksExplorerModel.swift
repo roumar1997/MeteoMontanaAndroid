@@ -59,6 +59,8 @@ final class SchoolBlocksExplorerModel: ObservableObject {
     @Published var betaSource: String = "" { didSet { if betaSource != oldValue { betaLineIds = [:] } } }
     /// Cambia al tocar una altura o lo que se busca: la vista vuelve a pedir las vías.
     var betaTaskKey: String { betas.sorted().joined() + betaSource }
+    /// "BOULDER", "ROUTE" o nil (las dos).
+    @Published var discipline: String? { didSet { if discipline != oldValue { recompute() } } }
     @Published var order: Order = .repeated { didSet { if order != oldValue { recompute() } } }
     /// Panel de filtros (grado, beta, orden): plegado por defecto para que se vea antes la lista.
     @Published var filtersOpen = false
@@ -83,8 +85,22 @@ final class SchoolBlocksExplorerModel: ObservableObject {
     /// Los filtros de arriba: valen para las destacadas y para la guía.
     private var filter: LinesFilter {
         LinesFilter(query: query, grades: grades, betaHeights: betas, order: order.shared,
-                    faces: faces, excludeLineIds: onlyNotDone ? doneIds : [])
+                    faces: faces, excludeLineIds: onlyNotDone ? doneIds : [], discipline: discipline)
     }
+
+    /// Con vídeo o encadene de cualquier altura.
+    var withBeta: Bool { !betas.isEmpty }
+
+    func setWithBeta(_ on: Bool) { betas = on ? [BetaHeights.shared.ANY] : [] }
+
+    /// Los mismos filtros para el mapa: qué piedras tienen algo que encaje. Mientras baja la beta no se esconde nada.
+    var stoneFilter: StoneFilter {
+        let ready = betas.compactMap { betaLineIds[$0] }
+        return StoneFilter(grades: grades, discipline: discipline,
+                           betaLineIds: betas.isEmpty || ready.count < betas.count ? nil : ready.reduce(into: Set<String>()) { $0.formUnion($1) })
+    }
+
+    func clearStoneFilter() { grades = []; discipline = nil; betas = [] }
 
     /// Destacadas (más repetidas / mejor valoradas, según `order`) con los mismos filtros; nil = bajando beta.
     /// Se recalculan solo cuando cambian los datos o los filtros (no en cada pintado).
@@ -278,8 +294,9 @@ final class SchoolBlocksExplorerModel: ObservableObject {
             } catch is CancellationError {
                 // Cambió de chip mientras bajaba: la tarea nueva se encarga; NO se toca su selección.
             } catch {
-                // Sin conexión a medias: se quita el filtro en vez de dejar la lista vacía sin explicación.
+                // Se quita el filtro en vez de dejar la lista vacía, y se dice.
                 betas.remove(height)
+                ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("fl_beta_failed")))
             }
         }
     }

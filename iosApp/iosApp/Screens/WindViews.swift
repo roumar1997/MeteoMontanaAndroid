@@ -220,20 +220,3 @@ final class WindStreaksView: UIView {
     }
 }
 
-/// El botón «VIENTO» de arriba del mapa, junto a ORIENT.; encendido, en el color principal.
-struct WindMapButton: View {
-    @Binding var on: Bool
-    var body: some View {
-        Button { on.toggle() } label: {
-            Text(L("Viento").uppercased())
-                .font(Cumbre.mono(12, .bold)).tracking(0.6)
-                .lineLimit(1).fixedSize()
-                .foregroundStyle(on ? .white : Cumbre.terra)
-                .padding(.horizontal, 11).padding(.vertical, 9)
-                .background(on ? Cumbre.terraFill : Cumbre.bg, in: Capsule())
-                .overlay(Capsule().stroke(Cumbre.terra, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-}
