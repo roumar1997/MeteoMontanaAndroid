@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.domain.model.VideoPlatform
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockFace
 import com.meteomontana.android.domain.model.BlockLine
@@ -39,9 +40,9 @@ class StoneFacesTest {
     }
 
     @Test fun onlyWebAddressesAreVideos() {
-        assertTrue(isVideoLink(" https://youtu.be/abc "))
-        assertFalse(isVideoLink("youtu.be/abc"))
-        assertFalse(isVideoLink("https://"))
-        assertFalse(isVideoLink("https://youtu.be/abc y más texto"))
+        assertTrue(VideoPlatform.isLink(" https://youtu.be/abc "))
+        assertFalse(VideoPlatform.isLink("youtu.be/abc"))
+        assertFalse(VideoPlatform.isLink("https://"))
+        assertFalse(VideoPlatform.isLink("https://youtu.be/abc y más texto"))
     }
 }

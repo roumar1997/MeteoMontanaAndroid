@@ -89,25 +89,6 @@ fun OrientationVoteContent(summary: OrientationSummary?, onVote: (String) -> Uni
     }
 }
 
-/** Todos los grados en orden (4a, 4a+, ... 8c+): sirve para saber cuáles son contiguos. */
-internal val SUFFIXES = listOf("a", "a+", "b", "b+", "c", "c+")
-internal val ALL_GRADES = listOf("4", "5", "6", "7", "8").flatMap { n -> SUFFIXES.map { n + it } }
-
-/**
- * Qué voto queda al pulsar [g]: si ya está elegido, se quita de un voto doble (queda el otro); si es el contiguo del
- * grado elegido, el voto pasa a ser el PAR (6b/6b+, de menor a mayor); si no, es el nuevo voto.
- */
-internal fun nextGradeVote(g: String, current: String?): String {
-    val parts = gradeParts(current)
-    val gi = ALL_GRADES.indexOf(g)
-    if (gi < 0) return g
-    if (g in parts) return if (parts.size == 2) (if (parts[0] == g) parts[1] else parts[0]) else g
-    if (parts.size == 1) {
-        val pi = ALL_GRADES.indexOf(parts[0])
-        if (pi >= 0 && kotlin.math.abs(pi - gi) == 1) return if (pi < gi) parts[0] + "/" + g else g + "/" + parts[0]
-    }
-    return g
-}
 
 /** Tira horaria de sol (amarillo = al sol, azul tinta = sombra). */
 @Composable

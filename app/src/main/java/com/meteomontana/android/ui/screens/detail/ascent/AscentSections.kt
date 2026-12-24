@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import com.meteomontana.android.domain.util.GradeVotes
 import androidx.compose.ui.platform.LocalDensity
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.icons.CumbreIcons
@@ -60,7 +61,6 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.gym.Attempts
 import com.meteomontana.android.domain.model.gym.AttemptsStyleLink
 import com.meteomontana.android.domain.model.gym.StyleAttempts
-import com.meteomontana.android.ui.components.ALL_GRADES
 import com.meteomontana.android.ui.components.CumbreDropdownMenu
 import com.meteomontana.android.ui.components.FlashBrown
 import com.meteomontana.android.ui.components.FlashGoldEnd
@@ -68,10 +68,8 @@ import com.meteomontana.android.ui.components.FlashGoldStart
 import com.meteomontana.android.ui.components.OnsightBlueEnd
 import com.meteomontana.android.ui.components.OnsightBrush
 import com.meteomontana.android.ui.components.OnsightNavy
-import com.meteomontana.android.ui.components.SUFFIXES
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.FitText
-import com.meteomontana.android.ui.components.gradeParts
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.screens.detail.stone.gradeFill
 import com.meteomontana.android.ui.theme.NoFontPadding
@@ -226,14 +224,14 @@ private fun RowScope.AscentCell(
 /** El grado de la línea y sus vecinos; «Otro» los enseña todos. Se pueden elegir dos seguidos. */
 @Composable
 internal fun GradeSection(grade: String?, vote: String?, onPick: (String) -> Unit) {
-    val near = remember(grade) { nearGrades(grade) }
+    val near = remember(grade) { GradeVotes.near(grade) }
     // Un voto que no está entre los cercanos obliga a enseñarlos todos: si no, parecería que no hay ninguno.
-    var all by remember(vote == null) { mutableStateOf(gradeParts(vote).any { it !in near }) }
-    val mine = gradeParts(vote)
+    var all by remember(vote == null) { mutableStateOf(GradeVotes.parts(vote).any { it !in near }) }
+    val mine = GradeVotes.parts(vote)
     val showAll = all || near.isEmpty()
     Column(Modifier.guideTarget("ascent.grade"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AscentTitle(stringResource(R.string.fl_grade_you_give), optional = true)
-        (if (showAll) ALL_GRADES.chunked(SUFFIXES.size) else listOf(near)).forEach { row ->
+        (if (showAll) GradeVotes.ALL.chunked(GradeVotes.SUFFIXES.size) else listOf(near)).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { g -> AscentGrade(g, g in mine) { onPick(g) } }
                 if (!showAll) AscentCell(stringResource(R.string.fl_other_grade), false, SolidColor(Color.Transparent), Color.Unspecified, 1f) { all = true }

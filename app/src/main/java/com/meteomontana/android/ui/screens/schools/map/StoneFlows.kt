@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.domain.usecase.journal.StoneDiary
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.domain.usecase.contributions.ContributionOutcome
 import com.meteomontana.android.ui.components.floating.FloatingSheet
@@ -13,7 +14,6 @@ import com.meteomontana.android.ui.screens.propose.Sending
 import com.meteomontana.android.ui.screens.propose.SentSheet
 import com.meteomontana.android.ui.screens.detail.ascent.AscentHost
 import com.meteomontana.android.ui.screens.detail.ascent.PendingAscent
-import com.meteomontana.android.ui.screens.detail.ascent.ascentsByLine
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +37,6 @@ import com.meteomontana.android.ui.screens.detail.stone.StonePlace
 import com.meteomontana.android.domain.util.StoneFilter
 import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
 import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
-import com.meteomontana.android.ui.screens.detail.matchedLineIds
 import kotlinx.coroutines.launch
 
 /**
@@ -131,7 +130,7 @@ private fun OpenStone(
     val projectKeys by viewModel.projectViaKeys.collectAsStateWithLifecycle()
     val entries by viewModel.myJournal.collectAsStateWithLifecycle()
     val journal = remember(block, doneKeys, projectKeys, entries) {
-        StoneJournal(matchedLineIds(block, doneKeys), matchedLineIds(block, projectKeys), ascentsByLine(block, entries))
+        StoneJournal(StoneDiary.matchedLineIds(block, doneKeys), StoneDiary.matchedLineIds(block, projectKeys), StoneDiary.lastAscents(block, entries))
     }
     val matching = remember(block, filter) { if (filter.picksLines) block.lines.filter { filter.matches(block, it) }.map { it.id }.toSet() else null }
     var sharing by remember { mutableStateOf<StoneToShare?>(null) }

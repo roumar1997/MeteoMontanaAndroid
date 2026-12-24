@@ -31,10 +31,6 @@ import com.meteomontana.android.domain.model.HeightSplit
 // UNA vez si mide más o menos de 1,70 m (privado, en la mochilita) y sus votos se agrupan con los de su altura. Si los
 // dos grupos votan un grado muy distinto, el grado se "parte" en dos colores.
 
-/** Los grados sueltos de un grado, en minúsculas ("6b+/6c" → ["6b+", "6c"]; "6b" → ["6b"]; vacío → []). */
-fun gradeParts(grade: String?): List<String> =
-    grade?.trim()?.lowercase()?.split("/")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
-
 /** Lo justo para pintar la pastilla del grado sin abrir la hoja: cuántos votos hay y si la altura parte la opinión. */
 data class GradeBadge(val count: Int, val split: HeightSplit?, val mine: String? = null) {
     companion object {

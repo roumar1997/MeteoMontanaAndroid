@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.domain.util.GradeVotes
 import com.meteomontana.android.util.CatalogLabels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,22 +49,18 @@ import com.meteomontana.android.domain.model.GradeSummary
 import com.meteomontana.android.domain.model.OrientationSummary
 import com.meteomontana.android.domain.model.SunHours
 import com.meteomontana.android.domain.util.gradeArgb
-import com.meteomontana.android.ui.components.ALL_GRADES
 import com.meteomontana.android.ui.components.CommunityVoteViewModel
 import com.meteomontana.android.ui.components.HeightPromptCard
 import com.meteomontana.android.ui.components.HeightVoteGroups
 import com.meteomontana.android.ui.components.OrientationVoteContent
-import com.meteomontana.android.ui.components.SUFFIXES
 import com.meteomontana.android.ui.components.SunStrip
 import com.meteomontana.android.ui.components.VoteBars
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.floatingCard
-import com.meteomontana.android.ui.components.gradeParts
 import com.meteomontana.android.ui.components.hasHeightData
 import com.meteomontana.android.ui.components.heightLabel
-import com.meteomontana.android.ui.components.nextGradeVote
 import com.meteomontana.android.ui.components.EasyGrade
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
@@ -101,7 +98,7 @@ internal fun GradeVoteSheet(line: BlockLine, canVote: Boolean, votes: CommunityV
                 color = MaterialTheme.colorScheme.primary, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             )
         }
-        GradeGrid(picked, enabled) { picked = nextGradeVote(it, picked) }
+        GradeGrid(picked, enabled) { picked = GradeVotes.next(it, picked) }
     }
 }
 
@@ -121,9 +118,9 @@ internal fun gradeFill(grade: String): Color = gradeArgb(grade).let { (argb, _, 
 /** Todos los grados con su color; el elegido (o los dos) queda encendido y el resto se apaga. */
 @Composable
 internal fun GradeGrid(picked: String?, enabled: Boolean, onPick: (String) -> Unit) {
-    val mine = gradeParts(picked)
+    val mine = GradeVotes.parts(picked)
     Column(Modifier.padding(top = 6.dp).alpha(if (enabled) 1f else 0.38f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ALL_GRADES.chunked(SUFFIXES.size).forEach { row ->
+        GradeVotes.ALL.chunked(GradeVotes.SUFFIXES.size).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { g ->
                     val on = g in mine

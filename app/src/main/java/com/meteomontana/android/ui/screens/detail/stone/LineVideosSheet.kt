@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.domain.model.VideoPlatform
 import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import com.meteomontana.android.ui.components.floating.SheetField
 import com.meteomontana.android.ui.icons.CumbreIcons
@@ -113,7 +114,7 @@ internal fun LineVideosSheet(of: VideosOf, links: List<BetaLink>, myUid: String?
 private fun VideoTile(link: BetaLink, of: VideosOf, width: Dp, mine: Boolean, onDelete: () -> Unit, onReport: () -> Unit) {
     val uri = LocalUriHandler.current
     val platform = VideoPlatform.of(link.url)
-    val name = link.authorName?.takeIf { it.isNotBlank() } ?: platform.label()
+    val name = link.authorName?.takeIf { it.isNotBlank() } ?: platformLabel(platform)
     Column(Modifier.width(width)) {
         Box(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = stringResource(R.string.fl_play_video)) { runCatching { uri.openUri(link.url) } }) {
             LineCover(of, width, width * 4 / 3)
@@ -154,23 +155,11 @@ internal fun LineCover(of: VideosOf, width: Dp, height: Dp) {
     }
 }
 
-/** De dónde es un vídeo, por su dirección. */
-internal enum class VideoPlatform {
-    INSTAGRAM, YOUTUBE, OTHER;
-
-    @Composable
-    fun label(): String = when (this) { INSTAGRAM -> "Instagram"; YOUTUBE -> "YouTube"; OTHER -> stringResource(R.string.fl_video) }
-
-    companion object {
-        fun of(url: String): VideoPlatform {
-            val host = runCatching { java.net.URI(url.trim()).host?.lowercase() }.getOrNull().orEmpty().removePrefix("www.").removePrefix("m.")
-            return when {
-                host == "instagram.com" || host.endsWith(".instagram.com") -> INSTAGRAM
-                host == "youtube.com" || host == "youtu.be" || host.endsWith(".youtube.com") -> YOUTUBE
-                else -> OTHER
-            }
-        }
-    }
+@Composable
+private fun platformLabel(platform: VideoPlatform): String = when (platform) {
+    VideoPlatform.INSTAGRAM -> "Instagram"
+    VideoPlatform.YOUTUBE -> "YouTube"
+    VideoPlatform.OTHER -> stringResource(R.string.fl_video)
 }
 
 @Composable
@@ -205,7 +194,7 @@ internal fun AddVideoSheet(of: VideosOf, onAdd: (url: String, height: String?, a
     var height by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var author by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
-    val valid = isVideoLink(url)
+    val valid = VideoPlatform.isLink(url)
     val failed = stringResource(R.string.fl_video_failed)
     FloatingSheet(stringResource(R.string.fl_add_video), onDismiss, footer = {
         FloatingTextButton(stringResource(R.string.fl_add_video_button), Modifier.fillMaxWidth(), enabled = valid && !sending) {
@@ -229,9 +218,6 @@ internal fun AddVideoSheet(of: VideosOf, onAdd: (url: String, height: String?, a
     }
 }
 
-/** Mismo criterio que el servidor: solo http(s) y con dominio. */
-internal fun isVideoLink(url: String): Boolean = Regex("^https?://[^\\s/]+\\.\\S+$", RegexOption.IGNORE_CASE).matches(url.trim())
-
 /** Pegar el enlace; en cuanto vale, enseña qué se va a poner. */
 @Suppress("DEPRECATION")
 @Composable
@@ -245,7 +231,7 @@ private fun LinkBox(of: VideosOf, url: String, valid: Boolean, onChange: (String
         Row(panel, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.clip(RoundedCornerShape(14.dp))) { LineCover(of, 78.dp, 104.dp); PlatformBadge(platform, Modifier.padding(6.dp), 24.dp) }
             Column(Modifier.weight(1f)) {
-                Text(platform.label(), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 19.sp))
+                Text(platformLabel(platform), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 19.sp))
                 Text(url.trim().removePrefix("https://").removePrefix("http://").removePrefix("www."), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp))
                 Text(stringResource(R.string.fl_change_link), Modifier.clickable { onChange("") }.padding(vertical = 8.dp), color = terra, style = action)
             }

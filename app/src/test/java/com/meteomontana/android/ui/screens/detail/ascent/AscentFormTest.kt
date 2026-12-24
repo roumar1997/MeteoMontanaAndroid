@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import com.meteomontana.android.domain.util.GradeVotes
+import com.meteomontana.android.domain.usecase.journal.StoneDiary
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.JournalSession
@@ -46,27 +48,27 @@ class AscentFormTest {
     }
 
     @Test fun nearGradesAreTheOneItHasAndItsNeighbours() {
-        assertEquals(listOf("6b", "6b+", "6c"), nearGrades("6B+"))
-        assertEquals(listOf("4a", "4a+"), nearGrades("4a"))
-        assertEquals(emptyList<String>(), nearGrades("6b/6b+"))
-        assertEquals(emptyList<String>(), nearGrades(null))
+        assertEquals(listOf("6b", "6b+", "6c"), GradeVotes.near("6B+"))
+        assertEquals(listOf("4a", "4a+"), GradeVotes.near("4a"))
+        assertEquals(emptyList<String>(), GradeVotes.near("6b/6b+"))
+        assertEquals(emptyList<String>(), GradeVotes.near(null))
     }
 
     @Test fun votingTwiceRemovesItAndTheNextOneMakesAPair() {
-        assertNull(nextAscentVote("6b", "6b"))
-        assertEquals("6b/6b+", nextAscentVote("6b+", "6b"))
-        assertEquals("7a", nextAscentVote("7a", "6b"))
+        assertNull(GradeVotes.nextOptional("6b", "6b"))
+        assertEquals("6b/6b+", GradeVotes.nextOptional("6b+", "6b"))
+        assertEquals("7a", GradeVotes.nextOptional("7a", "6b"))
     }
 
     @Test fun linesWithTheSameNameKeepTheirOwnAscent() =
-        assertEquals(setOf("c"), ascentsByLine(block, listOf(entry("e", "c", "La ola"))).keys)
+        assertEquals(setOf("c"), StoneDiary.lastAscents(block, listOf(entry("e", "c", "La ola"))).keys)
 
     @Test fun oldEntriesWithoutLineAreFoundByNameAndProjectsDoNotCount() {
-        assertEquals("old", ascentsByLine(block, listOf(entry("old", null, "la ola "), entry("p", "a", status = "PROJECT")))["a"]?.id)
+        assertEquals("old", StoneDiary.lastAscents(block, listOf(entry("old", null, "la ola "), entry("p", "a", status = "PROJECT")))["a"]?.id)
     }
 
     @Test fun theLatestAscentWins() {
-        val found = ascentsByLine(block, listOf(entry("first", "a", date = "2026-01-01"), entry("last", "a", date = "2026-12-01")))
+        val found = StoneDiary.lastAscents(block, listOf(entry("first", "a", date = "2026-01-01"), entry("last", "a", date = "2026-12-01")))
         assertEquals("last", found["a"]?.id)
     }
 

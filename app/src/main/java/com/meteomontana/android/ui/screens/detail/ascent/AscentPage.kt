@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import com.meteomontana.android.domain.util.GradeVotes
 import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +75,7 @@ internal fun AscentPage(
                 Column(Modifier.fillMaxWidth().floatingCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     WhenSection(form.date, today) { form = form.copy(date = it) }
                     HowSection(form.style) { form = form.copy(style = it) }
-                    GradeSection(ascent.line.grade, vote) { form = form.copy(vote = AscentForm.Vote(nextAscentVote(it, vote))) }
+                    GradeSection(ascent.line.grade, vote) { form = form.copy(vote = AscentForm.Vote(GradeVotes.nextOptional(it, vote))) }
                 }
                 if (height.ask) HeightCard(height, needsHeight)
                 AscentFeedCard(form, canShare, flags.messageFor(FeatureKey.FEED_PUBLISH)) { form = it }
