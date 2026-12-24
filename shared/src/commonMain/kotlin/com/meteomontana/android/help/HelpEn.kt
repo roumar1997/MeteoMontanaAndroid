@@ -201,9 +201,9 @@ internal val HELP_EN: List<HelpTopic> = listOf(
                 icon = "reply"
             ),
             HelpItem(
-                "Photos, boulders and lines",
-                "With \"+\" you send photos, a boulder, a single line, a school or a meetup.",
-                icon = "camera"
+                "Send something from the app",
+                "With \"+\" you send a boulder problem or route, a school, a board problem or a meetup.",
+                icon = "plus"
             ),
             HelpItem(
                 "Offline",

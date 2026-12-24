@@ -55,7 +55,7 @@
          en español pero no en inglés (Álvaro pidió una búsqueda exhaustiva
          tras notar que "no todo cambió" la última vez que se tocó el idioma). -->
     <string name="app_name">Cumbre</string>
-    <string name="chat_message">MESSAGE</string>
+    <string name="chat_message">Message</string>
     <string name="chat_title">Messages</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_delete">Delete</string>
@@ -357,7 +357,7 @@
     <string name="welcome_scale_good">70+ go climb</string>
     <string name="welcome_scale_fair">50–69 fair</string>
     <string name="welcome_scale_bad">&lt;50 bad day</string>
-    <string name="welcome_location_note">We only use your location to sort crags by distance and centre the map. It stays on your phone.</string>
+    <string name="welcome_location_note">We only use your location to sort schools by distance and center the map. It stays on your phone.</string>
     <string name="schools_n_days">%1$d DAYS</string>
 
     <!-- School detail with tabs (2026-10-14) -->
@@ -375,7 +375,7 @@
     <string name="detail_rock_dry_caps">DRY ROCK</string>
     <string name="detail_rock_wet_caps">WET ROCK</string>
     <string name="blocks_load_failed">Couldn\'t load the boulders</string>
-    <string name="blocks_none_drawn">This crag has no drawn climbs yet.</string>
+    <string name="blocks_none_drawn">This school has no drawn climbs yet.</string>
     <string name="blocks_none_match">No climb matches those filters.</string>
     <string name="blocks_no_sector">No sector</string>
     <string name="notes_order_most_voted">Most voted</string>
@@ -420,9 +420,9 @@
     <string name="ach_onsights">%1$s onsights</string>
     <string name="ach_flash_max">Flash your top grade</string>
     <string name="ach_onsight_max">Onsight your top grade</string>
-    <string name="ach_schools">%1$s different crags</string>
+    <string name="ach_schools">%1$s different schools</string>
     <string name="ach_regions">%1$s different regions</string>
-    <string name="ach_abroad">A crag outside Spain</string>
+    <string name="ach_abroad">A school outside Spain</string>
     <string name="ach_weekends">%1$s weekends in a row</string>
     <string name="ach_days_year">%1$s days on rock in a year</string>
     <string name="ach_every_month">A full year climbing every month</string>
@@ -505,7 +505,7 @@
     <string name="sguide_clear">Clear</string>
     <string name="sguide_index">INDEX · TAP A SECTOR</string>
     <string name="sguide_unknown_face">No orientation voted yet</string>
-    <string name="sguide_whole_school">Whole crag</string>
+    <string name="sguide_whole_school">Whole school</string>
     <string name="sguide_one_sector">Just one sector</string>
     <string name="sguide_making_pdf">Preparing the PDF…</string>
     <string name="sguide_download_pdf">Download guide as PDF</string>
@@ -659,7 +659,7 @@
     <string name="gym_add_missing">Add a missing wall</string>
     <string name="gym_new_name">Name</string>
     <string name="gym_new_name_hint">Park wall…</string>
-    <string name="gym_new_place_note">Placed at the map centre · published after review</string>
+    <string name="gym_new_place_note">Placed at the map center · published after review</string>
     <string name="gym_new_kind_free">Street wall</string>
     <string name="gym_new_kind_municipal">Municipal</string>
     <string name="gym_new_kind_commercial">Commercial</string>
@@ -668,7 +668,7 @@
     <string name="mw_step1_q">Where are\nyou climbing?</string>
     <string name="mw_step2_q">What are\nyou doing?</string>
     <string name="mw_step3_q">Gear and details</string>
-    <string name="mw_place_school_hint">Search a crag or area</string>
+    <string name="mw_place_school_hint">Search a school or area</string>
     <string name="mw_no_results">No results</string>
     <string name="mw_when">When?</string>
     <string name="mw_boulder_title">Boulder</string>
@@ -713,12 +713,12 @@
     </plurals>
     <string name="gym_train_by_grade">By grade</string>
     <string name="gym_scale_easy_hard">Easy to hard</string>
-    <string name="gym_issue_scale">Colour or grade scale</string>
+    <string name="gym_issue_scale">Color or grade scale</string>
     <string name="gym_scale_title">How is difficulty shown here?</string>
-    <string name="gym_scale_colors">Colours</string>
+    <string name="gym_scale_colors">Colors</string>
     <string name="gym_scale_grades">Grades</string>
-    <string name="gym_scale_pick">Tap the colours from easy to hard</string>
-    <string name="gym_scale_need">Pick at least 2 colours</string>
+    <string name="gym_scale_pick">Tap the colors from easy to hard</string>
+    <string name="gym_scale_need">Pick at least 2 colors</string>
     <string name="gym_call">Call</string>
     <string name="gym_photo_add">Add a photo</string>
     <string name="gym_photo_own_only">Only your own photos</string>
@@ -785,7 +785,7 @@
     </plurals>
     <string name="school_rain_days">RAINS %1$s</string>
     <string name="school_rain_max">max %1$.1f mm</string>
-    <string name="schools_which_favs">Favourites</string>
+    <string name="schools_which_favs">Favorites</string>
     <string name="propose_guide_photo_title">A photo is missing</string>
     <string name="propose_guide_photo_body">Take one now or pick it from your gallery.</string>
     <string name="propose_guide_data_title">Name and grade</string>

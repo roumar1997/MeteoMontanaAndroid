@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.theme.scoreInk
 import com.meteomontana.android.ui.components.StageArrows
 import com.meteomontana.android.ui.components.StageGrip
 import com.meteomontana.android.ui.components.TodayStage
@@ -39,7 +40,6 @@ import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.scoreColor
 
 /**
  * La tarjeta de hoy sobre el mapa. Se arrastra arriba o abajo, o se usan las flechas; tocarla la pliega y despliega.
@@ -80,7 +80,7 @@ internal fun SchoolTodayCard(
 @Composable
 private fun Verdict(forecast: Forecast, stage: TodayStage, onStage: ((TodayStage) -> Unit)?) {
     val current = forecast.current
-    val color = scoreColor(current.score)
+    val color = scoreInk(current.score)
     Row(
         Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)

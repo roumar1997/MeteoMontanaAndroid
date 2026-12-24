@@ -44,7 +44,7 @@
     <string name="pf_tab_gyms">Gyms</string>
     <string name="pf_tab_data">Facts</string>
     <string name="pf_tab_boards">Boards</string>
-    <string name="pf_tab_colors">Colours</string>
+    <string name="pf_tab_colors">Colors</string>
     <string name="pf_boulders_n">Boulders · %1$d</string>
     <string name="pf_routes_n">Routes · %1$d</string>
     <string name="pf_all_years">All</string>
@@ -60,8 +60,8 @@
     <string name="pf_empty_other">They haven’t logged anything on rock yet.</string>
     <string name="pf_gym_empty_own">Log a session with “+ Session” and your grades, months and gyms will show up here.</string>
     <string name="pf_gym_empty_other">They haven’t logged any sessions yet.</string>
-    <string name="pf_gym_only_colors">Everything logged is by colour, with no grade.</string>
-    <string name="pf_by_color">%1$d by colour</string>
+    <string name="pf_gym_only_colors">Everything logged is by color, with no grade.</string>
+    <string name="pf_by_color">%1$d by color</string>
     <string name="pf_by_color_note">Gym boulders, with no grade</string>
     <string name="pf_gym_route">Gym route</string>
     <string name="pf_gym_block">Gym boulder</string>
@@ -75,7 +75,7 @@
     <string name="pf_home_gym_other">Their gym: %1$s</string>
     <string name="pf_board_empty">Nothing yet</string>
     <string name="pf_boards_all">See all boards</string>
-    <string name="pf_colors_empty">Nothing logged by colour.</string>
+    <string name="pf_colors_empty">Nothing logged by color.</string>
     <string name="pf_ascents_rock">ascents on rock</string>
     <string name="pf_days_rock">days on rock</string>
     <string name="pf_per_day">per day</string>

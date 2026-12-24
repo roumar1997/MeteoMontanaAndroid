@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.theme.scoreInk
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.meteomontana.android.util.CatalogLabels
@@ -29,14 +30,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.scoreColor
 import com.meteomontana.android.core.ui.R
 
 /** La nota en un anillo que se llena con su color (sin nota: anillo vacío y «—»). */
 @Composable
 fun ScoreRing(score: Int?, wet: Boolean = false, diameter: Dp = 58.dp) {
     // Mojada: anillo azul entero con una gota en el centro (no número); la lista dice «Mojada» al lado.
-    val color = if (wet) rainBlue() else score?.let { scoreColor(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (wet) rainBlue() else score?.let { scoreInk(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
     val track = cumbrePillBg()
     val label = score?.let { "$it, ${CatalogLabels.scoreLabel(it)}" } ?: stringResource(R.string.schools_card_no_score)
     Box(

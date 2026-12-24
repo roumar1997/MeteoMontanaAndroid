@@ -2,26 +2,8 @@ package com.meteomontana.android.presentation.assistant
 
 import com.meteomontana.android.presentation.assistant.AssistantPresenter.HitGroup
 import com.meteomontana.android.presentation.assistant.AssistantPresenter.HitSector
-import com.meteomontana.android.domain.model.AssistantBreakdown
-import com.meteomontana.android.domain.model.AssistantClarification
 import com.meteomontana.android.domain.model.AssistantRecommendation
-import com.meteomontana.android.domain.model.AssistantRestriction
-import com.meteomontana.android.domain.model.AssistantRestrictions
-import com.meteomontana.android.domain.model.GradeSummary
-import com.meteomontana.android.domain.usecase.journal.Achievement
-import com.meteomontana.android.domain.usecase.journal.GoalProgress
-import com.meteomontana.android.domain.model.AssistantSector
-import com.meteomontana.android.domain.model.AssistantStatus
-import com.meteomontana.android.domain.model.AssistantStone
-import com.meteomontana.android.domain.model.AssistantSummary
-import com.meteomontana.android.domain.model.AssistantUnderstood
-import com.meteomontana.android.domain.model.AssistantWeather
 import com.meteomontana.android.domain.model.LineSearchHit
-import com.meteomontana.android.domain.usecase.assistant.MineAnswerer
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 
 // Textos del asistente sobre resultados de búsqueda: agrupar por escuela y sector, estrellas y comparar (extensiones de AssistantPresenter).
 
@@ -94,7 +76,7 @@ fun AssistantPresenter.hitsIntro(total: Int, needsLocationForDistance: Boolean, 
 /** Aviso de que hay más resultados de los que caben en el chat; null si se ven todos. */
 fun AssistantPresenter.moreNote(total: Int, shown: Int): String? =
     if (total > shown) t("Y ${total - shown} más. Mira todos en Escuelas → Vías/Bloques.",
-        "And ${total - shown} more. See them all in Crags → Routes/Boulders.") else null
+        "And ${total - shown} more. See them all in Schools → Routes/Boulders.") else null
 
 // ── Estrellas ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -120,7 +102,7 @@ fun AssistantPresenter.rankByRating(hits: List<LineSearchHit>, minStars: Int?): 
 // ── Comparar ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 fun AssistantPresenter.compareIntro(r: AssistantRecommendation): String {
-    if (r.schools.isEmpty()) return t("No he podido comparar esas escuelas.", "I couldn't compare those crags.")
+    if (r.schools.isEmpty()) return t("No he podido comparar esas escuelas.", "I couldn't compare those schools.")
     val names = r.schools.joinToString(", ") { it.name }
     var text = t("Comparación de $names:", "Comparing $names:")
     if (r.forecastAvailable) {

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.weather
 
+import com.meteomontana.android.ui.theme.scoreInk
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -57,7 +58,6 @@ import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.scoreColor
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -112,7 +112,7 @@ private fun Verdict(title: String, current: Current, stage: TodayStage, onStage:
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
 ) {
     Row(verticalAlignment = Alignment.Bottom) {
-        Text("${current.score}", color = scoreColor(current.score), style = big(23))
+        Text("${current.score}", color = scoreInk(current.score), style = big(23))
         Text("/100", Modifier.padding(start = 1.dp, bottom = 3.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = TextStyle(fontFamily = Mono, fontSize = 9.sp, platformStyle = NoFontPadding))
     }

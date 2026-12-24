@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.theme
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
@@ -115,6 +116,11 @@ fun scoreColor(score: Int): Color = when {
     score >= 20 -> Color(0xFF7C2410)
     else        -> Color(0xFF5A1E08)
 }
+
+/** El color de una nota cuando se escribe sobre el fondo: en oscuro, aclarado para que se lea. */
+@Composable
+fun scoreInk(score: Int): Color =
+    if (MaterialTheme.colorScheme.background.luminance() > 0.5f) scoreColor(score) else lerp(scoreColor(score), Color.White, 0.42f)
 
 // El número del score se pinta SIEMPRE en blanco (igual que iOS). Antes los
 // scores 40-79 usaban texto casi negro, que sobre el naranja (40-59) no se leía.

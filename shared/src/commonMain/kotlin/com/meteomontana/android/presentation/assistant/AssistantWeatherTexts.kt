@@ -1,25 +1,10 @@
 package com.meteomontana.android.presentation.assistant
 
-import com.meteomontana.android.presentation.assistant.AssistantPresenter.HitGroup
-import com.meteomontana.android.presentation.assistant.AssistantPresenter.HitSector
 import com.meteomontana.android.domain.model.AssistantBreakdown
-import com.meteomontana.android.domain.model.AssistantClarification
 import com.meteomontana.android.domain.model.AssistantRecommendation
-import com.meteomontana.android.domain.model.AssistantRestriction
-import com.meteomontana.android.domain.model.AssistantRestrictions
-import com.meteomontana.android.domain.model.GradeSummary
-import com.meteomontana.android.domain.usecase.journal.Achievement
-import com.meteomontana.android.domain.usecase.journal.GoalProgress
 import com.meteomontana.android.domain.model.AssistantSector
-import com.meteomontana.android.domain.model.AssistantStatus
 import com.meteomontana.android.domain.model.AssistantStone
-import com.meteomontana.android.domain.model.AssistantSummary
-import com.meteomontana.android.domain.model.AssistantUnderstood
 import com.meteomontana.android.domain.model.AssistantWeather
-import com.meteomontana.android.domain.model.LineSearchHit
-import com.meteomontana.android.domain.usecase.assistant.MineAnswerer
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -148,14 +133,14 @@ fun AssistantPresenter.savedNote(createdAtMs: Long, nowMs: Long = kotlinx.dateti
 
 fun AssistantPresenter.recommendationIntro(r: AssistantRecommendation): String {
     if (r.schools.isEmpty()) {
-        return if (r.filtered) t("No he encontrado escuelas con ascensos de ese grado en la zona.", "I found no crags with climbs of that grade nearby.")
+        return if (r.filtered) t("No he encontrado escuelas con ascensos de ese grado en la zona.", "I found no schools with climbs of that grade nearby.")
         else t("No he encontrado escuelas en la zona.", "I couldn't find any schools in the area.")
     }
     // Pedido por cantidad ("las escuelas con más 7a"): no es una falta de previsión.
     if (r.byCount) return t("Las escuelas con más vías o bloques de ese grado:", "The schools with the most routes or boulders of that grade:")
     if (!r.forecastAvailable) {
         return if (r.filtered) t("Aún no hay previsión para esas fechas. Te ordeno las escuelas por número de ascensos de ese grado.",
-            "There's no forecast for those dates yet. I'm ranking crags by number of climbs of that grade.")
+            "There's no forecast for those dates yet. I'm ranking schools by number of climbs of that grade.")
         else t("Aún no hay previsión para esas fechas. Te ordeno las escuelas por número de ascensos.",
             "There's no forecast for those dates yet. I'm ranking the schools by number of climbs.")
     }

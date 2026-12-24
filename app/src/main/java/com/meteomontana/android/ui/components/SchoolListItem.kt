@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.ui.theme.scoreInk
 import com.meteomontana.android.util.CatalogLabels
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -330,7 +331,7 @@ fun DayRangeRow(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold, fontSize = 11.sp
                         ),
-                        color = scoreColor(d.score)
+                        color = scoreInk(d.score)
                     )
                 }
                 Spacer(Modifier.height(2.dp))

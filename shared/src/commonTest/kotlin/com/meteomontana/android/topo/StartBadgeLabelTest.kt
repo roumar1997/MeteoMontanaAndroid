@@ -16,10 +16,10 @@ class StartBadgeLabelTest {
     }
 
     @Test fun englishLabels() {
-        assertEquals("STAND", startBadgeLabel("PIE", english = true))
+        assertEquals("STD", startBadgeLabel("PIE", english = true))
         assertEquals("SIT", startBadgeLabel("SIT", english = true))
-        assertEquals("DYNO", startBadgeLabel("LANCE", english = true))
-        assertEquals("TRAV", startBadgeLabel("TRAV", english = true))
+        assertEquals("DYN", startBadgeLabel("LANCE", english = true))
+        assertEquals("TRV", startBadgeLabel("TRAV", english = true))
         assertNull(startBadgeLabel(null, english = true))
     }
 }

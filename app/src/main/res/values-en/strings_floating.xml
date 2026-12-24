@@ -2,8 +2,8 @@
 <resources>
     <string name="fl_tab_lines">Routes &amp; boulders</string>
     <string name="fl_tab_gyms">Gyms</string>
-    <string name="fl_search_schools">Crag, route…</string>
-    <string name="fl_search_lines">Boulder, route, rock or sector</string>
+    <string name="fl_search_schools">School, route…</string>
+    <string name="fl_search_lines">Problem, route, boulder or sector</string>
     <string name="fl_search_gyms">Search gyms</string>
     <string name="fl_only_map">Show only the map</string>
     <string name="fl_back_to_list">Back to the list</string>
@@ -34,14 +34,14 @@
     <string name="fl_distance">Distance</string>
     <string name="fl_orientation">Orientation</string>
     <string name="fl_sort">Sort by</string>
-    <string name="fl_which_schools">Which crags</string>
+    <string name="fl_which_schools">Which schools</string>
     <string name="fl_which_gyms">What to show</string>
-    <string name="fl_in_schools_one">%1$s in 1 crag</string>
-    <string name="fl_in_schools_other">%1$s in %2$d crags</string>
+    <string name="fl_in_schools_one">%1$s in 1 school</string>
+    <string name="fl_in_schools_other">%1$s in %2$d schools</string>
     <string name="fl_as_list">See as list</string>
-    <string name="fl_by_school">By crag</string>
+    <string name="fl_by_school">By school</string>
     <string name="fl_see">See %1$s</string>
-    <plurals name="fl_schools"><item quantity="one">%1$d crag</item><item quantity="other">%1$d crags</item></plurals>
+    <plurals name="fl_schools"><item quantity="one">%1$d school</item><item quantity="other">%1$d schools</item></plurals>
     <plurals name="fl_gyms"><item quantity="one">%1$d gym</item><item quantity="other">%1$d gyms</item></plurals>
     <plurals name="fl_boulders"><item quantity="one">%1$d boulder</item><item quantity="other">%1$d boulders</item></plurals>
     <plurals name="fl_routes"><item quantity="one">%1$d route</item><item quantity="other">%1$d routes</item></plurals>
@@ -52,7 +52,7 @@
     <string name="fl_sort_score">Best score</string>
     <string name="fl_sort_repeated">Most repeated</string>
     <string name="fl_beta_source">With that height</string>
-    <string name="fl_only_favorites">Favourites only</string>
+    <string name="fl_only_favorites">Favorites only</string>
     <string name="fl_climb">Type</string>
     <string name="fl_saved_offline">Offline</string>
     <string name="fl_searching">Searching…</string>
@@ -99,8 +99,8 @@
     <string name="fl_menu_here">I am here</string>
     <string name="fl_menu_leave">I am no longer here</string>
     <string name="fl_menu_share">Share</string>
-    <string name="fl_favorite">Add to favourites</string>
-    <string name="fl_unfavorite">Remove from favourites</string>
+    <string name="fl_favorite">Add to favorites</string>
+    <string name="fl_unfavorite">Remove from favorites</string>
     <string name="fl_next_days">Next days</string>
     <string name="fl_today">Today</string>
     <string name="fl_search">Search</string>

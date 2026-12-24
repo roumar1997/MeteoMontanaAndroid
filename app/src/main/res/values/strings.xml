@@ -93,7 +93,7 @@
 
     <!-- Chat -->
     <string name="chat_title">Mensajes</string>
-    <string name="chat_message">MENSAJE</string>
+    <string name="chat_message">Mensaje</string>
 
     <!-- Notifications -->
     <string name="notifications_title">Notificaciones</string>

@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.profile
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +23,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.ui.components.floating.floatingCard
@@ -44,6 +44,7 @@ internal fun MenuTitle(text: String, note: String? = null) = Column(Modifier.pad
 internal fun MenuLine() = HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
 /** Icono, qué es, un dato corto y a dónde lleva. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MenuRow(
     icon: ImageVector, label: String, onClick: () -> Unit, detail: String? = null, tint: Color = MaterialTheme.colorScheme.primary,
@@ -53,10 +54,11 @@ internal fun MenuRow(
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
 ) {
     Icon(icon, null, Modifier.size(22.dp), tint = tint)
-    Text(label, Modifier.weight(1f), color = labelColor, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp))
-    if (detail != null) Text(
-        detail, Modifier.widthIn(max = 170.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 17.sp)
-    )
+    // El dato va a la derecha si caben los dos; si no, debajo.
+    FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.padding(end = 12.dp), color = labelColor, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp))
+        if (detail != null) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 17.sp))
+    }
     trailing()
 }
 

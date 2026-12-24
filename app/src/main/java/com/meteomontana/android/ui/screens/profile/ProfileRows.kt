@@ -32,7 +32,7 @@ import java.time.LocalDate
 /** «15 oct», y con el año si no es este. */
 internal fun shortDay(iso: String, today: LocalDate = LocalDate.now()): String {
     val d = runCatching { LocalDate.parse(iso.take(10)) }.getOrNull() ?: return iso
-    val day = "${d.dayOfMonth} ${CalendarLabels.monthsShort()[d.monthValue - 1].lowercase()}"
+    val day = "${d.dayOfMonth} ${CalendarLabels.monthInDate(d.monthValue)}"
     return if (d.year == today.year) day else "$day ${d.year}"
 }
 

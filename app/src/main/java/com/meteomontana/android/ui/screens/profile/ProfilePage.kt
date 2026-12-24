@@ -82,6 +82,7 @@ internal fun ProfilePage(m: ProfilePageModel, host: ProfilePageHost, startInStat
     val pins = rememberPinMapState()
     val map = remember(pins) { ProfileMapState(pins) }
     val density = LocalDensity.current
+    var barHeight by remember { mutableStateOf(0.dp) }
     var headHeight by remember { mutableStateOf(0.dp) }
     var cardsHeight by remember { mutableStateOf(0.dp) }
     BackHandler(onlyMap) { onlyMap = false }
@@ -103,33 +104,36 @@ internal fun ProfilePage(m: ProfilePageModel, host: ProfilePageHost, startInStat
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val summary = tab == Tab.SUMMARY || m.person.locked
-        val free = maxHeight - host.bottom - headHeight - cardsHeight
+        val free = maxHeight - host.bottom - barHeight - headHeight - cardsHeight
         val measured = headHeight > 0.dp && cardsHeight > 0.dp
         val cramped = summary && !onlyMap && measured && free < MIN_MAP
         LaunchedEffect(summary, cramped, cardsHeight) { host.onBubble(if (summary && !cramped) cardsHeight else null) }
 
         ProfileMap(
-            m.journal.climbed, map, top = headHeight, bottom = if (cramped) 0.dp else host.bottom + cardsHeight, ready = summary && measured && !cramped
+            m.journal.climbed, map, top = barHeight + headHeight, bottom = if (cramped) 0.dp else host.bottom + cardsHeight, ready = summary && measured && !cramped
         )
-        if (summary) Column(Modifier.fillMaxSize().then(if (cramped) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
-            Column(
-                Modifier.fillMaxWidth().onSizeChanged { headHeight = with(density) { it.height.toDp() } }.padding(top = host.top + 6.dp).padding(horizontal = Floating.Side),
-                verticalArrangement = Arrangement.spacedBy(Floating.Gap)
-            ) {
-                host.bar()
-                if (!onlyMap) {
-                    identity()
-                    if (!m.person.locked) segmented()
+        if (summary) Column(Modifier.fillMaxSize()) {
+            // La barra de iconos se queda quieta: si no hay sitio para todo, lo que se desliza es lo de debajo.
+            Box(Modifier.fillMaxWidth().onSizeChanged { barHeight = with(density) { it.height.toDp() } }.padding(top = host.top + 6.dp).padding(horizontal = Floating.Side)) { host.bar() }
+            Column(Modifier.fillMaxWidth().weight(1f).then(if (cramped) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+                Column(
+                    Modifier.fillMaxWidth().onSizeChanged { headHeight = with(density) { it.height.toDp() } }.padding(horizontal = Floating.Side).padding(top = Floating.Gap),
+                    verticalArrangement = Arrangement.spacedBy(Floating.Gap)
+                ) {
+                    if (!onlyMap) {
+                        identity()
+                        if (!m.person.locked) segmented()
+                    }
                 }
+                Box(if (cramped) Modifier.fillMaxWidth().height(MIN_MAP) else Modifier.fillMaxWidth().weight(1f)) {
+                    if (!m.person.locked) MapButtons(m, map, onlyMap) { onlyMap = !onlyMap }
+                }
+                Column(
+                    Modifier.fillMaxWidth().onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }.padding(horizontal = Floating.Side).padding(bottom = Floating.Gap),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) { SummaryBottom(m, host.go, onlyMap) { onlyMap = false } }
+                Spacer(Modifier.height(host.bottom))
             }
-            Box(if (cramped) Modifier.fillMaxWidth().height(MIN_MAP) else Modifier.fillMaxWidth().weight(1f)) {
-                if (!m.person.locked) MapButtons(m, map, onlyMap) { onlyMap = !onlyMap }
-            }
-            Column(
-                Modifier.fillMaxWidth().onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }.padding(horizontal = Floating.Side).padding(bottom = Floating.Gap),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) { SummaryBottom(m, host.go, onlyMap) { onlyMap = false } }
-            Spacer(Modifier.height(host.bottom))
         } else StatsList(m, stats, host, identity, segmented)
     }
     if (map.picked.isNotEmpty()) SchoolsHereSheet(m, map.picked, host.go) { map.picked = emptyList() }

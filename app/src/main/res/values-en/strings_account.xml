@@ -32,10 +32,10 @@
     <string name="ac_weekend">Good weekend</string>
     <string name="ac_weekend_note">We compare your schools for the days you choose.</string>
     <string name="ac_today">Good spell today</string>
-    <string name="ac_today_note">In the morning, if a favourite has some good hours ahead. One alert a day at most.</string>
+    <string name="ac_today_note">In the morning, if a favorite has some good hours ahead. One alert a day at most.</string>
     <string name="ac_threshold">From what score</string>
     <string name="ac_dry">Dry again</string>
-    <string name="ac_dry_note">A favourite, after rain.</string>
+    <string name="ac_dry_note">A favorite, after rain.</string>
     <string name="ac_wind">Strong wind</string>
     <string name="ac_wind_note">If you have a meetup that day.</string>
     <string name="ac_days">Days to compare</string>
@@ -45,7 +45,7 @@
     <string name="ac_my_schools">Ones I choose</string>
     <string name="ac_nearby">The best ones near me</string>
     <string name="ac_radius">How far from here</string>
-    <string name="ac_schools_max">Crags, up to %1$d</string>
+    <string name="ac_schools_max">Schools, up to %1$d</string>
     <string name="ac_add_school">Add school</string>
     <string name="ac_saved_note">You can see them with no signal.</string>
     <string name="ac_none_saved">No saved schools</string>

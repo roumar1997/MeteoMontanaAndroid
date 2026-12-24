@@ -327,13 +327,13 @@ fun magnetizeStroke(
     return out.filterIndexed { i, p -> i == 0 || p != out[i - 1] }
 }
 
-/** Etiqueta corta de la marca de salida dibujada sobre la foto, o null si el tipo no se reconoce. */
+/** Etiqueta corta (tres letras: más no caben en la bolita) de la marca de salida dibujada sobre la foto, o null si el tipo no se reconoce. */
 fun startBadgeLabel(startType: String?, english: Boolean = false): String? = when (startType?.uppercase()) {
-    "PIE", "STAND"  -> if (english) "STAND" else "PIE"
+    "PIE", "STAND"  -> if (english) "STD" else "PIE"
     "SIT"           -> "SIT"
-    "SEMI"          -> if (english) "SEMI" else "SEM"
-    "LANCE", "JUMP" -> if (english) "DYNO" else "LAN"
-    "TRAV"          -> if (english) "TRAV" else "TRV"
+    "SEMI"          -> "SEM"
+    "LANCE", "JUMP" -> if (english) "DYN" else "LAN"
+    "TRAV"          -> "TRV"
     else            -> null
 }
 

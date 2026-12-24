@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import androidx.compose.ui.platform.LocalDensity
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.domain.model.JournalSession
@@ -147,29 +148,36 @@ private fun DayDialog(date: LocalDate, today: LocalDate, onPick: (LocalDate) -> 
     }) { DatePicker(state) }
 }
 
-/** A vista, flash o los intentos, en una sola fila. Nada viene elegido; tocar lo elegido lo quita. */
+/** A vista, flash o los intentos, en una sola fila (con la letra grande, en dos). Nada viene elegido; tocar lo elegido lo quita. */
 @Composable
 internal fun HowSection(value: StyleAttempts, withOnsight: Boolean = true, onChange: (StyleAttempts) -> Unit) {
     val n = value.attempts?.takeIf { !value.flash && !value.onsight }
     val ink = MaterialTheme.colorScheme.onBackground
     Column(Modifier.guideTarget("ascent.how"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AscentTitle(stringResource(R.string.fl_how), optional = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        val styles: @Composable RowScope.() -> Unit = {
             if (withOnsight) AscentCell(stringResource(R.string.ascent_onsight), value.onsight, OnsightBrush, OnsightNavy, 1.7f, CumbreIcons.Eye, OnsightBlueEnd) {
                 onChange(AttemptsStyleLink.setOnsight(value, !value.onsight))
             }
             AscentCell(stringResource(R.string.fl_flash), value.flash, Brush.horizontalGradient(listOf(FlashGoldStart, FlashGoldEnd)), FlashBrown, 1.55f, Icons.Outlined.FlashOn, FlashGoldEnd) {
                 onChange(AttemptsStyleLink.setFlash(value, !value.flash))
             }
+        }
+        val numbers: @Composable RowScope.() -> Unit = {
             Attempts.QUICK.drop(1).forEach { k ->
                 val label = pluralStringResource(R.plurals.fl_attempts, k, k)
                 AscentCell("$k", n == k, SolidColor(ink), MaterialTheme.colorScheme.background, 1f, description = label) { onChange(AttemptsStyleLink.pick(value, if (n == k) null else k)) }
             }
             ManyAttempts(n) { onChange(AttemptsStyleLink.pick(value, it)) }
         }
+        val gap = Arrangement.spacedBy(5.dp)
+        if (LocalDensity.current.fontScale < LARGE_FONT) Row(horizontalArrangement = gap) { styles(); numbers() }
+        else { Row(horizontalArrangement = gap, content = styles); Row(horizontalArrangement = gap, content = numbers) }
         Text(howText(value), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 12.sp))
     }
 }
+
+private const val LARGE_FONT = 1.15f
 
 @Composable
 private fun howText(value: StyleAttempts): String = when {

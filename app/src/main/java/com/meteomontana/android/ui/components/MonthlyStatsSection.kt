@@ -1,6 +1,8 @@
 package com.meteomontana.android.ui.components
 
 
+import com.meteomontana.android.ui.components.floating.FitText
+import com.meteomontana.android.ui.theme.scoreInk
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import com.meteomontana.android.ui.components.floating.Floating
@@ -98,12 +100,9 @@ private fun MonthBar(name: String, score: Int) {
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontFamily = Mono, fontWeight = FontWeight.Bold
             ),
-            color = scoreColor(score),
+            color = scoreInk(score),
             modifier = Modifier.width(32.dp))
-        Text(labelFor(score),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(64.dp))
+        FitText(labelFor(score), MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.typography.labelMedium, Modifier.width(64.dp))
     }
 }
 

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.assistant
 
+import com.meteomontana.android.ui.theme.scoreInk
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.presentation.assistant.AssistantPresenter
 import com.meteomontana.android.presentation.assistant.*
@@ -171,7 +172,7 @@ private fun AssistantDayCell(day: AssistantDay, presenter: AssistantPresenter, w
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         MonoText(presenter.dayLabel(day.date), 9, MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("${day.score}", color = scoreColor(day.score), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text("${day.score}", color = scoreInk(day.score), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         MonoText(if (day.rainy) words.rain else words.dry, 9, if (day.rainy) Rain else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -389,7 +390,7 @@ private fun ClimbingRow(w: AssistantWeather, p: AssistantPresenter, words: Assis
     val c = w.climbing
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(width = 44.dp, height = 32.dp).border(1.dp, scoreColor(c.score), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-            Text("${c.score}", color = scoreColor(c.score), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("${c.score}", color = scoreInk(c.score), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(words.forClimbing(c.label), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)

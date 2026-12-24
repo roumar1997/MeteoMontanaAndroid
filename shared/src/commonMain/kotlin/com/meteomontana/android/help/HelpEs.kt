@@ -201,9 +201,9 @@ internal val HELP_ES: List<HelpTopic> = listOf(
                 icon = "reply"
             ),
             HelpItem(
-                "Fotos, piedras y vías",
-                "Con el «+» mandas fotos, una piedra, una sola vía, una escuela o una quedada.",
-                icon = "camera"
+                "Mandar algo de la app",
+                "Con el «+» mandas un bloque o una vía, una escuela, un bloque de board o una quedada.",
+                icon = "plus"
             ),
             HelpItem(
                 "Sin conexión",

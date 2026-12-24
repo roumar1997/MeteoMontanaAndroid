@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -65,13 +63,14 @@ import com.meteomontana.android.ui.theme.softTerraColor
 private val IdentityShape = RoundedCornerShape(24.dp)
 
 /** Quién es: foto con su aureola, nombre, a quién sigue y quién le sigue, y su título. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProfileIdentityCard(
     p: ProfilePerson, rewards: UserRewards?, onFollowing: () -> Unit, onFollowers: () -> Unit, onTitle: () -> Unit, onPhotoChanged: () -> Unit,
     modifier: Modifier = Modifier
 ) = Row(
     modifier.fillMaxWidth().shadow(4.dp, IdentityShape, clip = false).clip(IdentityShape).background(MaterialTheme.colorScheme.background)
-        .height(IntrinsicSize.Min).heightIn(min = 104.dp),
+        .heightIn(min = 104.dp),
     verticalAlignment = Alignment.CenterVertically
 ) {
     // El efecto de la foto (hadas, dragones) sale del círculo: este hueco es para él.
@@ -82,7 +81,7 @@ internal fun ProfileIdentityCard(
             VerifiedCheck(p.uid, 18.dp)
         }
         Text("@${p.handle}", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, style = identityText())
-        Row(Modifier.guideTarget("profile.follows"), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        FlowRow(Modifier.guideTarget("profile.follows"), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             FollowCount(p.following, stringResource(R.string.pf_following), !p.locked, onFollowing)
             FollowCount(p.followers, stringResource(R.string.pf_followers), !p.locked, onFollowers)
         }

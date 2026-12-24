@@ -7,14 +7,13 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.usecase.journal.Achievement
 import com.meteomontana.android.domain.usecase.journal.AchievementKind
 import com.meteomontana.android.domain.usecase.journal.AchievementTier
-import com.meteomontana.android.ui.theme.Ok
 
 /** Color de cada dificultad: gris, verde, azul, morado y dorado. */
 @Composable
 fun tierColor(tier: AchievementTier): Color = when (tier) {
     AchievementTier.COMMON -> MaterialTheme.colorScheme.onSurfaceVariant
-    AchievementTier.UNCOMMON -> Ok
-    AchievementTier.RARE -> com.meteomontana.android.ui.theme.Rain
+    AchievementTier.UNCOMMON -> okColor()
+    AchievementTier.RARE -> rainBlue()
     AchievementTier.EPIC -> Color(0xFF8B5CF6)
     AchievementTier.LEGENDARY -> com.meteomontana.android.ui.theme.Warn
 }

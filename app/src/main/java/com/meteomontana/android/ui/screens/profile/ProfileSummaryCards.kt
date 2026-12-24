@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.theme.scoreInk
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +47,6 @@ import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.scoreColor
 
 /** Las tarjetas del Resumen, encima del mapa: cuánto ha hecho, en qué anda y a dónde seguir. */
 @Composable
@@ -108,7 +108,7 @@ private fun BestToday(m: ProfilePageModel, projects: List<JournalSession>) {
     val score = m.journal.places.score(best.schoolId!!).takeIf { m.person.own }
     CardLine(
         if (score != null) stringResource(R.string.pf_school_today, name, score) else name,
-        if (score != null) scoreColor(score) else MaterialTheme.colorScheme.onSurfaceVariant, bold = score != null
+        if (score != null) scoreInk(score) else MaterialTheme.colorScheme.onSurfaceVariant, bold = score != null
     )
 }
 
@@ -135,10 +135,12 @@ private fun RowScope.PhotoCard(e: JournalSession?, m: ProfilePageModel, label: S
 }
 
 @Composable
-private fun CardTitle(text: String) = Text(
-    text, color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis,
-    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, lineHeight = 17.sp, platformStyle = NoFontPadding)
-)
+private fun CardTitle(text: String) {
+    val style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, lineHeight = 17.sp, platformStyle = NoFontPadding)
+    val ink = MaterialTheme.colorScheme.onBackground
+    // Una palabra sola se encoge: en dos líneas se partiría por la mitad.
+    if (' ' !in text.trim()) FitText(text, ink, style) else Text(text, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis, style = style)
+}
 
 @Composable
 private fun CardLine(text: String, color: androidx.compose.ui.graphics.Color, bold: Boolean) = Text(

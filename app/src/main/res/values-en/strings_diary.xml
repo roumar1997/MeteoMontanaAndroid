@@ -43,7 +43,7 @@
     <string name="dy_order_cats">What goes first</string>
     <string name="dy_order_cats_note">Others will see it in this order.</string>
     <string name="dy_order_gyms">Gyms</string>
-    <string name="dy_order_gyms_note">Favourites go first until you sort them yourself.</string>
+    <string name="dy_order_gyms_note">Favorites go first until you sort them yourself.</string>
     <string name="dy_move_up">Move %1$s up</string>
     <string name="dy_move_down">Move %1$s down</string>
     <string name="bd_lead_one">1 boulder across all of them. It doesn’t matter which gym.</string>
@@ -90,7 +90,7 @@
     <string name="wk_pick">Choose a gym</string>
     <string name="wk_pick_detail">Or boards without a gym</string>
     <string name="wk_where">Where did you train?</string>
-    <string name="wk_where_note">Choose the gym and its colours or grades will show up here.</string>
+    <string name="wk_where_note">Choose the gym and its colors or grades will show up here.</string>
     <string name="wk_how">How</string>
     <string name="wk_route">Route</string>
     <string name="wk_reps">Repeats</string>

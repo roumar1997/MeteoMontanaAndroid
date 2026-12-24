@@ -111,7 +111,7 @@ fun RangeDayScoreDto.toDomain() = com.meteomontana.android.domain.model.RangeDay
 
 // Block
 fun BlockDto.toDomain() = Block(
-    id = id, schoolId = schoolId, type = type, name = name, lat = lat, lon = lon,
+    id = id, schoolId = schoolId, type = type, name = name.trim(), lat = lat, lon = lon,
     photoPath = photoPath, description = description, createdByUid = createdByUid,
     createdAt = createdAt, lines = lines.map { it.toDomain(photoPath) },
     sectorBlockId = sectorBlockId,
@@ -122,7 +122,7 @@ fun BlockDto.toDomain() = Block(
 )
 
 fun BlockLineDto.toDomain(coverPhoto: String? = null) =
-    BlockLine(id, name, grade, startType, linePath, sortOrder, photoPath ?: coverPhoto, faceOrder, avgStars, myStars, description, variant)
+    BlockLine(id, name.trim(), grade, startType, linePath, sortOrder, photoPath ?: coverPhoto, faceOrder, avgStars, myStars, description, variant)
 
 fun BetaLinkDto.toDomain() = com.meteomontana.android.domain.model.BetaLink(
     id = id, blockId = blockId, lineId = lineId, url = url,

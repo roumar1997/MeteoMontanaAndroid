@@ -20,7 +20,7 @@ fun formatDayMonth(iso: String): String {
     return "$day ${monthNames().getOrElse(month - 1) { "?" }}"
 }
 
-fun monthNames() = CalendarLabels.monthsShort().map { it.lowercase() }
+fun monthNames() = (1..12).map(CalendarLabels::monthInDate)
 
 /** «Jue 24»; si cae lejos, también el mes: «Jue 24 feb». */
 fun formatWeekday(iso: String, today: java.time.LocalDate = java.time.LocalDate.now()): String {

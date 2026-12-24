@@ -151,7 +151,7 @@ object GuideCatalog {
             GuideStep("schools.filters", "Narrow the list",
                 "Pick distance, rock and style. With \"Today\" you mark up to 5 days to compare a range and see where it rains."),
             GuideStep("schools.map", "Everything on a map",
-                "It is always behind the list. Here you see it whole, with each school in the colour of its score.")
+                "It is always behind the list. Here you see it whole, with each school in the color of its score.")
         ),
         "detail" to listOf(
             GuideStep("detail.hoy", "Today at a glance",
@@ -195,7 +195,7 @@ object GuideCatalog {
         ),
         "detail_weather" to listOf(
             GuideStep("detail_weather.heat", "The day at a glance",
-                "The colour bar runs hour by hour: green, climb; red, better not."),
+                "The color bar runs hour by hour: green, climb; red, better not."),
             GuideStep("detail_weather.now", "Right now",
                 "Humidity, wind, rain over the last 24 hours and cloud."),
             GuideStep("detail_weather.days", "The next days",
@@ -210,8 +210,8 @@ object GuideCatalog {
         "weather" to listOf(
             GuideStep("weather.toggle", "Weather and radar",
                 "Weather is the climbing forecast; Radar shows today's and yesterday's rain on the map."),
-            GuideStep("weather.chips", "Your spot or your favourites",
-                "Your location and your favourite schools. You can also tap any school on the map.")
+            GuideStep("weather.chips", "Your spot or your favorites",
+                "Your location and your favorite schools. You can also tap any school on the map.")
         ),
         "community" to listOf(
             GuideStep("community.tabs", "Three views",

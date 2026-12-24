@@ -8,18 +8,13 @@ import com.meteomontana.android.domain.model.AssistantRestrictions
 import com.meteomontana.android.domain.model.GradeSummary
 import com.meteomontana.android.domain.usecase.journal.Achievement
 import com.meteomontana.android.domain.usecase.journal.GoalProgress
-import com.meteomontana.android.domain.model.AssistantSector
 import com.meteomontana.android.domain.model.AssistantStatus
-import com.meteomontana.android.domain.model.AssistantStone
 import com.meteomontana.android.domain.model.AssistantSummary
 import com.meteomontana.android.domain.model.AssistantUnderstood
-import com.meteomontana.android.domain.model.AssistantWeather
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.usecase.assistant.MineAnswerer
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 
 /** Cómo se muestran los valores del catálogo (roca, región, orientación): cambian con el idioma de la app. */
 interface AssistantLabels {
@@ -46,10 +41,10 @@ class AssistantPresenter(lang: String, internal val labels: AssistantLabels) {
     fun message(status: AssistantStatus): String? = when (status) {
         AssistantStatus.OUT_OF_SCOPE -> t(
             "Solo puedo ayudarte con escuelas, bloques, vías y el tiempo para escalar.",
-            "I can only help with crags, boulders, routes and climbing weather.")
+            "I can only help with schools, boulders, routes and climbing weather.")
         AssistantStatus.UNAVAILABLE -> t(
             "Ahora mismo no puedo responder. Puedes usar los filtros de la pestaña Escuelas.",
-            "I can't answer right now. You can use the filters in the Crags tab.")
+            "I can't answer right now. You can use the filters in the Schools tab.")
         AssistantStatus.USER_LIMIT -> t(
             "Has llegado al límite de preguntas de hoy. Mañana podrás volver a usarme.",
             "You've reached today's question limit. You can use me again tomorrow.")
@@ -67,11 +62,11 @@ class AssistantPresenter(lang: String, internal val labels: AssistantLabels) {
 
     /** Qué preguntar al usuario cuando falta o no se encontró una escuela/sector. */
     fun clarification(c: AssistantClarification): String = when (c.kind) {
-        "NEEDS_SCHOOL" -> t("¿De qué escuela hablas?", "Which crag do you mean?")
+        "NEEDS_SCHOOL" -> t("¿De qué escuela hablas?", "Which school do you mean?")
         "SCHOOL_NOT_FOUND" -> t("No encuentro esa escuela. ¿Puedes escribir su nombre de otra forma?",
-            "I can't find that crag. Could you write its name another way?")
+            "I can't find that school. Could you write its name another way?")
         "SCHOOL_AMBIGUOUS" -> t("¿A cuál de estas te refieres?", "Which of these do you mean?")
-        "NEEDS_TWO_SCHOOLS" -> t("¿Con qué otra escuela quieres compararla?", "Which other crag do you want to compare it with?")
+        "NEEDS_TWO_SCHOOLS" -> t("¿Con qué otra escuela quieres compararla?", "Which other school do you want to compare it with?")
         "NEEDS_LOCATION" -> t("Necesito saber dónde estás. Activa la ubicación o dime el nombre del sitio.",
             "I need to know where you are. Turn on location or tell me the place.")
         "PLACE_NOT_FOUND" -> t("No encuentro ese sitio en el mapa. ¿Puedes decirlo de otra forma (pueblo, ciudad o provincia)?",
@@ -79,10 +74,10 @@ class AssistantPresenter(lang: String, internal val labels: AssistantLabels) {
         "NEEDS_HOME" -> t("Aún no sé dónde vives. Cuando estés en casa, dime «guarda aquí como mi casa».",
             "I don't know where you live yet. When you're at home, tell me \"save here as my home\".")
         "SECTOR_NOT_FOUND" ->
-            if (c.options.isEmpty()) t("Esa escuela no tiene sectores.", "That crag has no sectors.")
-            else t("No encuentro ese sector. Estos son los de la escuela:", "I can't find that sector. These are the crag's sectors:")
+            if (c.options.isEmpty()) t("Esa escuela no tiene sectores.", "That school has no sectors.")
+            else t("No encuentro ese sector. Estos son los de la escuela:", "I can't find that sector. These are the school's sectors:")
         else -> t("Ahora mismo no puedo responder. Puedes usar los filtros de la pestaña Escuelas.",
-            "I can't answer right now. You can use the filters in the Crags tab.")
+            "I can't answer right now. You can use the filters in the Schools tab.")
     }
 
     // ── Chips con lo entendido ────────────────────────────────────────────────────────────────────────────────────
@@ -145,7 +140,7 @@ class AssistantPresenter(lang: String, internal val labels: AssistantLabels) {
     fun morningAlertAlready() = t("El aviso de cada mañana ya estaba activado.", "The morning alert was already on.")
     fun morningAlertDone() = t(
         "Hecho: cada mañana, entre las 7 y las 11, te aviso si alguna favorita tiene buen día. Necesitas tener escuelas en favoritas.",
-        "Done: every morning, between 7 and 11, I'll tell you if a favourite has a good day. You need crags in your favourites.")
+        "Done: every morning, between 7 and 11, I'll tell you if a favourite has a good day. You need schools in your favourites.")
     fun meetupOpening() = t("Abriendo la quedada para que la revises y la crees.", "Opening the meetup so you can review and create it.")
     fun meetupTime(time: String) = t("Quedamos a las $time.", "Meeting at $time.")
 
@@ -317,7 +312,7 @@ class AssistantPresenter(lang: String, internal val labels: AssistantLabels) {
             else t("En $school hay $active restricciones en vigor para $period:", "At $school there are $active restrictions in force for $period:")
         }
         if (active == 0) return t("No tengo restricciones en vigor para $period en las ${r.schoolsChecked} escuelas de la zona. Mira los carteles al llegar.",
-            "I have no restrictions in force for $period at the ${r.schoolsChecked} crags in the area. Check the signs when you arrive.")
+            "I have no restrictions in force for $period at the ${r.schoolsChecked} schools in the area. Check the signs when you arrive.")
         return if (active == 1) t("Hay 1 restricción en vigor en la zona para $period:", "There is 1 restriction in force in the area for $period:")
         else t("Hay $active restricciones en vigor en la zona para $period:", "There are $active restrictions in force in the area for $period:")
     }
@@ -363,7 +358,7 @@ class AssistantPresenter(lang: String, internal val labels: AssistantLabels) {
 
     fun tripIntro(plan: List<TripDay>): String {
         val first = plan.firstOrNull() ?: return t("Aún no hay previsión para esos días. Estas son las escuelas que mejor encajan:",
-            "There's no forecast for those days yet. These are the crags that fit best:")
+            "There's no forecast for those days yet. These are the schools that fit best:")
         if (plan.map { it.schoolId }.toSet().size == 1) return t("Para esos ${plan.size} días, lo mejor es quedarte en ${first.schoolName}:",
             "For those ${plan.size} days, your best bet is to stay at ${first.schoolName}:")
         return t("Tu plan para ${plan.size} días, con el mejor sitio de cada día:", "Your plan for ${plan.size} days, with the best place each day:")

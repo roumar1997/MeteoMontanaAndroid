@@ -89,7 +89,7 @@
     <string name="chat_filter_new">Unread</string>
     <string name="chat_filter_meetups">Meetups and groups</string>
     <string name="chat_filter_places">Schools and gyms</string>
-    <string name="chat_people_now">With people now, within 50 km, and your favourites</string>
+    <string name="chat_people_now">With people now, within 50 km, and your favorites</string>
     <string name="chat_no_messages">No messages yet</string>
     <string name="chat_delete_title">Delete conversation</string>
     <string name="chat_delete_note">It is only deleted for you.</string>
