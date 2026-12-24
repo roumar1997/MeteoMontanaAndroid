@@ -75,7 +75,7 @@ struct AdminEditApproveSheet: View {
                     Text("Retoca lo que haga falta (nombres, grados, variantes, líneas) y aprueba con tus cambios. El autor sigue siendo quien lo propuso.")
                         .font(.system(size: 13)).foregroundStyle(Cumbre.ink3)
                     ForEach(blocks.indices, id: \.self) { i in
-                        StoneLineForm(number: i + 1, line: $blocks[i], onClose: { hideKeyboard() },
+                        StoneLineForm(line: $blocks[i],
                                       onDelete: blocks.count > 1 ? { blocks.remove(at: i) } : nil)
                     }
                     if !faces.isEmpty {
@@ -130,7 +130,9 @@ struct AdminEditApproveSheet: View {
             }
             .fullScreenCover(isPresented: $showTopo) {
                 let lines = faceBlocksBinding
-                TopoDrawingPage(face: BoulderFaceForm(existingPhoto: facePhoto, blocks: lines.wrappedValue), first: 0, number: { $0 + 1 }) { lines.wrappedValue = $0 }
+                LinesBoard(face: BoulderFaceForm(existingPhoto: facePhoto, blocks: lines.wrappedValue), first: 0, number: { $0 + 1 }, title: L("pr_draw"), done: L("pr_done"),
+                           onBack: { showTopo = false }, onChange: { lines.wrappedValue = $0 }) { EmptyView() }
+                    .preferredColorScheme(.dark)
             }
         }
     }

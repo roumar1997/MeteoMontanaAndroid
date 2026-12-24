@@ -14,7 +14,7 @@ struct FieldLabel: View {
     }
 }
 
-/// Qué se quiere proponer: arriba lo que se añade; abajo, lo que está mal.
+/// Qué se quiere proponer: añadir una de tres cosas o corregir lo que esté mal, que se elige después en el mapa.
 struct ProposeChooseSheet: View {
     /// Quedó una piedra a medias en este móvil.
     let hasDraft: Bool
@@ -22,26 +22,105 @@ struct ProposeChooseSheet: View {
     var body: some View {
         FloatingSheet(title: L("pr_title"), subtitle: L("pr_subtitle")) {
             VStack(spacing: 8) {
-                if hasDraft { option(.resume, "pencil", "pr_resume") }
-                FieldLabel(L("pr_group_add")).padding(.bottom, -6)
-                option(.photo, "camera", "pr_from_photo")
-                option(.stone, "mountain.2", "pr_stone")
-                option(.parking, "parkingsign", "pr_parking")
-                option(.sector, "signpost.right", "pr_sector")
-                FieldLabel(L("pr_group_fix")).padding(.bottom, -6)
-                option(.position, "mappin", "pr_fix_position")
-                option(.name, "pencil", "pr_fix_name")
-                option(.style, "slider.horizontal.3", "pr_fix_style")
+                if hasDraft { OptionCard(icon: "pencil", title: L("pr_resume"), detail: L("pr_resume_note")) { onPick(.resume) } }
+                HStack(spacing: 8) {
+                    tile("mountain.2", "pr_stone") { onPick(.stone) }
+                    tile("parkingsign", "pr_parking") { onPick(.parking) }
+                    tile("signpost.right", "pr_sector") { onPick(.sector) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                OptionCard(icon: "pencil", title: L("pr_correct"), detail: L("pr_correct_note")) { onPick(.correct) }
             }
-            .padding(.top, 6)
+            .padding(.top, 10)
         }
     }
-    private func option(_ choice: ProposeChoice, _ icon: String, _ key: String) -> some View {
-        OptionCard(icon: icon, title: L(key), detail: L(key + "_note")) { onPick(choice) }
+
+    private func tile(_ icon: String, _ key: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 20)).foregroundStyle(Cumbre.onSoftTerra).frame(width: 46, height: 46).background(Cumbre.softTerra, in: Circle())
+                Text(L(key)).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink).multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 6).padding(.vertical, 16).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: Floating.cardRadius, style: .continuous)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
-enum ProposeChoice { case resume, photo, stone, parking, sector, position, name, style }
+enum ProposeChoice { case resume, stone, parking, sector, correct }
+
+/// La foto, lo primero: coloca la piedra y encima se dibujan sus líneas. También se puede sin ella.
+struct StonePhotoSheet: View {
+    let onCamera: () -> Void
+    let onGallery: () -> Void
+    let onWithout: () -> Void
+    var body: some View {
+        FloatingSheet(title: L("pr_photo_first"), subtitle: L("pr_photo_first_note")) {
+            VStack(spacing: 8) {
+                OptionCard(icon: "camera", title: L("photo_source_camera"), action: onCamera)
+                OptionCard(icon: "photo.on.rectangle", title: L("photo_source_gallery"), action: onGallery)
+                WideButton(L("pr_without_photo"), look: .soft, action: onWithout)
+            }
+            .padding(.top, 10)
+        }
+    }
+}
+
+/// Ya hay piedras ahí mismo. Solo pregunta: se puede seguir igual.
+struct SameStoneSheet: View {
+    let at: CLLocationCoordinate2D
+    let stones: [Block]
+    let onThis: (Block) -> Void
+    let onAnother: () -> Void
+    var body: some View {
+        FloatingSheet(title: L("pr_same"), subtitle: L("pr_same_note")) {
+            VStack(spacing: 8) {
+                ForEach(stones, id: \.id) { s in
+                    let m = Int(StonePlace.shared.meters(fromLat: at.latitude, fromLon: at.longitude, lat: s.lat, lon: s.lon))
+                    OptionCard(icon: "mountain.2", title: stoneName(s.name), detail: L("pr_same_at", m, LP("pr_lines_count", s.lines.count))) { onThis(s) }
+                }
+            }
+            .padding(.top, 10)
+        } footer: { WideButton(L("pr_same_no"), action: onAnother) }
+    }
+}
+
+/// Qué le pasa a lo que se ha tocado. Una piedra se llama por su número, así que lo que se corrige son sus líneas.
+struct FixSheet: View {
+    let block: Block
+    let onMove: () -> Void
+    let onLines: () -> Void
+    let onName: () -> Void
+    var body: some View {
+        FloatingSheet(title: block.placeName, subtitle: L("pr_whats_wrong")) {
+            VStack(spacing: 8) {
+                OptionCard(icon: "mappin", title: L("pr_fix_place"), detail: L("pr_fix_place_note"), action: onMove)
+                if block.isStone { OptionCard(icon: "pencil", title: L("pr_fix_lines"), detail: L("pr_fix_lines_note"), action: onLines) }
+                else { OptionCard(icon: "pencil", title: L("pr_fix_place_name"), detail: L("pr_fix_name_note"), action: onName) }
+            }
+            .padding(.top, 10)
+        }
+    }
+}
+
+/// Lo que puede estar mal de la escuela entera.
+struct FixSchoolSheet: View {
+    let name: String
+    let onMove: () -> Void
+    let onName: () -> Void
+    let onStyle: () -> Void
+    var body: some View {
+        FloatingSheet(title: name, subtitle: L("pr_whats_wrong")) {
+            VStack(spacing: 8) {
+                OptionCard(icon: "pencil", title: L("pr_fix_name"), detail: L("pr_fix_name_note"), action: onName)
+                OptionCard(icon: "slider.horizontal.3", title: L("pr_fix_style"), detail: L("pr_fix_style_note"), action: onStyle)
+                OptionCard(icon: "mappin", title: L("pr_fix_place"), detail: L("pr_fix_place_note"), action: onMove)
+            }
+            .padding(.top, 10)
+        }
+    }
+}
 
 /// Mandar una propuesta: qué está pasando y, si falla, por qué.
 @MainActor
@@ -180,28 +259,34 @@ struct PlaceDetailsSheet: View {
     private var request: ContributionRequest { proposal(kind.rawValue, at: at, name: name, notes: notes) }
 }
 
-/// El nombre de la escuela está mal: lo que pone hoy y, debajo, lo que se propone.
-struct SchoolNameSheet: View {
+/// Un nombre está mal: lo que pone hoy y, debajo, lo que se propone. `block` nil = el de la escuela.
+struct NameSheet: View {
     let school: School
+    let block: Block?
     let onSent: (Bool) -> Void
     @State private var name: String
     @StateObject private var sending = ProposalSending()
+    private let current: String
 
-    init(school: School, onSent: @escaping (Bool) -> Void) {
+    init(school: School, block: Block? = nil, onSent: @escaping (Bool) -> Void) {
         self.school = school
+        self.block = block
         self.onSent = onSent
-        _name = State(initialValue: school.name)
+        current = (block?.name ?? school.name).trimmingCharacters(in: .whitespaces)
+        _name = State(initialValue: current)
     }
 
     var body: some View {
         let clean = name.trimmingCharacters(in: .whitespaces)
-        FloatingSheet(title: L("pr_fix_name")) {
-            NowText(school.name)
+        FloatingSheet(title: L(block == nil ? "pr_fix_name" : "pr_fix_place_name")) {
+            NowText(current.isEmpty ? L("pr_unknown") : current)
             FieldLabel(L("pr_proposed"))
             SheetField(L("pr_name"), text: $name)
         } footer: {
-            SendFooter(sending: sending, enabled: !clean.isEmpty && clean != school.name.trimmingCharacters(in: .whitespaces)) {
-                sending.send(proposal("SCHOOL_NAME_CORRECTION", at: school.coordinate, name: name), schoolId: school.id, done: onSent)
+            SendFooter(sending: sending, enabled: !clean.isEmpty && clean != current) {
+                let request = block.map { proposal("BLOCK_NAME_CORRECTION", at: .init(latitude: $0.lat, longitude: $0.lon), name: name, targetId: $0.id) }
+                    ?? proposal("SCHOOL_NAME_CORRECTION", at: school.coordinate, name: name)
+                sending.send(request, schoolId: school.id, done: onSent)
             }
         }
     }
@@ -260,9 +345,22 @@ private struct NowText: View {
 /// Enviada, publicada (personas de confianza) o guardada hasta que haya cobertura.
 struct ProposalSentSheet: View {
     let queued: Bool
+    /// Lo de quien es de confianza sale sin revisar; una escuela nueva, nunca.
+    var direct = ContributionOutcome.shared.publishedDirectly
+    /// Era una piedra nueva: se ofrece poner otra al lado.
+    var onAnother: (() -> Void)?
+    let onMyProposals: () -> Void
     let onClose: () -> Void
     var body: some View {
-        let key = queued ? "pr_queued" : ContributionOutcome.shared.publishedDirectly ? "pr_published" : "pr_sent"
-        FloatingSheet(title: L(key)) { SheetNote(L(key + "_note")) } footer: { WideButton(L("pr_ok"), action: onClose) }
+        let key = queued ? "pr_queued" : direct ? "pr_published" : "pr_sent"
+        FloatingSheet(title: L(key)) { SheetNote(L(key + "_note")) } footer: {
+            VStack(spacing: 8) {
+                if let onAnother { WideButton(L("pr_another"), icon: "plus", action: onAnother) }
+                WeightedRow(spacing: 8) {
+                    WideButton(L("pr_my_proposals"), look: .soft, action: onMyProposals).rowWeight(1.3)
+                    WideButton(L("pr_ok"), look: onAnother == nil ? .primary : .soft, action: onClose).rowWeight(1)
+                }
+            }
+        }
     }
 }

@@ -28,6 +28,7 @@ struct SchoolListView: View {
     @State private var gymTarget: GymNavTarget?
     /// «Una piedra, desde una foto»: el selector de fotos está abierto.
     @State private var stonePhoto = false
+    @State private var showsProposals = false
     @FocusState private var searching: Bool
 
     private static let madrid = CLLocationCoordinate2D(latitude: 40.4168, longitude: -3.7038)
@@ -61,6 +62,7 @@ struct SchoolListView: View {
                         .onAppear { assistant.contextSchoolId = target.school.id }
                         .onDisappear { assistant.contextSchoolId = nil }
                 }
+                .navigationDestination(isPresented: $showsProposals) { MyProposalsView() }
                 .navigationDestination(item: $gymTarget) { target in
                     // Al volver de una ficha, el favorito puede haber cambiado allí.
                     GymDetailView(gymId: target.id).onDisappear { Task { await gyms.refreshFavorites() } }
@@ -142,7 +144,7 @@ struct SchoolListView: View {
         case .newWall:
             let at = map.center ?? vm.userLat.flatMap { la in vm.userLon.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } } ?? Self.madrid
             GymNewSheet(lat: at.latitude, lon: at.longitude)
-        case .submitSchool: SubmitSchoolView()
+        case .submitSchool: SubmitSchoolView { next { showsProposals = true } }
         case .people: SearchUsersView()
         case .chats: NavigationStack { ChatListView() }
         case .notifications: NotificationsView()

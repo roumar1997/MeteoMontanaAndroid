@@ -24,13 +24,34 @@ struct SchoolMapCanvas: View {
             onBearingChange: { state.turned($0) },
             onPainted: { state.didPaint() },
             onReady: { state.attach($0) },
-            onUserMove: { state.handled = true })
+            onUserMove: { state.handled = true },
+            onCameraChange: { _, _ in if placing.pinned { report() } })
             .onChange(of: state.stoneKey(blocks), initial: true) { _, _ in state.stonesChanged(blocks, user: user, school: school.coordinate) }
             // Colocando algo, el mapa no se mueve solo: se perdería el sitio que se estaba mirando.
             .onChange(of: placing.onMap) { _, on in if on { state.handled = true } }
-            // Puede caer fuera de la vista, y entonces no hay nada que juzgar.
-            .onChange(of: placing.photoPlace?.latitude) { _, _ in if let at = placing.photoPlace { state.flyTo(at, zoom: 17.5) } }
+            .onChange(of: placing.pinned, initial: true) { _, on in if on, placing.aim == nil { findStart() } }
+            .onChange(of: placing.aim, initial: true) { _, aim in
+                if let aim { state.centerOn(aim) { placing.arrived(); report() } }
+            }
+            .overlay { if placing.pinned { pin } }
     }
+
+    /// La punta marca el centro exacto: la imagen va entera por encima de él.
+    private var pin: some View {
+        let image = MarkerRenderer.image(for: CumbreMarker(id: "pin", coordinate: school.coordinate, title: "", kind: .pin))
+        // El lienzo es doble y la punta cae en su centro.
+        return Image(uiImage: image).accessibilityLabel(L("pr_pin")).allowsHitTesting(false)
+    }
+
+    private func report() { if let at = state.centerOfScreen, let zoom = state.map?.zoomLevel { placing.pointAt(at, zoom: zoom) } }
+
+    /// Sin nada que diga el sitio, donde está la persona si anda por la escuela; si no, lo que se estaba mirando.
+    private func findStart() {
+        if let user, Geo.shared.haversineKm(lat1: user.latitude, lon1: user.longitude, lat2: school.lat, lon2: school.lon) <= Self.hereKm {
+            placing.startAt(user)
+        } else { report() }
+    }
+    private static let hereKm = 3.0
 
     private func tapped(_ id: String) {
         // Señalando algo, tocar una piedra es señalar ahí: abrir su ficha taparía lo que se está haciendo.
@@ -40,9 +61,8 @@ struct SchoolMapCanvas: View {
 
     private var markers: [CumbreMarker] {
         var list = SchoolMarkers.of(school: school, visible: state.visible(blocks), all: allBlocks,
-                                    collapsed: state.collapsedSectors, sectorNames: state.showsSectorNames, movingId: placing.movingId)
+                                    collapsed: state.collapsedSectors, sectorNames: state.showsSectorNames, movingId: placing.movingId(school: school.id))
         if let user { list.append(SchoolMarkers.user(user, heading: heading)) }
-        if let at = placing.pin { list.append(CumbreMarker(id: "__NEW__", coordinate: at, title: L("pr_the_school"), kind: .pin)) }
         return list
     }
 }

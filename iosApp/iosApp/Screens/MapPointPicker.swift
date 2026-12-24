@@ -16,69 +16,49 @@ struct MapPointPicker: View {
     @State private var focusToken = 0
     @State private var query = ""
     @State private var notFound = false
+    @State private var zoom: Double
+    @FocusState private var focused: Bool
 
     init(start: CLLocationCoordinate2D?, onPick: @escaping (CLLocationCoordinate2D) -> Void) {
         self.start = start
         self.onPick = onPick
         _center = State(initialValue: start ?? CLLocationCoordinate2D(latitude: 40.4, longitude: -3.7))
+        _zoom = State(initialValue: start == nil ? 5 : 16)
     }
+
+    /// Desde más lejos, el pin tapa medio valle y el punto no diría nada.
+    private static let preciseZoom = 13.0
 
     var body: some View {
         ZStack {
-            MapLibreView(center: start ?? CLLocationCoordinate2D(latitude: 40.4, longitude: -3.7),
-                         zoom: start == nil ? 5 : 16,
-                         style: .satellite,
-                         onCameraChange: { c, _ in center = c },
-                         focusCoordinate: focus, focusZoom: focusZoom, focusToken: focusToken)
-                .ignoresSafeArea()
-
-            // La punta del pin marca el centro exacto.
-            Image(systemName: "mappin")
-                .font(.system(size: 40, weight: .bold))
-                .foregroundStyle(Cumbre.terra)
-                .offset(y: -20)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
-            VStack(spacing: 8) {
-                searchBar
-                Text(notFound ? L("No encuentro ese sitio") : L("Mueve el mapa hasta poner el pin en la piedra"))
-                    .font(.system(size: 13)).foregroundStyle(Cumbre.ink)
-                    .padding(.horizontal, 14).padding(.vertical, 6)
-                    .background(Cumbre.cardBg, in: Capsule())
-                Spacer()
-                HStack {
-                    Spacer()
-                    Button { Task { await goHere() } } label: {
-                        Image(systemName: "location.fill").foregroundStyle(Cumbre.terra)
-                            .frame(width: 48, height: 48).background(Cumbre.cardBg, in: Circle())
-                    }.buttonStyle(.plain).accessibilityLabel(L("Estoy aquí"))
+            MapLibreView(center: start ?? CLLocationCoordinate2D(latitude: 40.4, longitude: -3.7), zoom: start == nil ? 5 : 16, style: .satellite,
+                         onCameraChange: { c, z in center = c; zoom = z }, focusCoordinate: focus, focusZoom: focusZoom, focusToken: focusToken)
+                // La punta del pin marca el centro exacto: su lienzo es doble y ella cae en medio.
+                .overlay {
+                    Image(uiImage: MarkerRenderer.image(for: CumbreMarker(id: "pin", coordinate: center, title: "", kind: .pin))).allowsHitTesting(false)
                 }
-                Button { onPick(center); dismiss() } label: {
-                    Text(L("USAR ESTE PUNTO")).font(Cumbre.mono(13, .bold)).tracking(0.8)
-                        .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(Cumbre.terra, in: Capsule())
-                }.buttonStyle(.plain)
+                .ignoresSafeArea()
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    FloatingSearchField(text: $query, placeholder: L("map_pick_search"), focused: $focused)
+                        .onSubmit { Task { await search() } }
+                        .onChange(of: query) { _, _ in notFound = false }
+                    FloatingRoundButton(icon: "location", label: L("map_pick_here")) { Task { await goHere() } }
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L("sb_where")).font(Cumbre.serif(17, .bold)).foregroundStyle(Cumbre.ink)
+                    Text(L(notFound ? "map_pick_none" : zoom >= Self.preciseZoom ? "map_pick_move" : "sb_zoom_in")).font(.system(size: 13.5))
+                        .foregroundStyle(notFound ? Cumbre.bad : Cumbre.ink2).fixedSize(horizontal: false, vertical: true)
+                    WeightedRow(spacing: 8) {
+                        WideButton(L("common_cancel"), look: .soft) { dismiss() }.rowWeight(1)
+                        WideButton(L("map_pick_use"), enabled: zoom >= Self.preciseZoom) { onPick(center); dismiss() }.rowWeight(1.4)
+                    }
+                }
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading).floatingCard()
             }
-            .padding(16)
+            .padding(Floating.side)
         }
-    }
-
-    private var searchBar: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Cumbre.terra)
-            TextField(L("Busca un pueblo o un lugar"), text: $query)
-                .foregroundStyle(Cumbre.ink)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .onSubmit { Task { await search() } }
-                .onChange(of: query) { _, _ in notFound = false }
-            Button { dismiss() } label: {
-                Image(systemName: "xmark").foregroundStyle(Cumbre.ink2).frame(width: 32, height: 32)
-            }.buttonStyle(.plain)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 8)
-        .background(Cumbre.cardBg, in: Capsule())
     }
 
     private func go(_ c: CLLocationCoordinate2D, zoom: Double) {

@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.propose
 
 import com.meteomontana.android.domain.model.Block
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,45 +15,75 @@ class ProposalStateTest {
         createdByUid = "", createdAt = "", lines = emptyList()
     )
 
-    @Test fun `sin sitio puesto no se puede seguir`() {
-        state.add(PlaceKind.PARKING)
-        state.confirmPlace()
-        assertEquals(ProposeStep.Place(PlaceKind.PARKING), state.step)
-        assertNull(state.ghost)
+    private fun point(lat: Double, lon: Double, zoom: Double = 18.0) { state.arrived(); state.pointAt(lat, lon, zoom) }
+    private fun newStoneAt(lat: Double, lon: Double, blocks: List<Block> = emptyList()) {
+        state.add(PlaceKind.STONE); state.withoutPhoto(); point(lat, lon); state.confirmPlace(blocks)
     }
 
-    @Test fun `cada toque cambia el sitio y seguir abre lo que toca`() {
-        state.add(PlaceKind.SECTOR)
-        state.tapMap(1.0, 2.0); state.tapMap(3.0, 4.0)
-        assertEquals(3.0, state.ghost?.newLat)
-        state.confirmPlace()
-        assertEquals(ProposeStep.PlaceDetails(PlaceKind.SECTOR, 3.0, 4.0), state.step)
+    @Test fun `sin sitio puesto o desde lejos no se puede seguir`() {
+        state.add(PlaceKind.PARKING)
+        state.confirmPlace(emptyList())
+        assertEquals(ProposeStep.Place(PlaceKind.PARKING), state.step)
+        point(1.0, 2.0, zoom = 12.0); state.confirmPlace(emptyList())
+        assertTrue(state.pinned)
+        point(1.0, 2.0); state.confirmPlace(emptyList())
+        assertEquals(ProposeStep.PlaceDetails(PlaceKind.PARKING, 1.0, 2.0), state.step)
         assertFalse(state.onMap)
     }
 
-    @Test fun `cambiar el sitio no pierde lo escrito`() {
-        state.add(PlaceKind.STONE)
-        state.tapMap(1.0, 2.0); state.confirmPlace()
-        state.stone.discipline = "ROUTE"
-        state.changePlace(); state.tapMap(5.0, 6.0); state.confirmPlace()
-        assertEquals(ProposeStep.Stone(5.0, 6.0), state.step)
-        assertEquals("ROUTE", state.stone.discipline)
+    @Test fun `el sitio es el centro del mapa y tocar lleva el mapa alli`() {
+        state.add(PlaceKind.SECTOR)
+        point(1.0, 2.0); state.tapMap(3.0, 4.0)
+        assertEquals(3.0, state.aim?.lat)
+        state.pointAt(2.0, 3.0, 18.0)
+        assertEquals("de camino no cuenta por donde pasa", 3.0, (state.step as ProposeStep.Place).lat)
     }
 
-    @Test fun `cancelar el cambio de sitio vuelve a la piedra a medias`() {
+    @Test fun `la foto lleva el mapa a donde se hizo y si no lo dice lo cuenta`() {
         state.add(PlaceKind.STONE)
-        state.tapMap(1.0, 2.0); state.confirmPlace()
+        assertEquals(ProposeStep.Photo, state.step)
+        state.startFromPhoto(PhotoSeed(mockk(), 40.0, -4.0, "N"))
+        assertEquals(40.0, state.aim?.lat)
+        assertTrue((state.step as ProposeStep.Place).fromPhoto)
+        assertEquals("N", state.stone.orientation)
+        state.startFromPhoto(PhotoSeed(mockk(), null, null, null))
+        assertNull(state.aim)
+        assertFalse((state.step as ProposeStep.Place).fromPhoto)
+    }
+
+    @Test fun `con una piedra al lado pregunta si es la misma y deja seguir`() {
+        newStoneAt(40.00005, -4.0, listOf(marker("b1")))
+        assertEquals(listOf("b1"), (state.step as ProposeStep.Same).stones.map { it.id })
+        state.itIsAnother()
+        assertEquals(ProposeStep.Stone(40.00005, -4.0), state.step)
+        state.changePlace(); state.arrived(); state.confirmPlace(listOf(marker("b1")))
+        assertTrue("ya se ha contestado que es otra", state.step is ProposeStep.Stone)
+    }
+
+    @Test fun `el sector sale de lo que hay cerca hasta que se elige a mano`() {
+        val zone = marker("z").copy(type = "ZONE")
+        newStoneAt(40.0005, -4.0, listOf(zone))
+        assertEquals("z", state.stone.sectorBlockId)
+        assertTrue(state.sectorGuessed)
+        state.pickSector(null)
+        state.changePlace(); point(40.0004, -4.0); state.confirmPlace(listOf(zone))
+        assertNull(state.stone.sectorBlockId)
+    }
+
+    @Test fun `cambiar el sitio no pierde lo escrito y cancelarlo vuelve como estaba`() {
+        newStoneAt(1.0, 2.0)
         state.stone.discipline = "ROUTE"
-        state.changePlace(); state.tapMap(5.0, 6.0); state.cancelPlacing()
-        assertEquals(ProposeStep.Stone(1.0, 2.0), state.step)
+        state.changePlace(); point(5.0, 6.0); state.confirmPlace(emptyList())
+        assertEquals(ProposeStep.Stone(5.0, 6.0), state.step)
+        state.changePlace(); point(7.0, 8.0); state.cancelPlacing()
+        assertEquals(ProposeStep.Stone(5.0, 6.0), state.step)
         assertEquals("ROUTE", state.stone.discipline)
-        state.close(); state.add(PlaceKind.STONE); state.cancelPlacing()
+        state.close(); state.add(PlaceKind.PARKING); state.cancelPlacing()
         assertNull(state.step)
     }
 
     @Test fun `el muro se traza a toques y vuelve a la misma piedra`() {
-        state.add(PlaceKind.STONE)
-        state.tapMap(1.0, 2.0); state.confirmPlace(); state.traceWall()
+        newStoneAt(1.0, 2.0); state.traceWall()
         state.tapMap(1.0, 1.0); state.tapMap(2.0, 2.0); state.tapMap(3.0, 3.0); state.undoWallPoint()
         assertEquals(2, state.wall.size)
         state.finishWall()
@@ -60,19 +91,34 @@ class ProposalStateTest {
         assertEquals(2, state.stone.path.size)
     }
 
-    @Test fun `mover la escuela va sin id y mover una piedra con el suyo`() {
-        state.correctPosition(); state.tapMarker(marker("SCHOOL"), "SCHOOL")
-        assertNull((state.step as ProposeStep.Move).target.id)
-        state.correctPosition(); state.tapMarker(marker("b1"), "SCHOOL")
-        assertEquals("b1", (state.step as ProposeStep.Move).target.id)
-        assertNull(state.ghost?.newLat)
+    @Test fun `tocar lo que esta mal pregunta que le pasa`() {
+        state.correct(); state.tapMarker(marker("SCHOOL"), "SCHOOL")
+        assertEquals(ProposeStep.SchoolFix, state.step)
+        state.correct(); state.tapMarker(marker("b1"), "SCHOOL")
+        assertEquals("b1", (state.step as ProposeStep.Fix).block.id)
+    }
+
+    @Test fun `mover algo menos de un metro no es moverlo`() {
+        state.move(MoveTarget("b1", "Piedra 1", 40.0, -4.0, "BLOCK"))
+        assertEquals("b1", state.ghost?.originalId)
+        point(40.000001, -4.0)
+        assertNull((state.step as ProposeStep.Move).lat)
+        point(40.001, -4.0)
+        assertEquals(40.001, (state.step as ProposeStep.Move).lat)
+    }
+
+    @Test fun `otra piedra al lado empieza donde la anterior`() {
+        newStoneAt(1.0, 2.0); state.sent(queued = false)
+        assertTrue((state.step as ProposeStep.Sent).stone)
+        state.another(); state.withoutPhoto()
+        assertEquals(1.0, state.aim?.lat)
     }
 
     @Test fun `cerrar lo deja todo limpio`() {
-        state.add(PlaceKind.PARKING); state.placeName = "Área"; state.tapMap(1.0, 1.0)
+        state.add(PlaceKind.PARKING); state.placeName = "Área"; point(1.0, 1.0)
         state.close()
         assertFalse(state.open)
         assertTrue(state.placeName.isEmpty())
-        assertNull(state.ghost)
+        assertNull(state.aim)
     }
 }

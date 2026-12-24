@@ -1,5 +1,12 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.domain.util.Geo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.Image
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.Gravity
@@ -102,16 +109,38 @@ internal fun SchoolMapCanvas(
     LaunchedEffect(state.style) {
         state.map?.setStyle(Style.Builder().fromJson(styleJsonFor(state.style))) { state.map?.let(::paint) }
     }
-    LaunchedEffect(state.proposal.photoPlace, state.map) {
-        // Puede caer fuera de la vista, y entonces no hay nada que juzgar.
-        state.proposal.photoPlace?.let { (lat, lon) -> state.flyTo(lat, lon, 17.5) }
-    }
+    PlaceUnderPin(state, school, user)
 
     Box(modifier) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { c -> createMapView(c, state, school, onReady = ::paint) }
         )
+        // La punta del pin marca el centro exacto: la imagen va entera por encima de él.
+        if (state.proposal.pinned) Image(
+            painterResource(R.drawable.ic_map_pin), stringResource(R.string.pr_pin), Modifier.align(Alignment.Center).height(PIN_HEIGHT).offset(y = -PIN_HEIGHT / 2)
+        )
+    }
+}
+
+private val PIN_HEIGHT = 48.dp
+/** Más lejos de la escuela que esto, donde está la persona no dice dónde está la piedra. */
+private const val HERE_KM = 3.0
+
+/** Mientras se coloca algo, el centro del mapa es el sitio: se le cuenta a la propuesta y se va a donde ella pida. */
+@Composable
+private fun PlaceUnderPin(state: SchoolMapState, school: School, user: UserLocation?) {
+    val proposal = state.proposal
+    fun report(map: MapLibreMap) { map.cameraPosition.target?.let { proposal.pointAt(it.latitude, it.longitude, map.cameraPosition.zoom) } }
+    LaunchedEffect(state.map) { state.map?.let { map -> map.addOnCameraMoveListener { if (proposal.pinned) report(map) } } }
+    LaunchedEffect(state.map, proposal.pinned) {
+        val map = state.map ?: return@LaunchedEffect
+        if (!proposal.pinned || proposal.aim != null) return@LaunchedEffect
+        if (user != null && Geo.haversineKm(user.lat, user.lon, school.lat, school.lon) <= HERE_KM) proposal.startAt(user.lat, user.lon) else report(map)
+    }
+    LaunchedEffect(state.map, proposal.aim) {
+        val map = state.map ?: return@LaunchedEffect
+        proposal.aim?.let { state.centerOn(it) { proposal.arrived(); report(map) } }
     }
 }
 

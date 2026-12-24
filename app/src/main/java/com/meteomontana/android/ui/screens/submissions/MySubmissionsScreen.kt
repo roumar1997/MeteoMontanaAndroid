@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Contribution
 import com.meteomontana.android.domain.model.Submission
+import com.meteomontana.android.domain.usecase.contributions.ProposalType
 import com.meteomontana.android.ui.components.EmptyState
 import com.meteomontana.android.ui.components.floating.WideButton
 import com.meteomontana.android.ui.components.floating.floatingCard
@@ -130,22 +131,17 @@ private fun proposalPlace(p: Proposal): String = when (p) {
     is Proposal.Change -> listOfNotNull(p.value.name, p.value.schoolName)
 }.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(" · ")
 
-/** Qué cambia cada propuesta. El servidor usa «BOULDER» para tres cosas distintas, según a qué apunte. */
-internal enum class ProposalType(val label: Int, val isCorrection: Boolean = false) {
-    Stone(R.string.my_submissions_screen_v3_piedra_nueva), Lines(R.string.sb_type_lines), Line(R.string.sb_type_line, true),
-    Parking(R.string.pr_new_parking), Sector(R.string.pr_new_sector), Position(R.string.pr_fix_position, true),
-    Name(R.string.pr_fix_name, true), Style(R.string.pr_fix_style, true), InSector(R.string.sb_type_in_sector, true), Other(R.string.sb_type_other);
-
-    companion object {
-        fun of(c: Contribution): ProposalType = when (c.type) {
-            "BOULDER" -> if (!c.targetLineId.isNullOrBlank()) Line else if (!c.targetBlockId.isNullOrBlank()) Lines else Stone
-            "PARKING" -> Parking
-            "SECTOR" -> Sector
-            "POSITION_CORRECTION" -> Position
-            "SCHOOL_NAME_CORRECTION" -> Name
-            "SCHOOL_STYLE_CORRECTION" -> Style
-            "ASSIGN_SECTOR" -> InSector
-            else -> Other
-        }
+private val ProposalType.label: Int
+    get() = when (this) {
+        ProposalType.Stone -> R.string.my_submissions_screen_v3_piedra_nueva
+        ProposalType.Lines -> R.string.sb_type_lines
+        ProposalType.Line -> R.string.sb_type_line
+        ProposalType.Parking -> R.string.pr_new_parking
+        ProposalType.Sector -> R.string.pr_new_sector
+        ProposalType.Position -> R.string.pr_fix_position
+        ProposalType.Name -> R.string.pr_fix_name
+        ProposalType.PlaceName -> R.string.pr_place_name_fixed
+        ProposalType.Style -> R.string.pr_fix_style
+        ProposalType.InSector -> R.string.sb_type_in_sector
+        ProposalType.Other -> R.string.sb_type_other
     }
-}

@@ -60,6 +60,8 @@ struct GenderGateSheet: View {
 
 /// Elegir una escuela escribiendo su nombre: en los filtros y en los avisos de quedadas.
 struct SchoolPickerSheet: View {
+    var title = L("meetups_screen_v2_buscar_escuela")
+    var note: String?
     let onPick: (School) -> Void
     @State private var query = ""
     @State private var results: [School] = []
@@ -69,7 +71,7 @@ struct SchoolPickerSheet: View {
 
     var body: some View {
         let text = query.trimmingCharacters(in: .whitespaces)
-        FloatingSheet(title: L("meetups_screen_v2_buscar_escuela")) {
+        FloatingSheet(title: title, subtitle: note) {
             FloatingSearchField(text: $query, placeholder: L("meetups_screen_v2_ej_zarzalejo_pedriza"), focused: $focused)
             VStack(alignment: .leading, spacing: 0) {
                 if searched && results.isEmpty { SheetNote(L("meetups_screen_v2_sin_resultados")).padding(.top, 8) }

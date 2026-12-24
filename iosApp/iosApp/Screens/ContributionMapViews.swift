@@ -11,6 +11,7 @@ func adminTypeLabel(_ t: String) -> String {
     case "SECTOR": return "SECTOR"
     case "POSITION_CORRECTION": return "CORREGIR POSICIÓN"
     case "ASSIGN_SECTOR": return "ASIGNAR SECTOR"
+    case "BLOCK_NAME_CORRECTION": return "CORREGIR NOMBRE"
     default: return t.uppercased()
     }
 }
@@ -37,6 +38,8 @@ func contributionSummary(_ c: Contribution, blocks: [Block]) -> String {
             return "Mueve \(what) unos \(meters) m"
         }
         return "Mueve \(what)"
+    case "BLOCK_NAME_CORRECTION":
+        return "Cambia el nombre de «\(target?.placeName ?? "?")» a «\(c.name ?? "")»"
     case "BOULDER":
         let vias = TopoParse.proposedVias(c.bloquesJson)
         let corrige = vias.filter { $0.targetLineId != nil }.count

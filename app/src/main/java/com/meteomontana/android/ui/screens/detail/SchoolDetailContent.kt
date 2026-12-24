@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import androidx.compose.ui.platform.LocalContext
 import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.ui.screens.share.SchoolSharePage
 import com.meteomontana.android.ui.components.floating.SheetNote
@@ -137,7 +138,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
             GuidePage(models.blocks, s.school.name, hours, ui.guideList, guideActions) { ui.sheet = DetailSheet.GRADE }
         }
         if (map.placing) {
-            PlacingOnMap(map, viewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = bars.bottom + Floating.Gap)
+            PlacingOnMap(map, s.blocks, viewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = bars.bottom + Floating.Gap)
                 .onSizeChanged { cardHeight = with(density) { it.height.toDp() } + Floating.Gap })
         } else {
             Column(
@@ -163,7 +164,8 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     }
 
     StoneFlows(map, s.blocks, s.school, s.forecast?.current?.score, guide.stoneFilter, viewModel, exits.onMyProposals)
-    ProposalFlow(map.proposal, s.school, s.blocks, viewModel, exits.onMyProposals)
+    val context = LocalContext.current
+    ProposalFlow(map.proposal, s.school, s.blocks, viewModel, { block, photo -> map.editStone(block, photo, EditBlockDraftStore.load(context, block.id)) }, exits.onMyProposals)
     SchoolDetailSheets(s, ui, models, tab, user, hours, exits)
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     notice?.let { FloatingSheet(s.school.name, viewModel::dismissNotice) { SheetNote(it) } }
@@ -173,9 +175,9 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
 
 /** Señalando algo en el mapa: la tarjeta que dice qué tocar. «Atrás» cancela. */
 @Composable
-private fun PlacingOnMap(map: SchoolMapState, viewModel: SchoolDetailViewModel, modifier: Modifier) {
+private fun PlacingOnMap(map: SchoolMapState, blocks: List<Block>, viewModel: SchoolDetailViewModel, modifier: Modifier) {
     val (sending, sendMove) = rememberMoveSender(map.proposal, viewModel)
-    val step = (if (map.edit.tracing) wallEditStep(map.edit) else placingStep(map.proposal, sending, sendMove)) ?: return
+    val step = (if (map.edit.tracing) wallEditStep(map.edit) else placingStep(map.proposal, blocks, sending, sendMove)) ?: return
     BackHandler(onBack = step.onCancel)
     PlacingBar(step, modifier)
 }

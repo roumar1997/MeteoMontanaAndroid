@@ -1,11 +1,12 @@
 package com.meteomontana.android.ui.screens.propose
 
+import com.meteomontana.android.ui.theme.onSoftTerraColor
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.meteomontana.android.ui.components.floating.SheetField
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,13 +45,14 @@ import com.meteomontana.android.ui.theme.Sans
 
 /** Lo que se puede hacer con una línea del editor. Mover es null en los extremos. */
 internal class LineEdits(
-    val onClose: () -> Unit, val onChange: (BoulderBloqueForm) -> Unit, val onDelete: () -> Unit,
-    val onUp: (() -> Unit)?, val onDown: (() -> Unit)?
+    val onChange: (BoulderBloqueForm) -> Unit, val onDelete: () -> Unit, val onUp: (() -> Unit)?, val onDown: (() -> Unit)?,
+    /** A dibujarla; null si no hay foto o ya está dibujada. */
+    val onDraw: (() -> Unit)?, val onClose: () -> Unit
 )
 
 /** Línea plegada: número, nombre, salida, si está dibujada y su grado. Tocarla la abre. */
 @Composable
-internal fun LineSummary(number: Int, line: BoulderBloqueForm, hasPhoto: Boolean, onOpen: () -> Unit) {
+internal fun LineSummary(number: Int, line: BoulderBloqueForm, hasPhoto: Boolean, change: LineChange?, onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.pr_edit_line), onClick = onOpen)
             .defaultMinSize(minHeight = 50.dp).padding(vertical = 5.dp),
@@ -69,42 +71,66 @@ internal fun LineSummary(number: Int, line: BoulderBloqueForm, hasPhoto: Boolean
                 facts.joinToString(" · "), color = if (drawn) okColor() else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp, lineHeight = 16.sp)
             )
+            change?.let {
+                Text(
+                    if (it is LineChange.Before) stringResource(R.string.pr_before, it.text) else stringResource(R.string.pr_line_new), color = onSoftTerraColor(),
+                    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, lineHeight = 16.sp)
+                )
+            }
         }
         if (line.grade != null) GradePill(line.grade)
-        Icon(CumbreIcons.ChevronDown, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(CumbreIcons.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-/** Línea abierta: todos sus datos. Solo hay una abierta a la vez. */
+/** Qué ha cambiado en una línea de una piedra ya publicada. */
+internal sealed interface LineChange {
+    data object New : LineChange
+    /** Cómo se llamaba o qué grado tenía. */
+    data class Before(val text: String) : LineChange
+}
+
+/** Null si sigue igual en lo que se ve en la lista. */
+internal fun lineChange(before: BoulderBloqueForm?, now: BoulderBloqueForm): LineChange? {
+    if (before == null) return if (now.isBlank) null else LineChange.New
+    val old = listOfNotNull(
+        before.name.trim().takeIf { it != now.name.trim() }?.ifEmpty { "—" },
+        (before.grade?.uppercase() ?: "—").takeIf { before.grade != now.grade }
+    )
+    return if (old.isEmpty()) null else LineChange.Before(old.joinToString(" · "))
+}
+
+/** Los datos de una línea, en su hoja: lo que hace falta delante y lo demás, plegado. */
 @Composable
-internal fun LineForm(number: Int, line: BoulderBloqueForm, edits: LineEdits, reveal: Boolean = false) {
-    val head = remember { BringIntoViewRequester() }
-    // Recién añadida o abierta: la anterior se cierra y todo se mueve, así que se lleva la vista a su nombre.
-    LaunchedEffect(Unit) { if (reveal) head.bringIntoView() }
-    Column(
-        Modifier.bringIntoViewRequester(head).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.background).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LineNumber(number, line.grade)
-            Text(
-                stringResource(if (line.existingLineId == null) R.string.pr_line_new else R.string.pr_line_existing), Modifier.weight(1f).padding(start = 10.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            )
-            edits.onUp?.let { FloatingHeaderIcon(CumbreIcons.ChevronUp, stringResource(R.string.pr_move_up), it) }
-            edits.onDown?.let { FloatingHeaderIcon(CumbreIcons.ChevronDown, stringResource(R.string.pr_move_down), it) }
-            FloatingHeaderIcon(CumbreIcons.Trash, stringResource(R.string.pr_delete_line), edits.onDelete, tint = MaterialTheme.colorScheme.error)
+internal fun LineSheet(number: Int, line: BoulderBloqueForm, edits: LineEdits) {
+    var more by remember { mutableStateOf(!line.variant.isNullOrBlank() || !line.description.isNullOrBlank()) }
+    FloatingSheet(
+        stringResource(R.string.pr_line_n, number), edits.onClose, footer = {
+            edits.onDraw?.let { WideButton(stringResource(R.string.pr_draw_it), it, Modifier.fillMaxWidth(), icon = CumbreIcons.Pencil) }
+                ?: WideButton(stringResource(R.string.pr_line_ready), edits.onClose, Modifier.fillMaxWidth())
         }
-        SheetField(line.name, { edits.onChange(line.copy(name = it)) }, stringResource(R.string.pr_line_name))
+    ) {
         FieldLabel(stringResource(R.string.pr_grade))
         GradeChipsGrid(line.grade) { edits.onChange(line.copy(grade = it)) }
         FieldLabel(stringResource(R.string.pr_start))
         StartTypeChips(line.startType) { edits.onChange(line.copy(startType = it)) }
-        FieldLabel(stringResource(R.string.pr_variant))
-        SheetField(line.variant.orEmpty(), { if (it.length <= MAX_VARIANT) edits.onChange(line.copy(variant = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_variant_hint))
-        FieldLabel(stringResource(R.string.pr_description))
-        SheetField(line.description.orEmpty(), { edits.onChange(line.copy(description = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_description_hint), maxLines = 5)
-        WideButton(stringResource(R.string.pr_line_ready), edits.onClose, Modifier.fillMaxWidth().padding(top = 6.dp), WideButtonLook.Soft)
+        FieldLabel(stringResource(R.string.pr_name_optional))
+        SheetField(line.name, { edits.onChange(line.copy(name = it)) }, stringResource(R.string.pr_line_name))
+        if (more) {
+            FieldLabel(stringResource(R.string.pr_variant))
+            SheetField(
+                line.variant.orEmpty(), { if (it.length <= MAX_VARIANT) edits.onChange(line.copy(variant = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_variant_hint)
+            )
+            FieldLabel(stringResource(R.string.pr_description))
+            SheetField(
+                line.description.orEmpty(), { edits.onChange(line.copy(description = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_description_hint), maxLines = 5
+            )
+        } else WideButton(stringResource(R.string.pr_more_data), { more = true }, Modifier.fillMaxWidth().padding(top = 10.dp), WideButtonLook.Soft, icon = CumbreIcons.Plus)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
+            edits.onUp?.let { FloatingHeaderIcon(CumbreIcons.ChevronUp, stringResource(R.string.pr_move_up), it) }
+            edits.onDown?.let { FloatingHeaderIcon(CumbreIcons.ChevronDown, stringResource(R.string.pr_move_down), it) }
+            FloatingHeaderIcon(CumbreIcons.Trash, stringResource(R.string.pr_delete_line), edits.onDelete, tint = MaterialTheme.colorScheme.error)
+        }
     }
 }
 

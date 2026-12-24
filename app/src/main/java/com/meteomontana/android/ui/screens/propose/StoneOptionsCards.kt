@@ -65,12 +65,13 @@ internal fun StoneKindCard(editor: StoneFacesEditor) {
 
 /** En qué sector está. Solo al crearla: después se cambia desde su ficha. */
 @Composable
-internal fun StoneSectorCard(stone: BoulderDraft, sectors: List<Block>) {
+internal fun StoneSectorCard(stone: BoulderDraft, sectors: List<Block>, guessed: Boolean, onPick: (String?) -> Unit) {
     if (sectors.isNotEmpty()) PageCard(stringResource(R.string.pr_which_sector)) {
         Pills {
-            ChoicePill(stringResource(R.string.pr_no_sector), stone.sectorBlockId == null, { stone.sectorBlockId = null })
-            sectors.forEach { s -> ChoicePill(s.name.trim(), stone.sectorBlockId == s.id, { stone.sectorBlockId = s.id }) }
+            ChoicePill(stringResource(R.string.pr_no_sector), stone.sectorBlockId == null, { onPick(null) })
+            sectors.forEach { s -> ChoicePill(s.name.trim(), stone.sectorBlockId == s.id, { onPick(s.id) }) }
         }
+        if (guessed) SheetNote(stringResource(R.string.pr_sector_guessed))
     }
 }
 

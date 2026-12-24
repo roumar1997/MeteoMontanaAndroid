@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.screens.detail.BoulderBloqueForm
+import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,9 +42,24 @@ internal class WallEditState {
         direction = block.side()
         discipline = block.kind()
         openLineId = lineId
+        openFace = null
         tracedPath = null; tracing = false; preview = emptyList()
         target = block
     }
+
+    /** Foto por la que se abre, si se viene a añadir una. */
+    var openFace: Int? = null
+        private set
+
+    /** Una foto más de esta piedra; si no tenía ninguna, la primera. */
+    fun addPhoto(photo: Uri) {
+        val empty = faces.indexOfFirst { it.photoModel == null }
+        faces = if (empty >= 0) faces.mapIndexed { i, f -> if (i == empty) f.copy(newPhotoUri = photo) else f }
+        else faces + EditFace(null, photo, listOf(BoulderBloqueForm()))
+        openFace = if (empty >= 0) empty else faces.lastIndex
+    }
+
+    fun before(lineId: String?): BoulderBloqueForm? = lineId?.let { id -> original.firstNotNullOfOrNull { f -> f.bloques.firstOrNull { it.existingLineId == id } } }
 
     /** Recupera lo que se dejó a medias. Las fotos ya subidas se cogen de la piedra: las direcciones guardadas caducan en una hora. */
     fun resume(draft: EditBlockDraftStore.Draft) {
@@ -64,6 +81,9 @@ internal class WallEditState {
             faces.map { f -> f.copy(bloques = f.bloques.filterNot { l -> l.isBlank }) } != original || geometry != it.shape() || direction != it.side() ||
                 discipline != it.kind() || tracedPath != null
         } ?: false
+
+    /** Se viene de trazar el muro: se sigue en el repaso, no dibujando. */
+    val changedShape: Boolean get() = tracedPath != null
 
     /** El trazado que se manda; null si no es un muro. */
     val pathJson: String? get() = if (geometry != "LINE") null else tracedPath?.toPathJson() ?: target?.path

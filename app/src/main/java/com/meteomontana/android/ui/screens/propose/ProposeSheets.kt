@@ -1,5 +1,27 @@
 package com.meteomontana.android.ui.screens.propose
 
+import com.meteomontana.android.domain.util.isStone
+import com.meteomontana.android.ui.components.stoneName
+import com.meteomontana.android.ui.theme.softTerraColor
+import com.meteomontana.android.ui.theme.onSoftTerraColor
+import com.meteomontana.android.ui.components.floating.floatingCardColor
+import com.meteomontana.android.ui.components.floating.Floating
+import com.meteomontana.android.domain.util.StonePlace
+import com.meteomontana.android.domain.model.Block
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import com.meteomontana.android.ui.components.floating.SheetField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,28 +63,91 @@ import com.meteomontana.android.ui.theme.Sans
 import java.util.Locale
 
 /** Las opciones de «Proponer». [onResume] solo si quedó una piedra a medias en este móvil. */
-internal class ProposeChoices(
-    val onAdd: (PlaceKind) -> Unit, val onFromPhoto: () -> Unit, val onResume: (() -> Unit)?,
-    val onPosition: () -> Unit, val onName: () -> Unit, val onStyle: () -> Unit
-)
+internal class ProposeChoices(val onAdd: (PlaceKind) -> Unit, val onResume: (() -> Unit)?, val onCorrect: () -> Unit)
 
-/** Qué se quiere proponer: arriba lo que se añade; abajo, lo que está mal. */
+/** Qué se quiere proponer: añadir una de tres cosas o corregir lo que esté mal, que se elige después en el mapa. */
 @Composable
 internal fun ProposeChooseSheet(choices: ProposeChoices, onDismiss: () -> Unit) {
     FloatingSheet(stringResource(R.string.pr_title), onDismiss, subtitle = stringResource(R.string.pr_subtitle)) {
-        Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             choices.onResume?.let { OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_resume), stringResource(R.string.pr_resume_note), onClick = it) }
-            PageLabel(stringResource(R.string.pr_group_add), Modifier.padding(start = 4.dp, top = 4.dp))
-            OptionCard(CumbreIcons.Camera, stringResource(R.string.pr_from_photo), stringResource(R.string.pr_from_photo_note), onClick = choices.onFromPhoto)
-            OptionCard(CumbreIcons.Mountain, stringResource(R.string.pr_stone), stringResource(R.string.pr_stone_note)) { choices.onAdd(PlaceKind.STONE) }
-            OptionCard(Icons.Outlined.LocalParking, stringResource(R.string.pr_parking), stringResource(R.string.pr_parking_note)) { choices.onAdd(PlaceKind.PARKING) }
-            OptionCard(Icons.Outlined.Signpost, stringResource(R.string.pr_sector), stringResource(R.string.pr_sector_note)) { choices.onAdd(PlaceKind.SECTOR) }
-            PageLabel(stringResource(R.string.pr_group_fix), Modifier.padding(start = 4.dp, top = 8.dp))
-            OptionCard(CumbreIcons.Pin, stringResource(R.string.pr_fix_position), stringResource(R.string.pr_fix_position_note), onClick = choices.onPosition)
-            OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_fix_name), stringResource(R.string.pr_fix_name_note), onClick = choices.onName)
-            OptionCard(CumbreIcons.Sliders, stringResource(R.string.pr_fix_style), stringResource(R.string.pr_fix_style_note), onClick = choices.onStyle)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tile(CumbreIcons.Mountain, stringResource(R.string.pr_stone)) { choices.onAdd(PlaceKind.STONE) }
+                Tile(Icons.Outlined.LocalParking, stringResource(R.string.pr_parking)) { choices.onAdd(PlaceKind.PARKING) }
+                Tile(Icons.Outlined.Signpost, stringResource(R.string.pr_sector)) { choices.onAdd(PlaceKind.SECTOR) }
+            }
+            OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_correct), stringResource(R.string.pr_correct_note), onClick = choices.onCorrect)
         }
     }
+}
+
+@Composable
+private fun RowScope.Tile(icon: ImageVector, label: String, onClick: () -> Unit) = Column(
+    Modifier.weight(1f).fillMaxHeight().clip(Floating.CardShape).background(floatingCardColor()).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 16.dp),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
+) {
+    Box(Modifier.size(46.dp).clip(CircleShape).background(softTerraColor()), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(24.dp), tint = onSoftTerraColor()) }
+    Text(
+        label, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center,
+        style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, lineHeight = 18.sp)
+    )
+}
+
+/** La foto, lo primero: coloca la piedra y encima se dibujan sus líneas. También se puede sin ella. */
+@Composable
+internal fun StonePhotoSheet(onCamera: () -> Unit, onGallery: () -> Unit, onWithout: () -> Unit, onDismiss: () -> Unit) =
+    FloatingSheet(stringResource(R.string.pr_photo_first), onDismiss, subtitle = stringResource(R.string.pr_photo_first_note)) {
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OptionCard(CumbreIcons.Camera, stringResource(R.string.photo_source_camera), onClick = onCamera)
+            OptionCard(CumbreIcons.Photos, stringResource(R.string.photo_source_gallery), onClick = onGallery)
+            WideButton(stringResource(R.string.pr_without_photo), onWithout, Modifier.fillMaxWidth(), WideButtonLook.Soft)
+        }
+    }
+
+/** Ya hay piedras ahí mismo. Solo pregunta: se puede seguir igual. */
+@Composable
+internal fun SameStoneSheet(step: ProposeStep.Same, onThis: (Block) -> Unit, onAnother: () -> Unit, onDismiss: () -> Unit) = FloatingSheet(
+    stringResource(R.string.pr_same), onDismiss, subtitle = stringResource(R.string.pr_same_note),
+    footer = { WideButton(stringResource(R.string.pr_same_no), onAnother, Modifier.fillMaxWidth()) }
+) {
+    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        step.stones.forEach { s ->
+            val lines = pluralStringResource(R.plurals.pr_lines_count, s.lines.size, s.lines.size)
+            OptionCard(CumbreIcons.Mountain, stoneName(s.name), stringResource(R.string.pr_same_at, StonePlace.meters(step.lat, step.lon, s.lat, s.lon), lines)) { onThis(s) }
+        }
+    }
+}
+
+/** Qué le pasa a lo que se ha tocado. Una piedra se llama por su número, así que lo que se corrige son sus líneas. */
+@Composable
+internal fun FixSheet(block: Block, onMove: () -> Unit, onLines: () -> Unit, onName: () -> Unit, onDismiss: () -> Unit) {
+    val place = blockPlaceName(block)
+    FloatingSheet(place, onDismiss, subtitle = stringResource(R.string.pr_whats_wrong)) {
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OptionCard(CumbreIcons.Pin, stringResource(R.string.pr_fix_place), stringResource(R.string.pr_fix_place_note), onClick = onMove)
+            if (block.isStone) OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_fix_lines), stringResource(R.string.pr_fix_lines_note), onClick = onLines)
+            else OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_fix_place_name), stringResource(R.string.pr_fix_name_note), onClick = onName)
+        }
+    }
+}
+
+/** Lo que puede estar mal de la escuela entera. */
+@Composable
+internal fun FixSchoolSheet(name: String, onMove: () -> Unit, onName: () -> Unit, onStyle: () -> Unit, onDismiss: () -> Unit) =
+    FloatingSheet(name, onDismiss, subtitle = stringResource(R.string.pr_whats_wrong)) {
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_fix_name), stringResource(R.string.pr_fix_name_note), onClick = onName)
+            OptionCard(CumbreIcons.Sliders, stringResource(R.string.pr_fix_style), stringResource(R.string.pr_fix_style_note), onClick = onStyle)
+            OptionCard(CumbreIcons.Pin, stringResource(R.string.pr_fix_place), stringResource(R.string.pr_fix_place_note), onClick = onMove)
+        }
+    }
+
+/** Su nombre o, si no tiene, lo que es. */
+@Composable
+internal fun blockPlaceName(block: Block): String = when {
+    block.isStone -> stoneName(block.name)
+    block.name.isNotBlank() -> block.name.trim()
+    else -> stringResource(if (block.type.equals("PARKING", ignoreCase = true)) R.string.pr_parking else R.string.pr_sector)
 }
 
 /** Nombre y notas de un parking o de un sector, con el sitio a la vista. */
@@ -111,11 +196,11 @@ private fun NowAndProposed(now: String, proposed: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun SchoolNameSheet(current: String, sending: Sending, onSend: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun NameSheet(title: String, current: String, sending: Sending, onSend: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(current) }
     val changed = name.isNotBlank() && name.trim() != current.trim()
-    FloatingSheet(stringResource(R.string.pr_fix_name), onDismiss, footer = { SendFooter(sending, changed, { onSend(name) }) }) {
-        NowAndProposed(current) { SheetField(name, { name = it }, stringResource(R.string.pr_name)) }
+    FloatingSheet(title, onDismiss, footer = { SendFooter(sending, changed, { onSend(name) }) }) {
+        NowAndProposed(current.ifBlank { stringResource(R.string.pr_unknown) }) { SheetField(name, { name = it }, stringResource(R.string.pr_name)) }
     }
 }
 
@@ -147,16 +232,19 @@ internal fun styleLabel(style: String): String = when (style) {
 
 /** Enviada, publicada (personas de confianza) o guardada hasta que haya cobertura. */
 @Composable
-internal fun SentSheet(queued: Boolean, trusted: Boolean, onClose: () -> Unit, onMyProposals: () -> Unit) {
+internal fun SentSheet(queued: Boolean, trusted: Boolean, onClose: () -> Unit, onAnother: (() -> Unit)? = null, onMyProposals: () -> Unit) {
     val (title, text) = when {
         queued -> R.string.pr_queued to R.string.pr_queued_note
         trusted -> R.string.pr_published to R.string.pr_published_note
         else -> R.string.pr_sent to R.string.pr_sent_note
     }
     FloatingSheet(stringResource(title), onClose, footer = {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WideButton(stringResource(R.string.pr_my_proposals), onMyProposals, Modifier.weight(1.3f), WideButtonLook.Soft)
-            WideButton(stringResource(R.string.pr_ok), onClose, Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            onAnother?.let { WideButton(stringResource(R.string.pr_another), it, Modifier.fillMaxWidth(), icon = CumbreIcons.Plus) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WideButton(stringResource(R.string.pr_my_proposals), onMyProposals, Modifier.weight(1.3f), WideButtonLook.Soft)
+                WideButton(stringResource(R.string.pr_ok), onClose, Modifier.weight(1f), if (onAnother == null) WideButtonLook.Primary else WideButtonLook.Soft)
+            }
         }
     }) { SheetNote(stringResource(text)) }
 }

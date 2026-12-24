@@ -138,22 +138,6 @@ internal class MarkerPlacer {
             }
         }
     
-        // Ghost marker en la nueva posición candidata.
-        if (ghost?.newLat != null && ghost.newLon != null) {
-            map.addMarker(
-                MarkerOptions()
-                    .position(LatLng(ghost.newLat, ghost.newLon))
-                    .icon(cachedIcon(iconFactory, "ghost:${ghost.type}") {
-                        when (ghost.type) {
-                            "PARKING" -> pinBitmap(ctx, R.drawable.ic_map_parking, 52)
-                            "ZONE" -> pinBitmap(ctx, R.drawable.ic_map_sector, 54)
-                            else -> pinBitmap(ctx, R.drawable.ic_map_pin, 52)
-                        }
-                    })
-                    .title(AppText.get(R.string.marker_placer_v4_nueva_posicion))
-            )
-        }
-    
         map.setOnMarkerClickListener { marker ->
             markerBlockMap[marker.id]?.let { onBlockTap(it) }
             true

@@ -27,7 +27,7 @@ final class EditProfileViewModel: ObservableObject {
             let f = ProfileForm.companion.of(p: p)
             profile = p
             (name, username, bio, isPrivate, gender) = (f.name, f.username, f.bio, f.isPrivate, f.gender)
-        } catch { self.error = ErrorPresenter.friendly(error) }
+        } catch { self.error = ErrorPresenter.friendly(error, fallback: L("error_unknown")) }
     }
 
     func save() async {
@@ -38,7 +38,7 @@ final class EditProfileViewModel: ObservableObject {
         do {
             _ = try await c.updateMyProfile.invoke(req: ProfileForm(name: name, username: username, bio: bio, isPrivate: isPrivate, gender: gender).request())
             saved = true
-        } catch { failure = ErrorPresenter.friendly(error) }
+        } catch { failure = ErrorPresenter.friendly(error, fallback: L("error_unknown")) }
     }
 
     /// La foto se guarda aparte: solo se vuelve a leer su dirección, sin tocar lo que se esté escribiendo.

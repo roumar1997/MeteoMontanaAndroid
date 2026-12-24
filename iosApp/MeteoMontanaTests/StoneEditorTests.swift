@@ -8,10 +8,39 @@ final class StoneEditorTests: XCTestCase {
     private let place = CLLocationCoordinate2D(latitude: 40.5, longitude: -4.1)
     private func fresh(_ school: String = "prueba-editor") -> StoneEditor { StoneEditor(schoolId: school, at: place) }
 
-    func testEmptyStoneIsNotWorthKeepingAndOpensItsOnlyLine() {
+    func testWithAPhotoItStartsByAskingItsFirstLineAndWithoutItGoesToTheReview() {
+        let e = StoneEditor(schoolId: "x", at: place, photo: UIImage(), aspect: nil)
+        XCTAssertTrue(e.drawing)
+        XCTAssertEqual(e.openLine, e.faces[0].blocks[0].id)
+        XCTAssertFalse(fresh().drawing)
+        XCTAssertNil(fresh().openLine)
+    }
+
+    func testALineAddedAndLeftBlankDoesNotStay() {
+        let e = fresh()
+        e.addLine()
+        e.closeLine()
+        XCTAssertEqual(e.faces[0].blocks.count, 1)
+        e.addLine()
+        e.faces[0].blocks[1].grade = "6a"
+        e.closeLine()
+        XCTAssertEqual(e.faces[0].blocks.count, 2)
+    }
+
+    func testTheGuessedSectorGivesWayToTheChosenOne() {
+        let e = fresh()
+        e.guess(sector: "a")
+        e.guess(sector: "b")
+        XCTAssertEqual(e.sectorId, "b")
+        XCTAssertTrue(e.sectorGuessed)
+        e.pick(sector: "c")
+        e.guess(sector: "a")
+        XCTAssertEqual(e.sectorId, "c")
+    }
+
+    func testEmptyStoneIsNotWorthKeeping() {
         let e = fresh()
         XCTAssertFalse(e.worthKeeping)
-        XCTAssertEqual(e.openLine, e.faces[0].blocks[0].id)
         XCTAssertNil(e.problem)
         e.faces[0].blocks[0].grade = "6a"
         XCTAssertTrue(e.worthKeeping)
@@ -21,8 +50,7 @@ final class StoneEditorTests: XCTestCase {
         let e = fresh()
         e.setPhoto(UIImage(), aspect: "N", on: e.faces[0].id)
         XCTAssertEqual(e.orientation, "N")
-        e.addFace()
-        e.setPhoto(UIImage(), aspect: "S", on: e.faces[1].id)
+        e.addPhoto(UIImage(), aspect: "S")
         XCTAssertEqual(e.orientation, "N", "la segunda foto no cambia hacia dónde mira la piedra")
         e.delete(e.faces[1].blocks[0])
         XCTAssertEqual(e.problem, .photoWithoutLines)
@@ -33,7 +61,8 @@ final class StoneEditorTests: XCTestCase {
     func testNumbersFollowTheWallAcrossPhotos() {
         let e = fresh()
         e.addLine()
-        e.addFace()
+        e.setPhoto(UIImage(), aspect: nil, on: e.faces[0].id)
+        e.addPhoto(UIImage(), aspect: nil)
         XCTAssertEqual(e.number(0), 3)
         e.geometry = "LINE"
         e.direction = "RTL"

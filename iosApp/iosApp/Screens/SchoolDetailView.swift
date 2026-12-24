@@ -33,8 +33,13 @@ struct SchoolDetailView: View {
     @State var showsChat = false
     @State var chatWith: PersonTarget?
     @State var following: Approach?
-    /// Piedra desde una foto: qué foto, y la elección en marcha.
-    @State var choosingPhoto = false
+    /// La foto con la que empieza una piedra nueva, y por qué no vale la elegida.
+    @StateObject var shooter = StoneShooter()
+    @State var shot: StoneShot?
+    @State var photoProblem: String?
+    /// La última piedra enviada: la siguiente estará al lado.
+    @State var lastStone: CLLocationCoordinate2D?
+    @State var showsProposals = false
     /// Piedra a medias guardada en este móvil.
     @State var draft: StoneDraftStore.Draft?
     /// La piedra nueva que se está rellenando: sigue viva mientras se vuelve al mapa a cambiar su sitio.
@@ -89,7 +94,6 @@ struct SchoolDetailView: View {
         .environment(\.schoolRestrictions, restrictions.ui)
         .guideHost("detail")
         .navigationBarHidden(true)
-        .overlay { photoChooser }
         .modifier(SchoolDetailSheets(screen: self))
         .modifier(SchoolDetailLoading(screen: self))
         .modifier(AscentHost(flow: ascents))
@@ -101,6 +105,7 @@ struct SchoolDetailView: View {
         .onChange(of: moving.error) { _, error in placing.error = error }
         .onAppear {
             map.onOpen = { open($0) }
+            placing.onPick = { b in sheet = b.map { .fix($0) } ?? .fixSchool }
             ascents.onChanged = { guide.refreshJournal(schoolId: school.id) }
             draft = StoneDraftStore.load(.new(schoolId: school.id))
             compass.start()
@@ -317,22 +322,12 @@ struct SchoolDetailView: View {
 
     // MARK: - Proponer
 
-    @ViewBuilder private var photoChooser: some View {
-        if choosingPhoto {
-            SubmitBlockPhotoFlow(schools: [school], escuelaFijada: school, onOpenSchool: { _ in choosingPhoto = false }, onDismiss: { choosingPhoto = false })
-        }
-    }
-
-    /// La foto llega desde la galería o la cámara, que son UIKit: sin forzar la animación, estos cambios a veces no se pintaban.
+    /// Llega de «Aportar» con la foto ya hecha.
     private func takeSeed() {
-        guard let taken = PhotoProposalSeedStore.shared.take(schoolId: school.id) else { return }
-        withAnimation(.default) {
-            choosingPhoto = false
-            let at = CLLocationCoordinate2D(latitude: taken.lat, longitude: taken.lon)
-            newStone = StoneEditor(schoolId: school.id, at: at, photo: taken.image, aspect: taken.aspect)
-            select(.map)
-            placing.startFromPhoto(at: at, known: !taken.aproximada)
-        }
+        guard let taken = seeds.take(schoolId: school.id) else { return }
+        lastStone = nil
+        select(.map)
+        placeStone(taken)
     }
 }
 

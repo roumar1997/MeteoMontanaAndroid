@@ -16,9 +16,10 @@ struct StoneKindCard: View {
         if !sectors.isEmpty {
             PageCard(L("pr_which_sector")) {
                 FlowLayoutView(spacing: 6) {
-                    ChoicePill(L("pr_no_sector"), editor.sectorId == nil) { editor.sectorId = nil }
-                    ForEach(sectors, id: \.id) { s in ChoicePill(s.placeName, editor.sectorId == s.id) { editor.sectorId = s.id } }
+                    ChoicePill(L("pr_no_sector"), editor.sectorId == nil) { editor.pick(sector: nil) }
+                    ForEach(sectors, id: \.id) { s in ChoicePill(s.placeName, editor.sectorId == s.id) { editor.pick(sector: s.id) } }
                 }
+                if editor.sectorGuessed { SheetNote(L("pr_sector_guessed")) }
             }
         }
     }

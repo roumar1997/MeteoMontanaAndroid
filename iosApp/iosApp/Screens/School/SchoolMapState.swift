@@ -134,6 +134,19 @@ final class SchoolMapState: ObservableObject {
         center(at, zoom: zoom, animated: true)
     }
 
+    /// Colocando, el sitio es el centro exacto de la pantalla: ahí está la punta.
+    func centerOn(_ aim: SchoolPlacing.Aim, done: @escaping () -> Void) {
+        handled = true
+        framed = true
+        guard let map, map.bounds.height > 1 else { return done() }
+        map.setCenter(aim.at, zoomLevel: aim.zoom ?? map.zoomLevel, direction: map.direction, animated: true) { DispatchQueue.main.async(execute: done) }
+    }
+
+    var centerOfScreen: CLLocationCoordinate2D? {
+        guard let map, map.bounds.height > 1 else { return nil }
+        return map.convert(CGPoint(x: map.bounds.midX, y: map.bounds.midY), toCoordinateFrom: map)
+    }
+
     /// El punto queda en medio de lo que se ve, no de la pantalla: abajo tapa la tarjeta y arriba los chips.
     private func center(_ at: CLLocationCoordinate2D, zoom: Double, animated: Bool) {
         guard let map else { return }

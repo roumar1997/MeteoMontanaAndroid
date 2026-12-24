@@ -15,7 +15,7 @@ struct StoneEditorPage: View {
     let onSent: (Bool) -> Void
 
     @StateObject private var sending = ProposalSending()
-    @State private var drawing = false
+    @State private var deleting: BoulderBlockForm?
     @State private var tracing = false
     @State private var leaving = false
     @State private var unsent: StoneDraftStore.Draft?
@@ -23,14 +23,40 @@ struct StoneEditorPage: View {
     @State private var typing = false
 
     var body: some View {
-        FullPage(title: editor.block.map { L("pr_edit_stone", stoneName($0.name)) } ?? L("pr_new_stone"), onClose: leave) {
+        ZStack {
+            review
+            if editor.drawing {
+                LinesPage(editor: editor, title: editor.block.map { stoneName($0.name) } ?? L("pr_the_lines")).environment(\.colorScheme, .dark)
+            }
+        }
+        // Sobre negro, la hora del móvil no se leería en modo claro.
+        .statusBarHidden(editor.drawing)
+        .sheet(item: Binding(get: { editor.openLine.map(LineRef.init) }, set: { if $0 == nil { editor.closeLine() } })) { ref in
+            StoneLineSheet(editor: editor, id: ref.id) { gone in
+                // La hoja de la línea tiene que cerrarse antes de preguntar.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { deleting = gone }
+            }
+        }
+        .sheet(item: $deleting) { line in
+            ConfirmSheet(title: L("pr_delete_line"), text: L(line.existingLineId != nil ? "pr_delete_existing_note" : "pr_delete_new_note"),
+                         confirm: L("pr_delete_line")) { editor.delete(line) }
+        }
+    }
+
+    private var title: String {
+        guard let block = editor.block else { return L("pr_review_new") }
+        return editor.changed ? L("pr_review_edit") : L("pr_edit_stone", stoneName(block.name))
+    }
+
+    private var review: some View {
+        FullPage(title: title, onClose: leave) {
             EmptyView()
         } content: {
+            StoneFacesCard(editor: editor)
+            StoneLinesCard(editor: editor)
             if let onChangePlace {
                 PageCard { PlaceRow(at: editor.place, onChange: onChangePlace) }
             }
-            StoneFacesCard(editor: editor) { drawing = true }
-            StoneLinesCard(editor: editor)
             StoneKindCard(editor: editor, sectors: editor.block == nil ? sectors : [])
             StoneShapeCard(editor: editor) { tracing = true }
             if editor.block == nil { StoneAspectPicker(editor: editor) }
@@ -40,12 +66,6 @@ struct StoneEditorPage: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
-        .fullScreenCover(isPresented: $drawing) {
-            let lines = editor.faces[editor.face].blocks
-            TopoDrawingPage(face: editor.faces[editor.face],
-                            first: lines.firstIndex { $0.id == editor.openLine } ?? lines.firstIndex { $0.line.isEmpty } ?? 0,
-                            number: { editor.number($0) }) { editor.faces[editor.face].blocks = $0 }
-        }
         .fullScreenCover(isPresented: $tracing) {
             WallTracePage(center: editor.place, context: context.filter { $0.id != editor.block?.id }) { editor.wall = $0 }
         }
@@ -90,6 +110,9 @@ struct StoneEditorPage: View {
     }
 }
 
+/// `UUID` no es `Identifiable`.
+private struct LineRef: Identifiable { let id: UUID }
+
 /// Editar una piedra que ya existe: corregir sus líneas, añadir más y poner o cambiar fotos. `line` = por cuál se abre.
 struct EditStonePage: View {
     @StateObject private var editor: StoneEditor
@@ -97,8 +120,8 @@ struct EditStonePage: View {
     let onClose: () -> Void
     let onSent: (Bool) -> Void
 
-    init(block: Block, line: String?, context: [CumbreMarker] = [], onClose: @escaping () -> Void, onSent: @escaping (Bool) -> Void) {
-        _editor = StateObject(wrappedValue: StoneEditor(editing: block, line: line))
+    init(block: Block, line: String?, photo: StoneShot? = nil, context: [CumbreMarker] = [], onClose: @escaping () -> Void, onSent: @escaping (Bool) -> Void) {
+        _editor = StateObject(wrappedValue: StoneEditor(editing: block, line: line, photo: photo?.image, aspect: photo?.aspect))
         self.context = context
         self.onClose = onClose
         self.onSent = onSent

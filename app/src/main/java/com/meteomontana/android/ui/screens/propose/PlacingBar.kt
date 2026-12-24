@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.stoneName
-import com.meteomontana.android.domain.util.Geo
+import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.util.StonePlace
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingRoundButton
 import com.meteomontana.android.ui.components.floating.WideButton
@@ -28,12 +29,11 @@ import com.meteomontana.android.ui.screens.schools.map.WallEditState
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
-import kotlin.math.roundToInt
 
 /** Lo que dice la barra de colocar y lo que se puede hacer desde ella. */
 internal class PlacingStep(
     val title: String, val note: String, val next: String?, val canGoOn: Boolean, val onNext: () -> Unit, val onCancel: () -> Unit,
-    val onUndo: (() -> Unit)? = null, val busy: Boolean = false, val error: String? = null
+    val onUndo: (() -> Unit)? = null, val other: Pair<String, () -> Unit>? = null, val busy: Boolean = false, val error: String? = null
 )
 
 /** La tarjeta de abajo mientras se señala algo en el mapa: qué tocar, cancelar y seguir. El mapa se ve entero. */
@@ -55,6 +55,7 @@ internal fun PlacingBar(step: PlacingStep, modifier: Modifier = Modifier) {
             }
             step.onUndo?.let { FloatingRoundButton(CumbreIcons.Undo, stringResource(R.string.pr_undo), it) }
         }
+        step.other?.let { (label, go) -> WideButton(label, go, Modifier.fillMaxWidth(), WideButtonLook.Soft, icon = CumbreIcons.Pencil) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WideButton(stringResource(R.string.common_cancel), step.onCancel, Modifier.weight(1f), WideButtonLook.Soft, enabled = !step.busy)
             if (step.next != null) WideButton(
@@ -78,11 +79,11 @@ private fun tracedPoints(count: Int) =
 
 /** Lo que toca hacer en el mapa en este paso de la propuesta; null si el paso no es del mapa. */
 @Composable
-internal fun placingStep(state: ProposalState, sending: Sending, onSendMove: () -> Unit): PlacingStep? = when (val s = state.step) {
+internal fun placingStep(state: ProposalState, blocks: List<Block>, sending: Sending, onSendMove: () -> Unit): PlacingStep? = when (val s = state.step) {
     is ProposeStep.Place -> PlacingStep(
         title = stringResource(
             when {
-                s.fromPhoto && s.lat != null -> R.string.pr_place_photo
+                s.fromPhoto -> R.string.pr_place_photo
                 s.kind == PlaceKind.STONE -> R.string.pr_place_stone
                 s.kind == PlaceKind.PARKING -> R.string.pr_place_parking
                 else -> R.string.pr_place_sector
@@ -90,20 +91,21 @@ internal fun placingStep(state: ProposalState, sending: Sending, onSendMove: () 
         ),
         note = stringResource(
             when {
-                s.fromPhoto && s.lat == null -> R.string.pr_place_photo_unknown
+                !s.close -> R.string.pr_zoom_in
                 s.fromPhoto -> R.string.pr_place_photo_note
-                s.lat == null -> R.string.pr_place_note
-                else -> R.string.pr_place_adjust
+                s.kind == PlaceKind.STONE && state.stone.faces.any { it.photoUri != null } -> R.string.pr_place_photo_unknown
+                else -> R.string.pr_place_note
             }
         ),
-        next = stringResource(R.string.pr_go_on), canGoOn = s.lat != null, onNext = state::confirmPlace, onCancel = state::cancelPlacing
+        next = stringResource(R.string.pr_go_on), canGoOn = s.lat != null && s.close, onNext = { state.confirmPlace(blocks) }, onCancel = state::cancelPlacing
     )
     ProposeStep.PickTarget -> PlacingStep(
-        stringResource(R.string.pr_pick_title), stringResource(R.string.pr_pick_note), next = null, canGoOn = false, onNext = {}, onCancel = state::close
+        stringResource(R.string.pr_pick_title), stringResource(R.string.pr_pick_note), next = null, canGoOn = false, onNext = {}, onCancel = state::close,
+        other = stringResource(R.string.pr_pick_school) to state::correctSchool
     )
     is ProposeStep.Move -> {
         val name = if (s.target.id == null) stringResource(R.string.pr_the_school) else if (s.target.type == "BLOCK") stoneName(s.target.name) else s.target.name.trim()
-        val meters = s.lat?.let { lat -> s.lon?.let { (Geo.haversineKm(s.target.lat, s.target.lon, lat, it) * 1000).roundToInt() } }
+        val meters = s.lat?.let { lat -> s.lon?.let { StonePlace.meters(s.target.lat, s.target.lon, lat, it) } }
         PlacingStep(
             title = stringResource(R.string.pr_move_title, name),
             note = meters?.let { stringResource(R.string.pr_moved, it) } ?: stringResource(R.string.pr_move_note),

@@ -1,31 +1,54 @@
 import Shared
 import SwiftUI
 
-/// Las líneas de la foto elegida. Solo una abierta a la vez: con todas desplegadas, llegar a la quinta es un viaje.
+/// Las líneas de la foto elegida: tocar una abre sus datos.
 struct StoneLinesCard: View {
     @ObservedObject var editor: StoneEditor
-    @State private var deleting: BoulderBlockForm?
 
     var body: some View {
         let lines = editor.faces[editor.face].blocks
         PageCard(L(editor.faces.count > 1 ? "pr_lines_of_photo" : "pr_lines")) {
             if editor.isWall, lines.count > 1 { SheetNote(L(editor.descending ? "pr_numbered_rtl" : "pr_numbered_ltr")) }
             ForEach(Array(lines.enumerated()), id: \.element.id) { i, line in
-                if line.id == editor.openLine {
-                    StoneLineForm(number: editor.number(i), line: binding(line), onClose: { editor.openLine = nil },
-                                  // Una línea que ya está publicada tiene detrás el diario de la gente: borrarla se confirma.
-                                  onDelete: { if line.isBlank { editor.delete(line) } else { deleting = line } },
-                                  onUp: i > 0 ? { move(i, -1) } : nil, onDown: i < lines.count - 1 ? { move(i, 1) } : nil)
-                } else {
-                    StoneLineSummary(number: editor.number(i), line: line, hasPhoto: editor.faces[editor.face].hasPhoto) { editor.openLine = line.id }
-                    if i < lines.count - 1, lines[i + 1].id != editor.openLine { Rectangle().fill(Cumbre.rule).frame(height: 1) }
-                }
+                StoneLineSummary(number: editor.number(i), line: line, hasPhoto: editor.faces[editor.face].hasPhoto,
+                                 change: editor.block == nil ? nil : lineChange(editor.before(line), line)) { editor.openLine = line.id }
+                if i < lines.count - 1 { Rectangle().fill(Cumbre.rule).frame(height: 1) }
             }
             WideButton(L("pr_add_line"), look: .soft, icon: "plus") { editor.addLine() }
         }
-        .sheet(item: $deleting) { line in
-            ConfirmSheet(title: L("pr_delete_line"), text: L(line.existingLineId != nil ? "pr_delete_existing_note" : "pr_delete_new_note"),
-                         confirm: L("pr_delete_line")) { editor.delete(line) }
+    }
+}
+
+/// Qué ha cambiado en una línea de una piedra ya publicada: nueva, o cómo se llamaba y qué grado tenía. nil = igual.
+func lineChange(_ before: BoulderBlockForm?, _ now: BoulderBlockForm) -> String? {
+    guard let before else { return now.isBlank ? nil : L("pr_line_new") }
+    func clean(_ s: String) -> String { s.trimmingCharacters(in: .whitespaces) }
+    var old: [String] = []
+    if clean(before.name) != clean(now.name) { old.append(clean(before.name).isEmpty ? "—" : clean(before.name)) }
+    if before.grade != now.grade { old.append(before.grade?.uppercased() ?? "—") }
+    return old.isEmpty ? nil : L("pr_before", old.joined(separator: " · "))
+}
+
+/// Los datos de una línea, en su hoja. Vale igual desde el repaso que dibujando.
+struct StoneLineSheet: View {
+    @ObservedObject var editor: StoneEditor
+    let id: UUID
+    /// Pedir que se confirme borrarla.
+    let onDelete: (BoulderBlockForm) -> Void
+
+    var body: some View {
+        let face = editor.faces[editor.face]
+        if let i = face.blocks.firstIndex(where: { $0.id == id }) {
+            let line = face.blocks[i]
+            FloatingSheet(title: L("pr_line_n", editor.number(i))) {
+                StoneLineForm(line: binding(line),
+                              // Una línea que ya está publicada tiene detrás el diario de la gente: borrarla se confirma.
+                              onDelete: { if line.isBlank { editor.delete(line) } else { editor.openLine = nil; onDelete(line) } },
+                              onUp: i > 0 ? { move(i, -1) } : nil, onDown: i < face.blocks.count - 1 ? { move(i, 1) } : nil)
+            } footer: {
+                if face.hasPhoto, line.line.count < 2 { WideButton(L("pr_draw_it"), icon: "pencil") { editor.draw(line.id) } }
+                else { WideButton(L("pr_line_ready")) { editor.closeLine() } }
+            }
         }
     }
 
@@ -44,6 +67,7 @@ struct StoneLineSummary: View {
     let number: Int
     let line: BoulderBlockForm
     let hasPhoto: Bool
+    var change: String?
     let onOpen: () -> Void
 
     var body: some View {
@@ -57,10 +81,11 @@ struct StoneLineSummary: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name.isEmpty ? L("fl_unnamed") : name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
                     if !facts.isEmpty { Text(facts.joined(separator: " · ")).font(.system(size: 12.5)).foregroundStyle(drawn ? Cumbre.ok : Cumbre.ink2) }
+                    if let change { Text(change).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.onSoftTerra) }
                 }
                 .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 if let grade = line.grade { GradePill(grade: grade) }
-                Image(systemName: "chevron.down").font(.system(size: 13, weight: .medium)).foregroundStyle(Cumbre.ink2)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .medium)).foregroundStyle(Cumbre.ink2)
             }
             .frame(minHeight: 50).contentShape(Rectangle())
         }
@@ -68,27 +93,25 @@ struct StoneLineSummary: View {
     }
 }
 
-/// Línea abierta: todos sus datos.
+/// Los datos de una línea: lo que hace falta delante y lo demás, plegado.
 struct StoneLineForm: View {
-    let number: Int
     @Binding var line: BoulderBlockForm
-    let onClose: () -> Void
     /// nil = no se puede borrar.
     let onDelete: (() -> Void)?
     var onUp: (() -> Void)?
     var onDown: (() -> Void)?
+    @State private var more: Bool
+
+    init(line: Binding<BoulderBlockForm>, onDelete: (() -> Void)?, onUp: (() -> Void)? = nil, onDown: (() -> Void)? = nil) {
+        _line = line
+        self.onDelete = onDelete
+        self.onUp = onUp
+        self.onDown = onDown
+        _more = State(initialValue: !line.wrappedValue.variant.isEmpty || !line.wrappedValue.descriptionText.isEmpty)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 0) {
-                LineNumber(number: number, grade: line.grade)
-                Text(L(line.existingLineId == nil ? "pr_line_new" : "pr_line_existing")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
-                    .padding(.leading, 10).frame(maxWidth: .infinity, alignment: .leading)
-                if let onUp { icon("chevron.up", "pr_move_up", action: onUp) }
-                if let onDown { icon("chevron.down", "pr_move_down", action: onDown) }
-                if let onDelete { icon("trash", "pr_delete_line", tint: Cumbre.bad, action: onDelete) }
-            }
-            SheetField(L("pr_line_name"), text: $line.name)
             FieldLabel(L("pr_grade"))
             GradePicker(selected: $line.grade)
             FieldLabel(L("pr_start"))
@@ -97,13 +120,21 @@ struct StoneLineForm: View {
                     ChoicePill(startTypeLabel(code) ?? code, line.startType == code) { line.startType = line.startType == code ? nil : code }
                 }
             }
-            FieldLabel(L("pr_variant"))
-            SheetField(L("pr_variant_hint"), text: Binding(get: { line.variant }, set: { line.variant = String($0.prefix(60)) }))
-            FieldLabel(L("pr_description"))
-            SheetField(L("pr_description_hint"), text: $line.descriptionText, maxLines: 5)
-            WideButton(L("pr_line_ready"), look: .soft, action: onClose).padding(.top, 6)
+            FieldLabel(L("pr_name_optional"))
+            SheetField(L("pr_line_name"), text: $line.name)
+            if more {
+                FieldLabel(L("pr_variant"))
+                SheetField(L("pr_variant_hint"), text: Binding(get: { line.variant }, set: { line.variant = String($0.prefix(60)) }))
+                FieldLabel(L("pr_description"))
+                SheetField(L("pr_description_hint"), text: $line.descriptionText, maxLines: 5)
+            } else { WideButton(L("pr_more_data"), look: .soft, icon: "plus") { more = true }.padding(.top, 6) }
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                if let onUp { icon("chevron.up", "pr_move_up", action: onUp) }
+                if let onDown { icon("chevron.down", "pr_move_down", action: onDown) }
+                if let onDelete { icon("trash", "pr_delete_line", tint: Cumbre.bad, action: onDelete) }
+            }
         }
-        .padding(10).background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func icon(_ name: String, _ key: String, tint: Color = Cumbre.ink2, action: @escaping () -> Void) -> some View {

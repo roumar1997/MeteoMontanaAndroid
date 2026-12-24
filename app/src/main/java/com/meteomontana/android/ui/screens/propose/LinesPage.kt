@@ -1,5 +1,11 @@
 package com.meteomontana.android.ui.screens.propose
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +55,6 @@ import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.DialogSystemBars
 import com.meteomontana.android.ui.components.TopoZoomBox
 import com.meteomontana.android.ui.components.drawTopo
-import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
@@ -66,70 +71,105 @@ private val Ink = Color(0xFFF5F3EE)
 private val Soft = Color(0xFFB8B3A5)
 private val Pill = Color(0xFF2B2921)
 
-/** Dibujar las líneas sobre su foto, entera y sin nada encima. [number] = número de la línea en la ficha. */
+/**
+ * Las líneas sobre su foto: arriba las fotos de la piedra, abajo las líneas. Cada trazo se guarda al soltar, así que volver no
+ * pierde nada; para arrepentirse está «deshacer».
+ */
 @Composable
-internal fun TopoDrawingPage(
-    photo: String, lines: List<BoulderBloqueForm>, first: Int, number: (Int) -> Int, onSave: (List<BoulderBloqueForm>) -> Unit, onDismiss: () -> Unit
-) {
-    val drawing = remember { TopoDrawing(lines.map { it.linePath }, first) }
-    var leaving by remember { mutableStateOf(false) }
-    val leave = { if (drawing.result() != lines.map { it.linePath }) leaving = true else onDismiss() }
-    Dialog(leave, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+internal fun LinesPage(editor: StoneFacesEditor, focus: EditorFocus, title: String) {
+    val face = focus.face.coerceIn(0, editor.faces.lastIndex)
+    val current = editor.faces[face]
+    val lines = current.lines
+    // Al añadir o quitar una línea se empieza otra hoja: el deshacer de antes ya no cuadraría con las que hay.
+    val drawing = remember(face, lines.map { it.id }) { TopoDrawing(lines.map { it.linePath }, lines.toDraw(focus.target)) }
+    LaunchedEffect(focus.target) { focus.target?.let { drawing.selected = lines.toDraw(it) } }
+    val keep = { editor.setLines(face, editor.faces[face].lines.zip(drawing.result()) { line, points -> line.copy(linePath = points) }) }
+    var adding by remember { mutableStateOf(false) }
+    Dialog(focus::review, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DialogSystemBars(onDark = true)
         Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                FloatingHeaderIcon(CumbreIcons.Close, stringResource(R.string.common_cancel), leave, tint = Ink)
-                Box(Modifier.weight(1f).padding(start = 4.dp)) {
-                    FitText(stringResource(R.string.pr_draw), Ink, TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp))
-                }
-                FloatingHeaderIcon(CumbreIcons.Undo, stringResource(R.string.pr_undo), drawing::undo, Modifier.alpha(if (drawing.canUndo) 1f else 0.35f), tint = Ink)
-                FloatingTextButton(stringResource(R.string.pr_done)) { onSave(lines.zip(drawing.result()) { line, points -> line.copy(linePath = points) }) }
+                FloatingHeaderIcon(CumbreIcons.ChevronLeft, stringResource(R.string.pr_back), focus::review, tint = Ink)
+                Box(Modifier.weight(1f).padding(start = 4.dp)) { FitText(title, Ink, TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp)) }
+                FloatingHeaderIcon(CumbreIcons.Undo, stringResource(R.string.pr_undo), { drawing.undo(); keep() }, Modifier.alpha(if (drawing.canUndo) 1f else 0.35f), tint = Ink)
+                FloatingTextButton(stringResource(R.string.pr_review), onClick = focus::review)
             }
-            LinePicker(lines, drawing, number)
-            DrawingPhoto(photo, lines, drawing, number, Modifier.weight(1f).fillMaxWidth())
-            DrawingTools(drawing)
+            FaceStrip(editor, face, onPick = { focus.open(it); focus.askFirst(editor) }, onAdd = { adding = true })
+            if (current.photo == null) Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { EmptyPhoto { adding = true } }
+            else key(drawing) { DrawingPhoto(current.photo, lines, drawing, { editor.number(face, it) }, keep, Modifier.weight(1f).fillMaxWidth()) }
+            LinePicker(lines, drawing, { editor.number(face, it) }, onAdd = { focus.addLine(editor) }, onData = { focus.line = it })
+            if (lines.isNotEmpty() && current.photo != null) DrawingTools(drawing, editor.number(face, drawing.selected), keep)
         }
     }
-    if (leaving) ConfirmSheet(
-        stringResource(R.string.pr_leave_drawing), stringResource(R.string.pr_leave_drawing_note), stringResource(R.string.pr_leave_drawing_yes),
-        onConfirm = onDismiss, onDismiss = { leaving = false }
-    )
+    FacePhotoSource(adding, { adding = false }) { uri, aspect ->
+        if (current.photo == null) { editor.setPhoto(face, uri, aspect); focus.askFirst(editor) } else focus.addPhoto(editor, uri, aspect)
+    }
 }
 
-/** Qué línea se dibuja. */
+/** La pedida o, si no, la primera que falta por dibujar. */
+private fun List<BoulderBloqueForm>.toDraw(id: String?): Int =
+    indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: indexOfFirst { it.linePath.size < 2 }.coerceAtLeast(0)
+
+/** Las fotos de la piedra, cada una con cuántas líneas tiene. */
 @Composable
-private fun LinePicker(lines: List<BoulderBloqueForm>, drawing: TopoDrawing, number: (Int) -> Int) {
-    if (lines.size < 2) return
+private fun FaceStrip(editor: StoneFacesEditor, selected: Int, onPick: (Int) -> Unit, onAdd: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        editor.faces.forEachIndexed { i, face ->
+            val label = stringResource(R.string.fl_photo_number, i + 1)
+            Box(
+                Modifier.size(50.dp, 56.dp).clip(shape).background(Pill).border(2.dp, if (i == selected) Ink else Color.Transparent, shape)
+                    .selectable(i == selected, role = Role.Tab) { onPick(i) }, contentAlignment = Alignment.Center
+            ) {
+                if (face.photo != null) AsyncImage(face.photo, label, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                else Icon(CumbreIcons.Photo, label, Modifier.size(20.dp), tint = Soft)
+                Text(
+                    "${face.lines.count { !it.isBlank }}", Modifier.align(Alignment.BottomEnd).padding(3.dp).clip(RoundedCornerShape(7.dp)).background(Color.Black.copy(alpha = 0.66f))
+                        .padding(horizontal = 6.dp), color = Color.White, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                )
+            }
+        }
+        Box(Modifier.size(50.dp, 56.dp).clip(shape).background(Pill).clickable(role = Role.Button, onClick = onAdd), contentAlignment = Alignment.Center) {
+            Icon(CumbreIcons.Camera, stringResource(R.string.pr_add_photo), Modifier.size(21.dp), tint = Ink)
+        }
+    }
+}
+
+/** Qué línea se dibuja. Tocar la que ya está elegida abre sus datos. */
+@Composable
+private fun LinePicker(lines: List<BoulderBloqueForm>, drawing: TopoDrawing, number: (Int) -> Int, onAdd: () -> Unit, onData: (String) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        ToolPill(stringResource(R.string.pr_add_line_short), Terra, Color.White, Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onAdd))
         lines.forEachIndexed { i, line ->
             val on = i == drawing.selected
             Row(
-                Modifier.clip(CircleShape).background(if (on) Ink else Pill).selectable(on, role = Role.Tab) { drawing.selected = i }
+                Modifier.clip(CircleShape).background(if (on) Ink else Pill).selectable(on, role = Role.Tab) { if (on) onData(line.id) else drawing.selected = i }
                     .defaultMinSize(minHeight = 40.dp).padding(start = 8.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LineNumber(number(i), line.grade)
                 Text(
-                    line.name.trim().ifEmpty { line.grade ?: stringResource(R.string.fl_unnamed) }, color = if (on) Color.Black else Ink,
+                    line.name.trim().ifEmpty { line.grade?.uppercase() ?: stringResource(R.string.fl_unnamed) }, color = if (on) Color.Black else Ink,
                     style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 )
+                if (on) Icon(CumbreIcons.Pencil, stringResource(R.string.pr_edit_line), Modifier.size(16.dp), tint = Color.Black)
             }
         }
     }
 }
 
 @Composable
-private fun DrawingPhoto(photo: String, lines: List<BoulderBloqueForm>, drawing: TopoDrawing, number: (Int) -> Int, modifier: Modifier) {
+private fun DrawingPhoto(photo: String, lines: List<BoulderBloqueForm>, drawing: TopoDrawing, number: (Int) -> Int, onChanged: () -> Unit, modifier: Modifier) {
     var ratio by remember(photo) { mutableFloatStateOf(3f / 4f) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         // La foto entera, con su forma: los puntos se guardan de 0 a 1 sobre ella.
         val tall = maxWidth / maxHeight > ratio
         TopoZoomBox(
             Modifier.aspectRatio(ratio, matchHeightConstraintsFirst = tall), editable = true,
-            onStrokeStart = drawing::strokeStart, onStrokePoint = drawing::strokePoint, onStrokeEnd = drawing::strokeEnd,
-            onStrokeCancel = drawing::strokeCancel, onTap = drawing::tap, onCameraChange = { drawing.zoom = it.strokeFactor() }
+            onStrokeStart = drawing::strokeStart, onStrokePoint = drawing::strokePoint, onStrokeEnd = { drawing.strokeEnd(); onChanged() },
+            onStrokeCancel = drawing::strokeCancel, onTap = { x, y -> drawing.tap(x, y); onChanged() }, onCameraChange = { drawing.zoom = it.strokeFactor() }
         ) { camera ->
             AsyncImage(
                 photo, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
@@ -165,16 +205,17 @@ private fun DrawScope.drawPoints(drawing: TopoDrawing, zoom: Float) {
 }
 
 @Composable
-private fun DrawingTools(drawing: TopoDrawing) {
+private fun DrawingTools(drawing: TopoDrawing, number: Int, onChanged: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Toggle(stringResource(R.string.pr_join), drawing.magnet) { drawing.magnet = it }
             Toggle(stringResource(R.string.pr_only_this), drawing.onlySelected) { drawing.onlySelected = it }
             val empty = drawing.points(drawing.selected).isEmpty()
-            ToolPill(stringResource(R.string.pr_clear_line), Pill, Ink, Modifier.alpha(if (empty) 0.4f else 1f).clip(CircleShape).clickable(enabled = !empty, onClick = drawing::clear))
+            ToolPill(stringResource(R.string.pr_clear_line), Pill, Ink, Modifier.alpha(if (empty) 0.4f else 1f).clip(CircleShape).clickable(enabled = !empty, onClick = { drawing.clear(); onChanged() }))
         }
         Text(
-            stringResource(if (drawing.magnet) R.string.pr_draw_help_join else R.string.pr_draw_help), color = Soft,
+            if (drawing.points(drawing.selected).size < 2) stringResource(R.string.pr_draw_now, number)
+            else stringResource(if (drawing.magnet) R.string.pr_draw_help_join else R.string.pr_draw_help), color = Soft,
             style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 17.sp)
         )
     }

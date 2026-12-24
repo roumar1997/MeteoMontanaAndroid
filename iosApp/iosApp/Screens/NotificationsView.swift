@@ -218,7 +218,7 @@ struct NotificationsView: View {
                 case .user(let uid): PublicProfileView(uid: uid)
                 case .chat(let uid, let name): ChatView(otherUid: uid, otherName: name)
                 // Pantalla unificada "Mis contribuciones" (PROPUESTAS ⇄ CONTRIBUCIONES).
-                case .submissions: MyContributionsUnifiedView()
+                case .submissions: MyProposalsView()
                 case .followRequests: FollowRequestsView()
                 case .feedPost(let id): FeedPostDetailView(postIdString: id)
                 }

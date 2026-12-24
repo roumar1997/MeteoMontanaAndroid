@@ -33,6 +33,7 @@ struct DiaryView: View {
     @StateObject private var gym = ProfileClimbModel()
     @ObservedObject private var flags = FeatureFlagsModel.shared
     @State private var picked: DiaryTab?
+    @FocusState private var searching: Bool
     @State private var query = ""
     @State private var grades = Set<String>()
     @State private var onsight = false
@@ -102,7 +103,7 @@ struct DiaryView: View {
     }
 
     @ViewBuilder private func rock(_ list: [JournalSession], _ tab: DiaryTab) -> some View {
-        let rows = Diary.shared.filter(entries: list, info: s.info, filter: filter)
+        let rows = Diary.shared.filter(entries: list, info: s.info, f: filter)
         if !list.isEmpty { filters(list) }
         if rows.isEmpty {
             if !list.isEmpty { EmptyNotice(icon: "magnifyingglass", title: L("dy_nothing_match")) } else {
@@ -119,7 +120,7 @@ struct DiaryView: View {
     /// Buscar por nombre, escuela, sector o número de piedra, y elegir grados (varios a la vez) y cómo salió.
     private func filters(_ list: [JournalSession]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            FloatingSearchField(text: $query, placeholder: L("dy_search"))
+            FloatingSearchField(text: $query, placeholder: L("dy_search"), focused: $searching)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ChoicePill(L("dy_all_count", list.count), grades.isEmpty && !onsight && !flash) { grades = []; onsight = false; flash = false }

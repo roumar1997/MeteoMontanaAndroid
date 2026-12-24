@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
+import android.net.Uri
+import com.meteomontana.android.ui.screens.propose.Aim
 import com.meteomontana.android.ui.screens.propose.ProposalState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.DisposableEffect
@@ -72,6 +75,13 @@ internal class SchoolMapState {
         b.type.uppercase() !in hiddenTypes && !(b.type == "BLOCK" && b.sectorBlockId != null && b.sectorBlockId in collapsedSectors)
     }
 
+    /** Corrige una piedra sin pasar por su ficha; [photo] se le añade. Lo que se hubiera dejado a medias se recupera. */
+    fun editStone(block: Block, photo: Uri?, draft: EditBlockDraftStore.Draft?) {
+        edit.openFor(block)
+        draft?.let(edit::resume)
+        photo?.let(edit::addPhoto)
+    }
+
     /** Cierra el editor y vuelve a la ficha de la que se vino. */
     fun closeEdit() { stone = edit.target; stoneLine = edit.openLineId; edit.close() }
 
@@ -87,6 +97,17 @@ internal class SchoolMapState {
         // El punto queda en medio de lo que se ve, no de la pantalla: abajo tapa la tarjeta y arriba los chips.
         val center = MapGeometry.centerForVisibleArea(GeoPoint(lat, lon), zoom, m.cameraPosition.bearing, (frame.bottom - frame.top) / 2.0 / (view?.resources?.displayMetrics?.density ?: 1f))
         runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(center.lat, center.lon), zoom)) }
+    }
+
+    /** Colocando, el sitio es el centro exacto de la pantalla: ahí está la punta. */
+    fun centerOn(aim: Aim, onDone: () -> Unit) {
+        handled = true
+        val m = map ?: return onDone()
+        val done = object : MapLibreMap.CancelableCallback {
+            override fun onCancel() = onDone()
+            override fun onFinish() = onDone()
+        }
+        runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(aim.lat, aim.lon), aim.zoom ?: m.cameraPosition.zoom), FLIGHT_MS, done) }.onFailure { onDone() }
     }
 
     /** Nunca aleja: si ya se está más cerca, solo centra. */
@@ -125,6 +146,7 @@ internal class SchoolMapState {
     companion object {
         const val SCHOOL_MARKER = "__SCHOOL__"
         private const val NEAR_PARKING_KM = 0.8
+        private const val FLIGHT_MS = 450
     }
 }
 

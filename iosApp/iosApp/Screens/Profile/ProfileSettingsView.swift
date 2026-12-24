@@ -79,7 +79,7 @@ struct ProfileSettingsView: View {
         switch page {
         case .edit: EditProfileView()
         case .saved: SavedSchoolsView()
-        case .contributions: MyContributionsUnifiedView()
+        case .contributions: MyProposalsView()
         case .requests: FollowRequestsView()
         case .weather: WeekendAlertView()
         case .homeGym: HomeGymPage()

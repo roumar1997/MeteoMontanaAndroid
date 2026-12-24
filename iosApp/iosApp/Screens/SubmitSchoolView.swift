@@ -1,347 +1,210 @@
-import SwiftUI
-import Shared
 import CoreLocation
+import Shared
+import SwiftUI
 
-// Proponer escuela nueva — espejo de SubmitSchoolScreen.kt de Android.
-// Campos de texto + pegar coordenadas de Google Maps (parser tolerante).
-// Las coordenadas se pegan, salen del GPS o se eligen en el mapa (MapPointPicker).
-
+/// Proponer una escuela que falta. Solo son obligatorios el nombre y el sitio; lo demás ayuda a revisarla antes.
+/// Gemela de `SubmitSchoolScreen.kt`.
 @MainActor
 final class SubmitSchoolViewModel: ObservableObject {
     @Published var name = ""
-    /// País elegido (ISO alfa-2). España por defecto: es de donde son todas las
-    /// escuelas de hoy.
+    @Published var at: CLLocationCoordinate2D?
+    /// ISO de dos letras.
     @Published var country = "ES"
     @Published var region = ""
-    /// Estilos marcados (Vía / Bloque) — una escuela puede tener ambos a la
-    /// vez (ej. La Pedriza). Se envían unidos por coma; el backend ya sabe
-    /// interpretarlo así (GetSchoolsUseCase.hasStyle).
-    @Published var selectedStyles: Set<String> = []
-    @Published var rockType = ""
-    @Published var lat = ""
-    @Published var lon = ""
-    @Published var coordsError = false
-    @Published var location = ""
+    @Published var town = ""
+    @Published var styles: Set<String> = []
+    @Published var rock = ""
     @Published var notes = ""
-    @Published var saving = false
-    @Published var errorText: String?
-    @Published var done = false
+    @Published private(set) var sending = false
+    @Published private(set) var error: String?
+    @Published var sent = false
+    /// Del servidor y no de las escuelas que hay: el primer país que se abre no tendría ninguna.
+    @Published private(set) var countries: [Country] = []
+    @Published private var schools: [School] = []
+    private let container = AppDependencies.shared.container
 
-    // Valores existentes del catálogo para los desplegables (evita erratas).
-    /// Países abiertos, con sus regiones. Vienen del SERVIDOR, no de las
-    /// escuelas existentes: si se dedujeran de ellas, el primer país que se
-    /// abre tendría el desplegable vacío y nadie podría proponer allí.
-    @Published var countries: [Country] = []
-    @Published var regionOptions: [String] = []
-    @Published var styleOptions: [String] = []
-    @Published var rockOptions: [String] = []
-    private var schools: [School] = []
-
-    private let submitSchool: SubmitSchoolUseCase
-    private let getSchools: GetSchoolsUseCase
-    init(
-        submitSchool: SubmitSchoolUseCase = AppDependencies.shared.container.submitSchool,
-        getSchools: GetSchoolsUseCase = AppDependencies.shared.container.getSchools
-    ) {
-        self.submitSchool = submitSchool
-        self.getSchools = getSchools
-    }
-
-    /// Carga las opciones de los desplegables desde el catálogo (valores únicos).
-    func loadOptions() async {
-        guard let list = try? await getSchools.invoke(
-            region: nil, style: nil, rockType: nil, lat: nil, lon: nil, radioKm: nil
-        ) else { return }
-        schools = list
-        regionOptions = unique(list.map { $0.region })
-        // Sin red se cae a España, que es lo que había antes del catálogo.
-        countries = (try? await AppDependencies.shared.container.getCountries.invoke())
-            ?? [Country(code: "ES", name: "España", regions: regionOptions)]
-        // Las escuelas mixtas guardan "Vía,Bloque" en un solo campo — se
-        // trocea para que el desplegable/chips ofrezcan valores sueltos.
-        styleOptions = unique(list.flatMap { ($0.style ?? "").split(separator: ",").map(String.init) })
-        rockOptions = unique(list.map { $0.rockType })
-    }
-
-    /// Regiones del país elegido, del catálogo del servidor.
-    var regionsForCountry: [String] {
-        let delCatalogo = countries.first { $0.code == country }?.regions ?? []
-        // Si el catálogo no llegó (sin red), se sigue con lo que se sabe.
-        return delCatalogo.isEmpty ? regionOptions : delCatalogo
-    }
-
-    /// Localidades del catálogo, filtradas por la región elegida (si la hay).
-    /// Mismo criterio que Android: si no hay región, todas; si hay, solo las de
-    /// esa región. Evita listar localidades que no pertenecen a la región.
-    func locationOptions(forRegion region: String) -> [String] {
-        let r = region.trimmingCharacters(in: .whitespaces)
-        let scope = r.isEmpty ? schools
-            : schools.filter { $0.region?.caseInsensitiveCompare(r) == .orderedSame }
-        return unique(scope.map { $0.location })
-    }
-
-    private func unique(_ raw: [String?]) -> [String] {
-        Array(Set(raw.compactMap { $0 }.filter { !$0.isEmpty })).sorted()
-    }
-
-    var canSubmit: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty
-        && parseDouble(lat) != nil && parseDouble(lon) != nil
-    }
-
-    /// Pega texto de Google Maps ("40.42, -3.70") y rellena lat/lon.
-    func applyPaste(_ text: String) {
-        if let (la, lo) = SubmitSchoolViewModel.parseCoords(text) {
-            set(la, lo)
-        } else {
-            coordsError = true
+    func load() async {
+        // Si falla la red se reintenta: los desplegables se quedarían vacíos sin decir por qué.
+        for n in 0..<3 where schools.isEmpty {
+            if n > 0 { try? await Task.sleep(nanoseconds: 2_000_000_000) }
+            schools = (try? await container.getSchools.invoke(region: nil, style: nil, rockType: nil, lat: nil, lon: nil, radioKm: nil)) ?? []
         }
+        countries = (try? await container.getCountries.invoke()) ?? []
     }
 
-    func set(_ la: Double, _ lo: Double) {
-        lat = String(format: "%.6f", la)
-        lon = String(format: "%.6f", lo)
-        coordsError = false
+    var rocks: [String] { unique(schools.map(\.rockType)) }
+
+    var regions: [String] {
+        let known = countries.first { $0.code == country }?.regions ?? []
+        return known.isEmpty ? unique(schools.map(\.region)) : known
     }
 
-    var point: CLLocationCoordinate2D? {
-        guard let la = parseDouble(lat), let lo = parseDouble(lon) else { return nil }
-        return CLLocationCoordinate2D(latitude: la, longitude: lo)
+    var towns: [String] {
+        let here = region.isEmpty ? schools : schools.filter { $0.region?.caseInsensitiveCompare(region) == .orderedSame }
+        return unique(here.map(\.location))
     }
 
-    func submit() async {
-        guard let la = parseDouble(lat), let lo = parseDouble(lon) else { return }
-        saving = true; errorText = nil
-        defer { saving = false }
-        let req = SubmitSchoolRequest(
-            name: name.trimmingCharacters(in: .whitespaces),
-            region: region.nilIfBlank,
-            style: selectedStyles.isEmpty ? nil : selectedStyles.sorted().joined(separator: ","),
-            rockType: rockType.nilIfBlank,
-            lat: la, lon: lo,
-            location: location.nilIfBlank,
-            source: nil,
-            notes: notes.nilIfBlank,
-            country: country
-        )
-        do {
-            _ = try await submitSchool.invoke(req: req)
-            done = true
-        } catch {
-            errorText = L("No se pudo enviar la propuesta. Revisa la conexión.")
+    private func unique(_ raw: [String?]) -> [String] { Array(Set(raw.compactMap { $0?.nilIfBlank })).sorted() }
+
+    var canSend: Bool { name.nilIfBlank != nil && at != nil && !sending }
+
+    func send() {
+        guard canSend, let at else { return }
+        sending = true
+        error = nil
+        let request = SubmitSchoolRequest(
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines), region: region.nilIfBlank, style: styles.isEmpty ? nil : styles.sorted().joined(separator: ","),
+            rockType: rock.nilIfBlank, lat: at.latitude, lon: at.longitude, location: town.nilIfBlank, source: nil, notes: notes.nilIfBlank, country: country)
+        Task {
+            do { _ = try await container.submitSchool.invoke(req: request); sent = true } catch { self.error = ErrorPresenter.friendly(error, fallback: L("pr_send_error")) }
+            sending = false
         }
-    }
-
-    private func parseDouble(_ s: String) -> Double? {
-        Double(s.replacingOccurrences(of: ",", with: "."))
-    }
-
-    /// Parser tolerante: extrae los 2 primeros números del texto (lat, lon) y
-    /// valida rangos. Espejo de parseCoordinates() de Android.
-    static func parseCoords(_ raw: String) -> (Double, Double)? {
-        let matches = raw.matches(of: /-?\d+[.,]?\d*/).map { String($0.output) }
-        guard matches.count >= 2 else { return nil }
-        guard let la = Double(matches[0].replacingOccurrences(of: ",", with: ".")),
-              let lo = Double(matches[1].replacingOccurrences(of: ",", with: ".")) else { return nil }
-        if la < -90 || la > 90 || lo < -180 || lo > 180 { return nil }
-        return (la, lo)
     }
 }
 
 struct SubmitSchoolView: View {
+    let onMyProposals: () -> Void
     @StateObject private var vm = SubmitSchoolViewModel()
     @Environment(\.dismiss) private var dismiss
-    @State private var showMap = false
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if vm.done {
-                    successView
-                } else {
-                    form
+        FullPage(title: L("submit_school_title"), onClose: { dismiss() }) {
+            EmptyView()
+        } content: {
+            PageCard(L("submit_school_name")) { SheetField(L("submit_school_screen_v2_ej_la_pedriza"), text: $vm.name) }
+            SchoolPlaceCard(at: $vm.at)
+            PageCard(L("pr_fix_style")) {
+                FlowLayoutView(spacing: 6) {
+                    // Se manda el valor del catálogo, no el texto en el idioma del móvil.
+                    ForEach(["Bloque", "Vía"], id: \.self) { s in ChoicePill(styleLabel(s), vm.styles.contains(s)) { vm.styles.formSymmetricDifference([s]) } }
                 }
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle("Proponer escuela")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundStyle(Cumbre.ink3)
-                }
-            }
-            .task { await vm.loadOptions() }
-        }
-    }
-
-    private var form: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                field(L("NOMBRE"), $vm.name, L("ej: La Pedriza"))
-                // PAÍS antes que REGIÓN: las regiones dependen del país.
+            PageCard(L("submit_school_rock_type")) { CatalogField(value: $vm.rock, options: vm.rocks, hint: L("submit_school_rock_type")) }
+            PageCard(L("sb_area")) {
+                // Las regiones salen del país, y las localidades de la región: al cambiar uno, lo de dentro ya no vale.
                 if vm.countries.count > 1 {
-                    pickerField(L("PAÍS"), Binding(
-                        get: { vm.countries.first { $0.code == vm.country }?.name ?? "España" },
-                        set: { nombre in
-                            vm.country = vm.countries.first { $0.name == nombre }?.code ?? "ES"
-                            vm.region = ""      // cada país tiene sus regiones
-                            vm.location = ""
-                        }), vm.countries.map { $0.name })
+                    CatalogField(value: Binding(get: { vm.countries.first { $0.code == vm.country }?.name ?? "" }, set: { picked in
+                        vm.country = vm.countries.first { $0.name == picked }?.code ?? vm.country
+                        vm.region = ""
+                        vm.town = ""
+                    }), options: vm.countries.map(\.name), hint: L("sb_country"), free: false)
                 }
-                pickerField(L("REGIÓN"), $vm.region, vm.regionsForCountry)
-                    .onChange(of: vm.region) { _, _ in vm.location = "" }   // resetea localidad al cambiar región
-                styleChips
-                pickerField(L("TIPO DE ROCA"), $vm.rockType, vm.rockOptions)
-
-                coordinates
-
-                pickerField(L("UBICACIÓN"), $vm.location, vm.locationOptions(forRegion: vm.region))
-                field(L("NOTAS"), $vm.notes, L("Cualquier info útil"))
-
-                if let e = vm.errorText {
-                    Text(e).font(.system(size: 13)).foregroundStyle(Cumbre.bad)
-                }
-
-                Button {
-                    Task { await vm.submit() }
-                } label: {
-                    HStack {
-                        if vm.saving { ProgressView().tint(.white) }
-                        Text(NSLocalizedString("propose_submit", comment: "")).font(Cumbre.mono(13, .bold)).tracking(0.8)
-                    }
-                    .foregroundStyle(.white).padding(.vertical, 14).frame(maxWidth: .infinity)
-                    .background(vm.canSubmit ? Cumbre.terra : Cumbre.ink3.opacity(0.5), in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(!vm.canSubmit || vm.saving)
-                .padding(.top, 4)
+                CatalogField(value: Binding(get: { vm.region }, set: { vm.region = $0; vm.town = "" }), options: vm.regions, hint: L("submit_school_region"))
+                CatalogField(value: $vm.town, options: vm.towns, hint: L("sb_town"))
             }
-            .padding(16)
+            PageCard(L("pr_notes")) { SheetField(L("sb_notes_example"), text: $vm.notes, maxLines: 6) }
+        } footer: {
+            VStack(spacing: 8) {
+                if let error = vm.error { ProblemText(error) }
+                WideButton(L(vm.sending ? "pr_sending" : "pr_send"), enabled: vm.canSend) { vm.send() }
+            }
+        }
+        .task { await vm.load() }
+        .sheet(isPresented: $vm.sent, onDismiss: { dismiss() }) {
+            ProposalSentSheet(queued: false, direct: false, onMyProposals: { vm.sent = false; onMyProposals() }) { vm.sent = false }
         }
     }
+}
 
-    private var coordinates: some View {
-        let done = vm.point != nil
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(L("COORDENADAS")).eyebrow()
-            HStack(spacing: 12) {
-                Image(systemName: done ? "checkmark" : "mappin.and.ellipse")
-                    .foregroundStyle(Cumbre.terra)
-                    .frame(width: 44, height: 44).background(Cumbre.terra.opacity(0.14), in: Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(done ? "\(vm.lat), \(vm.lon)" : L("Aún sin coordenadas"))
-                        .font(.system(size: 16)).foregroundStyle(Cumbre.ink)
-                    Text(vm.coordsError ? L("No reconozco eso. Copia las coordenadas en Google Maps")
-                         : done ? L("Ubicación detectada")
-                         : L("Pégalas, usa tu ubicación o búscalas en el mapa"))
-                        .font(.system(size: 13)).foregroundStyle(vm.coordsError ? Cumbre.bad : Cumbre.ink3)
-                        .fixedSize(horizontal: false, vertical: true)
+private struct ProblemText: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(.system(size: 13.5)).foregroundStyle(Cumbre.bad).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Dónde está: pegando lo que copia Google Maps, estando allí o señalándolo en el mapa.
+private struct SchoolPlaceCard: View {
+    @Binding var at: CLLocationCoordinate2D?
+    @State private var problem: String?
+    @State private var showsMap = false
+
+    var body: some View {
+        PageCard(L("sb_where")) {
+            if let at {
+                HStack(spacing: 12) {
+                    MiniSatellite(lat: at.latitude, lon: at.longitude, side: 60)
+                    Text(String(format: "%.5f\n%.5f", locale: Locale(identifier: "en_US_POSIX"), at.latitude, at.longitude)).font(Cumbre.mono(12.5)).foregroundStyle(Cumbre.ink2)
                 }
-                Spacer(minLength: 0)
+            } else { SheetNote(L("sb_where_note")) }
+            if let problem { ProblemText(problem) }
+            FlowLayoutView(spacing: 6) {
+                ChoicePill(L("map_pick_map"), false) { showsMap = true }
+                ChoicePill(L("map_pick_here"), false) { Task { set(await OneShotPosition.current(), or: "sb_no_location") } }
+                ChoicePill(L("sb_paste"), false) {
+                    let p = PastedCoordinates.shared.parse(text: UIPasteboard.general.string ?? "")
+                    set(p.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }, or: "submit_school_paste_bad")
+                }
             }
-            .padding(12).frame(maxWidth: .infinity)
-            .background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 16))
+        }
+        .fullScreenCover(isPresented: $showsMap) { MapPointPicker(start: at) { set($0, or: "sb_no_location") } }
+    }
+
+    private func set(_ found: CLLocationCoordinate2D?, or failure: String) {
+        if let found { at = found; problem = nil } else { problem = L(failure) }
+    }
+}
+
+/// Un dato que se elige de los que ya hay en el catálogo, para que no haya tres formas de escribir lo mismo. Si falta, se escribe
+/// en el buscador y se usa tal cual (`free`). Gemelo de `CatalogField.kt`.
+private struct CatalogField: View {
+    @Binding var value: String
+    let options: [String]
+    let hint: String
+    var free = true
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
             HStack(spacing: 8) {
-                coordsAction("doc.on.clipboard", L("Pegar")) { vm.applyPaste(UIPasteboard.general.string ?? "") }
-                coordsAction("location.fill", L("Estoy aquí")) {
-                    Task {
-                        if let here = await OneShotPosition.current() { vm.set(here.latitude, here.longitude) }
-                        else { vm.coordsError = true }
-                    }
-                }
-                coordsAction("map", L("En el mapa")) { showMap = true }
+                Text(value.isEmpty ? hint : value).font(.system(size: 15)).foregroundStyle(value.isEmpty ? Cumbre.ink2 : Cumbre.ink)
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.down").font(.system(size: 13, weight: .medium)).foregroundStyle(Cumbre.ink2)
             }
+            .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 46)
+            .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle())
         }
-        .fullScreenCover(isPresented: $showMap) {
-            MapPointPicker(start: vm.point) { vm.set($0.latitude, $0.longitude) }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $open) { CatalogSheet(title: hint, value: value, options: options, free: free) { value = $0; open = false } }
+    }
+}
+
+private struct CatalogSheet: View {
+    let title: String
+    let value: String
+    let options: [String]
+    let free: Bool
+    let onPick: (String) -> Void
+    @State private var query = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let typed = query.trimmingCharacters(in: .whitespaces)
+        let wanted = SearchText.shared.normalize(text: typed)
+        let shown = wanted.isEmpty ? options : options.filter { SearchText.shared.normalize(text: $0).contains(wanted) }
+        FloatingSheet(title: title) {
+            if free || options.count > 8 { FloatingSearchField(text: $query, placeholder: L(free ? "sb_search_or_write" : "sb_search"), focused: $focused) }
+            VStack(spacing: 0) {
+                // Lo escrito a mano va lo primero: con la lista larga quedaría debajo del teclado.
+                if free, !typed.isEmpty, !options.contains(where: { $0.caseInsensitiveCompare(typed) == .orderedSame }) { row(L("sb_use_typed", typed), false) { onPick(typed) } }
+                ForEach(Array(shown.enumerated()), id: \.element) { i, option in
+                    if i > 0 { Rectangle().fill(Cumbre.rule).frame(height: 1) }
+                    row(option, option == value) { onPick(option) }
+                }
+            }
+            .padding(.top, 8)
         }
     }
 
-    private func coordsAction(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+    private func row(_ label: String, _ on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 18))
-                Text(label).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            HStack {
+                Text(label).font(.system(size: 15, weight: .medium)).foregroundStyle(Cumbre.ink).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.terra) }
             }
-            .foregroundStyle(Cumbre.terra)
-            .frame(maxWidth: .infinity).padding(.vertical, 12)
-            .background(Cumbre.terra.opacity(0.14), in: RoundedRectangle(cornerRadius: 16))
-        }.buttonStyle(.plain)
-    }
-
-    private var successView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "checkmark.seal.fill").font(.system(size: 56)).foregroundStyle(Cumbre.ok)
-            Text("¡Propuesta enviada!").font(Cumbre.serif(24, .bold)).foregroundStyle(Cumbre.ink)
-            Text("La revisaremos en 24-48 h. Gracias por aportar a la comunidad.")
-                .font(.system(size: 15)).foregroundStyle(Cumbre.ink2)
-                .multilineTextAlignment(.center).padding(.horizontal, 24)
-            Button(NSLocalizedString("common_close", comment: "")) { dismiss() }
-                .font(Cumbre.mono(12, .bold)).tracking(0.8).foregroundStyle(Cumbre.ink)
-                .padding(.vertical, 14).padding(.horizontal, 32)
-                .padding(.top, 8)
+            .padding(.horizontal, 4).padding(.vertical, 8).frame(minHeight: 48).contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity).padding(32)
-    }
-
-    /// Estilo: chips multi-selección — una escuela puede ser vía Y bloque a
-    /// la vez (ej. La Pedriza), a diferencia de los demás desplegables.
-    private var styleChips: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("ESTILO").eyebrow()
-            HStack(spacing: 8) {
-                ForEach(vm.styleOptions.isEmpty ? ["Vía", "Bloque"] : vm.styleOptions, id: \.self) { opt in
-                    let selected = vm.selectedStyles.contains(opt)
-                    Button {
-                        if selected { vm.selectedStyles.remove(opt) } else { vm.selectedStyles.insert(opt) }
-                    } label: {
-                        Text(opt).font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(selected ? .white : Cumbre.terra)
-                            .padding(.horizontal, 22).padding(.vertical, 11)
-                            .background(selected ? Cumbre.terra : Cumbre.terra.opacity(0.14), in: Capsule())
-                    }.buttonStyle(.plain)
-                }
-                Spacer()
-            }
-        }
-    }
-
-    private func field(_ label: String, _ text: Binding<String>, _ ph: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).eyebrow()
-            TextField(ph, text: text).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                .padding(14).background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 16))
-        }
-    }
-
-    /// Campo desplegable con valores del catálogo (evita erratas). La última
-    /// opción "Otro…" muestra un campo de texto para casos no listados.
-    @ViewBuilder
-    private func pickerField(_ label: String, _ value: Binding<String>, _ options: [String]) -> some View {
-        let isOther = !value.wrappedValue.isEmpty && !options.contains(value.wrappedValue)
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).eyebrow()
-            Menu {
-                ForEach(options, id: \.self) { opt in
-                    Button(opt) { value.wrappedValue = opt }
-                }
-                Divider()
-                Button("Otro…") { value.wrappedValue = " " }   // espacio → modo "otro"
-            } label: {
-                HStack {
-                    Text(value.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty ? L("Seleccionar…") : value.wrappedValue)
-                        .foregroundStyle(value.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty ? Cumbre.ink3 : Cumbre.ink)
-                    Spacer()
-                    Image(systemName: "chevron.down").font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
-                }
-                .font(.system(size: 15))
-                .padding(14).background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 16))
-            }
-            if isOther {
-                TextField("Escribe el valor", text: value)
-                    .font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                    .padding(14).background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 16))
-            }
-        }
+        .buttonStyle(.plain)
     }
 }

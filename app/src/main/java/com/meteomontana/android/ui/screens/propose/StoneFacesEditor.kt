@@ -24,6 +24,8 @@ internal interface StoneFacesEditor {
     val keepsBlankLines: Boolean
 
     /** [aspect] = hacia dónde mira la pared, si la cámara lo apuntó en la foto. */
+    /** Cómo estaba una línea ya publicada, para enseñar qué ha cambiado. */
+    fun before(line: BoulderBloqueForm): BoulderBloqueForm? = null
     fun setPhoto(face: Int, photo: Uri, aspect: String?)
     fun setLines(face: Int, lines: List<BoulderBloqueForm>)
     fun addFace()
@@ -87,6 +89,8 @@ internal class EditedStoneFaces(private val edit: WallEditState) : StoneFacesEdi
     override var discipline by edit::discipline
     override val wallPoints get() = edit.wallPoints
     override val keepsBlankLines = false
+
+    override fun before(line: BoulderBloqueForm) = edit.before(line.existingLineId)
 
     override fun setPhoto(face: Int, photo: Uri, aspect: String?) { edit.faces = edit.faces.replacing(face) { it.copy(newPhotoUri = photo) } }
     override fun setLines(face: Int, lines: List<BoulderBloqueForm>) { edit.faces = edit.faces.replacing(face) { it.copy(bloques = lines) } }

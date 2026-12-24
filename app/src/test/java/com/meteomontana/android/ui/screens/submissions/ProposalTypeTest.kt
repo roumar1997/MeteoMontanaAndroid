@@ -2,6 +2,7 @@ package com.meteomontana.android.ui.screens.submissions
 
 import com.meteomontana.android.domain.model.Contribution
 import com.meteomontana.android.domain.model.Submission
+import com.meteomontana.android.domain.usecase.contributions.ProposalType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -25,7 +26,7 @@ class ProposalTypeTest {
     }
 
     @Test fun todo_lo_que_se_puede_proponer_tiene_su_nombre() {
-        val server = listOf("PARKING", "BOULDER", "SECTOR", "POSITION_CORRECTION", "ASSIGN_SECTOR", "SCHOOL_NAME_CORRECTION", "SCHOOL_STYLE_CORRECTION")
+        val server = listOf("PARKING", "BOULDER", "SECTOR", "POSITION_CORRECTION", "ASSIGN_SECTOR", "SCHOOL_NAME_CORRECTION", "SCHOOL_STYLE_CORRECTION", "BLOCK_NAME_CORRECTION")
         assertEquals(emptyList<String>(), server.filter { ProposalType.of(change(it)) == ProposalType.Other })
     }
 
