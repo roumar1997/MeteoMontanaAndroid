@@ -67,6 +67,6 @@ struct HomeGymPage: View {
         }
         .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
         .task { await vm.load() }
-        .sheet(isPresented: $picking) { GymPickerSheet { g, _ in picking = false; vm.set(g) } }
+        .fullScreenCover(isPresented: $picking) { GymPickerPage(onPick: { vm.set($0) }) }
     }
 }

@@ -1,181 +1,107 @@
 import SwiftUI
 import Shared
 
-/// Título de sección en mono mayúsculas, con icono opcional. Espejo de `SectionLabel` de Android.
-struct GymSectionLabel: View {
-    let text: String
-    var icon: String?
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if let icon {
-                Image(icon).renderingMode(.template).resizable().scaledToFit().frame(width: 14, height: 14)
-            }
-            Text(text.uppercased()).eyebrow(Cumbre.ink2)
-        }
-        .foregroundStyle(Cumbre.ink2)
-        .padding(.top, 16).padding(.bottom, 2)
-    }
-}
-
-/// Colores de los iconos de servicios (los mismos de Android).
-enum GymServiceTint {
-    static let autobelay = Color(hex: 0x7B3FB0)
-    static let rain = Cumbre.dyn(0x2563C7, 0x7BA3EE)
-}
-
-/// Icono del servicio sobre un cuadradito redondeado tintado.
-struct GymTintedIcon: View {
-    let icon: String
-    let tint: Color
-    var body: some View {
-        RoundedRectangle(cornerRadius: 12).fill(tint.opacity(0.14)).frame(width: 38, height: 38)
-            .overlay(Image(icon).renderingMode(.template).resizable().scaledToFit().frame(width: 20, height: 20).foregroundStyle(tint))
-    }
-}
-
-/// Tarjeta de horario o precio: icono de color a la izquierda y el texto a la derecha.
-struct GymInfoCard<Content: View>: View {
-    let icon: String
-    let tint: Color
-    @ViewBuilder let content: () -> Content
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            GymTintedIcon(icon: icon, tint: tint)
-            VStack(alignment: .leading, spacing: 0) { content() }.frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(12)
-        .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Cumbre.rule, lineWidth: 1))
-    }
-}
-
-/// Modalidad, escala, horario y precio orientativo (con su fecha). Espejo de `GymInfoSections`.
+/// Escala de la sala, horario, precio orientativo con su fecha y servicios.
 struct GymInfoSections: View {
     let gym: Gym
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GymSectionLabel(text: L("gym_section_discipline"))
-            let disciplines = GymPresentation.disciplineChips(gym)
-            if disciplines.isEmpty {
-                Text(L("gym_unknown")).font(.system(size: 14)).foregroundStyle(Cumbre.ink2)
-            } else {
-                FlowLayoutView(spacing: 6) {
-                    ForEach(disciplines, id: \.self) { GymTag(text: $0, color: GymTone.discipline) }
-                }
-            }
-            GymScaleSection(scale: gym.scale)
-            GymSectionLabel(text: L("gym_section_hours"), icon: "gym_ic_clock")
-            GymInfoCard(icon: "gym_ic_clock", tint: GymServiceTint.rain) {
-                let lines = GymPresentation.hoursLines(gym.openingHours)
-                if lines.isEmpty {
-                    Text(L("gym_hours_unknown")).font(.system(size: 14)).foregroundStyle(Cumbre.ink2)
-                } else {
-                    ForEach(lines, id: \.self) { Text($0).font(.system(size: 14)).foregroundStyle(Cumbre.ink).lineSpacing(6) }
-                }
-            }
-            GymSectionLabel(text: L("gym_section_price"), icon: "gym_ic_price")
-            GymInfoCard(icon: "gym_ic_price", tint: Cumbre.ok) {
-                let info = GymPresentation.priceInfo(gym)
-                if info.lines.isEmpty {
-                    Text(L("gym_price_unknown")).font(.system(size: 14)).foregroundStyle(Cumbre.ink2)
-                } else {
-                    ForEach(info.lines, id: \.self) { Text($0).font(.system(size: 14)).foregroundStyle(Cumbre.ink).lineSpacing(6) }
-                    if let note = info.note {
-                        Text(note).font(.system(size: 12)).foregroundStyle(Cumbre.ink2).padding(.top, 2)
-                    }
-                }
-            }
+        let price = GymPresentation.priceInfo(gym)
+        GymScaleCard(scale: gym.scale)
+        PageCard(L("gp_hours")) { lines(GymPresentation.hoursLines(gym.openingHours), "gym_hours_unknown") }
+        PageCard(L("gp_price")) {
+            lines(price.lines, "gym_price_unknown")
+            if let note = price.note { SheetNote(note) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// Servicios (autoaseguro, alquiler, niños, principiantes): va arriba en la ficha para verlo de un vistazo.
-struct GymServicesSection: View {
-    let gym: Gym
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GymSectionLabel(text: L("gym_section_services"))
-            VStack(spacing: 8) {
-                row("gym_ic_autobelay", "gym_service_autobelay", gym.hasAutobelay, GymServiceTint.autobelay)
-                row("gym_ic_gear_rental", "gym_service_gear", gym.hasGearRental, GymServiceTint.rain)
-                row("gym_ic_kids", "gym_service_kids", gym.kidsFriendly, Cumbre.warn)
-                row("gym_ic_beginner", "gym_service_beginner", gym.beginnerFriendly, Cumbre.ok)
+        PageCard(L("gp_services")) {
+            VStack(spacing: 0) {
+                service("gym_ic_autobelay", "gym_service_autobelay", gym.hasAutobelay)
+                RowRule()
+                service("gym_ic_gear_rental", "gym_service_gear", gym.hasGearRental)
+                RowRule()
+                service("gym_ic_kids", "gym_service_kids", gym.kidsFriendly)
+                RowRule()
+                service("gym_ic_beginner", "gym_service_beginner", gym.beginnerFriendly)
             }
         }
     }
 
-    /// Tarjeta de un servicio: icono en cuadradito de color, nombre y «Sí» (verde), «No» (rojo) o «Sin datos» (gris).
-    private func row(_ icon: String, _ label: String, _ value: KotlinBoolean?, _ tint: Color) -> some View {
-        let chip: Color = value == nil ? Cumbre.ink2 : (value!.boolValue ? Cumbre.ok : Cumbre.bad)
+    @ViewBuilder private func lines(_ all: [String], _ unknown: String) -> some View {
+        if all.isEmpty { SheetNote(L(unknown)) } else {
+            ForEach(all, id: \.self) { Text($0).font(.system(size: 15)).foregroundStyle(Cumbre.ink).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    /// Un servicio: lo hay, no lo hay o no se sabe.
+    private func service(_ icon: String, _ label: String, _ value: KotlinBoolean?) -> some View {
+        let yes = value?.boolValue == true
         return HStack(spacing: 12) {
-            GymTintedIcon(icon: icon, tint: tint)
-            Text(L(label)).font(.system(size: 14, weight: .medium)).foregroundStyle(Cumbre.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(GymPresentation.serviceValue(value)).font(.system(size: 13, weight: .bold)).foregroundStyle(chip).lineLimit(1)
-                .padding(.horizontal, 12).padding(.vertical, 5).background(chip.opacity(0.13), in: Capsule())
+            Image(icon).renderingMode(.template).resizable().scaledToFit().frame(width: 20, height: 20).foregroundStyle(yes ? Cumbre.terra : Cumbre.ink2)
+            Text(L(label)).font(.system(size: 15)).foregroundStyle(Cumbre.ink).frame(maxWidth: .infinity, alignment: .leading)
+            Text(GymPresentation.serviceValue(value)).font(.system(size: 14, weight: value == nil ? .regular : .semibold)).foregroundStyle(yes ? Cumbre.ok : Cumbre.ink2)
         }
-        .padding(10)
-        .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Cumbre.rule, lineWidth: 1))
+        .frame(minHeight: 46).accessibilityElement(children: .combine)
     }
 }
 
-/// Escala de dificultad en una tarjeta: con colores, cada color con su rango debajo; sin colores, la paleta de grados.
-struct GymScaleSection: View {
+/// Cómo se mide aquí: los colores de la sala, de fácil a difícil, con su rango de grado si se conoce; o por grado.
+private struct GymScaleCard: View {
     let scale: GymScale?
-    private static let sampleGrades = ["5", "6a", "6b", "6c", "7a", "7b+"]
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GymSectionLabel(text: L("gym_section_scale"))
-            VStack(alignment: .leading, spacing: 8) {
-                if let scale, scale.isColors {
-                    HStack(alignment: .top, spacing: 6) {
-                        ForEach(scale.levels, id: \.name) { lv in
-                            VStack(spacing: 3) {
-                                RoundedRectangle(cornerRadius: 10).fill(GymPresentation.color(hex: lv.hex)).frame(height: 34)
-                                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Cumbre.rule, lineWidth: 1))
-                                Text(GymPresentation.gradeRange(lv.gradeFrom, lv.gradeTo) ?? holdColorLabel(lv.name))
-                                    .font(.system(size: 10)).foregroundStyle(Cumbre.ink2).lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity)
+        PageCard(L("gp_scale")) {
+            if let scale, scale.isColors {
+                FlowLayoutView(spacing: 12) {
+                    ForEach(scale.levels, id: \.name) { level in
+                        VStack(spacing: 4) {
+                            Circle().fill(GymPresentation.color(hex: level.hex)).overlay(Circle().strokeBorder(Cumbre.rule, lineWidth: 1)).frame(width: 30, height: 30)
+                            Text(GymPresentation.gradeRange(level.gradeFrom, level.gradeTo) ?? holdColorLabel(level.name)).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
                         }
                     }
-                    Text(L("gym_scale_easy_hard")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
-                } else {
-                    HStack(spacing: 5) {
-                        ForEach(Self.sampleGrades, id: \.self) { g in
-                            let st = GradeColor.chipStyle(g)
-                            RoundedRectangle(cornerRadius: 9).fill(st.stroke).frame(height: 30)
-                                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Cumbre.rule, lineWidth: 1))
-                                .overlay(Text(g.uppercased()).font(.system(size: 12, weight: .bold)).lineLimit(1)
-                                    .foregroundStyle(st.dark ? Color(hex: 0x1B1B1B) : .white))
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    Text(L("gym_train_by_grade")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
                 }
-            }
-            .padding(12)
-            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Cumbre.rule, lineWidth: 1))
+                SheetNote(L("gym_scale_easy_hard"))
+            } else { SheetNote(L(scale == nil ? "gym_unknown" : "gym_train_by_grade")) }
         }
     }
 }
 
-/// Lo último de la ficha, pequeño y discreto: fiabilidad del dato y el crédito de OpenStreetMap (ODbL).
+/// Lo último de la ficha: si alguien la ha confirmado y el crédito de OpenStreetMap (ODbL).
 struct GymFooterNotes: View {
     let gym: Gym
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(GymPresentation.verificationText(gym.verification)).font(.system(size: 11)).foregroundStyle(Cumbre.ink2)
-            Text(L("gym_osm_credit")).font(.system(size: 10)).foregroundStyle(Cumbre.ink2.opacity(0.8))
+        VStack(spacing: 0) {
+            Text(GymPresentation.verificationText(gym.verification))
+            Text(L("gym_osm_credit"))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 16)
+        .font(.system(size: 12)).foregroundStyle(Cumbre.ink2).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 4)
+    }
+}
+
+/// Mejorar la ficha: mandar una foto o corregir un dato. Las dos cosas las revisa un admin antes de verse.
+struct GymImproveCard: View {
+    let gym: Gym
+    let onFix: () -> Void
+    @StateObject private var vm = GymReportViewModel()
+
+    var body: some View {
+        MenuCard {
+            MenuRow(icon: "camera", label: L("gym_photo_add"), detail: L(note)) {
+                guard vm.state != .sending else { return }
+                presentSystemPhotoPicker(context: "gym-photo") { [vm] in
+                    vm.sendCorrection(gymId: gym.id, issueCodes: [GymReportIssue.other.code], comment: "Foto de la comunidad", photo: $0)
+                }
+            }
+            RowRule()
+            MenuRow(icon: "pencil", label: L("gym_fix_cta"), action: onFix)
+        }
+    }
+
+    private var note: String {
+        switch vm.state {
+        case .sent: return "gym_sent"
+        case .failed: return "gym_send_error"
+        case .sending: return "pr_sending"
+        case .idle: return "gym_photo_own_only"
+        }
     }
 }
 
@@ -186,22 +112,17 @@ struct GymScaleEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("gym_scale_title").uppercased()).eyebrow(Cumbre.ink2)
+            FieldLabel(L("gym_scale_title"))
             HStack(spacing: 6) {
-                Button { grades = false } label: { GymChip(text: L("gym_scale_colors"), selected: !grades) }.buttonStyle(.plain)
-                Button { grades = true } label: { GymChip(text: L("gym_scale_grades"), selected: grades) }.buttonStyle(.plain)
+                ChoicePill(L("gym_scale_colors"), !grades) { grades = false }
+                ChoicePill(L("gym_scale_grades"), grades) { grades = true }
             }
             if !grades {
-                Text(L("gym_scale_pick")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
-                FlowLayoutView(spacing: 10) {
-                    ForEach(GymScalePresets.shared.colors, id: \.name) { lv in swatch(lv) }
-                }
-                if picked.count < Int(GymScalePresets.shared.MIN_LEVELS) {
-                    Text(L("gym_scale_need")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
-                }
+                SheetNote(L("gym_scale_pick"))
+                FlowLayoutView(spacing: 10) { ForEach(GymScalePresets.shared.colors, id: \.name) { lv in swatch(lv) } }
+                if picked.count < Int(GymScalePresets.shared.MIN_LEVELS) { SheetNote(L("gym_scale_need")) }
             }
         }
-        .padding(.top, 4)
     }
 
     private func swatch(_ lv: GymScaleLevel) -> some View {
@@ -218,6 +139,6 @@ struct GymScaleEditor: View {
                     }
                 }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).accessibilityLabel(holdColorLabel(lv.name)).accessibilityAddTraits(order > 0 ? .isSelected : [])
     }
 }

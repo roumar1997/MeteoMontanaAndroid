@@ -1,222 +1,121 @@
 import SwiftUI
 import Shared
 
-/// Ficha de un rocódromo: la ficha (de la copia local al instante), el favorito y «Quién va hoy».
-/// Espejo de `GymDetailViewModel.kt`.
-@MainActor
-final class GymDetailViewModel: ObservableObject {
-    @Published var gym: Gym?
-    @Published var loadFailed = false
-    @Published var favorite = false
-    /// Ya hay entreno apuntado hoy en este rocódromo.
-    @Published var trainedToday = false
-
-    private let gymId: Int64
-    private let c = AppDependencies.shared.container.gyms
-
-    init(gymId: Int64) {
-        self.gymId = gymId
-        gym = c.getCachedGyms.invoke().first { $0.id == gymId }
-        trainedToday = c.recordGymSession.hasSessionToday(gymId: gymId)
-    }
-
-    func load() async {
-        // La copia local ya pinta la ficha; el servidor la refresca (precio, horario, verificación).
-        do {
-            gym = try await c.getGym.execute(id: gymId)
-            loadFailed = false
-        } catch {
-            loadFailed = gym == nil
-        }
-        if let ids = try? await c.getGymFavorites.execute() {
-            favorite = ids.contains { $0.int64Value == gymId }
-        }
-    }
-
-    /// «He entrenado aquí hoy»: apunta el día de hoy o, si ya estaba apuntado, lo quita. Funciona sin red.
-    func toggleTraining() {
-        let done = trainedToday
-        trainedToday = !done
-        Task {
-            do {
-                if done {
-                    try await c.recordGymSession.undo(gymId: gymId)
-                } else {
-                    _ = try await c.recordGymSession.execute(gymId: gymId, source: .manual)
-                }
-            } catch {
-                trainedToday = done
-            }
-        }
-    }
-
-    /// Marcar «Aquí» ya apunta el entreno en el servidor: se relee para que el botón lo refleje.
-    func trainedByPresence() async {
-        try? await c.recordGymSession.refresh()
-        refreshTrained()
-    }
-
-    /// Relee si hay entreno de hoy (tras guardar la hoja de entreno).
-    func refreshTrained() { trainedToday = c.recordGymSession.hasSessionToday(gymId: gymId) }
-
-    func toggleFavorite() {
-        let now = !favorite
-        favorite = now
-        Task {
-            do {
-                _ = try await c.setGymFavorite.execute(gymId: gymId, favorite: now)
-            } catch {
-                favorite = !now
-            }
-        }
-    }
-}
-
 /// Rocódromo donde se crea la quedada (el asistente lo enseña fijado y solo pregunta cuándo).
 struct GymPlace: Identifiable, Hashable {
     let id: Int64
     let name: String
 }
 
-/// Ficha completa de un rocódromo. Orden (Android, ronda 6): cabecera, «Estoy aquí / Quién va hoy», 4 acciones,
-/// «He entrenado» + «Crear quedada», servicios, «Añadir foto» + «Corregir», modalidad, escala, horario, precio y notas.
+private enum GymSheet: String, Identifiable {
+    case report, people, undo
+    var id: String { rawValue }
+}
+
+/// La ficha de un rocódromo. Lo que no se sabe sale como «Sin confirmar», nunca como «No». Gemela de `GymDetailScreen.kt`.
 struct GymDetailView: View {
     let gymId: Int64
-    @StateObject private var vm: GymDetailViewModel
+    @StateObject private var vm: GymDetailModel
     @StateObject private var presence: PlacePresenceModel
     @Environment(\.dismiss) private var dismiss
-    @State private var reportOpen = false
-    @State private var trainOpen = false
+    @State private var sheet: GymSheet?
+    @State private var training = false
     @State private var chatOpen = false
+    @State private var chatWith: PersonTarget?
     @State private var web: WebLink?
     @State private var meetupPlace: GymPlace?
     @State private var openMeetupId: String?
-    @State private var userLat: Double?
-    @State private var userLon: Double?
+    @State private var nav: ProfileRoute?
+    @State private var user: UserLocation?
 
     init(gymId: Int64) {
         self.gymId = gymId
-        let vm = GymDetailViewModel(gymId: gymId)
+        let vm = GymDetailModel(gymId: gymId)
         _vm = StateObject(wrappedValue: vm)
         _presence = StateObject(wrappedValue: PlacePresenceModel(place: PresencePlaceGym(id: gymId), name: vm.gym?.name ?? ""))
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            IconActionRow(count: 4) { w in
-                IconAction(symbol: "chevron.left", a11y: L("common_close")) { dismiss() }.frame(width: w)
-                IconAction(symbol: "bubble.left.and.bubble.right", a11y: L("gym_chat_open")) { chatOpen = true }.frame(width: w)
-                IconAction(symbol: "mappin.and.ellipse", a11y: L("gym_map_open")) {
-                    if let gym = vm.gym { GymLinksIOS.openOnMap(gym) }
-                }.frame(width: w)
-                IconAction(symbol: vm.favorite ? "star.fill" : "star",
-                           a11y: L(vm.favorite ? "gym_favorite_remove" : "gym_favorite_add"),
-                           active: vm.favorite) { vm.toggleFavorite() }.frame(width: w)
+        page
+            .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+            .task { await vm.load() }
+            .task { await locate() }
+            .task { await presence.load() }
+            .onChange(of: presence.here) { _, here in if here { Task { await vm.hereMarked() } } }
+            .sheet(isPresented: $presence.askingPrivacy) { HerePrivacySheet { presence.acceptPrivacy() } }
+            .sheet(item: $sheet) { sheetContent($0) }
+            .sheet(item: $web) { link in SafariSheet(url: link.url).ignoresSafeArea() }
+            .failureSheet($vm.failure)
+            .fullScreenCover(isPresented: $training, onDismiss: { vm.refreshTrained() }, content: { if let gym = vm.gym { WorkoutPage(gym: gym) } })
+            .fullScreenCover(item: $meetupPlace) { place in
+                NavigationStack {
+                    CreateMeetupView(onCreated: { id in
+                        meetupPlace = nil
+                        openMeetupId = id
+                    }, gym: place)
+                }
             }
-            .padding(.horizontal, 12).padding(.vertical, 4)
-            Divider().overlay(Cumbre.rule)
-            if let gym = vm.gym {
-                ScrollView { detail(gym) }
-            } else if vm.loadFailed {
-                Text(L("gym_load_error")).foregroundStyle(Cumbre.ink2).multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity).padding(24)
-            } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            .profileRoutes($nav)
+            .navigationDestination(isPresented: $chatOpen) { if let gym = vm.gym { PlaceChatView(gymId: gym.id, gymName: gym.name) } }
+            .navigationDestination(item: $chatWith) { ChatView(otherUid: $0.uid, otherName: $0.name) }
+            .navigationDestination(isPresented: Binding(get: { openMeetupId != nil }, set: { if !$0 { openMeetupId = nil } })) {
+                if let id = openMeetupId { MeetupDetailView(meetupId: id) }
+            }
+    }
+
+    private var page: some View {
+        VStack(spacing: 0) {
+            FullPage(title: vm.gym?.name ?? L("pf_gym_unknown"), onClose: { dismiss() }, actions: {
+                if let gym = vm.gym {
+                    GymFavoriteStar(isFavorite: vm.favorite) { vm.toggleFavorite() }
+                    FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("gym_share")) { shareItems([GymLinksIOS.shareText(gym)]) }.frame(width: 40)
+                }
+            }, content: {
+                if let gym = vm.gym { content(gym) } else {
+                    LoadNotice(loading: !vm.loadFailed, error: vm.loadFailed ? L("gp_load_failed") : nil) { await vm.load() }
+                }
+            }, footer: { EmptyView() })
+            if let gym = vm.gym, !gym.closed {
+                Rectangle().fill(Cumbre.rule).frame(height: 1)
+                WeightedRow(spacing: 8) {
+                    WideButton(L("gv_log"), icon: "plus") { training = true }.rowWeight(1)
+                    WideButton(L("gym_meetup_short"), look: .soft, icon: "person.2") { meetupPlace = GymPlace(id: gym.id, name: gym.name) }.rowWeight(1)
+                }
+                .padding(.horizontal, Floating.side).padding(.vertical, 10)
             }
         }
         .background(Cumbre.bg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-        .task { await vm.load() }
-        .task { await loadLocation() }
-        .task { await presence.load() }
-        .onChange(of: presence.here) { _, here in if here { Task { await vm.trainedByPresence() } } }
-        .sheet(isPresented: $reportOpen) { if let gym = vm.gym { GymReportSheet(gym: gym) } }
-        .sheet(isPresented: $presence.askingPrivacy) { HerePrivacySheet { presence.acceptPrivacy() } }
-        .sheet(isPresented: $trainOpen, onDismiss: { vm.refreshTrained() }, content: {
-            if let gym = vm.gym { GymTrainSheet(gym: gym, dateLabel: L("gym_train_today_label", GymDates.todayLong())) }
-        })
-        .sheet(item: $web) { link in SafariSheet(url: link.url).ignoresSafeArea() }
-        .fullScreenCover(item: $meetupPlace) { place in
-            NavigationStack {
-                CreateMeetupView(onCreated: { id in
-                    meetupPlace = nil
-                    openMeetupId = id
-                }, gym: place)
-            }
-        }
-        .navigationDestination(isPresented: $chatOpen) {
-            if let gym = vm.gym { PlaceChatView(gymId: gym.id, gymName: gym.name) }
-        }
-        .navigationDestination(isPresented: Binding(get: { openMeetupId != nil }, set: { if !$0 { openMeetupId = nil } })) {
-            if let id = openMeetupId { MeetupDetailView(meetupId: id) }
-        }
     }
 
-    private func loadLocation() async {
-        guard AppDependencies.shared.locationBridge.hasPermission() else { return }
-        if let loc = try? await AppDependencies.shared.container.locationProvider?.current() {
-            userLat = loc.lat
-            userLon = loc.lon
-        }
-    }
-
-    private func detail(_ gym: Gym) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header(gym)
-            GymPresenceCard(people: presence.people, iAmHere: presence.here, busy: presence.busy, onTap: { presence.tap() })
-            GymQuickActions(gym: gym) { web = WebLink(url: $0) }.padding(.top, 4)
-            if let handle = gym.instagram, !handle.trimmingCharacters(in: .whitespaces).isEmpty,
-               let url = GymPresentation.instagramUrl(handle) {
-                Button { web = WebLink(url: url) } label: {
-                    Text(L("gym_instagram")).font(.system(size: 13)).foregroundStyle(Cumbre.ink2).padding(4)
-                }
-                .buttonStyle(.plain).frame(maxWidth: .infinity)
-            }
-            HStack(spacing: 8) {
-                GymActionPill(text: L(vm.trainedToday ? "gym_train_short_done" : "gym_train_short"), primary: !vm.trainedToday) {
-                    trainOpen = true
-                }
-                GymActionPill(text: L("gym_meetup_short")) { meetupPlace = GymPlace(id: gym.id, name: gym.name) }
-            }
-            .padding(.top, 4)
+    @ViewBuilder private func content(_ gym: Gym) -> some View {
+        GymPlaceCard(gym: gym, distanceKm: user.map { Geo.shared.haversineKm(lat1: $0.lat, lon1: $0.lon, lat2: gym.lat, lon2: gym.lon) }) { web = WebLink(url: $0) }
+        GymPeopleCard(presence: presence, onPeople: { sheet = .people }, onChat: { chatOpen = true })
+        MenuCard {
+            MenuRow(icon: "book", label: L("gp_history"), detail: vm.trainedToday ? L("gym_train_done") : nil) { nav = .gymVisit(gym.id, uid: nil) }
             if vm.trainedToday {
-                Button { vm.toggleTraining() } label: {
-                    Text(L("gym_train_undo")).font(.system(size: 13)).foregroundStyle(Cumbre.ink2).padding(8)
-                }
-                .buttonStyle(.plain).frame(maxWidth: .infinity)
+                RowRule()
+                MenuRow(icon: "trash", label: L("gp_undo_row"), action: { sheet = .undo }, trailing: { EmptyView() })
             }
-            GymServicesSection(gym: gym)
-            HStack(alignment: .top, spacing: 8) {
-                GymPhotoContribute(gym: gym).frame(maxWidth: .infinity)
-                Button { reportOpen = true } label: {
-                    Text(L("gym_fix_cta")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
-                        .lineLimit(2).multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 8)
-                        .overlay(Capsule().stroke(Cumbre.ink2, lineWidth: 1))
-                }
-                .buttonStyle(.plain).frame(maxWidth: .infinity)
-            }
-            .padding(.top, 4)
-            GymInfoSections(gym: gym)
-            GymFooterNotes(gym: gym)
         }
-        .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 32)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        GymInfoSections(gym: gym)
+        GymImproveCard(gym: gym) { sheet = .report }
+        GymFooterNotes(gym: gym)
     }
 
-    private func header(_ gym: Gym) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            GymTags(gym: gym, status: gym.openStatusNow())
-            Text(gym.name).font(Cumbre.serif(27, .bold)).foregroundStyle(Cumbre.ink).padding(.top, 4)
-            let place = [gym.city, gym.province].filter { !$0.isEmpty }.joined(separator: ", ")
-            let address = (gym.address?.isEmpty == false ? gym.address : nil) ?? (place.isEmpty ? nil : place)
-            let line = [address, GymPresentation.distanceText(distanceKm(gym))].compactMap { $0 }.joined(separator: " · ")
-            if !line.isEmpty { Text(line).font(.system(size: 14)).foregroundStyle(Cumbre.ink2) }
+    @ViewBuilder private func sheetContent(_ which: GymSheet) -> some View {
+        switch which {
+        case .report: if let gym = vm.gym { GymReportSheet(gym: gym) }
+        case .people:
+            PresencePeopleSheet(people: presence.people, myUid: presence.myUid) { p in
+                sheet = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { chatWith = PersonTarget(uid: p.uid, name: p.shownName) }
+            }
+        case .undo: ConfirmSheet(title: L("gp_undo_title"), text: L("gp_undo_text"), confirm: L("gp_undo")) { vm.removeTodaysSession() }
         }
     }
 
-    private func distanceKm(_ gym: Gym) -> Double? {
-        guard let lat = userLat, let lon = userLon else { return nil }
-        return Geo.shared.haversineKm(lat1: lat, lon1: lon, lat2: gym.lat, lon2: gym.lon)
+    private func locate() async {
+        guard AppDependencies.shared.locationBridge.hasPermission() else { return }
+        user = (try? await AppDependencies.shared.container.locationProvider?.current()) ?? nil
     }
 }

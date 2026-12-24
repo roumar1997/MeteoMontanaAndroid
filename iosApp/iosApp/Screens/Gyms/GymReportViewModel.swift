@@ -8,10 +8,10 @@ enum GymSendState { case idle, sending, sent, failed }
 /// Espejo de `GymReportViewModel.kt`.
 @MainActor
 final class GymReportViewModel: ObservableObject {
-    @Published var state: GymSendState = .idle
+    @Published private(set) var state: GymSendState = .idle
+    /// La foto elegida, todavía sin subir.
+    @Published var photo: UIImage?
     private let c = AppDependencies.shared.container.gyms
-
-    func reset() { state = .idle }
 
     func sendCorrection(gymId: Int64, issueCodes: Set<String>, comment: String, photo: UIImage?, scale: GymScale? = nil) {
         let issues = GymReportIssue.allCases.filter { issueCodes.contains($0.code) }

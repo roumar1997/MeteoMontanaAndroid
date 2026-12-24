@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 import Shared
 
 private let gymIssueLabels: [(code: String, key: String)] = [
@@ -8,53 +7,37 @@ private let gymIssueLabels: [(code: String, key: String)] = [
     ("SCALE", "gym_issue_scale"), ("OTHER", "gym_issue_other")
 ]
 
-/// «Corregir datos» (maqueta): chips de lo que falla, comentario, foto opcional y «Enviar». Lo recibe un admin.
-/// Con «Escala» se abre el editor de colores o grados. Espejo de `GymReportSheet` de Android.
+/// «Corregir datos»: qué falla, comentario y foto si se quiere. Lo recibe un admin. Con «Escala» se abre el editor de
+/// colores o grados. Gemela de `GymReportSheet` de Android.
 struct GymReportSheet: View {
     let gym: Gym
     @StateObject private var vm = GymReportViewModel()
-    @Environment(\.dismiss) private var dismiss
     @State private var issues = Set<String>()
     @State private var comment = ""
-    @State private var photo: UIImage?
     @State private var scaleGrades = false
-    @State private var picked: [String] = []
+    @State private var picked = [String]()
+
+    private var wantsScale: Bool { issues.contains(GymReportIssue.scale.code) }
+    private var proposal: GymScale? { GymScalePresets.shared.proposal(type: scaleGrades ? .grades : .colors, pickedNames: picked) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L("gym_fix_title")).font(Cumbre.serif(22, .bold)).foregroundStyle(Cumbre.ink)
-                Text(gym.name).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
-                GymSheetEyebrow(text: L("gym_fix_what"))
-                FlowLayoutView(spacing: 7) {
-                    ForEach(gymIssueLabels, id: \.code) { issue in
-                        Button { toggle(issue.code) } label: { GymChip(text: L(issue.key), selected: issues.contains(issue.code)) }
-                            .buttonStyle(.plain)
-                    }
+        FloatingSheet(title: L("gym_fix_title"), subtitle: gym.name) {
+            VStack(alignment: .leading, spacing: 4) {
+                FieldLabel(L("gym_fix_what"))
+                FlowLayoutView(spacing: 6) {
+                    ForEach(gymIssueLabels, id: \.code) { issue in ChoicePill(L(issue.key), issues.contains(issue.code)) { issues.formSymmetricDifference([issue.code]) } }
                 }
-                GymSheetEyebrow(text: L("gym_comment"))
                 if wantsScale { GymScaleEditor(grades: $scaleGrades, picked: $picked) }
-                GymCommentField(text: $comment, hint: L("gym_comment_hint"), lines: 3)
-                GymPhotoRow(photo: $photo)
-                GymSendBlock(state: vm.state, enabled: (!issues.isEmpty || !comment.trimmingCharacters(in: .whitespaces).isEmpty) && (!wantsScale || proposal != nil)) {
-                    vm.sendCorrection(gymId: gym.id, issueCodes: issues, comment: comment, photo: photo,
-                                      scale: wantsScale ? proposal : nil)
-                }
+                FieldLabel(L("gym_comment"))
+                SheetField(L("gym_comment_hint"), text: $comment, maxLines: 6)
+                GymPhotoRow(vm: vm)
             }
-            .padding(16)
+        } footer: {
+            GymSendBlock(vm: vm, enabled: (!issues.isEmpty || comment.nilIfBlank != nil) && (!wantsScale || proposal != nil)) {
+                vm.sendCorrection(gymId: gym.id, issueCodes: issues, comment: comment, photo: vm.photo, scale: wantsScale ? proposal : nil)
+            }
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .presentationDetents([.large])
-        .gymCloseWhenSent(vm.state) { dismiss() }
-    }
-
-    private func toggle(_ code: String) {
-        if issues.contains(code) { issues.remove(code) } else { issues.insert(code) }
-    }
-
-    private var wantsScale: Bool { issues.contains("SCALE") }
-    private var proposal: GymScale? {
-        GymScalePresets.shared.proposal(type: scaleGrades ? .grades : .colors, pickedNames: picked)
+        .modifier(CloseWhenSent(vm: vm))
     }
 }
 
@@ -63,130 +46,83 @@ struct GymNewSheet: View {
     let lat: Double
     let lon: Double
     @StateObject private var vm = GymReportViewModel()
-    @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var kind: GymKind = .free
+    @State private var kind = GymKind.free
     @State private var boulder = false
     @State private var rope = false
-    @State private var photo: UIImage?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L("gym_new_title")).font(Cumbre.serif(22, .bold)).foregroundStyle(Cumbre.ink)
+        FloatingSheet(title: L("gym_new_title")) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 12) {
+                    MiniSatellite(lat: lat, lon: lon, side: 60)
+                    SheetNote(L("gym_new_place_note"))
+                }
+                .padding(.vertical, 4)
+                FieldLabel(L("gym_new_name"))
+                SheetField(L("gym_new_name_hint"), text: $name)
+                FieldLabel(L("sb_gym_kind"))
                 FlowLayoutView(spacing: 6) {
-                    kindChip("gym_new_kind_free", .free)
-                    kindChip("gym_new_kind_municipal", .municipal)
-                    kindChip("gym_new_kind_commercial", .commercial)
+                    ChoicePill(L("gym_new_kind_free"), kind == .free) { kind = .free }
+                    ChoicePill(L("gym_new_kind_municipal"), kind == .municipal) { kind = .municipal }
+                    ChoicePill(L("gym_new_kind_commercial"), kind == .commercial) { kind = .commercial }
                 }
+                FieldLabel(L("sb_gym_climb"))
                 FlowLayoutView(spacing: 6) {
-                    Button { boulder.toggle() } label: { GymChip(text: L("gym_disc_boulder"), selected: boulder) }.buttonStyle(.plain)
-                    Button { rope.toggle() } label: { GymChip(text: L("gym_disc_rope"), selected: rope) }.buttonStyle(.plain)
+                    ChoicePill(L("gym_disc_boulder"), boulder) { boulder.toggle() }
+                    ChoicePill(L("gym_disc_rope"), rope) { rope.toggle() }
                 }
-                GymSheetEyebrow(text: L("gym_new_name"))
-                GymCommentField(text: $name, hint: L("gym_new_name_hint"), lines: 1)
-                Text(L("gym_new_place_here", String(format: "%.5f, %.5f", lat, lon)))
-                    .font(.system(size: 13)).foregroundStyle(Cumbre.ink)
-                Text(L("gym_new_place_note")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
-                GymPhotoRow(photo: $photo)
-                GymSendBlock(state: vm.state, enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
-                    vm.sendNewGym(name: name, lat: lat, lon: lon, kind: kind, boulder: boulder, rope: rope, photo: photo)
-                }
+                GymPhotoRow(vm: vm)
             }
-            .padding(16)
+        } footer: {
+            GymSendBlock(vm: vm, enabled: name.nilIfBlank != nil) {
+                vm.sendNewGym(name: name, lat: lat, lon: lon, kind: kind, boulder: boulder, rope: rope, photo: vm.photo)
+            }
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .presentationDetents([.large])
-        .onAppear { vm.reset() }
-        .gymCloseWhenSent(vm.state) { dismiss() }
-    }
-
-    private func kindChip(_ key: String, _ value: GymKind) -> some View {
-        Button { kind = value } label: { GymChip(text: L(key), selected: kind == value) }.buttonStyle(.plain)
+        .modifier(CloseWhenSent(vm: vm))
     }
 }
 
-// MARK: - Piezas comunes de las hojas
-
-private struct GymSheetEyebrow: View {
-    let text: String
-    var body: some View { Text(text.uppercased()).eyebrow(Cumbre.ink2).padding(.top, 8) }
-}
-
-/// Campo de texto con radio 14: una línea (nombre) o varias (comentario).
-private struct GymCommentField: View {
-    @Binding var text: String
-    let hint: String
-    let lines: Int
-
-    var body: some View {
-        TextField(hint, text: $text, axis: .vertical)
-            .lineLimit(lines...max(lines, 6))
-            .font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-            .padding(12)
-            .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
-    }
-}
-
-/// «Añadir foto» (cápsula; con foto elegida pasa a «Cambiar foto» y se marca) + «opcional».
+/// La foto elegida, a la vista, para no mandar otra sin querer.
 private struct GymPhotoRow: View {
-    @Binding var photo: UIImage?
-    @State private var item: PhotosPickerItem?
-
+    @ObservedObject var vm: GymReportViewModel
     var body: some View {
         HStack(spacing: 10) {
-            PhotosPicker(selection: $item, matching: .images) {
-                GymChip(text: L(photo == nil ? "gym_add_photo" : "gym_change_photo"), selected: photo != nil)
+            if let photo = vm.photo {
+                Image(uiImage: photo).resizable().scaledToFill().frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 12)).accessibilityHidden(true)
             }
-            Text(L("gym_optional")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
+            ChoicePill(L(vm.photo == nil ? "gym_add_photo" : "gym_change_photo"), false) { presentSystemPhotoPicker(context: "gym-report") { [vm] in vm.photo = $0 } }
+            if vm.photo == nil { Text(L("gym_optional")).font(.system(size: 13)).foregroundStyle(Cumbre.ink2) }
         }
-        .padding(.top, 4)
-        .onChange(of: item) { _, new in
-            guard let new else { return }
-            Task {
-                if let data = try? await new.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                    photo = image
-                }
-            }
-        }
+        .padding(.top, 14)
     }
 }
 
-/// Botón «Enviar», su nota («La revisará un admin») y el resultado (enviado / error).
+/// «Enviar», quién lo mira y cómo ha ido.
 private struct GymSendBlock: View {
-    let state: GymSendState
+    @ObservedObject var vm: GymReportViewModel
     let enabled: Bool
     let onSend: () -> Void
 
     var body: some View {
         VStack(spacing: 6) {
-            GymActionPill(text: L("gym_send"), primary: true, enabled: enabled && state != .sending && state != .sent, action: onSend)
-            if state == .sending { ProgressView() }
-            Text(note).font(.system(size: 12)).multilineTextAlignment(.center)
-                .foregroundStyle(state == .failed ? Cumbre.bad : Cumbre.ink2)
+            WideButton(L(vm.state == .sending ? "pr_sending" : "gym_send"), enabled: enabled && vm.state != .sending && vm.state != .sent, action: onSend)
+            Text(L(vm.state == .sent ? "gym_sent" : (vm.state == .failed ? "gym_send_error" : "gym_review_note")))
+                .font(.system(size: 13)).multilineTextAlignment(.center).foregroundStyle(vm.state == .failed ? Cumbre.bad : Cumbre.ink2)
         }
-        .frame(maxWidth: .infinity).padding(.top, 8)
-    }
-
-    private var note: String {
-        switch state {
-        case .sent: return L("gym_sent")
-        case .failed: return L("gym_send_error")
-        default: return L("gym_review_note")
-        }
+        .frame(maxWidth: .infinity)
     }
 }
 
-private extension View {
-    /// Enviado: se enseña la confirmación un momento y la hoja se cierra sola (1,5 s).
-    func gymCloseWhenSent(_ state: GymSendState, close: @escaping () -> Void) -> some View {
-        onChange(of: state) { _, new in
-            guard new == .sent else { return }
-            Task {
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
-                close()
-            }
+/// Enviado: se enseña la confirmación un momento y la hoja se cierra sola.
+private struct CloseWhenSent: ViewModifier {
+    @ObservedObject var vm: GymReportViewModel
+    @Environment(\.dismiss) private var dismiss
+    func body(content: Content) -> some View {
+        content.task(id: vm.state) {
+            guard vm.state == .sent else { return }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if !Task.isCancelled { dismiss() }
         }
     }
 }

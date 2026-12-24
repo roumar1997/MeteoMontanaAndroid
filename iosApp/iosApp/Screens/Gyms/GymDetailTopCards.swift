@@ -1,95 +1,79 @@
 import SwiftUI
 import SafariServices
-import PhotosUI
 import Shared
 
-/// UNA sola tarjeta con «Estoy aquí» y «Quién va hoy». Espejo de `GymPresenceCard` (GymDetailTopCards.kt).
-struct GymPresenceCard: View {
-    let people: [SchoolPresence]
-    let iAmHere: Bool
-    let busy: Bool
-    let onTap: () -> Void
+/// Qué sitio es, dónde está y cómo llegar o llamar. Solo salen los botones que tienen dato.
+struct GymPlaceCard: View {
+    let gym: Gym
+    let distanceKm: Double?
+    let onWeb: (URL) -> Void
+
+    private struct Place { let icon: String; let label: String; let action: () -> Void }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                Circle().fill(iAmHere ? Cumbre.ok : Cumbre.ink2.opacity(0.5)).frame(width: 9, height: 9)
-                VStack(alignment: .leading, spacing: 1) {
-                    if iAmHere {
-                        Text(L("gym_here_you")).font(Cumbre.serif(15, .bold)).foregroundStyle(Cumbre.ink)
-                    }
-                    Text(people.isEmpty ? L("gym_who_today_none") : L("gym_who_today", people.count))
-                        .font(iAmHere ? .system(size: 12) : Cumbre.serif(15, .bold))
-                        .foregroundStyle(iAmHere ? Cumbre.ink2 : Cumbre.ink)
-                    if !iAmHere {
-                        Text(L("gym_who_hint")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
+        PageCard {
+            GymTags(gym: gym, status: gym.openStatusNow())
+            let line = [address, GymPresentation.distanceText(distanceKm)].compactMap { $0 }.joined(separator: " · ")
+            if !line.isEmpty { Text(line).font(.system(size: 14)).foregroundStyle(Cumbre.ink2).fixedSize(horizontal: false, vertical: true) }
+            if gym.closed { SheetNote(L("gp_closed")) }
+            let places = self.places
+            ForEach(Array(stride(from: 0, to: places.count, by: 2)), id: \.self) { i in
+                WeightedRow(spacing: 8) {
+                    ForEach(i..<min(i + 2, places.count), id: \.self) { n in
+                        WideButton(places[n].label, look: .soft, icon: places[n].icon, action: places[n].action).rowWeight(1)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !people.isEmpty {
-                    HStack(spacing: -10) {
-                        ForEach(Array(people.prefix(3)), id: \.uid) { p in
-                            AvatarCircle(url: p.photoUrl, size: 26, uid: p.uid).overlay(Circle().stroke(Cumbre.paper, lineWidth: 2))
-                        }
-                    }
-                }
-                Button(action: onTap) {
-                    Text(L(iAmHere ? "gym_here_leave" : "gym_here_top").uppercased())
-                        .font(.system(size: 11, weight: .bold)).tracking(0.6).lineLimit(2).multilineTextAlignment(.center)
-                        .foregroundStyle(iAmHere ? Cumbre.ink2 : .white)
-                        .padding(.horizontal, 12).padding(.vertical, 9)
-                        .background(iAmHere ? Cumbre.bg : Cumbre.terraFill, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(busy)
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Cumbre.rule, lineWidth: 1))
         }
+    }
+
+    private var address: String? {
+        if let a = gym.address?.nilIfBlank { return a }
+        let names = [gym.city, gym.province].filter { $0.nilIfBlank != nil }
+        return (names.first == names.last ? Array(names.prefix(1)) : names).joined(separator: ", ").nilIfBlank
+    }
+
+    private var places: [Place] {
+        var all = [
+            Place(icon: "arrow.triangle.turn.up.right.diamond", label: L("gym_directions")) { openDirections(lat: gym.lat, lon: gym.lon) },
+            Place(icon: "map", label: L("gym_map_open")) { GymLinksIOS.openOnMap(gym) }
+        ]
+        if let phone = gym.phone?.nilIfBlank { all.append(Place(icon: "phone", label: L("gym_call")) { GymLinksIOS.dial(phone) }) }
+        if let raw = gym.website?.nilIfBlank, let url = GymPresentation.webUrl(raw) { all.append(Place(icon: "globe", label: L("gym_web")) { onWeb(url) }) }
+        if let raw = gym.instagram?.nilIfBlank, let url = GymPresentation.instagramUrl(raw) {
+            all.append(Place(icon: "camera", label: L("gym_instagram")) { onWeb(url) })
+        }
+        return all
     }
 }
 
-/// Fila de 4 acciones secundarias, solo icono con su nombre debajo: Cómo llegar · Llamar · Web · Compartir.
-struct GymQuickActions: View {
-    let gym: Gym
-    let onOpenWeb: (URL) -> Void
+/// Quién está aquí ahora, el botón «Aquí» (siempre lo pulsa la persona) y el chat, que se abre sin haberlo marcado.
+struct GymPeopleCard: View {
+    @ObservedObject var presence: PlacePresenceModel
+    let onPeople: () -> Void
+    let onChat: () -> Void
 
     var body: some View {
-        let phone = gym.phone.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
-        let web = gym.website.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : GymPresentation.webUrl($0) }
-        HStack(spacing: 0) {
-            action(L("gym_directions"), asset: "gym_ic_directions", enabled: true) { openDirections(lat: gym.lat, lon: gym.lon) }
-            action(L("gym_call"), symbol: "phone", enabled: phone != nil) {
-                if let phone { GymLinksIOS.dial(phone) }
-            }
-            action(L("gym_web"), symbol: "globe", enabled: web != nil) { if let web { onOpenWeb(web) } }
-            ShareLink(item: GymLinksIOS.shareText(gym)) { face(L("gym_share"), symbol: "square.and.arrow.up", asset: nil) }
-                .buttonStyle(.plain).frame(maxWidth: .infinity)
-        }
-    }
-
-    private func action(_ label: String, symbol: String? = nil, asset: String? = nil, enabled: Bool,
-                        _ run: @escaping () -> Void) -> some View {
-        Button(action: run) { face(label, symbol: symbol, asset: asset) }
-            .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.4).frame(maxWidth: .infinity)
-    }
-
-    private func face(_ label: String, symbol: String?, asset: String?) -> some View {
-        VStack(spacing: 5) {
-            RoundedRectangle(cornerRadius: 14).fill(Cumbre.paper).frame(width: 46, height: 46)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
-                .overlay {
-                    if let asset {
-                        Image(asset).renderingMode(.template).resizable().scaledToFit().frame(width: 21, height: 21)
-                            .foregroundStyle(Cumbre.terra)
-                    } else if let symbol {
-                        Image(systemName: symbol).font(.system(size: 19)).foregroundStyle(Cumbre.terra)
+        let people = presence.people
+        MenuCard {
+            HStack(spacing: 10) {
+                Button(action: onPeople) {
+                    HStack(spacing: 10) {
+                        if !people.isEmpty {
+                            HStack(spacing: -12) { ForEach(people.prefix(3), id: \.uid) { p in AvatarCircle(url: p.photoUrl, size: 30, uid: p.uid) } }
+                        }
+                        TwoLines(people.isEmpty ? L("gp_people") : L("gym_here_now", people.count),
+                                 L(presence.here ? "gym_here_you" : (people.isEmpty ? "gym_here_none" : "gym_section_who")))
                     }
+                    .contentShape(Rectangle())
                 }
-            Text(label).font(.system(size: 11)).foregroundStyle(Cumbre.ink2).lineLimit(1)
+                .buttonStyle(.plain).disabled(people.isEmpty)
+                HereButton(model: presence)
+            }
+            .padding(.vertical, 8).frame(minHeight: 60)
+            RowRule()
+            MenuRow(icon: "bubble.left.and.bubble.right", label: L("gym_chat_open"), action: onChat)
         }
-        .padding(.vertical, 2)
     }
 }
 
@@ -124,48 +108,4 @@ struct SafariSheet: UIViewControllerRepresentable {
 struct WebLink: Identifiable {
     let url: URL
     var id: String { url.absoluteString }
-}
-
-/// «Añadir foto» de la ficha: va como reporte con foto para que un admin la apruebe («Solo fotos tuyas»).
-struct GymPhotoContribute: View {
-    let gym: Gym
-    @StateObject private var vm = GymReportViewModel()
-    @State private var item: PhotosPickerItem?
-    @State private var started = false
-
-    var body: some View {
-        VStack(spacing: 4) {
-            PhotosPicker(selection: $item, matching: .images) {
-                Text(L("gym_photo_add")).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
-                    .lineLimit(2).multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity).padding(.horizontal, 12).padding(.vertical, 12)
-                    .background(Cumbre.paper, in: Capsule()).overlay(Capsule().stroke(Cumbre.rule, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .disabled(vm.state == .sending)
-            Text(L(noteKey)).font(.system(size: 12)).multilineTextAlignment(.center)
-                .foregroundStyle(started && vm.state == .failed ? Cumbre.bad : Cumbre.ink2)
-        }
-        .onChange(of: item) { _, new in
-            guard let new else { return }
-            Task {
-                if let data = try? await new.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                    started = true
-                    vm.reset()
-                    vm.sendCorrection(gymId: gym.id, issueCodes: ["OTHER"], comment: "Foto de la comunidad", photo: image)
-                }
-                item = nil
-            }
-        }
-    }
-
-    private var noteKey: String {
-        guard started else { return "gym_photo_own_only" }
-        switch vm.state {
-        case .sent: return "gym_sent"
-        case .failed: return "gym_send_error"
-        case .sending: return "gym_review_note"
-        default: return "gym_photo_own_only"
-        }
-    }
 }

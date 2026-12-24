@@ -129,12 +129,15 @@ struct EditGearSheet: View {
 struct CountStepper: View {
     let value: Int
     let range: ClosedRange<Int>
+    var prefix = ""
+    /// Qué se cuenta, para quien usa el lector de pantalla.
+    var name = ""
     let onChange: (Int) -> Void
     var body: some View {
         HStack(spacing: 6) {
-            button("minus", "−", value > range.lowerBound, primary: false) { onChange(value - 1) }
-            Text("\(value)").font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink).frame(minWidth: 32)
-            button("plus", "+", value < range.upperBound, primary: true) { onChange(value + 1) }
+            button("minus", "− \(name)", value > range.lowerBound, primary: false) { onChange(value - 1) }
+            Text("\(prefix)\(value)").font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink).lineLimit(1).fixedSize().frame(minWidth: 32)
+            button("plus", "+ \(name)", value < range.upperBound, primary: true) { onChange(value + 1) }
         }
     }
 

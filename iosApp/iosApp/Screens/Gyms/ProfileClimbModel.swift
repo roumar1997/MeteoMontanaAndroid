@@ -36,17 +36,10 @@ struct ProfileOrderPref {
 /// Preferencias pequeñas del perfil que solo viven en el móvil.
 enum ProfilePrefs {
     private static let homeKey = "home_gym_id"
-    private static let boardsKey = "boards_expanded"
 
     static var homeGymId: Int64? {
         get { (UserDefaults.standard.string(forKey: homeKey)).flatMap { Int64($0) } }
         set { UserDefaults.standard.set(newValue.map { String($0) } ?? "", forKey: homeKey) }
-    }
-
-    /// Tableros que la persona dejó DESPLEGADOS (por defecto, todos plegados).
-    static var expandedBoards: Set<String> {
-        get { Set((UserDefaults.standard.string(forKey: boardsKey) ?? "").split(separator: ",").map(String.init).filter { !$0.isEmpty }) }
-        set { UserDefaults.standard.set(newValue.sorted().joined(separator: ","), forKey: boardsKey) }
     }
 }
 
@@ -62,8 +55,6 @@ final class ProfileClimbModel: ObservableObject {
     @Published var ascentOrder: String?
     @Published var gymOrder: String?
     @Published var favorites = Set<Int64>()
-    @Published var expandedBoards = ProfilePrefs.expandedBoards
-    @Published var streakWeeks = 0
     @Published var loaded = false
     /// false = sin red y sin copia guardada del resumen de rocódromo: la pantalla enseña «—», nunca un 0 falso.
     @Published var summaryKnown = true
@@ -117,7 +108,6 @@ final class ProfileClimbModel: ObservableObject {
         sortGyms()
         homeGym = s.homeGym ?? (own ? ProfilePrefs.homeGymId.flatMap { gyms[$0] }.map { HomeGym(id: $0.id, name: $0.name, city: $0.city) } : nil)
         ascentOrder = own ? (ProfileOrderPref.ascents.get() ?? s.ascentOrder) : s.ascentOrder
-        streakWeeks = own ? Int(c.gyms.getGymStats.cached().streakWeeks) : 0
     }
 
     private func sortGyms() {
@@ -152,11 +142,5 @@ final class ProfileClimbModel: ObservableObject {
         gymOrder = order
         sortGyms()
         Task { await ProfileOrderPref.gyms.save(order) { _ = try await self.c.gyms.gymOrder.set(order: $0) } }
-    }
-
-    func toggleBoard(_ kind: BoardKind) {
-        let name = kind.name
-        if expandedBoards.contains(name) { expandedBoards.remove(name) } else { expandedBoards.insert(name) }
-        ProfilePrefs.expandedBoards = expandedBoards
     }
 }

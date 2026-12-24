@@ -83,24 +83,3 @@ struct IconSymbol: View {
         Image(systemName: name).font(.system(size: 22, weight: .regular)).foregroundStyle(tint)
     }
 }
-
-/// Fila de `count` iconos del mismo ancho, repartidos por todo el ancho disponible. Si no caben con el area de toque
-/// minima (`minItem`, iPhone estrecho o letra grande), la fila se desliza en horizontal; el area de toque nunca encoge.
-/// `content` recibe el ancho que hay que dar a cada icono (`.frame(width:)`). Espejo de `IconActionRow`.
-struct IconActionRow<Content: View>: View {
-    let count: Int
-    var minItem: CGFloat = 44
-    @ViewBuilder let content: (CGFloat) -> Content
-
-    var body: some View {
-        GeometryReader { geo in
-            let fair = geo.size.width / CGFloat(max(count, 1))
-            let width = max(minItem, fair.rounded(.down))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) { content(width) }
-            }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        }
-        .frame(height: 44)
-    }
-}

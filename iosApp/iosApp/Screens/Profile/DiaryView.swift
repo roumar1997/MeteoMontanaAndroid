@@ -40,9 +40,11 @@ struct DiaryView: View {
     @State private var selected: JournalSession?
     @State private var nav: ProfileRoute?
 
-    init(uid: String?, filter: String? = nil) {
+    init(uid: String?, filter: String? = nil) { self.init(uid: uid, opening: DiaryOpening.of(filter)) }
+
+    init(uid: String?, opening: DiaryOpening) {
         self.uid = uid
-        opening = DiaryOpening.of(filter)
+        self.opening = opening
         _picked = State(initialValue: opening.tab)
     }
 
@@ -59,7 +61,7 @@ struct DiaryView: View {
     }
 
     var body: some View {
-        let here = here
+        let here = self.here
         // Quien solo escala vías no abre su diario en una lista vacía.
         let tab = picked ?? (!here.isEmpty && here.allSatisfy { Diary.shared.isRoute(e: $0) } ? .routes : .boulders)
         FullListPage(title: opening.sector ?? opening.school ?? L(own ? "pf_diary" : "dy_title_other"), onRefresh: { await load() }, actions: {
