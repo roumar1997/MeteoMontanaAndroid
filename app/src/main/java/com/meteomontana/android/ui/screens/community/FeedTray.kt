@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.usecase.feed.FeedFilter
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.HelpIcon
 import com.meteomontana.android.ui.components.LocalTabBarInset

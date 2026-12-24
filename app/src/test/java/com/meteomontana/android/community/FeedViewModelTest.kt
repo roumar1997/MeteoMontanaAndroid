@@ -6,11 +6,11 @@ import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.domain.model.FeedPost
 import com.meteomontana.android.domain.usecase.feed.FeedScope
 import com.meteomontana.android.domain.usecase.feed.GetFeedPageUseCase
-import com.meteomontana.android.ui.screens.community.FeedFilter
+import com.meteomontana.android.domain.usecase.feed.FeedFilter
+import com.meteomontana.android.domain.usecase.feed.FeedPages
 import com.meteomontana.android.ui.screens.community.FeedTab
 import com.meteomontana.android.ui.screens.community.FeedViewModel
 import com.meteomontana.android.ui.screens.community.feedShareSender
-import com.meteomontana.android.ui.screens.community.shown
 import com.meteomontana.android.ui.screens.share.ShareSender
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -79,9 +79,9 @@ class FeedViewModelTest {
 
     @Test fun `el filtro separa lo que se hace de lo que se anade`() {
         val posts = listOf(post(4), post(3, kind = "PROJECT_DONE"), post(2, kind = "NEW_BLOCK"), post(1, kind = "NEW_LINE"))
-        assertEquals(listOf(4L, 3L), posts.shown(FeedFilter.SENDS, emptySet()).map { it.id })
-        assertEquals(listOf(2L, 1L), posts.shown(FeedFilter.NEW_BLOCKS, emptySet()).map { it.id })
-        assertEquals(listOf(3L, 2L, 1L), posts.shown(FeedFilter.ALL, setOf("FEED_POST:4")).map { it.id })
+        assertEquals(listOf(4L, 3L), FeedPages.shown(posts, FeedFilter.SENDS, emptySet()).map { it.id })
+        assertEquals(listOf(2L, 1L), FeedPages.shown(posts, FeedFilter.NEW_BLOCKS, emptySet()).map { it.id })
+        assertEquals(listOf(3L, 2L, 1L), FeedPages.shown(posts, FeedFilter.ALL, setOf("FEED_POST:4")).map { it.id })
     }
 
     @Test fun `al compartir solo sale el nombre de quien tiene el perfil publico`() {

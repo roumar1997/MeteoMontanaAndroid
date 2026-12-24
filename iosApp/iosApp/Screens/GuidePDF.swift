@@ -185,7 +185,7 @@ enum GuidePDF {
 
     static func meta(_ h: LineSearchHit) -> String? {
         var parts: [String] = []
-        if let st = feedStartTypeLabel(h.startType) { parts.append(st) }
+        if let st = startTypeLabel(h.startType) { parts.append(st) }
         if let avg = h.rating?.doubleValue, (h.ratingCount?.intValue ?? 0) > 0 { parts.append("★ \(String(format: "%.1f", avg))") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

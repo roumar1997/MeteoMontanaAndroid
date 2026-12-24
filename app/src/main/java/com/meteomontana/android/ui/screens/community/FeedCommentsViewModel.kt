@@ -70,7 +70,7 @@ class FeedCommentsViewModel @Inject constructor(
     /** Se ve al momento; si el servidor no lo acepta, vuelve a como estaba. */
     fun toggleLike(comment: FeedComment) {
         val on = !comment.likedByMe
-        patch(comment.id) { it.copy(likedByMe = on, likeCount = (it.likeCount + if (on) 1 else -1).coerceAtLeast(0)) }
+        patch(comment.id) { it.withLike(on) }
         viewModelScope.launch {
             runCatching { if (on) likeComment(comment.id) else unlikeComment(comment.id) }
                 .onSuccess { count -> patch(comment.id) { it.copy(likeCount = count) } }
@@ -82,25 +82,3 @@ class FeedCommentsViewModel @Inject constructor(
         _state.update { s -> s.copy(comments = s.comments.map { if (it.id == id) change(it) else it }) }
 }
 
-/**
- * A quién se contesta: «@ana » o, si no tiene nombre de usuario, su nombre. Así, «Responder» siempre se nota en el campo.
- */
-internal fun replyMention(comment: FeedComment): String =
-    comment.author?.username?.let { "@$it " } ?: comment.author?.displayName?.let { "$it " }.orEmpty()
-
-/** Cada comentario y, debajo, todas sus respuestas en orden. Las de uno que ya no se ve van al final. */
-internal fun threadOrder(list: List<FeedComment>): List<FeedComment> {
-    val byId = list.associateBy { it.id }
-    fun rootOf(c: FeedComment): String {
-        var current = c
-        val seen = mutableSetOf(c.id)
-        while (true) {
-            val parent = current.parentId ?: return current.id
-            current = byId[parent]?.takeIf { seen.add(parent) } ?: return parent
-        }
-    }
-    val (roots, replies) = list.partition { it.parentId == null }
-    val byRoot = replies.groupBy(::rootOf)
-    val rootIds = roots.map { it.id }.toSet()
-    return roots.flatMap { listOf(it) + byRoot[it.id].orEmpty() } + byRoot.filterKeys { it !in rootIds }.values.flatten()
-}

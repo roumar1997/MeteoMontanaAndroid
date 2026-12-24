@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.FeedComment
 import com.meteomontana.android.domain.model.FeedPost
+import com.meteomontana.android.domain.usecase.feed.FeedThreads
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.MentionSuggestions
 import com.meteomontana.android.ui.components.MentionText
@@ -68,7 +69,7 @@ internal class CommentDraft(val vm: FeedCommentsViewModel) {
         private set
     var mentionFor by mutableStateOf<String?>(null)
 
-    fun reply(to: FeedComment) { replyTo = to; mentionFor = replyMention(to) }
+    fun reply(to: FeedComment) { replyTo = to; mentionFor = FeedThreads.mention(to) }
     fun clear() { replyTo = null }
 }
 
@@ -99,7 +100,7 @@ internal fun FeedCommentList(postId: Long, draft: CommentDraft, onOpenUser: (Str
     val deleteFailed = stringResource(R.string.fd_delete_failed)
     var reporting by remember { mutableStateOf<FeedComment?>(null) }
     var deleting by remember { mutableStateOf<FeedComment?>(null) }
-    val thread = remember(state.comments, hidden) { threadOrder(state.comments.filter { "FEED_COMMENT:${it.id}" !in hidden }) }
+    val thread = remember(state.comments, hidden) { FeedThreads.order(state.comments.filter { "FEED_COMMENT:${it.id}" !in hidden }) }
     when {
         state.postId != postId || (state.loading && thread.isEmpty()) -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp)) }
         state.failed -> Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(8.dp)) {

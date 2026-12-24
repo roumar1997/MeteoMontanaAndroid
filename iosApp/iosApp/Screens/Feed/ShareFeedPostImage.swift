@@ -10,15 +10,6 @@ import Shared
 /// (grado enorme en terra). El texto que acompaña es mínimo y SIN deep link.
 enum ShareFeedPostImage {
 
-    /// Facebook App ID para Instagram Stories (`instagram-stories://`).
-    /// ⚠️ PENDIENTE: cuando Rodrigo registre la app en developers.facebook.com,
-    /// pegar aquí el App ID (solo dígitos). Mientras esté VACÍO, el botón
-    /// "HISTORIAS" no se muestra en la UI.
-    static let facebookAppId = ""
-
-    /// true si podemos ofrecer "COMPARTIR EN HISTORIAS".
-    static var canShareToStories: Bool { !facebookAppId.isEmpty }
-
     /* ── Paleta Cumbre fija (light), = ShareLineImage ─────────────────────── */
     private static let paper = UIColor(rgb: 0xFAF7F2)
     private static let ink = UIColor(rgb: 0x1A1A1A)
@@ -32,29 +23,12 @@ enum ShareFeedPostImage {
         await present([image, plainText(post)])
     }
 
-    /// Directo a Instagram Stories. Solo llamar si `canShareToStories`.
-    static func shareToStories(post: FeedPost) async {
-        guard canShareToStories else { return }
-        let image = await renderCard(post: post)
-        guard let data = image.pngData(),
-              let url = URL(string: "instagram-stories://share?source_application=\(facebookAppId)")
-        else { return }
-        await MainActor.run {
-            UIPasteboard.general.setItems(
-                [["com.instagram.sharedSticker.backgroundImage": data]],
-                options: [.expirationDate: Date().addingTimeInterval(300)])
-            UIApplication.shared.open(url, options: [:]) { ok in
-                if !ok { Task { await share(post: post) } }
-            }
-        }
-    }
-
     /// Texto plano de acompañamiento — SIN enlace (decisión del usuario).
     private static func plainText(_ post: FeedPost) -> String {
-        let title = feedPostTitle(post)
+        let title = headline(post)
         var parts: [String] = []
         if !title.isEmpty { parts.append("🧗 " + title) }
-        let place = feedPostPlace(post)
+        let place = post.place
         if !place.isEmpty { parts.append(place) }
         // Deep link al post: si el receptor tiene Cumbre se abre el detalle
         // (landing /s/p con Open Graph si no la tiene).
@@ -62,8 +36,14 @@ enum ShareFeedPostImage {
         return parts.joined(separator: "\n")
     }
 
+    /// «El mundo al revés · 6B+».
+    private static func headline(_ post: FeedPost) -> String {
+        guard post.lineName != nil, let grade = post.grade, !grade.isEmpty else { return post.title }
+        return post.title + " · " + grade.uppercased()
+    }
+
     private static func kindEyebrow(_ post: FeedPost) -> String {
-        feedKindLabel(post.kind, post.discipline)
+        post.kindLabel
     }
 
     // MARK: - Render
@@ -110,7 +90,7 @@ enum ShareFeedPostImage {
                      font: mono(34, bold: true), color: terra, kern: 5, align: .left)
 
             // Vía + grado (serif grande, hasta 2 líneas).
-            let title = feedPostTitle(post).isEmpty ? L("Ascenso") : feedPostTitle(post)
+            let title = headline(post)
             let titleFont = serif(78)
             let para = NSMutableParagraphStyle()
             para.lineBreakMode = .byTruncatingTail
@@ -128,7 +108,7 @@ enum ShareFeedPostImage {
             var y = pad + 60 + titleH + 14
 
             // Piedra · escuela (+ roca si viene).
-            let place = feedPostPlace(post)
+            let place = post.place
             if !place.isEmpty {
                 drawText(place, at: CGRect(x: pad, y: y, width: availW, height: 48),
                          font: UIFont.systemFont(ofSize: 38), color: inkSoft, kern: 0, align: .left)
@@ -137,8 +117,10 @@ enum ShareFeedPostImage {
 
             // Autor.
             var authorLabel = ""
-            if let u = post.author.username, !u.isEmpty { authorLabel = "@" + u }
-            else if let d = post.author.displayName, !d.isEmpty { authorLabel = d }
+            // Fuera de la app solo sale el nombre de quien tiene el perfil público, y solo en lo que ha hecho esa persona.
+            if post.mine || (post.isAscent && post.author.isPublic) {
+                if let u = post.author.username, !u.isEmpty { authorLabel = "@" + u } else if let d = post.author.displayName { authorLabel = d }
+            }
             if !authorLabel.isEmpty {
                 drawText("por " + authorLabel, at: CGRect(x: pad, y: y, width: availW, height: 44),
                          font: UIFont.systemFont(ofSize: 36, weight: .bold),

@@ -27,6 +27,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.usecase.feed.FeedFilter
+import com.meteomontana.android.domain.usecase.feed.FeedPages
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.components.EmptyState
 import com.meteomontana.android.ui.components.ModerationViewModel
@@ -90,7 +92,7 @@ private fun LazyListScope.feedPosts(
     if (state.loading) { items(3) { SkeletonFeedCard() }; return }
     if (state.offline || state.error != null) { item { FeedProblem(state) { pager.load() } }; return }
     if (state.posts.isEmpty()) { item { EmptyFeed(tab, onSearchUsers) }; return }
-    val shown = state.posts.shown(filter, hidden)
+    val shown = FeedPages.shown(state.posts, filter, hidden)
     items(shown, key = { it.id }, contentType = { "post" }) { post ->
         FeedPostCard(post, events, Modifier.guideTarget("community.post", enabled = post.id == shown.first().id))
     }

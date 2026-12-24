@@ -7,7 +7,6 @@ import com.meteomontana.android.domain.usecase.feed.LikeFeedPostUseCase
 import com.meteomontana.android.domain.usecase.feed.UnlikeFeedPostUseCase
 import com.meteomontana.android.ui.screens.community.FeedPager
 import com.meteomontana.android.ui.screens.community.FeedPostActions
-import com.meteomontana.android.ui.screens.community.withComments
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred

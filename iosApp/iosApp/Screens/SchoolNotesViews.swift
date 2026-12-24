@@ -179,8 +179,8 @@ struct NotesSectionView: View {
             NotePhotoSheet(note: n)
         }
         .sheet(item: $reportNote) { n in
-            ReportSheet(title: L("DENUNCIAR NOTA"), authorLabel: n.author ?? "usuario") { reason, alsoBlock, details in
-                moderation.report(targetType: "NOTE", targetId: n.id, reason: reason, details: details,
+            ReportSheet(title: L("notes_section_v2_denunciar_nota"), authorLabel: n.author) { reason, alsoBlock, details in
+                await moderation.report(targetType: "NOTE", targetId: n.id, reason: reason, details: details,
                                   alsoBlockUid: alsoBlock ? n.uid : nil)
             }
         }

@@ -265,11 +265,11 @@ struct PublicProfileView: View {
                         Label("Denunciar usuario", systemImage: "flag")
                     }
                     if moderation.blocked.contains(realUid) {
-                        Button { moderation.unblock(realUid) } label: {
+                        Button { Task { await moderation.unblock(realUid) } } label: {
                             Label("Desbloquear", systemImage: "hand.raised.slash")
                         }
                     } else {
-                        Button(role: .destructive) { moderation.block(realUid) } label: {
+                        Button(role: .destructive) { Task { await moderation.block(realUid) } } label: {
                             Label("Bloquear (no verás su contenido)", systemImage: "hand.raised")
                         }
                     }
@@ -302,9 +302,9 @@ struct PublicProfileView: View {
             })
         }
         .sheet(isPresented: $showReport) {
-            ReportSheet(title: L("DENUNCIAR USUARIO"),
-                        authorLabel: vm.profile?.username.map { "@" + $0 } ?? "usuario") { reason, alsoBlock, details in
-                moderation.report(targetType: "USER", targetId: realUid, reason: reason, details: details,
+            ReportSheet(title: L("public_profile_screen_v2_denunciar_usuario"),
+                        authorLabel: vm.profile?.username.map { "@" + $0 }) { reason, alsoBlock, details in
+                await moderation.report(targetType: "USER", targetId: realUid, reason: reason, details: details,
                                   alsoBlockUid: alsoBlock ? realUid : nil)
             }
         }

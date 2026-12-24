@@ -60,6 +60,15 @@ data class FeedPost(
 ) {
     /** Alguien ha hecho una vía (y no una piedra o vía nueva del catálogo). */
     val isAscent: Boolean get() = kind == "TICK" || kind == "PROJECT_DONE"
+
+    /** Con mi «me gusta» puesto o quitado, sin esperar al servidor. */
+    fun withLike(on: Boolean): FeedPost =
+        if (on == likedByMe) this else copy(likedByMe = on, likeCount = (likeCount + if (on) 1 else -1).coerceAtLeast(0))
+
+    /** Con los «me gusta» que dice el servidor. */
+    fun withLikes(mine: Boolean, count: Long): FeedPost = copy(likedByMe = mine, likeCount = count)
+
+    fun withComments(delta: Int): FeedPost = copy(commentCount = (commentCount + delta).coerceAtLeast(0))
 }
 
 /** Vía de la cara portada de un post NEW_BLOCK. */
@@ -83,4 +92,9 @@ data class FeedComment(
     val likedByMe: Boolean = false,
     /** Comentario al que responde (puede ser una respuesta); null = raíz. */
     val parentId: String? = null
-)
+) {
+    fun withLike(on: Boolean): FeedComment =
+        if (on == likedByMe) this else copy(likedByMe = on, likeCount = (likeCount + if (on) 1 else -1).coerceAtLeast(0))
+
+    fun withLikes(mine: Boolean, count: Long): FeedComment = copy(likedByMe = mine, likeCount = count)
+}

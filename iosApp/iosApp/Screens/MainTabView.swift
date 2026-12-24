@@ -4,7 +4,6 @@ import SwiftUI
 struct MainTabView: View {
     @State private var tab: MainTab = .schools
     /// Sube al pulsar "Feed" estando YA en esa pestaña: la pantalla lo escucha para volver arriba del todo.
-    @State private var feedScrollToTopSignal = 0
     /// Una escuela pedida desde el asistente: salta a la pestaña Escuelas, que la abre.
     @ObservedObject private var router = ShareLinkRouter.shared
     @ObservedObject private var chrome = AppChrome.shared
@@ -32,7 +31,6 @@ struct MainTabView: View {
             if !chrome.hideTabBar {
                 MainTabBar(selected: tab) { t in
                     if t == tab { chrome.reselected.send(t) }
-                    if t == .feed && tab == .feed { feedScrollToTopSignal += 1 }
                     tab = t
                 }
             }
@@ -49,7 +47,7 @@ struct MainTabView: View {
     @ViewBuilder private func screen(_ t: MainTab) -> some View {
         switch t {
         case .weather: WeatherRadarTab()
-        case .feed: FeedView(scrollToTopSignal: feedScrollToTopSignal)
+        case .feed: FeedView()
         case .schools: SchoolListView()
         case .meetups: MeetupsView()
         case .profile: AccountView(showClose: false)

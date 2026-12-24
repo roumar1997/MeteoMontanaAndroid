@@ -5,9 +5,8 @@ import com.meteomontana.android.domain.usecase.feed.AddFeedCommentUseCase
 import com.meteomontana.android.domain.usecase.feed.DeleteFeedCommentUseCase
 import com.meteomontana.android.domain.usecase.feed.GetFeedCommentsUseCase
 import com.meteomontana.android.domain.usecase.feed.LikeFeedCommentUseCase
+import com.meteomontana.android.domain.usecase.feed.FeedThreads
 import com.meteomontana.android.ui.screens.community.FeedCommentsViewModel
-import com.meteomontana.android.ui.screens.community.replyMention
-import com.meteomontana.android.ui.screens.community.threadOrder
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -83,11 +82,11 @@ class FeedCommentsViewModelTest {
 
     @Test fun `cada respuesta va debajo de su hilo`() {
         val list = listOf(comment("a"), comment("b"), comment("a1", "a"), comment("b1", "b"), comment("a2", "a1"), comment("x", "borrado"))
-        assertEquals(listOf("a", "a1", "a2", "b", "b1", "x"), threadOrder(list).map { it.id })
+        assertEquals(listOf("a", "a1", "a2", "b", "b1", "x"), FeedThreads.order(list).map { it.id })
     }
 
     @Test fun `al responder se nombra a quien lo escribio`() {
-        assertEquals("@ana ", replyMention(comment("c")))
-        assertEquals("Ana ", replyMention(comment("c").copy(author = ana.copy(username = null))))
+        assertEquals("@ana ", FeedThreads.mention(comment("c")))
+        assertEquals("Ana ", FeedThreads.mention(comment("c").copy(author = ana.copy(username = null))))
     }
 }

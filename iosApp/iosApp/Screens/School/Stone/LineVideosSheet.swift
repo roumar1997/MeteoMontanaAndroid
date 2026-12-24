@@ -44,7 +44,7 @@ struct LineVideosSheet: View {
         }
         .sheet(item: $reporting) { l in
             ReportSheet(title: L("beta_report_title")) { reason, _, details in
-                ModerationStore.shared.report(targetType: "BETA_LINK", targetId: l.id, reason: reason, details: details)
+                await ModerationStore.shared.report(targetType: "BETA_LINK", targetId: l.id, reason: reason, details: details)
             }
         }
     }

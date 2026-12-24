@@ -25,7 +25,7 @@ struct LineCommentsSheet: View {
         }
         .sheet(item: $reporting) { c in
             ReportSheet(title: L("line_comments_section_v2_denunciar_comentario"), authorLabel: c.author) { reason, alsoBlock, details in
-                ModerationStore.shared.report(targetType: "COMMENT", targetId: c.id, reason: reason, details: details, alsoBlockUid: alsoBlock ? c.uid : nil)
+                await ModerationStore.shared.report(targetType: "COMMENT", targetId: c.id, reason: reason, details: details, alsoBlockUid: alsoBlock ? c.uid : nil)
             }
         }
     }

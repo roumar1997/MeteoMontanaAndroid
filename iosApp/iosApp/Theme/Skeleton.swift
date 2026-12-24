@@ -166,8 +166,7 @@ struct SkeletonFeedCard: View {
             HStack(spacing: 18) { Bone(width: 22, height: 22); Bone(width: 22, height: 22); Bone(width: 22, height: 22) }
                 .padding(12)
         }
-        .overlay(RoundedRectangle(cornerRadius: 2).stroke(Cumbre.rule, lineWidth: 1))
-        .padding(.horizontal, 16).padding(.vertical, 8)
+        .floatingCard()
     }
 }
 

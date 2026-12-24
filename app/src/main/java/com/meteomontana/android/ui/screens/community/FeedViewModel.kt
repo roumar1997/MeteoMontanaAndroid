@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.FeedPost
+import com.meteomontana.android.domain.usecase.feed.FeedFilter
 import com.meteomontana.android.domain.usecase.feed.FeedScope
 import com.meteomontana.android.domain.usecase.feed.GetFeedPageUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,17 +17,6 @@ import javax.inject.Inject
 /** Las vistas del Feed. En la clasificación no hay publicaciones: tiene su propio ViewModel. */
 enum class FeedTab(internal val scope: String?) {
     ALL(FeedScope.ALL), FOLLOWING(FeedScope.FOLLOWING), MINE(FeedScope.MINE), RANKING(null)
-}
-
-/** «Mostrar»: solo esconde lo que ya se ha cargado; las páginas siguen viniendo enteras. */
-enum class FeedFilter {
-    ALL, SENDS, NEW_BLOCKS;
-
-    fun accepts(post: FeedPost): Boolean = when (this) {
-        ALL -> true
-        SENDS -> post.isAscent
-        NEW_BLOCKS -> !post.isAscent
-    }
 }
 
 private const val PAGE_SIZE = 20

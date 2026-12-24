@@ -2,6 +2,8 @@ package com.meteomontana.android.ui.screens.community
 
 import com.meteomontana.android.domain.model.FeedPost
 import com.meteomontana.android.domain.usecase.feed.DeleteFeedPostUseCase
+import com.meteomontana.android.domain.usecase.feed.FeedPages
+import com.meteomontana.android.domain.usecase.feed.FeedPosts
 import com.meteomontana.android.domain.usecase.feed.LikeFeedPostUseCase
 import com.meteomontana.android.domain.usecase.feed.UnlikeFeedPostUseCase
 import com.meteomontana.android.util.toUserMessage
@@ -68,7 +70,10 @@ class FeedPager(
         first = scope.launch {
             try {
                 val page = fetch(null)
-                _state.update { it.withFirstPage(page) }
+                _state.update {
+                    val all = FeedPages.refreshed(FeedPosts(it.posts, it.endReached), page, pageSize)
+                    FeedPageState(posts = all.posts, loading = false, loadingMore = it.loadingMore, endReached = all.endReached)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -82,19 +87,6 @@ class FeedPager(
         }
     }
 
-    /** Lo más nuevo delante y lo que ya se había cargado detrás: al volver al Feed no se pierde por dónde ibas. */
-    private fun FeedPageState.withFirstPage(page: List<FeedPost>): FeedPageState {
-        val last = page.lastOrNull()?.id
-        val short = page.size < pageSize
-        // Si entre medias ha entrado más de una página, lo de antes no enlaza con esto: se vuelve a pedir al bajar.
-        val joins = page.any { new -> posts.any { it.id == new.id } }
-        val older = if (short || last == null || !joins) emptyList() else posts.filter { it.id < last }
-        return copy(
-            posts = page + older, loading = false, refreshing = false, moreFailed = false, offline = false, error = null,
-            endReached = short || (older.isNotEmpty() && endReached)
-        )
-    }
-
     fun loadMore() {
         val s = _state.value
         val cursor = s.posts.lastOrNull()?.id
@@ -105,9 +97,8 @@ class FeedPager(
                 val page = fetch(cursor)
                 _state.update { now ->
                     // Si mientras tanto se ha puesto al día la lista y ya no acaba ahí, esto no sigue a lo que hay: se vuelve a pedir.
-                    if (now.posts.lastOrNull()?.id != cursor) return@update now.copy(loadingMore = false)
-                    val known = now.posts.map { it.id }.toSet()
-                    now.copy(posts = now.posts + page.filter { it.id !in known }, loadingMore = false, endReached = page.size < pageSize)
+                    val all = FeedPages.appended(FeedPosts(now.posts, now.endReached), cursor, page, pageSize) ?: return@update now.copy(loadingMore = false)
+                    now.copy(posts = all.posts, loadingMore = false, endReached = all.endReached)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -139,11 +130,6 @@ class FeedPager(
     fun update(id: Long, change: (FeedPost) -> FeedPost) =
         _state.update { s -> s.copy(posts = s.posts.map { if (it.id == id) change(it) else it }) }
 }
-
-internal fun FeedPost.withLike(on: Boolean): FeedPost =
-    if (on == likedByMe) this else copy(likedByMe = on, likeCount = (likeCount + if (on) 1 else -1).coerceAtLeast(0))
-
-internal fun FeedPost.withComments(delta: Int): FeedPost = copy(commentCount = (commentCount + delta).coerceAtLeast(0))
 
 /** ¿Es que no hay red (o no se llega al servidor)? */
 internal fun Throwable.isConnectivityError(): Boolean =

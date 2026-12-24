@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.FeedPost
+import com.meteomontana.android.domain.usecase.feed.FeedFilter
+import com.meteomontana.android.domain.usecase.feed.FeedPages
 import com.meteomontana.android.domain.usecase.feed.FeedScope
 import com.meteomontana.android.domain.usecase.feed.GetFeedPageUseCase
 import com.meteomontana.android.ui.icons.CumbreIcons
@@ -67,7 +69,7 @@ fun UserPostsScreen(
         onOpenUser = onOpenUser, onLike = pager::toggleLike, onAsk = { ask = it }
     )
     FloatingPage(stringResource(if (own) R.string.feed_my_posts_section else R.string.feed_posts_section), onBack) {
-        val shown = state.posts.shown(FeedFilter.SENDS, hidden)
+        val shown = FeedPages.shown(state.posts, FeedFilter.SENDS, hidden)
         when {
             state.loading -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator() }
             state.offline || state.error != null -> FeedProblem(state) { pager.load() }
@@ -89,6 +91,3 @@ fun UserPostsScreen(
     FeedSheets(ask, FeedSheetHost(moderation, onOpenUser, { id, delta -> pager.update(id) { it.withComments(delta) } }, pager::delete)) { ask = null }
 }
 
-/** Las que pasan el filtro y no se han denunciado: lo denunciado desaparece al momento para quien lo denuncia. */
-internal fun List<FeedPost>.shown(filter: FeedFilter, hidden: Set<String>): List<FeedPost> =
-    filter { filter.accepts(it) && "FEED_POST:${it.id}" !in hidden }
