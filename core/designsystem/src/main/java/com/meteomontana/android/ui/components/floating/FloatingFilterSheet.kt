@@ -84,9 +84,11 @@ fun FloatingFilterSheet(
     LaunchedEffect(target) {
         if (target != null && !arrived) { arrived = true; scroll.animateScrollTo(target.roundToInt()) }
     }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val keepOpen = keepSheetOpen(state)
     ModalBottomSheet(
         // Con el teclado abierto o mucho contenido, llega hasta la hora, no por debajo de ella.
-        modifier = Modifier.statusBarsPadding(), onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.statusBarsPadding(), onDismissRequest = onDismiss, sheetState = state,
         containerColor = MaterialTheme.colorScheme.background, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = null
     ) {
@@ -104,7 +106,7 @@ fun FloatingFilterSheet(
                 modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClear).padding(horizontal = 10.dp, vertical = 10.dp)
             )
         }
-        Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(horizontal = 16.dp)) {
+        Column(keepOpen.weight(1f, fill = false).verticalScroll(scroll).padding(horizontal = 16.dp)) {
             FilterSheetScope(positions, this).content()
         }
         Box(

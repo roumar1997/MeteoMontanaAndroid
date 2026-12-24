@@ -54,6 +54,7 @@ import com.meteomontana.android.ui.components.ModerationViewModel
 import com.meteomontana.android.ui.components.PersonAvatar
 import com.meteomontana.android.ui.components.ReportDialog
 import com.meteomontana.android.ui.components.floating.ChoicePill
+import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetField
 import com.meteomontana.android.ui.components.floating.SheetNote
@@ -97,6 +98,7 @@ internal fun FeedCommentList(postId: Long, draft: CommentDraft, onOpenUser: (Str
     val context = LocalContext.current
     val deleteFailed = stringResource(R.string.fd_delete_failed)
     var reporting by remember { mutableStateOf<FeedComment?>(null) }
+    var deleting by remember { mutableStateOf<FeedComment?>(null) }
     val thread = remember(state.comments, hidden) { threadOrder(state.comments.filter { "FEED_COMMENT:${it.id}" !in hidden }) }
     when {
         state.postId != postId || (state.loading && thread.isEmpty()) -> Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp)) }
@@ -107,10 +109,14 @@ internal fun FeedCommentList(postId: Long, draft: CommentDraft, onOpenUser: (Str
         thread.isEmpty() -> SheetNote(stringResource(R.string.fd_no_comments), Modifier.padding(vertical = 12.dp))
         else -> thread.forEach { c ->
             CommentRow(c, draft, onOpenUser) {
-                if (!c.mine) reporting = c
-                else draft.vm.delete(c) { done -> if (done) onCount(-1) else Toast.makeText(context, deleteFailed, Toast.LENGTH_LONG).show() }
+                if (c.mine) deleting = c else reporting = c
             }
         }
+    }
+    deleting?.let { c ->
+        ConfirmSheet(stringResource(R.string.line_comment_delete_title), c.text, stringResource(R.string.line_comments_section_v2_borrar), {
+            draft.vm.delete(c) { done -> if (done) onCount(-1) else Toast.makeText(context, deleteFailed, Toast.LENGTH_LONG).show() }
+        }) { deleting = null }
     }
     reporting?.let { c ->
         ReportDialog(

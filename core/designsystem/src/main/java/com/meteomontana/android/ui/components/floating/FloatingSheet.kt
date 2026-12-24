@@ -54,14 +54,16 @@ fun FloatingSheet(
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val keepOpen = keepSheetOpen(state)
     ModalBottomSheet(
         // Con el teclado abierto o mucho contenido, llega hasta la hora, no por debajo de ella.
-        modifier = Modifier.statusBarsPadding(), onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.statusBarsPadding(), onDismissRequest = onDismiss, sheetState = state,
         containerColor = MaterialTheme.colorScheme.background, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = null
     ) {
         SheetSystemBars()
-        Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding()) {
+        Column(keepOpen.fillMaxWidth().imePadding().navigationBarsPadding()) {
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
                     .padding(top = 18.dp, bottom = if (footer == null) 16.dp else 8.dp)
