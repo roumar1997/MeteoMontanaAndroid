@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.ui.icons.CumbreIcons
@@ -95,13 +96,13 @@ fun GuidePage(
         contentPadding = PaddingValues(start = Floating.Side, end = Floating.Side, top = 4.dp, bottom = LocalSheetInsets.current.bottom + BubbleRoom)
     ) {
         when {
-            state.loading -> item { SkeletonList(count = 6) { SkeletonGradeRow() } }
+            state.loading -> item { SkeletonList(count = 6, modifier = Modifier.floatingCard()) { SkeletonGradeRow() } }
             state.failed -> item { GuideMessage(stringResource(R.string.blocks_load_failed), stringResource(R.string.common_retry)) { viewModel.loadIfNeeded(force = true) } }
             !state.hasLines -> item { GuideMessage(stringResource(R.string.blocks_none_drawn)) }
             else -> {
                 item(key = "filters") { GuideFilters(state, guide, viewModel, onGrade) { filters = true } }
                 when {
-                    guide == null -> item { SkeletonList(count = 3) { SkeletonGradeRow() } }
+                    guide == null -> item { SkeletonList(count = 3, modifier = Modifier.floatingCard()) { SkeletonGradeRow() } }
                     guide.sectors.isEmpty() -> item { GuideMessage(stringResource(R.string.blocks_none_match), stringResource(R.string.fl_filters_clear)) { viewModel.clearFilters() } }
                     state.isFiltering -> matchingLines(guide, ticks, actions)
                     else -> {

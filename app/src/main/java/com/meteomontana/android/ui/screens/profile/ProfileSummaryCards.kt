@@ -116,7 +116,7 @@ private fun BestToday(m: ProfilePageModel, projects: List<JournalSession>) {
 private fun RowScope.LastCard(m: ProfilePageModel, onClick: () -> Unit) {
     val last = m.journal.done.firstOrNull()
     PhotoCard(last, m, stringResource(R.string.pf_latest), onClick) {
-        CardTitle(last?.blockName ?: stringResource(if (m.journal.loading) R.string.pf_loading else R.string.pf_latest_none))
+        CardTitle(last?.blockName ?: stringResource(when { m.journal.loading -> R.string.pf_loading; m.journal.failed -> R.string.pf_latest_failed; else -> R.string.pf_latest_none }))
         if (last != null) GradePill(m.journal.gradeOf(last))
     }
 }

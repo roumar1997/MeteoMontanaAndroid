@@ -122,7 +122,8 @@ class IosDependencyContainer(
 
     private val schoolRepository = KtorSchoolRepository(schoolApi)
     private val forecastRepository = KtorForecastRepository(forecastApi, com.meteomontana.android.data.cache.TodayScoresCache(keyValueStore))
-    private val favoritesRepository = KtorFavoritesRepository(favoritesApi)
+    private val pageCache = com.meteomontana.android.data.cache.ServerPageCache(database)
+    private val favoritesRepository = KtorFavoritesRepository(favoritesApi, pageCache)
     private val noteRepository = KtorNoteRepository(noteApi)
     private val profileRepository = KtorProfileRepository(profileApi)
     private val notificationsRepository = KtorNotificationsRepository(notificationApi)
@@ -135,7 +136,7 @@ class IosDependencyContainer(
     // Asistente de búsqueda con IA (burbuja flotante + chat).
     private val assistantRepository = com.meteomontana.android.data.repository.KtorAssistantRepository(
         com.meteomontana.android.data.api.KtorAssistantApi(httpClient))
-    private val journalRepository = KtorJournalRepository(KtorJournalApi(httpClient))
+    private val journalRepository = KtorJournalRepository(KtorJournalApi(httpClient), pageCache)
     // Público: iOS lo usa directo para los comentarios de piedras/vías.
     val blockApi = KtorBlockApi(httpClient)
     // Moderación UGC (denunciar/bloquear) — requisito App Store.

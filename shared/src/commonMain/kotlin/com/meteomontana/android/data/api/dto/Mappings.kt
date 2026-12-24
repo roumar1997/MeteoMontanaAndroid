@@ -1,5 +1,6 @@
 package com.meteomontana.android.data.api.dto
 
+import com.meteomontana.android.domain.util.gradeText
 import com.meteomontana.android.domain.model.AdminLog
 import com.meteomontana.android.domain.model.AdminPushResult
 import com.meteomontana.android.domain.model.AdminStats
@@ -122,7 +123,7 @@ fun BlockDto.toDomain() = Block(
 )
 
 fun BlockLineDto.toDomain(coverPhoto: String? = null) =
-    BlockLine(id, name.trim(), grade, startType, linePath, sortOrder, photoPath ?: coverPhoto, faceOrder, avgStars, myStars, description, variant)
+    BlockLine(id, name.trim(), gradeText(grade), startType, linePath, sortOrder, photoPath ?: coverPhoto, faceOrder, avgStars, myStars, description, variant)
 
 fun BetaLinkDto.toDomain() = com.meteomontana.android.domain.model.BetaLink(
     id = id, blockId = blockId, lineId = lineId, url = url,

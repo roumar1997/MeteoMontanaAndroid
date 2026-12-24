@@ -8,6 +8,7 @@ import com.meteomontana.android.domain.journal.journalViaKey
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.port.NetworkMonitor
+import com.meteomontana.android.domain.repository.BlockRepository
 import com.meteomontana.android.domain.usecase.blocks.GetBlocksUseCase
 import com.meteomontana.android.domain.util.StoneFilter
 import com.meteomontana.android.domain.usecase.schools.BetaHeights
@@ -48,6 +49,7 @@ import kotlinx.coroutines.launch
 class SchoolBlocksViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     exploreLines: ExploreLinesUseCase,
+    blockRepository: BlockRepository,
     private val getBlocks: GetBlocksUseCase,
     private val network: NetworkMonitor,
     private val maps: GuideMapSnapshots,
@@ -55,7 +57,7 @@ class SchoolBlocksViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val schoolId: String = checkNotNull(savedStateHandle["schoolId"])
-    private val loadLines = LoadSchoolLinesUseCase(exploreLines)
+    private val loadLines = LoadSchoolLinesUseCase(exploreLines, blockRepository)
     private val loadBeta = LoadBetaLineIdsUseCase(exploreLines)
 
     enum class Order(val shared: LinesOrder) { Repeated(LinesOrder.MOST_REPEATED), Rated(LinesOrder.BEST_RATED) }

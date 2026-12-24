@@ -1,24 +1,20 @@
 package com.meteomontana.android.ui.screens.login
 
-import com.meteomontana.android.ui.theme.inkButtonColor
-
 import androidx.compose.foundation.Image
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,162 +26,74 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.data.auth.AuthManager
-import androidx.compose.ui.res.stringResource
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.theme.Serif
+import com.meteomontana.android.ui.theme.inkButtonColor
+import com.meteomontana.android.ui.theme.onSoftTerraColor
+import com.meteomontana.android.util.openInApp
 
 @Composable
 fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
-    val activityContext = LocalContext.current
+    val context = LocalContext.current
     val state by viewModel.authState.collectAsStateWithLifecycle()
+    LoginContent(state, onGoogle = { viewModel.signInWithGoogle(context) }, onOpen = { openInApp(context, it) })
+}
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 32.dp, vertical = 48.dp)
+/** Qué es Cumbre, entrar y lo legal. La marca se desplaza si no cabe; el botón está siempre a la vista. */
+@Composable
+internal fun LoginContent(state: AuthManager.AuthState, onGoogle: () -> Unit, onOpen: (String) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
         ) {
-            // Top: brand
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(top = 40.dp)
-            ) {
-                Image(
-                    painter = painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre),
-                    contentDescription = stringResource(R.string.login_screen_v2_meteomontana),
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(CircleShape)
-                )
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    stringResource(R.string.login_title),
-                    fontFamily = com.meteomontana.android.ui.theme.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 36.sp,
-                    letterSpacing = 4.sp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.login_subtitle),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    stringResource(R.string.login_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            // Middle: estado o boton
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                when (state) {
-                    AuthManager.AuthState.Loading -> {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    }
-                    else -> {
-                        GoogleSignInButton(onClick = { viewModel.signInWithGoogle(activityContext) })
-                    }
-                }
-                if (state is AuthManager.AuthState.Error) {
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        (state as AuthManager.AuthState.Error).message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-            }
-
-            // Bottom: legal — los enlaces abren el navegador
-            val legalContext = androidx.compose.ui.platform.LocalContext.current
-            fun openUrl(url: String) {
-                runCatching {
-                    legalContext.startActivity(
-                        android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse(url)
-                        )
-                    )
-                }
-            }
-            Text(
-                stringResource(R.string.login_screen_v2_al_continuar_aceptas_los_terminos),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp)
-            )
-            Spacer(Modifier.height(4.dp))
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    stringResource(R.string.login_terms),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clickable { openUrl("https://climbingteams.com/terms.html") }
-                        .padding(8.dp)
-                )
-                Text(
-                    stringResource(R.string.login_privacy),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clickable { openUrl("https://climbingteams.com/privacy.html") }
-                        .padding(8.dp)
-                )
+            Image(painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre), null, Modifier.padding(bottom = 12.dp).size(112.dp).clip(CircleShape))
+            Text("Cumbre", color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 38.sp))
+            Centered(stringResource(R.string.login_subtitle), MaterialTheme.colorScheme.onBackground, 17)
+            Centered(stringResource(R.string.login_tagline), MaterialTheme.colorScheme.onSurfaceVariant, 15)
+        }
+        if (state is AuthManager.AuthState.Error) Centered(state.message, MaterialTheme.colorScheme.error, 15)
+        if (state == AuthManager.AuthState.Loading) CircularProgressIndicator(Modifier.size(32.dp)) else GoogleSignInButton(onGoogle)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Centered(stringResource(R.string.login_screen_v2_al_continuar_aceptas_los_terminos), MaterialTheme.colorScheme.onSurfaceVariant, 13)
+            Row {
+                LegalLink(stringResource(R.string.login_terms)) { onOpen("https://climbingteams.com/terms.html") }
+                LegalLink(stringResource(R.string.login_privacy)) { onOpen("https://climbingteams.com/privacy.html") }
             }
         }
     }
 }
 
 @Composable
-private fun GoogleSignInButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(2.dp)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(shape)
-            .background(inkButtonColor(), shape)
-            .border(1.dp, inkButtonColor(), shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // G de Google con colorines
-            Text(
-                "G",
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = Color(0xFF4285F4)
-            )
-            Spacer(Modifier.padding(start = 10.dp))
-            Text(
-                stringResource(R.string.login_google),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White
-            )
-        }
-    }
+private fun Centered(text: String, color: Color, size: Int) =
+    Text(text, color = color, textAlign = TextAlign.Center, style = TextStyle(fontFamily = Sans, fontSize = size.sp, lineHeight = (size * 1.35f).sp))
+
+@Composable
+private fun LegalLink(label: String, onClick: () -> Unit) = Text(
+    label, Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+    color = onSoftTerraColor(), style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+)
+
+@Composable
+private fun GoogleSignInButton(onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(CircleShape).background(inkButtonColor()).clickable(role = Role.Button, onClick = onClick)
+        .defaultMinSize(minHeight = 52.dp).padding(horizontal = 18.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+) {
+    Text("G", color = Color(0xFF8AB4F8), style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 18.sp))
+    Text(stringResource(R.string.login_google), color = Color.White, textAlign = TextAlign.Center, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp))
 }

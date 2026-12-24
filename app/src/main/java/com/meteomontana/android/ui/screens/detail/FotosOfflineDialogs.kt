@@ -1,6 +1,8 @@
 package com.meteomontana.android.ui.screens.detail
 
 
+import com.meteomontana.android.util.AppLanguage
+import com.meteomontana.android.util.AppText
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,5 +48,5 @@ fun FotosOfflineDialogs(oferta: OfertaFotosOffline?, progreso: Float?, fallidas:
 private fun enMegas(bytes: Long): String {
     val mb = bytes / (1024.0 * 1024.0)
     return if (mb < 1.0) "${(bytes / 1024.0).toInt()} KB"
-    else "${((mb * 10).toInt() / 10.0).toString().replace('.', ',')} MB"
+    else "${((mb * 10).toInt() / 10.0).toString().let { if (AppText.lang() == AppLanguage.ES) it.replace('.', ',') else it }} MB"
 }

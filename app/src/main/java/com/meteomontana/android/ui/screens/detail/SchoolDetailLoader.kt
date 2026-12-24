@@ -68,7 +68,8 @@ class SchoolDetailLoader @Inject constructor(
     private val db: com.meteomontana.db.MeteoMontanaDb,
     private val blockRepo: com.meteomontana.android.domain.repository.BlockRepository,
     private val getApproaches: GetApproachesUseCase,
-    private val networkMonitor: com.meteomontana.android.domain.port.NetworkMonitor
+    private val networkMonitor: com.meteomontana.android.domain.port.NetworkMonitor,
+    private val outbox: com.meteomontana.android.data.outbox.OutboxRepository
 ) {
 
     /**
@@ -102,6 +103,19 @@ class SchoolDetailLoader @Inject constructor(
     /** [fromNetwork] distingue el Success online del snapshot offline: solo el
      *  online encadena stats mensuales y refresco del guardado. */
     data class LoadResult(val state: SchoolDetailUiState, val fromNetwork: Boolean)
+
+    /** Las piedras sin conexión: la última copia entera del servidor (con comentarios, orientación y muros) y, si no la hay, lo guardado a mano. */
+    private suspend fun offlineBlocks(schoolId: String): List<com.meteomontana.android.domain.model.Block>? =
+        blockRepo.getCachedBlocks(schoolId) ?: runCatching {
+            savedSchoolRepo.loadOffline(schoolId)?.let { s -> s.blocks.map { b -> savedSchoolRepo.toBlock(b, s.lines, s.faces) } }
+        }.getOrNull()
+
+    /** Contando lo marcado o quitado sin conexión, que aún no sabe el servidor. */
+    private suspend fun isFavorite(schoolId: String): Boolean = when {
+        runCatching { schoolId in outbox.pendingFavoriteDeleteIds() }.getOrDefault(false) -> false
+        runCatching { schoolId in outbox.pendingFavoriteIds() }.getOrDefault(false) -> true
+        else -> runCatching { getMyFavorites().any { it.id == schoolId } }.getOrDefault(false)
+    }
 
     suspend fun load(schoolId: String): LoadResult {
         // Si hay copia offline, no tiene sentido esperar el timeout COMPLETO de
@@ -145,8 +159,8 @@ class SchoolDetailLoader @Inject constructor(
                         forecastError = if (snapshot.forecast == null)
                             AppText.get(R.string.school_detail_loader_v4_sin_conexion_y_sin_snapshot) else null,
                         notes = emptyList(),
-                        isFavorite = false,
-                        blocks = snapshot.blocks.map { savedSchoolRepo.toBlock(it, snapshot.lines, snapshot.faces) },
+                        isFavorite = isFavorite(schoolId),
+                        blocks = offlineBlocks(schoolId).orEmpty(),
                         isSavedOffline = true,
                         monthlyLoading = false,
                         offlineSnapshotAt = snapshot.forecastFetchedAt
@@ -163,7 +177,7 @@ class SchoolDetailLoader @Inject constructor(
             coroutineScope {
                 val forecastD = async { runCatching { getForecast(schoolId) } }
                 val notesD = async { runCatching { getNotes(schoolId) }.getOrDefault(emptyList()) }
-                val isFavD = async { runCatching { getMyFavorites().any { it.id == schoolId } }.getOrDefault(false) }
+                val isFavD = async { isFavorite(schoolId) }
                 // Si los bloques FALLAN, no se pasa por "lista vacía" sin más:
                 // eso pinta la escuela como si no tuviera nada. Se reintenta y,
                 // en última instancia, se tira del snapshot guardado en disco
@@ -173,12 +187,7 @@ class SchoolDetailLoader @Inject constructor(
                     // Sin red en absoluto: ni lo intentamos, directos al snapshot
                     // guardado — mismo criterio que la escuela arriba (Álvaro, 2026-09-30).
                     if (!networkMonitor.isOnline.value) {
-                        val offline = runCatching {
-                            savedSchoolRepo.loadOffline(schoolId)?.let { s ->
-                                s.blocks.map { b -> savedSchoolRepo.toBlock(b, s.lines, s.faces) }
-                            }
-                        }.getOrNull()
-                        if (offline != null) return@async offline
+                        offlineBlocks(schoolId)?.let { return@async it }
                     }
                     val res = retryTwice { getBlocks(schoolId) }
                     res.onSuccess {
@@ -194,11 +203,7 @@ class SchoolDetailLoader @Inject constructor(
                             "getBlocks($schoolId) falló tras 3 intentos: " +
                                 "${fallo::class.simpleName}: ${fallo.message}", fallo
                         )
-                        runCatching {
-                            savedSchoolRepo.loadOffline(schoolId)?.let { s ->
-                                s.blocks.map { b -> savedSchoolRepo.toBlock(b, s.lines, s.faces) }
-                            }
-                        }.getOrNull().orEmpty()
+                        offlineBlocks(schoolId).orEmpty()
                     }
                 }
                 val isSavedD = async { runCatching { savedSchoolRepo.loadOffline(schoolId) != null }.getOrDefault(false) }

@@ -49,7 +49,7 @@
     <string name="ac_add_school">Añadir escuela</string>
     <string name="ac_saved_note">Se ven sin cobertura.</string>
     <string name="ac_none_saved">Ninguna escuela guardada</string>
-    <string name="ac_none_saved_note">Dentro de una escuela, pulsa ··· y «Guardar offline».</string>
+    <string name="ac_none_saved_note">Dentro de una escuela, pulsa ··· y «Guardar para usar sin conexión».</string>
     <string name="ac_remove_saved">Quitar %1$s de las guardadas</string>
     <string name="ac_remove_saved_title">¿Quitar %1$s?</string>
     <string name="ac_remove_saved_note">Se borran de este móvil sus piedras, sus fotos y su mapa. Puedes volver a guardarla cuando quieras.</string>

@@ -126,8 +126,8 @@ object RepositoryModule {
         com.meteomontana.android.data.repository.KtorChatPushRepository(api)
 
     @Provides @Singleton
-    fun provideFavoritesRepository(api: KtorFavoritesApi): FavoritesRepository =
-        KtorFavoritesRepository(api)
+    fun provideFavoritesRepository(api: KtorFavoritesApi, db: com.meteomontana.db.MeteoMontanaDb): FavoritesRepository =
+        KtorFavoritesRepository(api, com.meteomontana.android.data.cache.ServerPageCache(db))
 
     @Provides @Singleton
     fun provideProfileRepository(api: KtorProfileApi): ProfileRepository =
@@ -156,8 +156,8 @@ object RepositoryModule {
         com.meteomontana.android.data.repository.KtorModerationRepository(api)
 
     @Provides @Singleton
-    fun provideJournalRepository(api: KtorJournalApi): JournalRepository =
-        KtorJournalRepository(api)
+    fun provideJournalRepository(api: KtorJournalApi, db: com.meteomontana.db.MeteoMontanaDb): JournalRepository =
+        KtorJournalRepository(api, com.meteomontana.android.data.cache.ServerPageCache(db))
 
     @Provides
     @Singleton

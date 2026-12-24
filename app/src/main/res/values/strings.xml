@@ -61,12 +61,11 @@
     <string name="submissions_empty_message">Lo que propongas saldrá aquí con su estado: piedras, parkings, sectores, correcciones o escuelas nuevas.</string>
 
     <!-- Login -->
-    <string name="login_title">CUMBRE</string>
     <string name="login_subtitle">MeteoMontana</string>
     <string name="login_tagline">Tiempo para escalar</string>
     <string name="login_google">Continuar con Google</string>
-    <string name="login_terms">TÉRMINOS</string>
-    <string name="login_privacy">PRIVACIDAD</string>
+    <string name="login_terms">Términos</string>
+    <string name="login_privacy">Privacidad</string>
 
     <!-- Schools list -->
     <string name="contribute_title">Aportar al catálogo</string>
@@ -249,13 +248,12 @@
     <string name="fotos_offline_dialogs_v2_faltaron_algunas_fotos">Faltaron algunas fotos</string>
     <string name="fotos_offline_dialogs_v2_puedes_seguir_usando_la_app">Puedes seguir usando la app.</string>
     <string name="fotos_offline_dialogs_v2_guardando_las_fotos">Guardando las fotos…</string>
-    <string name="fotos_offline_dialogs_v2_descargar">DESCARGAR</string>
+    <string name="fotos_offline_dialogs_v2_descargar">Descargar</string>
     <string name="fotos_offline_dialogs_v2_la_escuela_ya_esta_guardada">La escuela ya está guardada. Bajar sus %1$s fotos (%2$s) te deja ver los topos en la roca aunque no haya cobertura.\n\nSi dices que no, tendrás los nombres, los grados y las líneas, pero no las fotos sobre las que van dibujadas.</string>
     <string name="school_detail_screen_v2_datos_del_1_s">Datos del %1$s</string>
     <string name="school_detail_screen_v2_cargando_el_tiempo">Cargando el tiempo…</string>
     <string name="school_detail_screen_v2_tiempo_no_disponible">Tiempo no disponible</string>
     <string name="login_screen_v2_al_continuar_aceptas_los_terminos">Al continuar aceptas los términos y la política de privacidad.</string>
-    <string name="login_screen_v2_meteomontana">MeteoMontana</string>
     <string name="gender_gate_dialog_v2_editar_perfil">Editar perfil</string>
     <string name="gender_gate_dialog_v2_las_quedadas_no_mixto_son">Las quedadas «No Mixto» son solo para perfiles con género Mujer. Si eres mujer y aún no lo has indicado, ponlo en tu perfil y podrás crearlas y unirte.</string>
     <string name="meetup_alert_screen_v2_activar_alertas">Activar alertas</string>
@@ -416,7 +414,7 @@
     <string name="welcome_scale_good">70+ a escalar</string>
     <string name="welcome_scale_fair">50–69 regular</string>
     <string name="welcome_scale_bad">&lt;50 mal día</string>
-    <string name="welcome_location_note">Usamos tu ubicación solo para ordenar las escuelas por cercanía y centrar el mapa. Se queda en tu móvil.</string>
+    <string name="welcome_location_note">Usamos tu ubicación para ordenar las escuelas por cercanía, centrar el mapa y darte el tiempo de donde estás. Nadie más la ve.</string>
     <string name="schools_n_days">%1$d DÍAS</string>
 
     <!-- Ficha de escuela con pestañas (2026-10-14) -->
@@ -451,7 +449,7 @@
     <string name="height_change">Cambiar</string>
     <string name="height_save_error">No se pudo guardar tu altura</string>
     <string name="grade_vote_remove_error">No se pudo quitar el voto</string>
-    <string name="onb_continue">CONTINUAR</string>
+    <string name="onb_continue">Continuar</string>
     <string name="restriction_kind_closed">Cerrado</string>
     <string name="restriction_kind_regulated">Regulado</string>
     <string name="restriction_kind_notice">Aviso</string>

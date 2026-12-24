@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +47,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.meteomontana.android.core.designsystem.R
+import com.meteomontana.android.ui.components.floating.Floating
+import com.meteomontana.android.ui.components.floating.floatingCard
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -171,8 +173,7 @@ fun SkeletonSchoolRow() {
 /** Tarjeta del feed: cabecera (avatar, nombre, etiqueta, hora) + hueco de la foto. */
 @Composable
 fun SkeletonFeedCard() {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp))) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).floatingCard().shimmer()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             BoneCircle(40.dp)
             Spacer(Modifier.width(12.dp))
@@ -189,8 +190,7 @@ fun SkeletonFeedCard() {
 /** Tarjeta de quedada: título, dos líneas y fila de avatares. */
 @Composable
 fun SkeletonCard() {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp)).padding(14.dp),
+    Column(Modifier.fillMaxWidth().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Bone(180.dp, 17.dp)
         Bone(240.dp, 11.dp)
@@ -199,53 +199,47 @@ fun SkeletonCard() {
     }
 }
 
-/** Contenedor de pantalla completa con brillo y retardo, alineado arriba. */
+/** Una tarjeta flotante con brillo. */
 @Composable
-private fun SkeletonScreen(content: @Composable () -> Unit) {
-    SkeletonDelay(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().shimmer().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            content()
-        }
-    }
+private fun SkeletonBlock(content: @Composable () -> Unit) = Box(Modifier.fillMaxWidth().floatingCard().shimmer()) { content() }
+
+@Composable
+private fun SkeletonPage(modifier: Modifier = Modifier, content: @Composable () -> Unit) = SkeletonDelay(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Floating.Side), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
 }
 
-/** Cabecera de perfil: avatar grande, nombre, usuario, contadores y unas filas. */
+/** Perfil: quién es, el selector y, abajo, los números y las tarjetas. */
 @Composable
-fun SkeletonProfile() {
-    SkeletonDelay(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().shimmer().padding(top = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BoneCircle(84.dp)
-            Bone(150.dp, 20.dp)
-            Bone(100.dp, 12.dp)
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                repeat(3) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Bone(34.dp, 18.dp); Bone(56.dp, 10.dp)
-                    }
-                }
+fun SkeletonProfile() = SkeletonPage(Modifier.statusBarsPadding().padding(top = 64.dp)) {
+    SkeletonBlock {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            BoneCircle(76.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) { Bone(140.dp, 20.dp); Bone(96.dp, 12.dp); Bone(190.dp, 13.dp) }
+        }
+    }
+    SkeletonBlock { Bone(null, 40.dp, RoundedCornerShape(50)) }
+    SkeletonBlock {
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            repeat(4) { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { Bone(40.dp, 22.dp); Bone(58.dp, 11.dp) } }
+        }
+    }
+    SkeletonBlock { Column { repeat(3) { SkeletonGradeRow() } } }
+}
+
+/** Ficha de escuela al abrir: las pestañas, el mapa y la nota de hoy. */
+@Composable
+fun SkeletonSchoolDetail() = SkeletonPage(Modifier.padding(top = Floating.Gap)) {
+    SkeletonBlock { Bone(null, 38.dp, RoundedCornerShape(50)) }
+    SkeletonBlock { Bone(null, 260.dp, RoundedCornerShape(0.dp)) }
+    SkeletonBlock {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Bone(92.dp, 32.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) { Bone(90.dp, 11.dp); Bone(140.dp, 13.dp) }
             }
-            Column { repeat(3) { SkeletonGradeRow() } }
+            Bone(null, 74.dp)
         }
     }
-}
-
-/** Ficha de escuela al abrir: puntuación, 16 h y pestañas. */
-@Composable
-fun SkeletonSchoolDetail() = SkeletonScreen {
-    Bone(220.dp, 26.dp)
-    Bone(160.dp, 12.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Bone(84.dp, 84.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Bone(null, 14.dp); Bone(160.dp, 11.dp); Bone(120.dp, 11.dp)
-        }
-    }
-    Bone(null, 64.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        repeat(4) { Box(Modifier.weight(1f)) { Bone(null, 30.dp, RoundedCornerShape(50)) } }
-    }
-    Bone(null, 220.dp)
 }
 
 /** Hueco de una foto mientras llega: tono cálido de piedra con brillo (luego, el color medio de cada foto). */

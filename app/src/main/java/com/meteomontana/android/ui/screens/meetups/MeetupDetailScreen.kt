@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.components.floating.floatingCard
+import androidx.compose.foundation.layout.Box
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +87,7 @@ fun MeetupDetailScreen(meetupId: String, exits: MeetupExits, viewModel: MeetupsV
     val meetup = state.meetup?.let { MeetupGearStatus.withMochilas(it, mapOf(myUid to myGear)) }
     if (meetup == null) {
         FloatingPage(stringResource(R.string.meetup_detail_title), exits.onBack) {
-            if (state.isLoading) SkeletonList(count = 3, dividers = false) { SkeletonCard() }
+            if (state.isLoading) SkeletonList(count = 3, dividers = false) { Box(Modifier.padding(bottom = 10.dp).floatingCard()) { SkeletonCard() } }
             else if (state.error != null) PageCard {
                 SheetNote(stringResource(R.string.meetup_detail_screen_v2_no_se_pudo_cargar_la))
                 FloatingTextButton(stringResource(R.string.common_retry)) { viewModel.loadMeetup(meetupId) }

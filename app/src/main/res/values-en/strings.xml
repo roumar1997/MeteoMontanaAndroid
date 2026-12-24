@@ -82,11 +82,10 @@
     <string name="detail_no">NO</string>
     <string name="detail_yes">YES</string>
     <string name="login_google">Continue with Google</string>
-    <string name="login_privacy">PRIVACY</string>
+    <string name="login_privacy">Privacy</string>
     <string name="login_subtitle">MeteoMontana</string>
     <string name="login_tagline">Weather for climbing</string>
-    <string name="login_terms">TERMS</string>
-    <string name="login_title">CUMBRE</string>
+    <string name="login_terms">Terms</string>
     <string name="map_satellite">Satellite</string>
     <string name="map_topo">Topo</string>
     <string name="meetup_alert_title">Meetup alerts</string>
@@ -190,13 +189,12 @@
     <string name="fotos_offline_dialogs_v2_faltaron_algunas_fotos">Some photos were missing</string>
     <string name="fotos_offline_dialogs_v2_puedes_seguir_usando_la_app">You can keep using the app.</string>
     <string name="fotos_offline_dialogs_v2_guardando_las_fotos">Saving the photos…</string>
-    <string name="fotos_offline_dialogs_v2_descargar">DOWNLOAD</string>
+    <string name="fotos_offline_dialogs_v2_descargar">Download</string>
     <string name="fotos_offline_dialogs_v2_la_escuela_ya_esta_guardada">This school is already saved. Downloading its %1$s photos (%2$s) lets you see the topos on the rock even without coverage.\n\nIf you say no, you\'ll have the names, grades and lines, but not the photos they are drawn on.</string>
     <string name="school_detail_screen_v2_datos_del_1_s">%1$s details</string>
     <string name="school_detail_screen_v2_cargando_el_tiempo">Loading the weather…</string>
     <string name="school_detail_screen_v2_tiempo_no_disponible">Weather not available</string>
     <string name="login_screen_v2_al_continuar_aceptas_los_terminos">By continuing you accept the terms and privacy policy.</string>
-    <string name="login_screen_v2_meteomontana">MeteoMontana</string>
     <string name="gender_gate_dialog_v2_editar_perfil">Edit profile</string>
     <string name="gender_gate_dialog_v2_las_quedadas_no_mixto_son">\"Women only\" meetups are only for profiles with gender set to Woman. If you are a woman and haven\'t set it yet, add it to your profile and you\'ll be able to create and join them.</string>
     <string name="meetup_alert_screen_v2_activar_alertas">Enable alerts</string>
@@ -357,7 +355,7 @@
     <string name="welcome_scale_good">70+ go climb</string>
     <string name="welcome_scale_fair">50–69 fair</string>
     <string name="welcome_scale_bad">&lt;50 bad day</string>
-    <string name="welcome_location_note">We only use your location to sort schools by distance and center the map. It stays on your phone.</string>
+    <string name="welcome_location_note">We use your location to sort schools by distance, center the map and give you the weather where you are. No one else sees it.</string>
     <string name="schools_n_days">%1$d DAYS</string>
 
     <!-- School detail with tabs (2026-10-14) -->
@@ -392,7 +390,7 @@
     <string name="height_change">Change</string>
     <string name="height_save_error">Couldn\'t save your height</string>
     <string name="grade_vote_remove_error">Couldn\'t remove the vote</string>
-    <string name="onb_continue">CONTINUE</string>
+    <string name="onb_continue">Continue</string>
     <string name="restriction_kind_closed">Closed</string>
     <string name="restriction_kind_regulated">Regulated</string>
     <string name="restriction_kind_notice">Notice</string>

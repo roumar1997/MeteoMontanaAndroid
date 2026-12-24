@@ -206,4 +206,5 @@
         <item quantity="one">%1$d week in a row on rock</item>
         <item quantity="other">%1$d weeks in a row on rock</item>
     </plurals>
+    <string name="pf_latest_failed">Couldn’t load</string>
 </resources>

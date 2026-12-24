@@ -206,4 +206,5 @@
         <item quantity="one">%1$d semana seguida saliendo a roca</item>
         <item quantity="other">%1$d semanas seguidas saliendo a roca</item>
     </plurals>
+    <string name="pf_latest_failed">No se ha cargado</string>
 </resources>

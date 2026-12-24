@@ -30,7 +30,26 @@ private val CumbreLightColors = lightColorScheme(
     onSurfaceVariant   = Ink2,
     outline            = Rule,
     error              = Bad,
-    onError            = androidx.compose.ui.graphics.Color.White
+    onError            = androidx.compose.ui.graphics.Color.White,
+    // Los papeles que Material rellenaría con su lila si no se dicen.
+    secondaryContainer = Paper2,
+    onSecondaryContainer = Ink,
+    tertiaryContainer = Paper2,
+    onTertiaryContainer = Ink,
+    errorContainer = Paper2,
+    onErrorContainer = Bad,
+    outlineVariant = Rule,
+    surfaceTint = Paper,
+    surfaceContainerLowest = Bg,
+    surfaceContainerLow = Bg,
+    surfaceContainer = Bg,
+    surfaceContainerHigh = Bg,
+    surfaceContainerHighest = Paper,
+    surfaceBright = Bg,
+    surfaceDim = Paper,
+    inverseSurface = Ink,
+    inverseOnSurface = Bg,
+    inversePrimary = Terra
 )
 
 private val CumbreDarkColors = darkColorScheme(
@@ -53,7 +72,26 @@ private val CumbreDarkColors = darkColorScheme(
     onSurfaceVariant   = Ink2Dark,
     outline            = RuleDark,
     error              = BadDark,
-    onError            = androidx.compose.ui.graphics.Color.White
+    onError            = androidx.compose.ui.graphics.Color.White,
+    // Los papeles que Material rellenaría con su lila si no se dicen.
+    secondaryContainer = Paper2Dark,
+    onSecondaryContainer = InkDark,
+    tertiaryContainer = Paper2Dark,
+    onTertiaryContainer = InkDark,
+    errorContainer = Paper2Dark,
+    onErrorContainer = BadDark,
+    outlineVariant = RuleDark,
+    surfaceTint = PaperDark,
+    surfaceContainerLowest = BgDark,
+    surfaceContainerLow = BgDark,
+    surfaceContainer = BgDark,
+    surfaceContainerHigh = BgDark,
+    surfaceContainerHighest = PaperDark,
+    surfaceBright = BgDark,
+    surfaceDim = PaperDark,
+    inverseSurface = InkDark,
+    inverseOnSurface = BgDark,
+    inversePrimary = TerraDark
 )
 
 @Composable

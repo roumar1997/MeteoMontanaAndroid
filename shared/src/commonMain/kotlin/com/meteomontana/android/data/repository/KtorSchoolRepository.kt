@@ -1,5 +1,6 @@
 package com.meteomontana.android.data.repository
 
+import com.meteomontana.android.domain.util.gradeText
 import com.meteomontana.android.data.api.KtorSchoolApi
 import com.meteomontana.android.data.api.LineSearchHitDto
 import com.meteomontana.android.data.api.dto.toDomain
@@ -46,7 +47,7 @@ class KtorSchoolRepository(private val api: KtorSchoolApi) : SchoolRepository {
 
 private fun LineSearchHitDto.toDomain() = LineSearchHit(
     schoolId = schoolId, schoolName = schoolName, blockId = blockId, blockName = blockName,
-    lineId = lineId, lineName = lineName, grade = grade, sectorName = sectorName,
+    lineId = lineId, lineName = lineName, grade = gradeText(grade), sectorName = sectorName,
     photoPath = photoPath, linePath = linePath, startType = startType,
     lat = lat, lon = lon, orientation = orientation, discipline = discipline,
     rating = rating, ratingCount = ratingCount, repetitions = repetitions,
