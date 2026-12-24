@@ -17,7 +17,7 @@ final class GradeFilterTests: XCTestCase {
         Block(id: id, schoolId: "s", type: "BLOCK", name: id, lat: 0, lon: 0,
               photoPath: nil, description: nil, createdByUid: "u", createdAt: "",
               lines: lines, sectorBlockId: nil, discipline: "BOULDER",
-              geometry: "POINT", path: nil, direction: "LTR", faces: [])
+              geometry: "POINT", path: nil, direction: "LTR", faces: [], sectorDisciplines: nil)
     }
 
     func testGradeScoreOrdenaIgualQueGradeColor() {

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.users
 
+import com.meteomontana.android.domain.usecase.journal.ProfileJournalState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +37,6 @@ import com.meteomontana.android.ui.screens.community.rememberPostCount
 import com.meteomontana.android.ui.screens.profile.HANDLE_LENGTH
 import com.meteomontana.android.ui.screens.profile.LoadError
 import com.meteomontana.android.ui.screens.profile.ProfileClimbViewModel
-import com.meteomontana.android.ui.screens.profile.ProfileJournalState
 import com.meteomontana.android.ui.screens.profile.ProfileClimbState
 import com.meteomontana.android.ui.screens.profile.ProfileJournalViewModel
 import com.meteomontana.android.ui.screens.profile.ProfileOpening

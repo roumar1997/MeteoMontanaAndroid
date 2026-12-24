@@ -92,20 +92,20 @@ private fun RowScope.CountCell(count: Int?, label: String, onClick: () -> Unit, 
 @Composable
 private fun RowScope.ProjectsCard(m: ProfilePageModel, onClick: () -> Unit) {
     val projects = m.journal.projects
-    val cover = projects.firstOrNull { m.journal.info[it.id]?.photoUrl != null } ?: projects.firstOrNull()
+    val cover = m.journal.projectCover()
     PhotoCard(cover, m, stringResource(R.string.pf_projects), onClick) {
         val count = m.stats?.projectCount ?: projects.size
         CardTitle(if (count == 0) stringResource(R.string.pf_projects_none) else stringResource(R.string.pf_projects_open, count))
-        BestToday(m, projects)
+        BestToday(m)
     }
 }
 
 /** En lo mío, la escuela de mis proyectos con mejor nota hoy; en lo de otra persona, solo dónde los tiene. */
 @Composable
-private fun BestToday(m: ProfilePageModel, projects: List<JournalSession>) {
-    val best = projects.filter { it.schoolId != null }.distinctBy { it.schoolId }.maxByOrNull { m.journal.places.score(it.schoolId!!) ?: -1 } ?: return
-    val name = best.schoolName ?: return
-    val score = m.journal.places.score(best.schoolId!!).takeIf { m.person.own }
+private fun BestToday(m: ProfilePageModel) {
+    val best = m.journal.bestProjectSchool() ?: return
+    val name = best.name
+    val score = best.score?.takeIf { m.person.own }
     CardLine(
         if (score != null) stringResource(R.string.pf_school_today, name, score) else name,
         if (score != null) scoreInk(score) else MaterialTheme.colorScheme.onSurfaceVariant, bold = score != null

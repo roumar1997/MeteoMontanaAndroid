@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.weather
 
+import com.meteomontana.android.domain.model.ScoredSchools
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.Block

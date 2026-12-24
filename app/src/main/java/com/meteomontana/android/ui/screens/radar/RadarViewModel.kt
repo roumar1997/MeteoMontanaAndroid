@@ -1,12 +1,12 @@
 package com.meteomontana.android.ui.screens.radar
 
+import com.meteomontana.android.domain.model.ScoredSchools
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.RadarBounds
 import com.meteomontana.android.domain.usecase.radar.GetRadarFramesUseCase
-import com.meteomontana.android.ui.screens.weather.ScoredSchools
 import com.meteomontana.android.ui.screens.weather.ScoredSchoolsSource
 import com.meteomontana.android.util.AppText
 import dagger.hilt.android.lifecycle.HiltViewModel

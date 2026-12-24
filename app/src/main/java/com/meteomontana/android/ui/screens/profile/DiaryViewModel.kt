@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.domain.model.ScoredSchools
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,7 +10,6 @@ import com.meteomontana.android.domain.usecase.journal.DeleteJournalEntryUseCase
 import com.meteomontana.android.domain.usecase.journal.Diary
 import com.meteomontana.android.domain.usecase.journal.EditAscentUseCase
 import com.meteomontana.android.domain.usecase.journal.ViaCatalogInfo
-import com.meteomontana.android.ui.screens.weather.ScoredSchools
 import com.meteomontana.android.ui.screens.weather.ScoredSchoolsSource
 import com.meteomontana.android.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.weather
 
+import com.meteomontana.android.domain.model.ScoredSchools
 import android.content.Context
 import android.graphics.Bitmap
 import com.meteomontana.android.R

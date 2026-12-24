@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.domain.usecase.journal.ProfileJournalState
 import com.meteomontana.android.domain.model.JournalStats
 import com.meteomontana.android.domain.model.UserRewards
 import com.meteomontana.android.domain.model.gym.GymBreakdown
