@@ -101,6 +101,8 @@ jobs:
 
       - name: Tests (simulador)
         run: |
+          # Sin esto manda el resultado de `tee` y un fallo de compilación sale en verde.
+          set -o pipefail
           chmod +x gradlew
           xcodebuild test \
             -project iosApp/MeteoMontana.xcodeproj \

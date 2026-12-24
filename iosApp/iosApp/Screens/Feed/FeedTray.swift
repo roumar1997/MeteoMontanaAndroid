@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// Cuánto se ha escondido el título del Feed. Va aparte para que al deslizar solo se repinte la cabecera, no la lista.
