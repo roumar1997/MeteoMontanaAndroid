@@ -447,4 +447,46 @@
     <string name="sb_my_proposals">My proposals</string>
     <string name="report_failed">It couldn’t be sent. Check your signal and try again.</string>
     <string name="sb_zoom_in">Get closer: search for the town or zoom in.</string>
+
+    <!-- Feed -->
+    <string name="fd_show_all">Show all</string>
+    <string name="fd_show">Show</string>
+    <string name="fd_kind_ascent">SEND</string>
+    <string name="fd_kind_project">PROJECT DONE</string>
+    <string name="fd_kind_stone">NEW BOULDER</string>
+    <string name="fd_kind_boulder">NEW PROBLEM</string>
+    <string name="fd_kind_route">NEW ROUTE</string>
+    <string name="fd_someone">Someone on Cumbre</string>
+    <string name="fd_flash">flash</string>
+    <string name="fd_onsight">onsight</string>
+    <plurals name="fd_other_boulders"><item quantity="one">+%d problem in another photo</item><item quantity="other">+%d problems in other photos</item></plurals>
+    <plurals name="fd_other_routes"><item quantity="one">+%d route in another photo</item><item quantity="other">+%d routes in other photos</item></plurals>
+    <string name="fd_no_comments">No comments yet.</string>
+    <string name="fd_comments_failed">Comments could not be loaded.</string>
+    <string name="fd_reply">Reply</string>
+    <string name="fd_replying_to">Replying to %1$s</string>
+    <string name="fd_cancel_reply">Stop replying</string>
+    <string name="fd_delete_failed">Could not delete it. Try again.</string>
+    <string name="fd_deleted">Post deleted</string>
+    <string name="fd_delete_title">Delete this post?</string>
+    <string name="fd_delete_text">It leaves the Feed with its comments. Your journal does not change.</string>
+    <string name="fd_delete_auto_text">It leaves the Feed with its comments. The boulder stays on the map.</string>
+    <string name="fd_more_failed">Could not load more.</string>
+    <string name="fd_share_gone">That boulder is no longer on the map</string>
+    <string name="fd_share_failed">Could not prepare the image. Check your connection.</string>
+    <string name="fd_share_their_name">With their name</string>
+    <string name="fd_empty_following_title">You don\'t follow anyone yet</string>
+    <string name="fd_empty_following">Follow people to see what they do here.</string>
+    <string name="fd_empty_all_title">Nothing here yet</string>
+    <string name="fd_empty_all">Mark a climb as done and open the Feed.</string>
+    <string name="fd_empty_mine_title">You haven\'t posted anything yet</string>
+    <string name="fd_empty_mine">When you mark a climb as done you can share it here.</string>
+    <string name="fd_empty_filter_title">Nothing with this filter</string>
+    <string name="fd_empty_filter">Change what is shown to see more.</string>
+    <string name="fd_offline_title">No connection</string>
+    <string name="fd_offline">The Feed needs internet.</string>
+    <string name="fd_error_title">Could not load</string>
+    <string name="fd_ranking_empty_title">No contributions yet</string>
+    <string name="fd_ranking_empty">Propose a boulder or a route and be the first on the list.</string>
+    <plurals name="fd_contributions"><item quantity="one">%d contribution</item><item quantity="other">%d contributions</item></plurals>
 </resources>

@@ -42,7 +42,7 @@ class FeedContractTest {
         {
           "id": 42, "kind": "TICK", "createdAt": "2026-07-19T10:30:00",
           "author": {"uid": "uid123", "username": "ana_escaladora",
-                     "displayName": "Ana", "photoUrl": "https://x/foto.jpg"},
+                     "displayName": "Ana", "photoUrl": "https://x/foto.jpg", "publicProfile": true},
           "schoolId": "school-1", "schoolName": "Zarzalejo",
           "blockId": "block-9", "blockName": "Piedra 15",
           "lineId": "line-7", "lineName": "La ola", "grade": "7a",
@@ -54,7 +54,8 @@ class FeedContractTest {
           "blockLines": [
             {"name": "La ola", "grade": "7a", "startType": "SIT",
              "linePath": "[{\"x\":0.1,\"y\":0.9}]"}
-          ]
+          ],
+          "sectorName": "Mundo al revés", "onsight": false, "flash": true, "attempts": 3
         }
     """.trimIndent()
 
@@ -91,6 +92,10 @@ class FeedContractTest {
         val domain = post.toDomain()
         assertEquals("La ola", domain.lineName)
         assertEquals("uid123", domain.author.uid)
+        assertTrue(domain.author.isPublic)
+        assertEquals("Mundo al revés", domain.sectorName)
+        assertTrue(domain.flash)
+        assertEquals(3, domain.attempts)
     }
 
     @Test

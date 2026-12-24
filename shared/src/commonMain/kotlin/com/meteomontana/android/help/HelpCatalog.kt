@@ -145,14 +145,14 @@ object HelpCatalog {
         ),
         HelpTopic(
             key = "community",
-            title = "Comunidad",
+            title = "Feed",
             intro = "El feed social de Cumbre: cuando alguien marca un ascenso como hecho (y decide publicarlo) aparece aquí, con la foto de la piedra y su línea dibujada.",
             items = listOf(
-                HelpItem("Vistas", "SIGUIENDO muestra la actividad de la gente a la que sigues; TODOS la de toda la comunidad; MÍAS tus publicaciones; RANKING el ranking de contribuidores.", icon = "filter"),
-                HelpItem("Publicar un ascenso", "Al marcar un ascenso como hecho puedes publicarlo en el feed o guardarlo solo en tu diario. En Perfil puedes elegir Preguntar / Siempre / Nunca.", icon = "tick"),
+                HelpItem("Vistas", "Explorar enseña lo de todo el mundo; Siguiendo, solo lo de la gente que sigues; Mías, tus publicaciones; y el trofeo, quién más aporta. Con «Mostrar todo» eliges entre ascensos y piedras nuevas.", icon = "filter"),
+                HelpItem("Publicar un ascenso", "Al marcar un ascenso como hecho puedes compartirlo en el Feed o guardarlo solo en tu diario. La próxima vez saldrá como lo dejaste.", icon = "tick"),
                 HelpItem("Me gusta y comentarios", "Toca el corazón para dar me gusta y el bocadillo para comentar un ascenso.", icon = "chat"),
                 HelpItem("Abrir la piedra", "Toca la foto o el nombre del ascenso para abrir su piedra en la escuela.", icon = "map"),
-                HelpItem("Compartir", "Con el icono de compartir generas una imagen del ascenso lista para historias o WhatsApp.", icon = "star"),
+                HelpItem("Compartir", "Con el icono de compartir preparas una imagen para Instagram o WhatsApp. El nombre de otra persona solo se puede poner si su perfil es público.", icon = "star"),
                 HelpItem("Denunciar", "La bandera denuncia una publicación o comentario inapropiado; un admin lo revisa.", icon = "info")
             )
         )
@@ -282,14 +282,14 @@ object HelpCatalog {
         ),
         HelpTopic(
             key = "community",
-            title = "Community",
+            title = "Feed",
             intro = "Cumbre's social feed: when someone ticks a climb (and chooses to post it) it shows up here, with the boulder photo and its line drawn on top.",
             items = listOf(
-                HelpItem("Views", "FOLLOWING shows activity from people you follow; ALL from the whole community; MINE your posts; RANKING the contributor leaderboard.", icon = "filter"),
-                HelpItem("Post a send", "When you tick a climb you can post it to the feed or keep it in your journal only. In Profile you can choose Ask / Always / Never.", icon = "tick"),
+                HelpItem("Views", "Explore shows everyone; Following, only people you follow; Mine, your posts; and the trophy, who contributes the most. With «Show all» you choose between sends and new boulders.", icon = "filter"),
+                HelpItem("Post a send", "When you tick a climb you can share it in the Feed or keep it in your journal only. Next time it stays the way you left it.", icon = "tick"),
                 HelpItem("Likes and comments", "Tap the heart to like and the bubble to comment on a send.", icon = "chat"),
                 HelpItem("Open the boulder", "Tap the photo or the climb name to open its boulder in the school.", icon = "map"),
-                HelpItem("Share", "The share icon generates an image of the send ready for stories or WhatsApp.", icon = "star"),
+                HelpItem("Share", "The share icon prepares an image for Instagram or WhatsApp. Someone else's name can only be added if their profile is public.", icon = "star"),
                 HelpItem("Report", "The flag reports an inappropriate post or comment; an admin reviews it.", icon = "info")
             )
         )

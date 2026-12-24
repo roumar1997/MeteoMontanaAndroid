@@ -5,8 +5,13 @@ data class FeedAuthor(
     val uid: String,
     val username: String?,
     val displayName: String?,
-    val photoUrl: String?
-)
+    val photoUrl: String?,
+    /** Perfil público. Falso también si no se sabe: solo entonces se puede poner su nombre fuera de la app. */
+    val isPublic: Boolean = false
+) {
+    /** «Ana», «@ana» o, si no tiene ninguno de los dos, nada. */
+    val shownName: String? get() = displayName?.takeIf { it.isNotBlank() } ?: username?.takeIf { it.isNotBlank() }?.let { "@$it" }
+}
 
 /**
  * Post del feed social Comunidad. La imagen NO viaja: se compone en cliente
@@ -45,8 +50,17 @@ data class FeedPost(
     /** Solo NEW_BLOCK: vías de la cara portada (dibujarlas sobre la foto). */
     val blockLines: List<FeedLine>? = null,
     /** Vías en otras fotos de la piedra, que no caben en este trazo. */
-    val otherFacesLines: Int = 0
-)
+    val otherFacesLines: Int = 0,
+    /** Sector de la piedra, si tiene. */
+    val sectorName: String? = null,
+    /** Cómo se hizo la vía, según el diario de quien publica. */
+    val onsight: Boolean = false,
+    val flash: Boolean = false,
+    val attempts: Int? = null
+) {
+    /** Alguien ha hecho una vía (y no una piedra o vía nueva del catálogo). */
+    val isAscent: Boolean get() = kind == "TICK" || kind == "PROJECT_DONE"
+}
 
 /** Vía de la cara portada de un post NEW_BLOCK. */
 data class FeedLine(

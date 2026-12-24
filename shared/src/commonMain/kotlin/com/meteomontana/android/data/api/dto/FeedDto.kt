@@ -11,7 +11,9 @@ data class FeedAuthorDto(
     val uid: String,
     val username: String? = null,
     val displayName: String? = null,
-    val photoUrl: String? = null
+    val photoUrl: String? = null,
+    /** Cuenta pública o privada; null si ya no existe o el servidor es antiguo. */
+    val publicProfile: Boolean? = null
 )
 
 @Serializable
@@ -48,7 +50,11 @@ data class FeedPostDto(
     /** Solo NEW_BLOCK: vías de la cara portada para dibujarlas sobre la foto. */
     val blockLines: List<FeedLineDto>? = null,
     /** Vías dibujadas en OTRAS caras: no se pueden pintar sobre la portada. */
-    val otherFacesLines: Int = 0
+    val otherFacesLines: Int = 0,
+    val sectorName: String? = null,
+    val onsight: Boolean? = null,
+    val flash: Boolean? = null,
+    val attempts: Int? = null
 )
 
 /** Vía de la cara portada de un post NEW_BLOCK (espejo de FeedLineView del back). */
@@ -114,7 +120,7 @@ data class FeedPhotoUrlDto(val photoUrl: String? = null)
 // ── Mapping DTO → dominio ────────────────────────────────────────────────────
 
 fun FeedAuthorDto.toDomain() = FeedAuthor(
-    uid = uid, username = username, displayName = displayName, photoUrl = photoUrl
+    uid = uid, username = username, displayName = displayName, photoUrl = photoUrl, isPublic = publicProfile == true
 )
 
 fun FeedPostDto.toDomain() = FeedPost(
@@ -130,7 +136,8 @@ fun FeedPostDto.toDomain() = FeedPost(
     blockLines = blockLines?.map {
         FeedLine(name = it.name, grade = it.grade, startType = it.startType, linePath = it.linePath)
     },
-    otherFacesLines = otherFacesLines
+    otherFacesLines = otherFacesLines, sectorName = sectorName,
+    onsight = onsight == true, flash = flash == true, attempts = attempts
 )
 
 fun FeedCommentDto.toDomain() = FeedComment(

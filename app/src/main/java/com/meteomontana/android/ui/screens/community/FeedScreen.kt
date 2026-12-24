@@ -1,34 +1,17 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui.screens.community
 
-import com.meteomontana.android.ui.components.SkeletonList
-import com.meteomontana.android.ui.components.SkeletonFeedCard
-import androidx.compose.foundation.background
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
-import com.meteomontana.android.ui.guide.guideTarget
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,349 +23,119 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
-import com.meteomontana.android.domain.model.FeedPost
-import com.meteomontana.android.domain.usecase.feed.FeedKind
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.components.EmptyState
+import com.meteomontana.android.ui.components.ModerationViewModel
+import com.meteomontana.android.ui.components.SkeletonFeedCard
+import com.meteomontana.android.ui.components.floating.ChoicePill
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.guide.GuideHost
+import com.meteomontana.android.ui.guide.guideTarget
 
-/**
- * Pestaña Comunidad: feed social (SIGUIENDO | TODOS) + ranking de
- * contribuidores (RANKING, reutiliza CommunityScreen).
- */
+/** Pestaña Feed: lo que hace todo el mundo, la gente que sigues, lo tuyo y la clasificación de quien más aporta. */
 @Composable
 fun FeedScreen(
-    // blockId: en posts de piedra nueva (sin vía) abre esa piedra directamente.
     onOpenSchool: (schoolId: String, lineId: String?, lineName: String?, blockId: String?) -> Unit,
     onOpenUser: (uid: String) -> Unit,
     onSearchUsers: () -> Unit,
-    // Abrir el detalle del post (pantalla PUBLICACIÓN a pantalla completa). Los
-    // comentarios se ven ahí, NO en un ModalBottomSheet: la hoja de Material se
-    // dibuja en su propia ventana y no empuja el campo por encima del teclado
-    // (el texto que escribías quedaba tapado). El detalle sí lo hace bien.
-    onOpenPost: (postId: String) -> Unit,
-    // true cuando la pestaña Feed está seleccionada Y sin overlay encima. Con las
-    // tabs keep-alive, cambiar de pestaña NO dispara ON_RESUME ni recompone →
-    // publicabas un ascenso en Escuelas y el Feed seguía enseñando la lista vieja
-    // ("mis publicaciones nuevas no salen"). Mismo patrón `visible` que
-    // ProfileScreen/MeetupsScreen (equivalente al .task {} de iOS).
+    /** Si se está viendo: al cambiar de pestaña no hay ON_RESUME, y lo recién publicado no saldría. */
     visible: Boolean = true,
-    // Sube cada vez que se vuelve a tocar la pestaña Feed estando YA en Feed
-    // (mismo patrón que SchoolListScreen.volverArribaSignal — lo publica
-    // MainScreen). La lista vuelve arriba del todo, como Instagram/Twitter.
+    /** Sube cada vez que se toca la pestaña estando ya en ella: vuelve arriba del todo. */
     volverArribaSignal: Int = 0,
     viewModel: FeedViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val tab by viewModel.tab.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val moderation: ModerationViewModel = hiltViewModel()
+    val hidden by moderation.hiddenIds.collectAsStateWithLifecycle()
+    var ask by remember { mutableStateOf<FeedAsk?>(null) }
+    var filtering by remember { mutableStateOf(false) }
+    // Cada vista recuerda por dónde ibas.
+    val lists = FeedTab.entries.associateWith { rememberLazyListState() }
+    val list = lists.getValue(tab)
+    val pager = viewModel.pager(tab)
 
-    // Frescura: recarga silenciosa al MOSTRARSE la pestaña (visible) y también
-    // en ON_RESUME (volver de background con la pestaña ya seleccionada).
-    androidx.compose.runtime.LaunchedEffect(visible) {
-        if (visible) viewModel.refreshSilent()
-    }
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) viewModel.refreshSilent()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    LaunchedEffect(visible) { if (visible) viewModel.refreshSilent() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (visible) viewModel.refreshSilent() }
+    LaunchedEffect(volverArribaSignal) { if (volverArribaSignal > 0) list.animateScrollToItem(0) }
 
-    // Hoja de comentarios abierta (post seleccionado).
-    // Confirmación de borrado del post propio.
-    var deleteCandidate by remember { mutableStateOf<FeedPost?>(null) }
-    // Denuncias (moderación): post pendiente de denunciar + ids ocultados al
-    // instante para quien denuncia (patrón notas/comentarios).
-    val moderation: com.meteomontana.android.ui.components.ModerationViewModel = hiltViewModel()
-    val hiddenIds by moderation.hiddenIds.collectAsStateWithLifecycle()
-    var reportPost by remember { mutableStateOf<FeedPost?>(null) }
-
-    com.meteomontana.android.ui.guide.GuideHost("community") {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Cabecera: título + ayuda "?" + chips SIGUIENDO | TODOS | MÍAS | RANKING.
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.feed_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f).padding(vertical = 10.dp)
-            )
-            com.meteomontana.android.ui.components.HelpButton(topicKey = "community")
-        }
-        // Pestañas estilo "mochila" (mismas celdas planas que las stats de
-        // Perfil): borde fino Rule, activa con borde interior Terra y texto
-        // Terra — reemplaza el subrayado tipo Instagram de antes.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                .guideTarget("community.tabs"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            com.meteomontana.android.ui.components.MochilaCard(
-                stringResource(R.string.feed_tab_explore), state.tab == FeedTab.ALL,
-                Modifier.weight(1f)
-            ) { viewModel.selectTab(FeedTab.ALL) }
-            com.meteomontana.android.ui.components.MochilaCard(
-                stringResource(R.string.feed_tab_following), state.tab == FeedTab.FOLLOWING,
-                Modifier.weight(1f)
-            ) { viewModel.selectTab(FeedTab.FOLLOWING) }
-            com.meteomontana.android.ui.components.MochilaCard(
-                stringResource(R.string.feed_tab_mine), state.tab == FeedTab.MINE,
-                Modifier.weight(1f)
-            ) { viewModel.selectTab(FeedTab.MINE) }
-            com.meteomontana.android.ui.components.MochilaIconCard(
-                icon = Icons.Outlined.EmojiEvents,
-                contentDescription = stringResource(R.string.feed_tab_ranking),
-                selected = state.tab == FeedTab.RANKING,
-                modifier = Modifier.weight(1f).guideTarget("community.ranking")
-            ) { viewModel.selectTab(FeedTab.RANKING) }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        // Fila de filtro "Mostrar:" (solo en las vistas de feed, no en ranking).
-        // Mismo estilo mochila que las pestañas de arriba.
-        if (state.tab != FeedTab.RANKING) {
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    stringResource(R.string.feed_filter_label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+    GuideHost("community") {
+        val header = FeedHeaderUi(tab, viewModel::selectTab, filter) { filtering = true }
+        if (pager == null) RankingList(header, list, onOpenUser)
+        else {
+            val state by pager.state.collectAsStateWithLifecycle()
+            val events = remember(pager, onOpenSchool, onOpenUser) {
+                FeedPostEvents(
+                    onOpenStone = { post -> post.schoolId?.let { onOpenSchool(it, post.lineId, post.lineName, post.blockId) } },
+                    onOpenUser = onOpenUser, onLike = pager::toggleLike, onAsk = { ask = it }
                 )
-                com.meteomontana.android.ui.components.MochilaCard(stringResource(R.string.feed_filter_all), state.filter == FeedFilter.ALL) {
-                    viewModel.selectFilter(FeedFilter.ALL)
-                }
-                com.meteomontana.android.ui.components.MochilaCard(stringResource(R.string.feed_filter_sends), state.filter == FeedFilter.SENDS) {
-                    viewModel.selectFilter(FeedFilter.SENDS)
-                }
-                com.meteomontana.android.ui.components.MochilaCard(stringResource(R.string.feed_filter_new), state.filter == FeedFilter.NEW_BLOCKS) {
-                    viewModel.selectFilter(FeedFilter.NEW_BLOCKS)
-                }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        }
-
-        if (state.tab == FeedTab.RANKING) {
-            // Ranking de contribuidores: la pantalla existente, embebida sin cabecera.
-            com.meteomontana.android.ui.screens.users.CommunityScreen(
-                onBack = {},
-                onUserClick = onOpenUser,
-                showHeader = false
-            )
-        } else {
-            FeedList(
-                state = state,
-                hiddenIds = hiddenIds,
-                viewModel = viewModel,
-                onOpenSchool = onOpenSchool,
-                onOpenUser = onOpenUser,
-                onSearchUsers = onSearchUsers,
-                onOpenComments = { onOpenPost(it.id.toString()) },
-                onDeletePost = { deleteCandidate = it },
-                onReportPost = { reportPost = it },
-                volverArribaSignal = volverArribaSignal
-            )
+            FeedTray(header, list, refreshing = state.refreshing, onRefresh = { pager.load(pulled = true) }) {
+                feedPosts(tab, filter, state, hidden, events, pager, onSearchUsers)
+            }
+            FeedSheets(ask, FeedSheetHost(moderation, onOpenUser, { id, delta -> pager.update(id) { it.withComments(delta) } }, pager::delete)) { ask = null }
         }
     }
-    }   // GuideHost
+    if (filtering) FilterSheet(filter, viewModel::selectFilter) { filtering = false }
+}
 
-    // Hoja de denuncia de un post ajeno (target nuevo FEED_POST; mismo
-    // endpoint /api/reports que comentarios de vías, 409 idempotente).
-    reportPost?.let { post ->
-        com.meteomontana.android.ui.components.ReportDialog(
-            title = stringResource(R.string.feed_report_post),
-            authorLabel = post.author.displayName ?: post.author.username?.let { "@$it" },
-            onReport = { reason, alsoBlock, details ->
-                moderation.report(
-                    "FEED_POST", post.id.toString(), reason, details = details,
-                    alsoBlockUid = if (alsoBlock) post.author.uid else null
-                )
-            },
-            onDismiss = { reportPost = null }
-        )
+private fun LazyListScope.feedPosts(
+    tab: FeedTab, filter: FeedFilter, state: FeedPageState, hidden: Set<String>, events: FeedPostEvents, pager: FeedPager, onSearchUsers: () -> Unit
+) {
+    if (state.loading) { items(3) { SkeletonFeedCard() }; return }
+    if (state.offline || state.error != null) { item { FeedProblem(state) { pager.load() } }; return }
+    if (state.posts.isEmpty()) { item { EmptyFeed(tab, onSearchUsers) }; return }
+    val shown = state.posts.shown(filter, hidden)
+    items(shown, key = { it.id }, contentType = { "post" }) { post ->
+        FeedPostCard(post, events, Modifier.guideTarget("community.post", enabled = post.id == shown.first().id))
     }
-
-    deleteCandidate?.let { post ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { deleteCandidate = null },
-            title = { Text(stringResource(R.string.feed_delete_post)) },
-            text = { Text(stringResource(R.string.feed_delete_post_confirm)) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    viewModel.deletePost(post)
-                    deleteCandidate = null
-                }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { deleteCandidate = null }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
-        )
+    if (state.endReached) {
+        if (shown.isEmpty()) item { EmptyState(CumbreIcons.Sliders, stringResource(R.string.fd_empty_filter_title), stringResource(R.string.fd_empty_filter)) }
+        return
+    }
+    item(key = "more") {
+        if (state.moreFailed) MoreFailed(pager::loadMore)
+        else {
+            // Al llegar aquí se pide la página siguiente.
+            LaunchedEffect(state.posts.size) { pager.loadMore() }
+            Box(Modifier.fillMaxWidth().padding(20.dp), Alignment.Center) { CircularProgressIndicator() }
+        }
     }
 }
 
 @Composable
-private fun FeedList(
-    state: FeedUiState,
-    hiddenIds: Set<String>,
-    viewModel: FeedViewModel,
-    onOpenSchool: (String, String?, String?, String?) -> Unit,
-    onOpenUser: (String) -> Unit,
-    onSearchUsers: () -> Unit,
-    onOpenComments: (FeedPost) -> Unit,
-    onDeletePost: (FeedPost) -> Unit,
-    onReportPost: (FeedPost) -> Unit,
-    volverArribaSignal: Int = 0
-) {
-    // Lo denunciado desaparece al instante para quien denuncia (Apple 1.2) y
-    // el filtro "Mostrar:" solo OCULTA en cliente (la paginación trae todo).
-    val visiblePosts = state.posts
-        .filter { "FEED_POST:${it.id}" !in hiddenIds }
-        .filter { matchesFilter(it, state.filter) }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(volverArribaSignal) {
-        if (volverArribaSignal > 0) listState.animateScrollToItem(0)
+private fun MoreFailed(onRetry: () -> Unit) =
+    Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+        SheetNote(stringResource(R.string.fd_more_failed))
+        ChoicePill(stringResource(R.string.sb_retry), selected = true, onClick = onRetry)
     }
-    PullToRefreshBox(
-        isRefreshing = state.refreshing,
-        onRefresh = { viewModel.refresh() },
-        modifier = Modifier.fillMaxSize()
-    ) {
-        when {
-            state.loading -> SkeletonList(count = 3, dividers = false) { SkeletonFeedCard() }
-            state.offline -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                // Estado sin conexión estándar (icono nube + reintentar).
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        androidx.compose.material.icons.Icons.Outlined.CloudOff,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(36.dp)
-                    )
-                    Text(
-                        stringResource(R.string.feed_offline),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 10.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Text(
-                        stringResource(R.string.common_retry), style = EyebrowTextStyle,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 12.dp)
-                            .clickable { viewModel.refreshSilent() }.padding(8.dp)
-                    )
-                }
-            }
-            state.error != null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(state.error, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        stringResource(R.string.common_retry), style = EyebrowTextStyle,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 12.dp)
-                            .clickable { viewModel.refreshSilent() }.padding(8.dp)
-                    )
-                }
-            }
-            state.posts.isEmpty() -> {
-                // Estado vacío: LazyColumn de un item para que el pull-to-refresh funcione.
-                LazyColumn(Modifier.fillMaxSize()) {
-                    item {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 80.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                stringResource(
-                                    when (state.tab) {
-                                        FeedTab.FOLLOWING -> R.string.feed_empty_following
-                                        FeedTab.MINE -> R.string.feed_empty_mine
-                                        else -> R.string.feed_empty_all
-                                    }
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            if (state.tab == FeedTab.FOLLOWING) {
-                                Text(
-                                    stringResource(R.string.feed_empty_following_cta),
-                                    style = EyebrowTextStyle,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = 16.dp)
-                                        .clickable(onClick = onSearchUsers).padding(8.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            else -> LazyColumn(
-                Modifier.fillMaxSize(),
-                state = listState,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 12.dp, end = 12.dp, top = 12.dp,
-                    // Hueco al final: el contenido corre por detrás de la
-                    // cápsula y sin esto el último post queda tapado.
-                    bottom = 12.dp + com.meteomontana.android.ui.components.LocalTabBarInset.current
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Hay posts cargados pero ninguno pasa el filtro → mensaje
-                // genérico; el sentinel de abajo sigue paginando por si lo
-                // filtrado está en páginas más antiguas.
-                if (visiblePosts.isEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.feed_empty_filtered),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
-                    }
-                }
-                items(visiblePosts, key = { it.id }) { post ->
-                    // La primera publicación es la que señala la guía de la pantalla.
-                    Box(Modifier.guideTarget("community.post", enabled = post.id == visiblePosts.first().id)) {
-                    FeedPostCard(
-                        post = post,
-                        onOpenSchool = onOpenSchool,
-                        onOpenUser = onOpenUser,
-                        onToggleLike = { viewModel.toggleLike(post) },
-                        onOpenComments = { onOpenComments(post) },
-                        onDelete = { onDeletePost(post) },
-                        onReport = { onReportPost(post) }
-                    )
-                    }
-                }
-                if (!state.endReached) {
-                    item {
-                        // Sentinel: al componerse (final de la lista) pide otra página.
-                        LaunchedEffect(state.posts.size) { viewModel.loadMore() }
-                        Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) {
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+
+/** Sin conexión, o el servidor no responde, y no hay nada guardado que enseñar. */
+@Composable
+internal fun FeedProblem(state: FeedPageState, onRetry: () -> Unit) = EmptyState(
+    if (state.offline) Icons.Outlined.CloudOff else Icons.Outlined.ErrorOutline,
+    stringResource(if (state.offline) R.string.fd_offline_title else R.string.fd_error_title),
+    if (state.offline) stringResource(R.string.fd_offline) else state.error.orEmpty(),
+    actionLabel = stringResource(R.string.sb_retry), onAction = onRetry
+)
+
+@Composable
+private fun EmptyFeed(tab: FeedTab, onSearchUsers: () -> Unit) = when (tab) {
+    FeedTab.FOLLOWING -> EmptyState(
+        CumbreIcons.People, stringResource(R.string.fd_empty_following_title), stringResource(R.string.fd_empty_following),
+        actionLabel = stringResource(R.string.feed_empty_following_cta), onAction = onSearchUsers
+    )
+    FeedTab.MINE -> EmptyState(CumbreIcons.Stack, stringResource(R.string.fd_empty_mine_title), stringResource(R.string.fd_empty_mine))
+    else -> EmptyState(CumbreIcons.Stack, stringResource(R.string.fd_empty_all_title), stringResource(R.string.fd_empty_all))
 }
 
-/** ¿El post pasa el filtro "Mostrar:"? */
-private fun matchesFilter(post: FeedPost, filter: FeedFilter): Boolean = when (filter) {
-    FeedFilter.ALL -> true
-    FeedFilter.SENDS -> post.kind == FeedKind.TICK || post.kind == FeedKind.PROJECT_DONE
-    FeedFilter.NEW_BLOCKS -> post.kind == FeedKind.NEW_BLOCK || post.kind == FeedKind.NEW_LINE
-}
+@Composable
+private fun FilterSheet(selected: FeedFilter, onPick: (FeedFilter) -> Unit, onDismiss: () -> Unit) =
+    FloatingSheet(stringResource(R.string.fd_show), onDismiss) {
+        FilterChoices(selected) { onPick(it); onDismiss() }
+    }

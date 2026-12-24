@@ -448,4 +448,46 @@
     <string name="sb_my_proposals">Mis propuestas</string>
     <string name="report_failed">No se ha podido enviar. Mira si tienes cobertura y prueba otra vez.</string>
     <string name="sb_zoom_in">Acércate más: busca el pueblo o amplía el mapa.</string>
+
+    <!-- Feed -->
+    <string name="fd_show_all">Mostrar todo</string>
+    <string name="fd_show">Mostrar</string>
+    <string name="fd_kind_ascent">ENCADENE</string>
+    <string name="fd_kind_project">PROYECTO CONSEGUIDO</string>
+    <string name="fd_kind_stone">PIEDRA NUEVA</string>
+    <string name="fd_kind_boulder">BLOQUE NUEVO</string>
+    <string name="fd_kind_route">VÍA NUEVA</string>
+    <string name="fd_someone">Alguien de Cumbre</string>
+    <string name="fd_flash">al flash</string>
+    <string name="fd_onsight">a vista</string>
+    <plurals name="fd_other_boulders"><item quantity="one">+%d bloque en otra foto</item><item quantity="other">+%d bloques en otras fotos</item></plurals>
+    <plurals name="fd_other_routes"><item quantity="one">+%d vía en otra foto</item><item quantity="other">+%d vías en otras fotos</item></plurals>
+    <string name="fd_no_comments">Nadie ha comentado todavía.</string>
+    <string name="fd_comments_failed">No se han podido cargar los comentarios.</string>
+    <string name="fd_reply">Responder</string>
+    <string name="fd_replying_to">Respondes a %1$s</string>
+    <string name="fd_cancel_reply">Dejar de responder</string>
+    <string name="fd_delete_failed">No se ha podido borrar. Inténtalo otra vez.</string>
+    <string name="fd_deleted">Publicación borrada</string>
+    <string name="fd_delete_title">¿Borrar la publicación?</string>
+    <string name="fd_delete_text">Se quita del Feed con sus comentarios. Lo que tengas en tu diario no cambia.</string>
+    <string name="fd_delete_auto_text">Se quita del Feed con sus comentarios. La piedra sigue en el mapa.</string>
+    <string name="fd_more_failed">No se ha podido cargar más.</string>
+    <string name="fd_share_gone">Esa piedra ya no está en el mapa</string>
+    <string name="fd_share_failed">No se ha podido preparar la imagen. Mira si tienes conexión.</string>
+    <string name="fd_share_their_name">Con su nombre</string>
+    <string name="fd_empty_following_title">Aún no sigues a nadie</string>
+    <string name="fd_empty_following">Sigue a otras personas para ver aquí lo que hacen.</string>
+    <string name="fd_empty_all_title">Todavía no hay nada</string>
+    <string name="fd_empty_all">Marca una vía como hecha y estrena el Feed.</string>
+    <string name="fd_empty_mine_title">Aún no has publicado nada</string>
+    <string name="fd_empty_mine">Al marcar una vía como hecha puedes compartirla aquí.</string>
+    <string name="fd_empty_filter_title">Nada con este filtro</string>
+    <string name="fd_empty_filter">Cambia lo que se muestra para ver más.</string>
+    <string name="fd_offline_title">Sin conexión</string>
+    <string name="fd_offline">El Feed necesita internet.</string>
+    <string name="fd_error_title">No se ha podido cargar</string>
+    <string name="fd_ranking_empty_title">Aún no hay aportes</string>
+    <string name="fd_ranking_empty">Propón una piedra o una vía y sé la primera persona de la lista.</string>
+    <plurals name="fd_contributions"><item quantity="one">%d aporte</item><item quantity="other">%d aportes</item></plurals>
 </resources>

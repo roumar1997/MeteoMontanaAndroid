@@ -151,7 +151,7 @@ private fun SheetNavHost(
             profileRoutes(nav)
             userRoutes(nav)
             chatRoutes(nav, bottomInset)
-            communityRoutes(nav, bottomInset)
+            communityRoutes(nav)
             notificationRoutes(nav)
             meetupRoutes(nav)
             gymRoutes(nav)

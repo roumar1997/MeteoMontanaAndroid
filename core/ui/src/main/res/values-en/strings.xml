@@ -86,15 +86,8 @@
     <string name="share_conditions_image_proximas_16_horas">NEXT 16 HOURS</string>
     <string name="share_conditions_image_v2_cumbre">⛰ CUMBRE</string>
     <string name="common_share">Share</string>
-    <string name="share_feed_post_image_v4_miralo_en_cumbre">Check it out on Cumbre: %1$s</string>
-    <string name="share_feed_post_image_v4_proyecto_conseguido">PROJECT SENT</string>
-    <string name="share_feed_post_image_v4_piedra_nueva">NEW BOULDER</string>
-    <string name="share_feed_post_image_v4_via_hecha">ROUTE DONE</string>
-    <string name="share_feed_post_image_v4_bloque_hecho">BOULDER DONE</string>
     <string name="w_done_caps">DONE</string>
     <string name="w_ascent">Ascent</string>
-    <string name="share_feed_post_image_v2_por_1_s">by %1$s</string>
-    <string name="share_feed_post_image_v2_cumbre">⛰ CUMBRE</string>
     <string name="w_boulder_caps2">BOULDER</string>
     <string name="share_utils_v4_perfil_de_en_cumbre_n">%1$s\'s profile on Cumbre:\n</string>
     <string name="share_utils_v3_compartir_perfil">Share profile</string>

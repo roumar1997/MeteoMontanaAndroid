@@ -1,389 +1,167 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui.screens.community
 
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.components.newLineLabelRes
-import com.meteomontana.android.ui.components.relativeTime
-import com.meteomontana.android.util.AppText
-
-import com.meteomontana.android.ui.components.VerifiedCheck
-
-import com.meteomontana.android.ui.components.userRing
-
-import com.meteomontana.android.util.CatalogLabels
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.FeedPost
+import com.meteomontana.android.domain.model.gym.Attempts
 import com.meteomontana.android.domain.usecase.feed.FeedKind
-import com.meteomontana.android.ui.components.TopoLine
-import com.meteomontana.android.ui.components.TopoPhotoCanvas
-import com.meteomontana.android.ui.components.parseLineStroke
-import com.meteomontana.android.ui.theme.EyebrowTextStyle
-import kotlinx.coroutines.launch
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.components.GradePill
+import com.meteomontana.android.ui.components.MentionText
+import com.meteomontana.android.ui.components.PersonAvatar
+import com.meteomontana.android.ui.components.VerifiedCheck
+import com.meteomontana.android.ui.components.floating.floatingCard
+import com.meteomontana.android.ui.components.relativeTime
+import com.meteomontana.android.ui.components.startTypeLabel
+import com.meteomontana.android.ui.components.stoneName
+import com.meteomontana.android.ui.theme.Mono
+import com.meteomontana.android.ui.theme.NoFontPadding
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.theme.Serif
+import com.meteomontana.android.ui.theme.onSoftTerraColor
+import com.meteomontana.android.util.CatalogLabels
 
-/**
- * Pestaña Comunidad: feed social (SIGUIENDO | TODOS) + ranking de
- * contribuidores (RANKING, reutiliza CommunityScreen).
- */
-// Tarjeta de un post del feed + etiquetas de tipo y hora relativa.
-// Reparto del antiguo FeedScreen.kt de 1.098 lineas.
+/** Lo que se puede hacer desde una publicación. */
+internal class FeedPostEvents(
+    val onOpenStone: (FeedPost) -> Unit,
+    val onOpenUser: (String) -> Unit,
+    val onLike: (FeedPost) -> Unit,
+    val onAsk: (FeedAsk) -> Unit
+)
 
-/** Tarjeta de actividad: cabecera + topo (foto con SOLO la línea del post) +
- *  acciones. Reutilizada por FeedScreen y por el detalle de post (push). */
+/** Una publicación: quién, la foto con sus líneas, qué es y qué se puede hacer. [full]: con el texto entero (en su propia página). */
 @Composable
-internal fun FeedPostCard(
-    post: FeedPost,
-    onOpenSchool: (String, String?, String?, String?) -> Unit,
-    onOpenUser: (String) -> Unit,
-    onToggleLike: () -> Unit,
-    onOpenComments: () -> Unit,
-    onDelete: () -> Unit,
-    /** Denunciar el post (solo posts ajenos); null = sin bandera. */
-    onReport: (() -> Unit)? = null,
-    /** Líneas máximas de la caption (Int.MAX_VALUE en el detalle = entera). */
-    captionMaxLines: Int = 3
-) {
-    val shape = RoundedCornerShape(2.dp)
-    Column(
-        Modifier.fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+internal fun FeedPostCard(post: FeedPost, events: FeedPostEvents, modifier: Modifier = Modifier, full: Boolean = false) =
+    Column(modifier.fillMaxWidth().floatingCard()) {
+        PostAuthor(post, events)
+        FeedPostPhoto(post) { events.onOpenStone(post) }
+        Row(Modifier.fillMaxWidth().padding(start = 13.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            PostTitle(post, Modifier.weight(1f).clickable(enabled = post.schoolId != null) { events.onOpenStone(post) })
+            PostButtons(post, events)
+        }
+        post.caption?.takeIf { it.isNotBlank() }?.let { caption ->
+            MentionText(
+                caption, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), style = TextStyle(fontFamily = Sans, fontSize = 14.sp, lineHeight = 20.sp),
+                color = MaterialTheme.colorScheme.onBackground, maxLines = if (full) Int.MAX_VALUE else SHORT_CAPTION, overflow = TextOverflow.Ellipsis, onOpenUser = events.onOpenUser
+            )
+        }
+    }
+
+private const val SHORT_CAPTION = 3
+
+@Composable
+private fun PostAuthor(post: FeedPost, events: FeedPostEvents) {
+    val name = post.author.shownName ?: stringResource(R.string.fd_someone)
+    Row(
+        Modifier.fillMaxWidth().clickable { events.onOpenUser(post.author.uid) }.padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        // ── Cabecera: avatar + nombre + tiempo relativo + eyebrow del tipo ──
-        Row(
-            Modifier.fillMaxWidth()
-                .clickable { onOpenUser(post.author.uid) }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (post.author.photoUrl != null) {
-                AsyncImage(
-                    model = post.author.photoUrl, contentDescription = null,
-                    modifier = Modifier.userRing(post.author.uid, 36.dp).size(36.dp).clip(CircleShape)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                )
-            } else {
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        post.author.displayName
-                            ?: post.author.username?.let { "@$it" }
-                            ?: post.author.uid.take(6),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1
-                    )
-                    VerifiedCheck(post.author.uid, 14.dp)
-                }
+        PersonAvatar(post.author.photoUrl, name, post.author.uid, 38.dp)
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    kindLabel(post.kind, post.discipline),
-                    style = EyebrowTextStyle,
-                    color = MaterialTheme.colorScheme.primary
+                    name, Modifier.weight(1f, fill = false), color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 )
+                VerifiedCheck(post.author.uid, 14.dp)
             }
             Text(
-                relativeTime(post.createdAt),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                stringResource(kindLabel(post)), color = onSoftTerraColor(),
+                style = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 0.6.sp)
             )
         }
-
-        // ── Imagen: foto de la cara con SOLO la línea de esta vía ──
-        val points = remember(post.linePath) { parseLineStroke(post.linePath).points }
-        val hasTopo = !post.photoPath.isNullOrBlank()
-        val celebrationUrl = post.photoUrl?.takeIf { it.isNotBlank() }
-        // Foto de celebración ampliada a pantalla completa (tap en la miniatura).
-        var fullPhoto by remember { mutableStateOf<String?>(null) }
-        if (hasTopo) {
-            Box(
-                Modifier.fillMaxWidth().clickable {
-                    post.schoolId?.let { onOpenSchool(it, post.lineId, post.lineName, post.blockId) }
-                }
-            ) {
-                // Post de ascenso/vía nueva: SU línea. Post de piedra nueva
-                // (NEW_BLOCK, sin lineId): TODAS las vías de la cara portada
-                // (blockLines, campo del backend — antes la foto salía pelada).
-                val blockLines = remember(post.blockLines) {
-                    post.blockLines.orEmpty().mapNotNull { l ->
-                        val pts = parseLineStroke(l.linePath).points
-                        if (pts.isEmpty()) null
-                        else TopoLine(name = l.name, grade = l.grade,
-                            startType = l.startType, points = pts)
-                    }
-                }
-                TopoPhotoCanvas(
-                    photoUrl = post.photoPath!!,
-                    // Si el backend manda las vías de la cara, se pintan TODAS:
-                    // pasa en piedra nueva y, desde 2026-08-17, también en vía
-                    // nueva — al añadir varias de golpe se publica un solo post
-                    // y antes solo se veía una, con el resto del trabajo oculto.
-                    // En un ASCENSO no las manda: ese post va de UNA vía.
-                    lines = when {
-                        blockLines.isNotEmpty() -> blockLines
-                        points.isNotEmpty() -> listOf(
-                            TopoLine(
-                                name = post.lineName, grade = post.grade,
-                                startType = post.startType, points = points
-                            )
-                        )
-                        else -> emptyList()
-                    }
-                )
-                // Vías que hay en OTRAS fotos de la piedra. No se pueden dibujar
-                // aquí (su trazo está hecho sobre otra imagen y encima de esta
-                // caería donde no toca), pero sin decirlo la publicación parece
-                // incompleta: "dibujé 8 y salen 3" (Rodrigo, 2026-08-17).
-                if (post.otherFacesLines > 0) {
-                    Text(
-                        text = if (post.otherFacesLines == 1) stringResource(R.string.feed_post_card_v3_1_via_en_otra_foto, AppText.lineNoun(post.discipline).uppercase())
-                               else stringResource(R.string.feed_post_card_v3_vias_en_otras_fotos, post.otherFacesLines, AppText.lineNoun(post.discipline, plural = true).uppercase()),
-                        style = EyebrowTextStyle,
-                        color = Color.White,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color.Black.copy(alpha = 0.55f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-                // Miniatura de la foto de celebración superpuesta arriba-derecha.
-                if (celebrationUrl != null) {
-                    AsyncImage(
-                        model = celebrationUrl,
-                        contentDescription = stringResource(R.string.feed_celebration_photo),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                            .size(width = 88.dp, height = 110.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .border(2.dp, MaterialTheme.colorScheme.background, RoundedCornerShape(6.dp))
-                            .clickable { fullPhoto = celebrationUrl }
-                    )
-                }
-            }
-        } else if (celebrationUrl != null) {
-            // Sin topo: la foto de celebración ES la imagen principal.
-            AsyncImage(
-                model = com.meteomontana.android.ui.components.rememberListImageRequest(celebrationUrl),
-                contentDescription = stringResource(R.string.feed_celebration_photo),
-                contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
-                modifier = Modifier.fillMaxWidth().clickable { fullPhoto = celebrationUrl }
-            )
-        }
-        fullPhoto?.let { url ->
-            com.meteomontana.android.ui.components.FullScreenPhotoDialog(
-                photoUrl = url,
-                onDismiss = { fullPhoto = null }
-            )
-        }
-
-        // ── Texto: «vía · grado · inicio — piedra · escuela» ──
-        // Tipo de inicio (Sentado/Pie/Lance/Trav.) junto al grado — mismo
-        // mapeo que el editor de topos (StartTypeLabel.kt).
-        val startLabel = com.meteomontana.android.ui.components.startTypeLabel(post.startType)
-        val title = buildString {
-            append(post.lineName ?: post.blockName ?: "")
-            post.grade?.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
-            startLabel?.let { append(" · ").append(it) }
-        }
-        val place = buildString {
-            post.blockName?.takeIf { it.isNotBlank() && post.lineName != null }?.let { append(it) }
-            post.schoolName?.takeIf { it.isNotBlank() }?.let {
-                if (isNotEmpty()) append(" · ")
-                append(it)
-            }
-            // Tipo de roca (si el backend lo manda), como texto secundario.
-            post.rockType?.takeIf { it.isNotBlank() }?.let {
-                if (isNotEmpty()) append(" · ")
-                append(CatalogLabels.rock(it))
-            }
-        }
-        Column(
-            Modifier.fillMaxWidth()
-                .clickable { post.schoolId?.let { onOpenSchool(it, post.lineId, post.lineName, post.blockId) } }
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            if (title.isNotBlank()) {
-                Text(
-                    title, style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            if (place.isNotBlank()) {
-                Text(
-                    place, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            // Descripción del autor (caption): recortada en la tarjeta, entera
-            // en el detalle (tap en la tarjeta lo abre).
-            post.caption?.takeIf { it.isNotBlank() }?.let { caption ->
-                com.meteomontana.android.ui.components.MentionText(
-                    text = caption,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = captionMaxLines,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                    onOpenUser = onOpenUser
-                )
-            }
-        }
-
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-
-        // ── Acciones: like + comentarios + borrar (si es mío) ──
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onToggleLike) {
-                Icon(
-                    if (post.likedByMe) Icons.Filled.Favorite else CumbreIcons.Heart,
-                    contentDescription = stringResource(R.string.feed_like),
-                    tint = if (post.likedByMe) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            if (post.likeCount > 0) {
-                Text(
-                    "${post.likeCount}", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(onClick = onOpenComments) {
-                Icon(
-                    CumbreIcons.Bubble,
-                    contentDescription = stringResource(R.string.feed_comments_title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            if (post.commentCount > 0) {
-                Text(
-                    "${post.commentCount}", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            // Compartir como IMAGEN 1080×1920 (sin enlace) — reutiliza la
-            // infraestructura de ShareLineImage.
-            val shareCtx = androidx.compose.ui.platform.LocalContext.current
-            val shareScope = rememberCoroutineScope()
-            IconButton(onClick = {
-                shareScope.launch {
-                    com.meteomontana.android.ui.share.shareFeedPostAsImage(shareCtx, post)
-                }
-            }) {
-                Icon(
-                    CumbreIcons.Share,
-                    contentDescription = stringResource(R.string.feed_share),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            // Directo a Instagram Stories — SOLO si hay Facebook App ID
-            // configurado (ver FACEBOOK_APP_ID en ShareFeedPostImage.kt).
-            if (com.meteomontana.android.ui.share.canShareToStories()) {
-                Text(
-                    stringResource(R.string.feed_share_stories),
-                    style = EyebrowTextStyle,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(2.dp))
-                        .clickable {
-                            shareScope.launch {
-                                com.meteomontana.android.ui.share.shareFeedPostToStories(shareCtx, post)
-                            }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 12.dp)
-                )
-            }
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            if (post.mine) {
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        CumbreIcons.Trash,
-                        contentDescription = stringResource(R.string.feed_delete_post),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            } else if (onReport != null) {
-                // Bandera de denuncia (posts ajenos), zona táctil ≥40dp.
-                IconButton(onClick = onReport, modifier = Modifier.size(44.dp)) {
-                    Icon(
-                        CumbreIcons.Flag,
-                        contentDescription = stringResource(R.string.feed_report),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
+        Text(relativeTime(post.createdAt), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 12.sp))
     }
 }
 
-/** Hoja de comentarios de un post (patrón de los comentarios de vías).
- *  Recibe lambdas (no el VM) para poder reutilizarse desde el perfil público. */
+private fun kindLabel(post: FeedPost): Int = when (post.kind) {
+    FeedKind.PROJECT_DONE -> R.string.fd_kind_project
+    FeedKind.NEW_BLOCK -> R.string.fd_kind_stone
+    FeedKind.NEW_LINE -> if (post.isRoute) R.string.fd_kind_route else R.string.fd_kind_boulder
+    else -> R.string.fd_kind_ascent
+}
 
+internal val FeedPost.isRoute: Boolean get() = discipline.equals("ROUTE", ignoreCase = true)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PostTitle(post: FeedPost, modifier: Modifier) = Column(modifier.padding(vertical = 4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(feedPostTitle(post), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp))
+        if (post.lineName != null) GradePill(post.grade, small = true)
+    }
+    val place = postPlace(post)
+    if (place.isNotBlank()) Text(place, color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp, lineHeight = 17.sp))
+}
+
+/** «El mundo al revés» o, si va de la piedra entera, «Piedra 6». */
+@Composable
+internal fun feedPostTitle(post: FeedPost): String =
+    if (post.lineId == null && post.lineName == null) stoneName(post.blockName.orEmpty())
+    else post.lineName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.fl_unnamed)
+
+/** Escuela · sector · cómo empieza · cómo se hizo; en una piedra nueva, su roca. */
+@Composable
+private fun postPlace(post: FeedPost): String = listOfNotNull(
+    post.schoolName, post.sectorName?.trim(),
+    startTypeLabel(post.startType)?.lowercase(),
+    if (post.isAscent) howText(post) else null,
+    post.rockType?.takeIf { it.isNotBlank() && !post.isAscent }?.let { CatalogLabels.rock(it) }
+).filter { it.isNotBlank() }.joinToString(" · ")
 
 @Composable
-internal fun kindLabel(kind: String, discipline: String? = null): String = stringResource(
-    when (kind) {
-        FeedKind.PROJECT_DONE -> R.string.feed_kind_project_done
-        FeedKind.NEW_BLOCK -> R.string.feed_kind_new_block
-        FeedKind.NEW_LINE -> newLineLabelRes(discipline)
-        else -> when {
-            discipline.equals("BOULDER", ignoreCase = true) -> R.string.feed_kind_tick_boulder
-            discipline.equals("ROUTE", ignoreCase = true) -> R.string.feed_kind_tick_route
-            else -> R.string.feed_kind_tick
-        }
-    }
-)
+private fun howText(post: FeedPost): String? = when {
+    post.onsight -> stringResource(R.string.fd_onsight)
+    post.flash || Attempts.isFlash(post.attempts) -> stringResource(R.string.fd_flash)
+    else -> post.attempts?.takeIf { Attempts.showsCount(it) }?.let { pluralStringResource(R.plurals.fl_attempts, it, it) }
+}
 
+@Composable
+private fun PostButtons(post: FeedPost, events: FeedPostEvents) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    PostButton(
+        if (post.likedByMe) Icons.Filled.Favorite else CumbreIcons.Heart, R.string.feed_like, post.likeCount,
+        if (post.likedByMe) MaterialTheme.colorScheme.primary else muted
+    ) { events.onLike(post) }
+    PostButton(CumbreIcons.Bubble, R.string.feed_comments_title, post.commentCount, muted) { events.onAsk(FeedAsk.Comments(post)) }
+    if (post.schoolId != null && post.blockId != null) PostButton(CumbreIcons.Share, R.string.feed_share, 0, muted) { events.onAsk(FeedAsk.Share(post)) }
+    if (post.mine) PostButton(CumbreIcons.Trash, R.string.feed_delete_post, 0, muted) { events.onAsk(FeedAsk.Delete(post)) }
+    else PostButton(CumbreIcons.Flag, R.string.feed_report, 0, muted) { events.onAsk(FeedAsk.Report(post)) }
+}
 
+@Composable
+private fun PostButton(icon: ImageVector, label: Int, count: Long, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) = Row(
+    Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).defaultMinSize(minWidth = 38.dp, minHeight = 44.dp).padding(horizontal = 6.dp),
+    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically
+) {
+    Icon(icon, stringResource(label), Modifier.size(21.dp), tint = tint)
+    if (count > 0) Text("$count", color = tint, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, platformStyle = NoFontPadding))
+}

@@ -70,7 +70,7 @@ fun EmptyState(
             Box(
                 modifier = Modifier
                     .padding(top = Spacing.xs)
-                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
                     .clickable(onClick = onAction)
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
             ) {

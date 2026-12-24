@@ -1,42 +1,38 @@
 package com.meteomontana.android.ui.components
 
-import com.meteomontana.android.ui.components.userRing
-import com.meteomontana.android.ui.components.VerifiedCheck
-import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import coil.compose.AsyncImage
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.usecase.social.SearchUsersUseCase
-import com.meteomontana.android.ui.theme.Terra
+import com.meteomontana.android.ui.components.floating.floatingCard
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.theme.onSoftTerraColor
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -69,12 +65,19 @@ class MentionSearchViewModel @Inject constructor(
 ) : ViewModel() {
     private val _results = MutableStateFlow<List<PublicProfile>>(emptyList())
     val results: StateFlow<List<PublicProfile>> = _results
+    private var searching: Job? = null
+
+    /** Solo cuenta la última búsqueda: si una anterior llega tarde, no pisa a la de ahora. */
     fun search(q: String) {
-        viewModelScope.launch {
-            _results.value = runCatching { searchUsers(q, 6) }.getOrDefault(emptyList())
+        searching?.cancel()
+        searching = viewModelScope.launch {
+            val found = runCatching { searchUsers(q, 6) }.getOrDefault(emptyList())
+            ensureActive()
+            _results.value = found
         }
     }
-    fun clear() { _results.value = emptyList() }
+
+    fun clear() { searching?.cancel(); _results.value = emptyList() }
 }
 
 /**
@@ -99,34 +102,17 @@ fun MentionSuggestions(
     }
 
     if (query == null || results.isEmpty()) return
-    Column(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(2.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp))
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    Column(Modifier.fillMaxWidth().floatingCard().padding(vertical = 4.dp)) {
         results.forEach { p ->
-            val uname = p.username ?: return@forEach
+            val username = p.username ?: return@forEach
             Row(
-                Modifier.fillMaxWidth()
-                    .clickable { onReplace(applyMention(text, uname)) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.fillMaxWidth().clickable { onReplace(applyMention(text, username)) }.defaultMinSize(minHeight = 46.dp).padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (p.photoUrl != null) {
-                    AsyncImage(model = p.photoUrl, contentDescription = null,
-                        modifier = Modifier.userRing(p.uid, 26.dp).size(26.dp).clip(CircleShape))
-                } else {
-                    Box(Modifier.size(26.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant))
-                }
-                Text("@$uname", style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold, color = Terra)
+                PersonAvatar(p.photoUrl, p.displayName ?: username, p.uid, 30.dp)
+                Text("@$username", color = onSoftTerraColor(), maxLines = 1, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp))
                 p.displayName?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(it, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Sans, fontSize = 13.sp))
                 }
             }
         }

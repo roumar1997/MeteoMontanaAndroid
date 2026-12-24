@@ -118,9 +118,9 @@ object GuideCatalog {
         ),
         "community" to listOf(
             GuideStep("community.tabs", "Tres vistas",
-                "EXPLORAR: toda la comunidad. SIGUIENDO: solo la gente que sigues. MÍAS: lo que has publicado."),
-            GuideStep("community.ranking", "Ranking",
-                "El trofeo abre el ranking de quienes más aportan al catálogo."),
+                "Explorar: todo el mundo. Siguiendo: solo la gente que sigues. Mías: lo que has publicado. Con «Mostrar todo» eliges si quieres ver ascensos o piedras nuevas."),
+            GuideStep("community.ranking", "Quién más aporta",
+                "El trofeo abre la clasificación de quienes más piedras y vías añaden, de siempre o por meses."),
             GuideStep("community.post", "Reacciona y abre la piedra",
                 "Toca el corazón o el bocadillo para reaccionar, y la foto o el nombre del ascenso para abrir su piedra en la escuela.")
         ),
@@ -219,9 +219,9 @@ object GuideCatalog {
         ),
         "community" to listOf(
             GuideStep("community.tabs", "Three views",
-                "EXPLORE: the whole community. FOLLOWING: only people you follow. MINE: what you've posted."),
-            GuideStep("community.ranking", "Ranking",
-                "The trophy opens the ranking of the people who contribute most to the catalogue."),
+                "Explore: everyone. Following: only people you follow. Mine: what you've posted. «Show all» lets you pick sends or new boulders."),
+            GuideStep("community.ranking", "Top contributors",
+                "The trophy shows who adds the most boulders and routes, of all time or by month."),
             GuideStep("community.post", "React and open the boulder",
                 "Tap the heart or the bubble to react, and the photo or the climb name to open its boulder at the crag.")
         ),

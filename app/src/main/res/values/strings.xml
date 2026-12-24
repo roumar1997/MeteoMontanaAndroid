@@ -27,7 +27,6 @@
     <string name="tab_weather">Tiempo</string>
     <string name="tab_schools">Escuelas</string>
     <string name="tab_meetups">Quedadas</string>
-    <string name="tab_community">Comunidad</string>
 
     <!-- Feed (antes Comunidad) -->
     <string name="feed_title">Feed</string>
@@ -35,22 +34,12 @@
     <string name="feed_tab_following">Siguiendo</string>
     <string name="feed_tab_mine">Mías</string>
     <string name="feed_tab_ranking">Ranking</string>
-    <string name="feed_filter_label">Mostrar:</string>
     <string name="feed_filter_all">Todo</string>
     <string name="feed_filter_sends">Ascensos</string>
     <string name="feed_filter_new">Piedras nuevas</string>
-    <string name="feed_empty_filtered">No hay publicaciones con este filtro.</string>
-    <string name="feed_kind_tick">HECHO</string>
-    <string name="feed_kind_project_done">PROYECTO CONSEGUIDO</string>
-    <string name="feed_kind_new_block">PIEDRA NUEVA</string>
-    <string name="feed_empty_following">Aún no sigues a nadie.\nSigue a otros escaladores para ver su actividad aquí.</string>
     <string name="feed_empty_following_cta">Buscar usuarios</string>
-    <string name="feed_empty_all">Todavía no hay actividad.\nMarca un ascenso como hecho y estrena el feed.</string>
     <string name="feed_like">Me gusta</string>
     <string name="feed_comments_title">Comentarios</string>
-    <string name="feed_comment_hint">Escribe un comentario…</string>
-    <string name="feed_reply">Responder</string>
-    <string name="feed_replying_to">Respondiendo a %1$s</string>
     <string name="feed_comment_like">Me gusta</string>
     <string name="username_gate_title">Elige tu nombre de usuario</string>
     <string name="username_gate_body">Es tu identidad en Cumbre: aparece en tus comentarios, en el feed y en el enlace de tu perfil. Solo tienes que elegirlo una vez.</string>
@@ -61,24 +50,12 @@
     <string name="username_gate_error">No se pudo guardar. Inténtalo de nuevo.</string>
     <string name="follow_search_hint">Buscar en la lista…</string>
     <string name="follow_search_empty">Nadie coincide con la búsqueda</string>
-    <string name="feed_comments_empty">Sé el primero en comentar.</string>
     <string name="feed_delete_post">Eliminar publicación</string>
-    <string name="feed_delete_post_confirm">¿Eliminar esta publicación del feed?</string>
-    <string name="feed_publish_checkbox">Publicar en el feed</string>
-    <string name="feed_mark_done_button">MARCAR</string>
     <string name="feed_time_now">ahora</string>
     <string name="feed_time_min">hace %d min</string>
     <string name="feed_time_hours">hace %d h</string>
     <string name="feed_time_days">hace %d días</string>
-    <string name="feed_scope_mine">MÍAS</string>
-    <string name="feed_empty_mine">Aún no has publicado ningún ascenso.</string>
-    <string name="feed_publish_action">PUBLICAR EN EL FEED</string>
-    <string name="feed_publish_diary_only">SOLO EN MI DIARIO</string>
-    <string name="feed_publish_always">Publicar siempre sin preguntar</string>
     <string name="profile_feed_publish">Publicar ascensos en el feed</string>
-    <string name="feed_pref_ask">Preguntar</string>
-    <string name="feed_pref_always">Siempre</string>
-    <string name="feed_pref_never">Nunca</string>
     <string name="feed_post_title">Publicación</string>
     <string name="feed_post_gone">La publicación ya no existe</string>
     <string name="feed_report_post">Denunciar publicación</string>
@@ -86,16 +63,11 @@
     <string name="feed_report">Denunciar</string>
     <string name="weather_toggle_weather">TIEMPO</string>
     <string name="weather_toggle_radar">RADAR</string>
-    <string name="feed_kind_tick_boulder">BLOQUE HECHO</string>
-    <string name="feed_kind_tick_route">VÍA HECHA</string>
-    <string name="feed_offline">Sin conexión.\nEl feed necesita internet.</string>
     <string name="feed_share">Compartir</string>
-    <string name="feed_share_stories">HISTORIAS</string>
     <string name="feed_posts_section">Publicaciones</string>
     <string name="feed_posts_empty">Sin publicaciones todavía.</string>
     <string name="feed_load_more">Cargar más</string>
     <string name="feed_my_posts_section">Mis publicaciones</string>
-    <string name="feed_add_celebration_photo">Añadir foto de celebración</string>
     <string name="feed_take_photo">Hacer foto</string>
     <string name="feed_pick_from_gallery">Galería</string>
     <string name="feed_photo_failed">La foto no se ha guardado. Inténtalo de nuevo o elígela de la galería.</string>
@@ -473,7 +445,6 @@
     <!-- Extraccion exhaustiva de textos hardcodeados (Alvaro, 2026-09-17) -->
     <string name="community_vote_ui_sol_en_esta_pared">SOL EN ESTA PARED · HOY</string>
     <string name="favorites_grid_table_favoritos_7_dias">FAVORITOS · 7 DÍAS</string>
-    <string name="feed_publish_sheet_un_admin_la_revisara">Un admin la revisará en </string>
     <string name="forecast_body_puedo_escalar_hoy">¿PUEDO ESCALAR HOY?</string>
     <string name="grade_filter_bar_esta_escuela_todavia_no">Esta escuela todavía no tiene ascensos con grado.</string>
     <string name="grade_filter_bar_1_via">1 ascenso</string>
@@ -600,10 +571,6 @@
     <string name="blocks_section_v2_no_se_puede_usar_esa">No se puede usar esa foto</string>
     <string name="community_vote_ui_v2_estas_mirando_al">Estás mirando al %1$s · %2$s</string>
     <string name="day_row_v2_max_1_s_min_2">MÁX %1$s°  ·  MÍN %2$s°  ·  %3$s</string>
-    <string name="feed_publish_sheet_v2_cuando_la_encadenaste">CUANDO LA ENCADENASTE</string>
-    <string name="feed_publish_sheet_v2_ver_mis_propuestas">VER MIS PROPUESTAS</string>
-    <string name="feed_publish_sheet_v2_te_avisaremos_por_email_y">Te avisaremos por email y notificación\npush cuando haya respuesta.</string>
-    <string name="feed_publish_sheet_v2_propuesta_enviada">PROPUESTA ENVIADA</string>
     <string name="forecast_body_v2_en_1_sd_2_s">En %1$sd (%2$s)</string>
     <string name="forecast_body_v2_viento_1_s_km_h">VIENTO %1$s km/h  ·  HUM %2$s%%</string>
     <string name="forecast_body_v2_optimo_entre_1_s_2">Óptimo entre %1$s–%2$s</string>
@@ -856,10 +823,6 @@
     <string name="submit_school_screen_v2_seleccionar">Seleccionar…</string>
     <string name="submit_school_screen_v2_estilo">ESTILO</string>
     <string name="submit_school_screen_v2_ej_la_pedriza">ej: La Pedriza</string>
-    <string name="community_screen_v2_aportes">APORTES</string>
-    <string name="community_screen_v2_aun_no_hay_contribuciones_aprobadas">Aún no hay contribuciones aprobadas.\n¡Sé el primero en proponer algo!</string>
-    <string name="community_screen_v2_reintentar">Reintentar</string>
-    <string name="community_screen_v2_mayores_contribuidores">MAYORES CONTRIBUIDORES</string>
     <string name="follow_requests_screen_v2_no_tienes_solicitudes_pendientes">No tienes solicitudes pendientes.</string>
     <string name="follow_requests_screen_v2_error_1_s">Error: %1$s</string>
     <string name="follow_requests_screen_v2_solicitudes">Solicitudes</string>
@@ -936,8 +899,6 @@
     <string name="school_presence_row_v3_ya_no_estoy">Ya no estoy</string>
     <string name="approach_follow_screen_v3_sigue_la_linea_si_te">Sigue la línea. Si te alejas del camino, comprueba las chinchetas.</string>
     <string name="group_chat_screen_v3_ver_detalles">Ver detalles ›</string>
-    <string name="feed_post_card_v3_vias_en_otras_fotos">+%1$s %2$s EN OTRAS FOTOS</string>
-    <string name="feed_post_card_v3_1_via_en_otra_foto">+1 %1$s EN OTRA FOTO</string>
     <string name="compare_screen_v3_mejor_dia">MEJOR DÍA</string>
     <string name="compare_screen_v3_optimo">ÓPTIMO</string>
     <string name="compare_screen_v3_prob_lluvia">PROB. LLUVIA</string>
@@ -1028,8 +989,6 @@
     <string name="block_detail_dialog_v4_toca_el_circulo_de_una">Toca el círculo de una vía para apuntarla como hecha en tu diario.</string>
     <string name="community_vote_view_model_v4_no_se_pudo_registrar_el">No se pudo registrar el voto</string>
     <string name="community_vote_view_model_v4_solo_puede_votar_el_grado">Solo puede votar el grado quien la tiene en su diario</string>
-    <string name="feed_publish_sheet_v4_al_flash">Al flash</string>
-    <string name="feed_publish_sheet_v4_a_vista">A vista</string>
     <string name="forecast_body_v4_mayormente_nublado">Mayormente nublado</string>
     <string name="forecast_body_v4_parcialmente_nublado">Parcialmente nublado</string>
     <string name="marker_placer_v4_nueva_posicion">Nueva posición</string>
@@ -1152,7 +1111,6 @@
     <string name="w_approved">Aprobada</string>
     <string name="w_rejected">Rechazada</string>
     <string name="w_pending">Pendiente</string>
-    <string name="w_community">Comunidad</string>
     <string name="w_followers">Seguidores</string>
     <string name="w_unblock">Desbloquear</string>
 

@@ -28,6 +28,7 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.util.isStone
+import com.meteomontana.android.ui.screens.share.ShareSender
 import com.meteomontana.android.ui.screens.share.StoneSharePage
 import com.meteomontana.android.ui.screens.detail.stone.StoneHost
 import com.meteomontana.android.ui.screens.detail.stone.StoneJournal
@@ -165,7 +166,7 @@ private fun OpenStone(
         }
     )
     StonePage(block, StonePlace(school.name, sector, school.rockType?.takeIf { it.isNotBlank() }), journal, sectors, state.stoneLine, matching, host)
-    sharing?.let { StoneSharePage(block, it.line, school.name, sector, todayScore, journal.done) { sharing = null } }
+    sharing?.let { StoneSharePage(block, it.line, school.name, sector, todayScore, ShareSender.Me(journal.done)) { sharing = null } }
 }
 
 /** Qué se comparte: una línea o, con null, la piedra entera. */

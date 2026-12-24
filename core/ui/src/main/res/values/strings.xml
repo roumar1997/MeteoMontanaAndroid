@@ -86,15 +86,8 @@
     <string name="share_conditions_image_proximas_16_horas">PRÓXIMAS 16 HORAS</string>
     <string name="share_conditions_image_v2_cumbre">⛰ CUMBRE</string>
     <string name="common_share">Compartir</string>
-    <string name="share_feed_post_image_v4_miralo_en_cumbre">Míralo en Cumbre: %1$s</string>
-    <string name="share_feed_post_image_v4_proyecto_conseguido">PROYECTO CONSEGUIDO</string>
-    <string name="share_feed_post_image_v4_piedra_nueva">PIEDRA NUEVA</string>
-    <string name="share_feed_post_image_v4_via_hecha">VÍA HECHA</string>
-    <string name="share_feed_post_image_v4_bloque_hecho">BLOQUE HECHO</string>
     <string name="w_done_caps">HECHO</string>
     <string name="w_ascent">Ascenso</string>
-    <string name="share_feed_post_image_v2_por_1_s">por %1$s</string>
-    <string name="share_feed_post_image_v2_cumbre">⛰ CUMBRE</string>
     <string name="w_boulder_caps2">BLOQUE</string>
     <string name="share_utils_v4_perfil_de_en_cumbre_n">Perfil de %1$s en Cumbre:\n</string>
     <string name="share_utils_v3_compartir_perfil">Compartir perfil</string>
