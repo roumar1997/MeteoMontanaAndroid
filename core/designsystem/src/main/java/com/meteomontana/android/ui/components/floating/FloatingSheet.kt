@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.components.floating
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.clickable
@@ -83,7 +85,8 @@ fun SheetNote(text: String, modifier: Modifier = Modifier) = Text(
     style = TextStyle(fontFamily = Sans, fontSize = 13.5.sp, lineHeight = 18.sp)
 )
 
-/** Una fila de la hoja: icono, qué hace y, a la derecha, un dato corto. */
+/** Una fila de la hoja: icono, qué hace y, a la derecha, un dato corto; si no cabe al lado, el dato baja a la línea siguiente. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SheetAction(
     icon: ImageVector,
@@ -99,11 +102,10 @@ fun SheetAction(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-        Text(
-            label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground,
-            style = TextStyle(fontFamily = Sans, fontSize = 15.5.sp, lineHeight = 20.sp)
-        )
-        if (detail != null) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.5.sp))
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontSize = 15.5.sp, lineHeight = 20.sp))
+            if (detail != null) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.5.sp, lineHeight = 18.sp))
+        }
         trailing?.invoke()
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)

@@ -21,6 +21,7 @@ import com.meteomontana.android.push.MutedChatsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -107,7 +108,7 @@ class GroupChatViewModel @Inject constructor(
             val meetup = getMeetupByConversation.execute(convId)
             if (meetup != null) {
                 val members = meetup.members
-                val gear = totalGearSummary(members)
+                val gear = totalGearSummary(members, meetup.discipline)
                 val myGear = members.firstOrNull { it.uid == me }?.gearJson
                 _state.value = _state.value.copy(
                     meetupId = meetup.id,
@@ -192,7 +193,7 @@ class GroupChatViewModel @Inject constructor(
             try {
                 val updated = updateMyGearUseCase.execute(meetupId, gearJson)
                 val members = updated.members
-                val gear = totalGearSummary(members)
+                val gear = totalGearSummary(members, updated.discipline)
                 val myGear = members.firstOrNull { it.uid == me }?.gearJson
                 _state.value = _state.value.copy(
                     gearSummary = gear.ifEmpty { null },
@@ -200,7 +201,11 @@ class GroupChatViewModel @Inject constructor(
                     members = members,
                     myGearJson = myGear
                 )
-            } catch (_: Exception) { }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(sendFailed = true)
+            }
         }
     }
 

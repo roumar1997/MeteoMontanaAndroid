@@ -535,4 +535,11 @@
     <string name="rt_moment">Time of day</string>
     <string name="rt_player_less">Shrink the player</string>
     <string name="rt_player_more">Show the whole player</string>
+    <string name="notes_photo_needs_network">The photo can’t be uploaded offline. Remove it to send just the text, or try again later.</string>
+    <string name="notes_queued">You’re offline: your note will be sent as soon as you’re back online.</string>
+    <string name="meetup_alert_no_location">We don’t know where you are, so we can’t measure the distance. Turn on location or choose “No limit”.</string>
+    <string name="meetup_alert_days_expired">The days you chose have passed. Pick others, or save to use any day.</string>
+    <string name="line_comment_delete_title">Delete your comment?</string>
+    <string name="line_video_delete_title">Remove this video?</string>
+    <string name="line_video_delete_note">It will no longer show here for anyone.</string>
 </resources>

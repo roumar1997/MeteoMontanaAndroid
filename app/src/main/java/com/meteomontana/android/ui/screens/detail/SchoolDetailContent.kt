@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.TodayStage
 import com.meteomontana.android.ui.presence.PlacePresenceViewModel
 import com.meteomontana.android.domain.model.presence.PresencePlace
@@ -157,6 +159,8 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     StoneFlows(map, s.blocks, s.school, s.forecast?.current?.score, guide.stoneFilter, viewModel, exits.onMyProposals)
     ProposalFlow(map.proposal, s.school, s.blocks, viewModel, exits.onMyProposals)
     SchoolDetailSheets(s, ui, models, tab, user, hours, exits)
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    notice?.let { FloatingSheet(s.school.name, viewModel::dismissNotice) { SheetNote(it) } }
     ui.following?.let { a -> ApproachFollowScreen(approach = a, schoolName = s.school.name, onDismiss = { ui.following = null }) }
 }
 

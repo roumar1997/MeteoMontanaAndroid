@@ -36,6 +36,8 @@ import com.meteomontana.android.ui.screens.community.rememberPostCount
 import com.meteomontana.android.ui.screens.profile.HANDLE_LENGTH
 import com.meteomontana.android.ui.screens.profile.LoadError
 import com.meteomontana.android.ui.screens.profile.ProfileClimbViewModel
+import com.meteomontana.android.ui.screens.profile.ProfileJournalState
+import com.meteomontana.android.ui.screens.profile.ProfileClimbState
 import com.meteomontana.android.ui.screens.profile.ProfileJournalViewModel
 import com.meteomontana.android.ui.screens.profile.ProfileOpening
 import com.meteomontana.android.ui.screens.profile.ProfilePage
@@ -71,7 +73,8 @@ private fun TheirProfile(s: PublicProfileUiState.Success, vm: PublicProfileViewM
 
     val insets = LocalSheetInsets.current
     ProfilePage(
-        ProfilePageModel(s.person(), s.stats, journal, gym, if (locked) null else rememberPostCount(uid, uid)?.toInt(), rewards, gymsOn),
+        // Privado (también si lo acabo de dejar de seguir): nada de lo que ya estaba cargado se queda en el mapa.
+        ProfilePageModel(s.person(), s.stats, if (locked) ProfileJournalState() else journal, if (locked) ProfileClimbState() else gym, if (locked) null else rememberPostCount(uid, uid)?.toInt(), rewards, gymsOn),
         ProfilePageHost(
             top = insets.top, bottom = insets.bottom, go = go, refresh = { (loadRest() + vm.load()).joinAll() }, onPhotoChanged = {}, onBubble = onBubble,
             bar = { TheirBar(s, vm, opening.onBack ?: {}, go) }

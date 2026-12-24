@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,7 +84,7 @@ internal fun ProfileIdentityCard(
         Text("@${p.handle}", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, style = identityText())
         FlowRow(Modifier.guideTarget("profile.follows"), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             FollowCount(p.following, stringResource(R.string.pf_following), !p.locked, onFollowing)
-            FollowCount(p.followers, stringResource(R.string.pf_followers), !p.locked, onFollowers)
+            FollowCount(p.followers, pluralStringResource(R.plurals.pf_followers, p.followers?.toInt() ?: 0), !p.locked, onFollowers)
         }
         ProfileTags(p, rewards, onTitle)
     }

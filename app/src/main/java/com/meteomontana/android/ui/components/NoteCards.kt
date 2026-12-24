@@ -105,8 +105,9 @@ private fun VoteChip(label: String, active: Boolean, onClick: () -> Unit) {
 
 /** Tarjeta para escribir: el texto arriba y, abajo, la foto y «Guardar nota». */
 @Composable
-internal fun NoteComposer(schoolName: String?, onPublish: (String, FileRef?) -> Unit) {
+internal fun NoteComposer(schoolName: String?, onPublish: (String, FileRef?, (Boolean) -> Unit) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
     var photoUri by remember { mutableStateOf<android.net.Uri?>(null) }
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) photoUri = uri }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -126,10 +127,13 @@ internal fun NoteComposer(schoolName: String?, onPublish: (String, FileRef?) -> 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FloatingHeaderIcon(CumbreIcons.Camera, stringResource(R.string.notes_add_photo), { photoLauncher.launch("image/*") })
             Spacer(Modifier.weight(1f))
-            val ready = text.isNotBlank()
+            val ready = text.isNotBlank() && !sending
             FloatingTextButton(stringResource(R.string.fl_save_note), enabled = ready) {
-                onPublish(text.trim(), photoUri?.let { FileRef(it.toString()) })
-                text = ""; photoUri = null
+                sending = true
+                onPublish(text.trim(), photoUri?.let { FileRef(it.toString()) }) { done ->
+                    sending = false
+                    if (done) { text = ""; photoUri = null }
+                }
             }
         }
     }

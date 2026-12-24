@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.util.toUserMessage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.LineComment
@@ -29,6 +30,11 @@ class LineCommentsViewModel @Inject constructor(
     private val _comments = MutableStateFlow<List<LineComment>>(emptyList())
     val comments: StateFlow<List<LineComment>> = _comments
 
+    /** Votar o borrar no ha llegado al servidor. */
+    private val _failed = MutableStateFlow<String?>(null)
+    val failed: StateFlow<String?> = _failed
+    fun failureShown() { _failed.value = null }
+
     fun load(blockId: String) {
         // Se recarga siempre al abrir la piedra: guardarlos entre aperturas los dejaba viejos.
         viewModelScope.launch {
@@ -48,7 +54,7 @@ class LineCommentsViewModel @Inject constructor(
 
     fun vote(commentId: String, value: Int) {
         viewModelScope.launch {
-            runCatching { voteCommentUseCase(commentId, value) }.onSuccess { myVote ->
+            runCatching { voteCommentUseCase(commentId, value) }.onFailure { _failed.value = it.toUserMessage() }.onSuccess { myVote ->
                 _comments.value = _comments.value.map { c ->
                     if (c.id != commentId) c else {
                         val old = c.myVote
@@ -67,6 +73,7 @@ class LineCommentsViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { deleteCommentUseCase(commentId) }
                 .onSuccess { _comments.value = _comments.value.filter { it.id != commentId } }
+                .onFailure { _failed.value = it.toUserMessage() }
         }
     }
 }

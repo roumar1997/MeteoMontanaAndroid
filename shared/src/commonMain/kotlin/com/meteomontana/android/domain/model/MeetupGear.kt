@@ -60,7 +60,7 @@ data class MeetupGearLine(val item: String, val required: Int, val provided: Int
 object GearJson {
     fun parse(json: String?): Map<String, Int> {
         if (json.isNullOrBlank()) return emptyMap()
-        val out = HashMap<String, Int>()
+        val out = LinkedHashMap<String, Int>()
         json.trim().trim('{', '}').split(",").forEach { pair ->
             val parts = pair.split(":")
             if (parts.size != 2) return@forEach
@@ -73,6 +73,15 @@ object GearJson {
             if (key.isNotEmpty() && value > 0) out[key] = value
         }
         return out
+    }
+
+    /**
+     * Lo que pinta algo en una quedada de esa modalidad: en una de bloque no se cuentan las cuerdas ni las cintas de
+     * nadie. Sin modalidad, todo.
+     */
+    fun forDiscipline(gear: Map<String, Int>, discipline: String?): Map<String, Int> {
+        val keys = MeetupGearItem.forDiscipline(discipline).mapNotNull(::keyFor)
+        return if (keys.isEmpty()) gear else gear.filterKeys { it in keys }
     }
 
     /** Clave de la mochila que cubre cada material pedido. */

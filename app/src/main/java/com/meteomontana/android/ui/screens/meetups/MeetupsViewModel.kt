@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import com.meteomontana.android.util.toUserMessage
 import com.meteomontana.android.ui.meetups.parseGear
 import com.meteomontana.android.util.AppText
@@ -18,7 +20,6 @@ import com.meteomontana.android.domain.usecase.meetups.GetMeetupAlertUseCase
 import com.meteomontana.android.domain.usecase.meetups.KickMeetupMemberUseCase
 import com.meteomontana.android.domain.model.MeetupAlertState
 import com.meteomontana.android.domain.usecase.meetups.ReportMeetupUseCase
-import com.meteomontana.android.domain.usecase.meetups.SetMeetupAlertUseCase
 import com.meteomontana.android.domain.usecase.meetups.LeaveMeetupUseCase
 import com.meteomontana.android.domain.usecase.meetups.MeetupListing
 import com.meteomontana.android.domain.usecase.meetups.MeetupSpot
@@ -83,7 +84,6 @@ class MeetupsViewModel @Inject constructor(
     private val kickMeetupMember: KickMeetupMemberUseCase,
     private val reportMeetup: ReportMeetupUseCase,
     private val getMeetupAlert: GetMeetupAlertUseCase,
-    private val setMeetupAlert: SetMeetupAlertUseCase,
     private val updateMyGearUseCase: UpdateMyGearUseCase,
     private val searchSchoolsUseCase: SearchSchoolsUseCase,
     private val getRangeScores: GetRangeScoresUseCase,
@@ -352,54 +352,23 @@ class MeetupsViewModel @Inject constructor(
         }
     }
 
-    fun toggleAlert(enabled: Boolean, daysCsv: String? = null) {
-        viewModelScope.launch {
-            try { _alertState.value = setMeetupAlert.execute(enabled = enabled, daysCsv = daysCsv) }
-            catch (e: Exception) { _list.update { it.copy(error = e.toUserMessage()) } }
-        }
-    }
-
-    private val _alertError = MutableStateFlow<String?>(null)
-    val alertError = _alertError.asStateFlow()
-
-    fun saveAlert(enabled: Boolean, daysCsv: String?, schoolId: String?,
-                  privacy: String?, discipline: String?, radiusKm: Int?) {
-        viewModelScope.launch {
-            _alertError.value = null
-            try {
-                var lat: Double? = null
-                var lon: Double? = null
-                if (radiusKm != null) {
-                    try {
-                        val loc = locationProvider.current()
-                        lat = loc?.lat; lon = loc?.lon
-                    } catch (_: Exception) {}
-                }
-                _alertState.value = setMeetupAlert.execute(
-                    enabled = enabled, daysCsv = daysCsv, schoolId = schoolId,
-                    discipline = discipline, privacy = privacy, maxDistanceKm = radiusKm,
-                    userLat = lat, userLon = lon
-                )
-            } catch (e: Exception) {
-                _alertError.value = if (e.message?.contains("GENDER_REQUIRED") == true)
-                    AppText.get(R.string.meetups_view_model_v4_para_filtrar_por_no_mixto)
-                else e.toUserMessage()
-            }
-        }
-    }
-
     private val _schoolResults = MutableStateFlow<List<School>>(emptyList())
     val schoolResults = _schoolResults.asStateFlow()
 
+    private var schoolSearch: Job? = null
+
     fun searchSchools(query: String) {
+        // Una respuesta lenta de lo que se escribió antes no puede pisar la de ahora.
+        schoolSearch?.cancel()
         if (query.length < 2) { _schoolResults.value = emptyList(); return }
-        viewModelScope.launch {
+        schoolSearch = viewModelScope.launch {
             try { _schoolResults.value = searchSchoolsUseCase(query, 8) }
+            catch (e: CancellationException) { throw e }
             catch (_: Exception) {}
         }
     }
 
-    fun clearSchoolSearch() { _schoolResults.value = emptyList() }
+    fun clearSchoolSearch() { schoolSearch?.cancel(); _schoolResults.value = emptyList() }
 
     private val _uploadingPhoto = MutableStateFlow(false)
     val uploadingPhoto = _uploadingPhoto.asStateFlow()

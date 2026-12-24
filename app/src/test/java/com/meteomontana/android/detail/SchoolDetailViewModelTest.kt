@@ -159,8 +159,7 @@ class SchoolDetailViewModelTest {
         )
         return SchoolDetailViewModel(
             savedState(), loader, journal, contributions, tickFeed,
-            getNotes, createNote, addFavorite, removeFavorite, getBlocks,
-            photoUploader, fileReader,
+            getNotes, addFavorite, removeFavorite,
             monthlyStatsRepo, savedSchoolRepo, offlineTiles,
             mockk(relaxed = true),  // cacheFotos — fotos de la escuela guardada
             outboxRepo,
@@ -168,7 +167,8 @@ class SchoolDetailViewModelTest {
             networkMonitor,
             mockk(relaxed = true),  // rateLineUseCase
             com.meteomontana.android.ui.screens.schools.PhotoProposalSeed(),
-            com.meteomontana.android.ui.screens.detail.ProcessionaryActions(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
+            com.meteomontana.android.ui.screens.detail.ProcessionaryActions(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
+            com.meteomontana.android.ui.screens.detail.SchoolNoteSender(createNote, photoUploader, fileReader, outboxRepo, networkMonitor)
         )
     }
 
@@ -252,6 +252,48 @@ class SchoolDetailViewModelTest {
         val notes = (vm.uiState.value as SchoolDetailUiState.Success).notes
         assertEquals(1, notes.size)
         assertEquals("hola", notes.first().text)
+    }
+
+    @Test fun `una nota que no se envia avisa y no se da por hecha`() = runTest {
+        coEvery { createNote(schoolId, "hola") } throws RuntimeException("500")
+        val vm = newVm()
+        advanceUntilIdle()
+
+        var done: Boolean? = null
+        vm.publishNote("hola") { done = it }
+        advanceUntilIdle()
+
+        assertEquals(false, done)
+        assertNotNull(vm.notice.value)
+    }
+
+    @Test fun `sin conexion la nota queda en cola pero con foto se pide conexion`() = runTest {
+        every { networkMonitor.isOnline } returns kotlinx.coroutines.flow.MutableStateFlow(false)
+        val vm = newVm()
+        advanceUntilIdle()
+
+        var done: Boolean? = null
+        vm.publishNote("hola") { done = it }
+        advanceUntilIdle()
+        assertEquals(true, done)
+        coVerify(exactly = 1) { outboxRepo.enqueue(any(), schoolId, any()) }
+
+        vm.publishNote("hola", com.meteomontana.android.domain.model.FileRef("foto")) { done = it }
+        advanceUntilIdle()
+        assertEquals(false, done)
+        coVerify(exactly = 1) { outboxRepo.enqueue(any(), schoolId, any()) }
+    }
+
+    @Test fun `una favorita que no llega al servidor se queda marcada y en cola`() = runTest {
+        coEvery { addFavorite(schoolId) } throws RuntimeException("sin red")
+        val vm = newVm()
+        advanceUntilIdle()
+
+        vm.toggleFavorite()
+        advanceUntilIdle()
+
+        assertTrue((vm.uiState.value as SchoolDetailUiState.Success).isFavorite)
+        coVerify { outboxRepo.enqueueFavorite(schoolId, true) }
     }
 
     @Test fun `submitContribution PARKING llama a submitContribution con request correcto`() = runTest {

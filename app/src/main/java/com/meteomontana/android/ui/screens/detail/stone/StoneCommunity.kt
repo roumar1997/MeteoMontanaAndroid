@@ -64,8 +64,11 @@ internal fun rememberStoneCommunity(block: Block): StoneCommunity {
         comments.load(block.id)
     }
     val error by votes.error.collectAsStateWithLifecycle()
-    LaunchedEffect(error) {
-        error?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show(); votes.consumeError() }
+    val linkError by links.failed.collectAsStateWithLifecycle()
+    val commentError by comments.failed.collectAsStateWithLifecycle()
+    LaunchedEffect(error, linkError, commentError) {
+        listOfNotNull(error, linkError, commentError).forEach { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
+        votes.consumeError(); links.failureShown(); comments.failureShown()
     }
     val aspects by votes.orientation.collectAsStateWithLifecycle()
     val sun by votes.sun.collectAsStateWithLifecycle()

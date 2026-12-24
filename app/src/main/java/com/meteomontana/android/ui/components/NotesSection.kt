@@ -42,7 +42,7 @@ import com.meteomontana.android.domain.model.Note
 @Composable
 fun NotesSection(
     notes: List<Note>,
-    onPublish: (String, FileRef?) -> Unit,
+    onPublish: (String, FileRef?, (Boolean) -> Unit) -> Unit,
     onVote: (Note, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     schoolName: String? = null

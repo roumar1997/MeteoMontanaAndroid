@@ -143,7 +143,7 @@ internal fun MeetupPeopleCard(meetup: Meetup, myUid: String, onProfile: (String)
                         Strong(name, 15, Modifier.weight(1f, fill = false))
                         if (m.uid == meetup.creatorUid) MeetupTag(stringResource(R.string.meetup_detail_organized_by_short), onSoftTerraColor(), softTerraColor())
                     }
-                    val gear = gearSummaryText(m.gearJson)
+                    val gear = gearSummaryText(m.gearJson, meetup.discipline)
                     val line = listOfNotNull(m.username?.let { "@$it" }.takeIf { m.displayName != null }, gear.takeIf { it.isNotEmpty() }).joinToString(" · ")
                     if (line.isNotEmpty()) Soft(line, lines = 2)
                 }

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import com.meteomontana.android.ui.components.floating.SheetField
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.clickable
@@ -50,9 +51,13 @@ import com.meteomontana.android.ui.theme.Sans
 @Composable
 internal fun LineCommentsSheet(line: BlockLine, blockId: String, comments: List<LineComment>, myUid: String?, vm: LineCommentsViewModel, moderation: ModerationViewModel, onDismiss: () -> Unit) {
     var reporting by remember { mutableStateOf<LineComment?>(null) }
+    var deleting by remember { mutableStateOf<LineComment?>(null) }
     FloatingSheet(line.name.ifBlank { stringResource(R.string.fl_unnamed) }, onDismiss, footer = { CommentField(blockId, line.id, vm) }) {
         if (comments.isEmpty()) SheetNote(stringResource(R.string.fl_no_comments), Modifier.padding(vertical = 12.dp))
-        comments.forEach { c -> CommentRow(c, mine = c.uid == myUid, vm) { reporting = c } }
+        comments.forEach { c -> CommentRow(c, mine = c.uid == myUid, vm, onDelete = { deleting = c }) { reporting = c } }
+    }
+    deleting?.let { c ->
+        ConfirmSheet(stringResource(R.string.line_comment_delete_title), c.text, stringResource(R.string.line_comments_section_v2_borrar), { vm.delete(c.id) }) { deleting = null }
     }
     reporting?.let { c ->
         ReportDialog(
@@ -64,7 +69,7 @@ internal fun LineCommentsSheet(line: BlockLine, blockId: String, comments: List<
 }
 
 @Composable
-private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel, onReport: () -> Unit) {
+private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel, onDelete: () -> Unit, onReport: () -> Unit) {
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PersonAvatar(null, c.author, c.uid, 34.dp)
@@ -82,7 +87,7 @@ private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel,
                 Vote("▼", stringResource(R.string.fl_not_useful), c.downvotesCount, c.myVote == -1) { vm.vote(c.id, -1) }
             }
         }
-        IconButton(onClick = { if (mine) vm.delete(c.id) else onReport() }) {
+        IconButton(onClick = { if (mine) onDelete() else onReport() }) {
             Icon(
                 if (mine) CumbreIcons.Trash else CumbreIcons.Flag, stringResource(if (mine) R.string.line_comments_section_v2_borrar else R.string.line_comments_section_v2_denunciar),
                 Modifier.size(18.dp), tint = soft.copy(alpha = 0.7f)

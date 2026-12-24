@@ -49,7 +49,6 @@ class MeetupsViewModelTest {
     private lateinit var kick: com.meteomontana.android.domain.usecase.meetups.KickMeetupMemberUseCase
     private lateinit var report: com.meteomontana.android.domain.usecase.meetups.ReportMeetupUseCase
     private lateinit var getAlert: com.meteomontana.android.domain.usecase.meetups.GetMeetupAlertUseCase
-    private lateinit var setAlert: com.meteomontana.android.domain.usecase.meetups.SetMeetupAlertUseCase
     private lateinit var updateGear: com.meteomontana.android.domain.usecase.meetups.UpdateMyGearUseCase
     private lateinit var searchSchools: com.meteomontana.android.domain.usecase.schools.SearchSchoolsUseCase
     private lateinit var getRangeScores: com.meteomontana.android.domain.usecase.schools.GetRangeScoresUseCase
@@ -88,7 +87,7 @@ class MeetupsViewModelTest {
         getMeetups = mockk(); getMeetup = mockk(); createMeetup = mockk(); joinMeetup = mockk()
         leaveMeetup = mockk(relaxed = true); deleteMeetup = mockk(relaxed = true)
         updateMeetup = mockk(); kick = mockk(relaxed = true); report = mockk(relaxed = true)
-        getAlert = mockk(relaxed = true); setAlert = mockk(relaxed = true); updateGear = mockk()
+        getAlert = mockk(relaxed = true); updateGear = mockk()
         searchSchools = mockk(); getRangeScores = mockk(); getMyProfile = mockk()
         location = mockk(relaxed = true); photoUploader = mockk(relaxed = true)
         coEvery { getMeetups.execute(any(), any(), any()) } returns emptyList()
@@ -100,7 +99,7 @@ class MeetupsViewModelTest {
 
     private fun vm() = MeetupsViewModel(
         getMeetups, getMeetup, createMeetup, joinMeetup, leaveMeetup, deleteMeetup,
-        updateMeetup, kick, report, getAlert, setAlert, updateGear, searchSchools,
+        updateMeetup, kick, report, getAlert, updateGear, searchSchools,
         getRangeScores, getMyProfile, location, photoUploader, mockk(relaxed = true),
         mockk(relaxed = true), mockk(relaxed = true), context)
 

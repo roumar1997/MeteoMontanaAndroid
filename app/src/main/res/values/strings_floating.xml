@@ -536,4 +536,11 @@
     <string name="rt_moment">Momento del día</string>
     <string name="rt_player_less">Encoger el mando</string>
     <string name="rt_player_more">Ver el mando entero</string>
+    <string name="notes_photo_needs_network">Sin conexión no se puede subir la foto. Quítala para enviar solo el texto, o prueba más tarde.</string>
+    <string name="notes_queued">Sin conexión: tu nota se enviará sola en cuanto la recuperes.</string>
+    <string name="meetup_alert_no_location">No sabemos dónde estás, así que no podemos medir la distancia. Activa la ubicación o elige «Sin límite».</string>
+    <string name="meetup_alert_days_expired">Los días que elegiste ya han pasado. Elige otros o guarda para que valga cualquier día.</string>
+    <string name="line_comment_delete_title">¿Borrar tu comentario?</string>
+    <string name="line_video_delete_title">¿Quitar este vídeo?</string>
+    <string name="line_video_delete_note">Dejará de verse aquí para todo el mundo.</string>
 </resources>

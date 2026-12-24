@@ -63,7 +63,7 @@ class FeatureFlagsAndroidTest {
         coEvery { location.current() } returns null
         return MeetupsViewModel(
             getMeetups, mockk(), createMeetup, mockk(), mockk(relaxed = true), mockk(relaxed = true),
-            mockk(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
+            mockk(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
             mockk(), mockk(), mockk(), profile, location, mockk(relaxed = true), mockk(relaxed = true),
             mockk(relaxed = true), mockk(relaxed = true), context)
     }

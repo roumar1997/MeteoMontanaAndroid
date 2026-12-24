@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.util.toUserMessage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.BetaLink
@@ -29,6 +30,11 @@ class BetaLinksViewModel @Inject constructor(
     private val _links = MutableStateFlow<List<BetaLink>>(emptyList())
     val links: StateFlow<List<BetaLink>> = _links
 
+    /** Votar o borrar no ha llegado al servidor. */
+    private val _failed = MutableStateFlow<String?>(null)
+    val failed: StateFlow<String?> = _failed
+    fun failureShown() { _failed.value = null }
+
     fun load(blockId: String) {
         viewModelScope.launch {
             runCatching { getBetaLinks(blockId, null) }
@@ -48,6 +54,7 @@ class BetaLinksViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { deleteBetaLink(linkId) }
                 .onSuccess { _links.value = _links.value.filter { it.id != linkId } }
+                .onFailure { _failed.value = it.toUserMessage() }
         }
     }
 }

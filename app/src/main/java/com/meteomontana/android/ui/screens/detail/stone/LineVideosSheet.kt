@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import com.meteomontana.android.ui.components.floating.SheetField
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.material.icons.outlined.AlternateEmail
@@ -81,6 +82,7 @@ internal data class VideosOf(val line: BlockLine?, val title: String, val photo:
 internal fun LineVideosSheet(of: VideosOf, links: List<BetaLink>, myUid: String?, vm: BetaLinksViewModel, moderation: ModerationViewModel, onAdd: () -> Unit, onDismiss: () -> Unit) {
     var height by remember { mutableStateOf<String?>(null) }
     var reporting by remember { mutableStateOf<BetaLink?>(null) }
+    var deleting by remember { mutableStateOf<BetaLink?>(null) }
     val shown = links.filter { height == null || it.heightCategory == height }
     FloatingSheet(stringResource(R.string.fl_videos_of, of.title), onDismiss) {
         if (links.isEmpty()) SheetNote(stringResource(R.string.fl_no_videos))
@@ -91,10 +93,13 @@ internal fun LineVideosSheet(of: VideosOf, links: List<BetaLink>, myUid: String?
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             val width = (maxWidth - 20.dp) / 3
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 3) {
-                shown.forEach { link -> VideoTile(link, of, width, mine = link.uid == myUid, onDelete = { vm.delete(link.id) }, onReport = { reporting = link }) }
+                shown.forEach { link -> VideoTile(link, of, width, mine = link.uid == myUid, onDelete = { deleting = link }, onReport = { reporting = link }) }
                 AddTile(width, onAdd)
             }
         }
+    }
+    deleting?.let { l ->
+        ConfirmSheet(stringResource(R.string.line_video_delete_title), stringResource(R.string.line_video_delete_note), stringResource(R.string.line_comments_section_v2_borrar), { vm.delete(l.id) }) { deleting = null }
     }
     reporting?.let { l ->
         ReportDialog(

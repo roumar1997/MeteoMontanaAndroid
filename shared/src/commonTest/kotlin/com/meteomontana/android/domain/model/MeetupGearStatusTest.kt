@@ -62,4 +62,13 @@ class MeetupGearStatusTest {
         val g = GearJson.parse("{\"cuerda\":true,\"grigri\":false,\"cintas\":12}")
         assertEquals(mapOf("cuerda" to 1, "cintas" to 12), g)
     }
+
+    @Test
+    fun onlyTheGearThatMattersForTheDiscipline() {
+        val mine = GearJson.parse("""{"cintas":9,"cuerda":true,"grigri":1,"crashpads":2}""")
+
+        assertEquals(mapOf("crashpads" to 2), GearJson.forDiscipline(mine, "BOULDER"))
+        assertEquals(mapOf("cintas" to 9, "cuerda" to 1, "grigri" to 1), GearJson.forDiscipline(mine, "ROUTE"))
+        assertEquals(mine, GearJson.forDiscipline(mine, null))
+    }
 }

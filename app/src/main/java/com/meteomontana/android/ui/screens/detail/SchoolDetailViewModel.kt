@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.util.toUserMessage
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,16 +10,12 @@ import com.meteomontana.android.data.api.dto.ContributionRequest
 import com.meteomontana.android.data.stats.MonthlyStatsRepository
 import com.meteomontana.android.data.saved.SavedSchoolRepository
 import com.meteomontana.android.domain.model.FileRef
-import com.meteomontana.android.domain.port.FileReader
-import com.meteomontana.android.domain.port.PhotoUploader
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.util.FotosDeEscuela
 import com.meteomontana.android.domain.model.Note
 import com.meteomontana.android.domain.model.School
-import com.meteomontana.android.domain.usecase.blocks.GetBlocksUseCase
 import com.meteomontana.android.domain.usecase.favorites.AddFavoriteUseCase
 import com.meteomontana.android.domain.usecase.favorites.RemoveFavoriteUseCase
-import com.meteomontana.android.domain.usecase.notes.CreateNoteUseCase
 import com.meteomontana.android.domain.usecase.notes.GetNotesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,12 +44,8 @@ class SchoolDetailViewModel @Inject constructor(
     private val contributions: SchoolContributionSender,
     private val tickFeed: TickFeedPublisher,
     private val getNotes: GetNotesUseCase,
-    private val createNote: CreateNoteUseCase,
     private val addFavorite: AddFavoriteUseCase,
     private val removeFavorite: RemoveFavoriteUseCase,
-    private val getBlocks: GetBlocksUseCase,
-    private val photoUploader: PhotoUploader,
-    private val fileReader: FileReader,
     private val monthlyStatsRepo: MonthlyStatsRepository,
     private val savedSchoolRepo: SavedSchoolRepository,
     private val offlineTiles: com.meteomontana.android.data.map.OfflineTileManager,
@@ -62,6 +57,7 @@ class SchoolDetailViewModel @Inject constructor(
     /** Foto de "Enviar piedra" a la espera de que se abra su escuela. */
     private val photoProposal: com.meteomontana.android.ui.screens.schools.PhotoProposalSeed,
     private val processionary: ProcessionaryActions,
+    private val noteSender: SchoolNoteSender,
 ) : ViewModel() {
 
     private val schoolId: String = checkNotNull(savedStateHandle["schoolId"])
@@ -251,7 +247,7 @@ class SchoolDetailViewModel @Inject constructor(
     /** Voto de utilidad en una nota (1/-1; repetir retira). Actualiza en local. */
     fun voteNote(note: com.meteomontana.android.domain.model.Note, value: Int) {
         viewModelScope.launch {
-            val newVote = runCatching { voteNoteUseCase(note.id, value) }.getOrNull() ?: return@launch
+            val newVote = runCatching { voteNoteUseCase(note.id, value) }.onFailure(::report).getOrNull() ?: return@launch
             (_uiState.value as? SchoolDetailUiState.Success)?.let { s ->
                 _uiState.value = s.copy(notes = s.notes.map { nte ->
                     if (nte.id != note.id) nte else {
@@ -265,34 +261,33 @@ class SchoolDetailViewModel @Inject constructor(
         }
     }
 
-    fun publishNote(text: String, photoRef: FileRef? = null) {
+    /** [onDone] dice si lo escrito ya se puede quitar de la pantalla (enviado o en cola). */
+    fun publishNote(text: String, photoRef: FileRef? = null, onDone: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
-            try {
-                if (!networkMonitor.isOnline.value) {
-                    // Sin red → encolar solo el texto (subir la foto a Storage
-                    // requiere conexión); la UI muestra estado actual sin la nota.
-                    outboxRepo.enqueue(
-                        type = com.meteomontana.android.data.outbox.OutboxType.NOTE,
-                        schoolId = schoolId,
-                        payloadJson = kotlinx.serialization.json.Json.encodeToString(
-                            com.meteomontana.android.data.api.dto.CreateNoteRequest.serializer(),
-                            com.meteomontana.android.data.api.dto.CreateNoteRequest(text = text)
-                        )
-                    )
-                    return@launch
+            when (val outcome = noteSender.send(schoolId, text, photoRef)) {
+                is SchoolNoteSender.Outcome.Failed -> { _notice.value = outcome.message; onDone(false) }
+                is SchoolNoteSender.Outcome.Queued -> { _notice.value = outcome.message; onDone(true) }
+                SchoolNoteSender.Outcome.Sent -> {
+                    onDone(true)
+                    runCatching { getNotes(schoolId) }.onSuccess { notes -> change { copy(notes = notes) } }
                 }
-                // Foto → Firebase Storage (comprimida); al backend solo va la URL.
-                val photoUrl = photoRef?.let {
-                    val bytes = fileReader.readImageCompressed(it)
-                    photoUploader.uploadNotePhoto(bytes, "image/jpeg", schoolId)
-                }
-                createNote(schoolId, text, photoUrl)
-                val notes = getNotes(schoolId)
-                val cur = _uiState.value
-                if (cur is SchoolDetailUiState.Success) _uiState.value = cur.copy(notes = notes)
-            } catch (_: Throwable) {}
+            }
         }
     }
+
+    /** Lo que hay que contar de una acción que no ha salido (o que sale más tarde). */
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+    fun dismissNotice() { _notice.value = null }
+
+    private fun report(e: Throwable) {
+        if (e is CancellationException) throw e
+        _notice.value = e.toUserMessage()
+    }
+
+    /** Cambia la ficha partiendo de lo que hay AHORA: entre medias puede haber llegado una recarga. */
+    private fun change(edit: SchoolDetailUiState.Success.() -> SchoolDetailUiState.Success) =
+        _uiState.update { (it as? SchoolDetailUiState.Success)?.edit() ?: it }
 
     // ── Guardado offline / favoritas ───────────────────────────────────────
 
@@ -308,20 +303,20 @@ class SchoolDetailViewModel @Inject constructor(
                 savedSchoolRepo.remove(cur.school.id)
                 runCatching { offlineTiles.removeFor(cur.school.id) }
                 runCatching { cacheFotos.borrar(fotos) }
-                _uiState.value = cur.copy(isSavedOffline = false)
+                change { copy(isSavedOffline = false) }
             } else {
                 // Los DATOS (piedras, vías, trazados) se guardan ya: pesan poco
                 // y son lo mínimo para que la escuela abra sin cobertura.
                 savedSchoolRepo.saveOffline(cur.school, cur.blocks, cur.forecast)
                 runCatching { offlineTiles.downloadFor(cur.school.id, cur.school.lat, cur.school.lon) }
                 val fotos = FotosDeEscuela.urlsParaGuardar(cur.blocks)
-                _uiState.value = cur.copy(
+                change { copy(
                     isSavedOffline = true,
                     // Las FOTOS se preguntan aparte: sin ellas el topo no sirve
                     // de nada en la roca, pero son casi todo el peso.
                     ofertaFotosOffline = fotos.takeIf { it.isNotEmpty() }
                         ?.let { OfertaFotosOffline(it.size, FotosDeEscuela.pesoEstimadoBytes(it)) }
-                )
+                ) }
             }
         }
     }
@@ -359,14 +354,19 @@ class SchoolDetailViewModel @Inject constructor(
         _uiState.value = cur.copy(fotosOfflineFallidas = null)
     }
 
+    /** Se ve al momento. Si no llega al servidor queda en cola, igual que desde la lista de escuelas. */
     fun toggleFavorite() {
         val cur = _uiState.value as? SchoolDetailUiState.Success ?: return
+        val on = !cur.isFavorite
+        change { copy(isFavorite = on) }
         viewModelScope.launch {
             try {
-                if (cur.isFavorite) removeFavorite(schoolId)
-                else addFavorite(schoolId)
-                _uiState.value = cur.copy(isFavorite = !cur.isFavorite)
-            } catch (_: Throwable) {}
+                if (on) addFavorite(schoolId) else removeFavorite(schoolId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                outboxRepo.enqueueFavorite(schoolId, on)
+            }
         }
     }
 
@@ -376,11 +376,11 @@ class SchoolDetailViewModel @Inject constructor(
     fun reportProcessionaryActiveNow() = updateSchool { processionary.reportActiveNow(schoolId, it) }
     fun clearProcessionaryActiveNow() = updateSchool { processionary.clearActiveNow(schoolId, it) }
 
-    /** Cambia la escuela del detalle con lo que devuelva [change] (null = nada que hacer); si falla, se queda como estaba. */
-    private fun updateSchool(change: suspend (com.meteomontana.android.domain.model.School) -> com.meteomontana.android.domain.model.School?) {
+    /** Cambia la escuela del detalle con lo que devuelva [send] (null = nada que hacer); si falla, se queda como estaba. */
+    private fun updateSchool(send: suspend (com.meteomontana.android.domain.model.School) -> com.meteomontana.android.domain.model.School?) {
         val cur = _uiState.value as? SchoolDetailUiState.Success ?: return
         viewModelScope.launch {
-            runCatching { change(cur.school) }.getOrNull()?.let { _uiState.value = cur.copy(school = it) }
+            runCatching { send(cur.school) }.onFailure(::report).getOrNull()?.let { school -> change { copy(school = school) } }
         }
     }
 

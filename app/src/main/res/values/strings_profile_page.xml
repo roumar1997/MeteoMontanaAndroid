@@ -16,7 +16,10 @@
     <string name="pf_private">Perfil privado</string>
     <string name="pf_private_note">Síguele para ver sus ascensos.</string>
     <string name="pf_following">siguiendo</string>
-    <string name="pf_followers">seguidores</string>
+    <plurals name="pf_followers">
+        <item quantity="one">seguidor</item>
+        <item quantity="other">seguidores</item>
+    </plurals>
     <string name="pf_choose_type">¿Viero o bloquero?</string>
     <string name="pf_premium">Premium</string>
     <string name="pf_title_info">Qué significa</string>

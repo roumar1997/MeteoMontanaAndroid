@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.screens.users.FailureSheet
+import com.meteomontana.android.ui.screens.profile.DiaryNotice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +24,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.ui.components.floating.CumbreSwitch
 import com.meteomontana.android.R
-import com.meteomontana.android.domain.model.MeetupAlertState
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.WideButton
@@ -33,34 +34,22 @@ import com.meteomontana.android.ui.theme.Sans
 
 private val DISTANCES = listOf(null, 50, 100, 200)
 
-/** De qué quedadas se quiere un aviso. En los campos nulos, «cualquiera». */
-private data class AlertForm(
-    val enabled: Boolean = false, val days: Set<String> = emptySet(), val discipline: String? = null, val privacy: String? = null,
-    val schoolId: String? = null, val schoolName: String? = null, val maxDistanceKm: Int? = null
-) {
-    constructor(a: MeetupAlertState?) : this(
-        a?.enabled == true, a?.daysCsv.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet(), a?.discipline, a?.privacy, a?.schoolId,
-        a?.schoolName, a?.maxDistanceKm
-    )
-}
-
-private fun MeetupsViewModel.save(f: AlertForm) =
-    saveAlert(f.enabled, f.days.sorted().joinToString(",").ifEmpty { null }, f.schoolId, f.privacy, f.discipline, f.maxDistanceKm)
-
 /** Avisos de quedadas nuevas. Apagarlos se guarda en el momento; encenderlos o cambiarlos, con «Guardar». */
 @Composable
-fun MeetupAlertScreen(onBack: () -> Unit = {}, viewModel: MeetupsViewModel = hiltViewModel()) {
-    val saved by viewModel.alertState.collectAsStateWithLifecycle()
-    val schools by viewModel.schoolResults.collectAsStateWithLifecycle()
-    val gender by viewModel.myGender.collectAsStateWithLifecycle()
-    val error by viewModel.alertError.collectAsStateWithLifecycle()
-    var form by remember(saved) { mutableStateOf(AlertForm(saved)) }
+fun MeetupAlertScreen(onBack: () -> Unit = {}, vm: MeetupAlertViewModel = hiltViewModel(), search: MeetupsViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val schools by search.schoolResults.collectAsStateWithLifecycle()
     var pickingSchool by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { viewModel.loadAlertState() }
+    val form = state.form
+    LaunchedEffect(state.saved) { if (state.saved) onBack() }
 
-    FloatingPage(stringResource(R.string.meetup_alert_title), onBack, footer = if (!form.enabled) null else ({
-        WideButton(stringResource(R.string.fl_save), { viewModel.save(form); onBack() }, Modifier.fillMaxWidth())
+    FloatingPage(stringResource(R.string.meetup_alert_title), onBack, footer = if (form?.enabled != true) null else ({
+        WideButton(stringResource(if (state.saving) R.string.ac_saving else R.string.fl_save), vm::save, Modifier.fillMaxWidth(), enabled = !state.saving)
     })) {
+        if (form == null) {
+            DiaryNotice(state.loading, state.error, vm::load)
+            return@FloatingPage
+        }
         PageCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -70,23 +59,20 @@ fun MeetupAlertScreen(onBack: () -> Unit = {}, viewModel: MeetupsViewModel = hil
                     )
                     SheetNote(stringResource(R.string.meetup_alert_screen_recibe_una_notificacion_cuando))
                 }
-                CumbreSwitch(form.enabled, { on ->
-                    form = form.copy(enabled = on)
-                    if (!on) viewModel.save(form.copy(days = emptySet()))
-                })
+                CumbreSwitch(form.enabled, vm::setEnabled, enabled = !state.saving)
             }
         }
-        if (form.enabled) AlertChoices(form, isWoman = gender == "WOMAN", onPickSchool = { pickingSchool = true }) { form = it }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontFamily = Sans, fontSize = 13.5.sp) }
+        if (form.enabled) AlertChoices(form, state.isWoman, state.daysExpired && form.days.isEmpty(), onPickSchool = { pickingSchool = true }) { new -> vm.edit { new } }
     }
+    FailureSheet(state.failure, vm::dismissFailure)
     if (pickingSchool) {
-        val close = { pickingSchool = false; viewModel.clearSchoolSearch() }
-        SchoolPickerSheet(schools, viewModel::searchSchools, { form = form.copy(schoolId = it.id, schoolName = it.name); close() }, close)
+        val close = { pickingSchool = false; search.clearSchoolSearch() }
+        SchoolPickerSheet(schools, search::searchSchools, { vm.edit { copy(schoolId = it.id, schoolName = it.name) }; close() }, close)
     }
 }
 
 @Composable
-private fun AlertChoices(form: AlertForm, isWoman: Boolean, onPickSchool: () -> Unit, onForm: (AlertForm) -> Unit) {
+private fun AlertChoices(form: MeetupAlertForm, isWoman: Boolean, daysExpired: Boolean, onPickSchool: () -> Unit, onForm: (MeetupAlertForm) -> Unit) {
     PageCard(stringResource(R.string.fl_meetups_days)) {
         Pills {
             ChoicePill(stringResource(R.string.fl_meetups_any_day), form.days.isEmpty(), { onForm(form.copy(days = emptySet())) })
@@ -95,6 +81,7 @@ private fun AlertChoices(form: AlertForm, isWoman: Boolean, onPickSchool: () -> 
                 ChoicePill(formatWeekday(d), on, { onForm(form.copy(days = if (on) form.days - d else form.days + d)) })
             }
         }
+        if (daysExpired) SheetNote(stringResource(R.string.meetup_alert_days_expired))
     }
     PageCard(stringResource(R.string.fl_meetups_kind)) {
         Pills {

@@ -16,7 +16,10 @@
     <string name="pf_private">Private profile</string>
     <string name="pf_private_note">Follow them to see their ascents.</string>
     <string name="pf_following">following</string>
-    <string name="pf_followers">followers</string>
+    <plurals name="pf_followers">
+        <item quantity="one">follower</item>
+        <item quantity="other">followers</item>
+    </plurals>
     <string name="pf_choose_type">Routes or boulders?</string>
     <string name="pf_premium">Premium</string>
     <string name="pf_title_info">What it means</string>
