@@ -8,7 +8,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.data.local.SharedPrefsKeyValueStore
 import com.meteomontana.android.domain.model.gym.Gym
-import com.meteomontana.android.domain.model.gym.GymAscentKeys
 import com.meteomontana.android.domain.model.gym.GymBreakdown
 import com.meteomontana.android.domain.model.gym.GymSummary
 import com.meteomontana.android.domain.model.gym.HomeGym
@@ -21,6 +20,7 @@ import com.meteomontana.android.domain.usecase.journal.GetUserJournalUseCase
 import com.meteomontana.android.domain.usecase.journal.JournalStatsCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +43,6 @@ data class ProfileClimbState(
     val summary: GymSummary = GymSummary(),
     /** Días distintos en roca (diario); null mientras no se sabe. */
     val rockDays: Int? = null,
-    val segments: List<BarSeg> = emptyList(),
     val homeGym: HomeGym? = null,
     /** Orden de las categorias de Ascensiones («BOARDS,BLOCKS,ROUTES»): el mio (movil + servidor) o el que eligio la otra persona. */
     val ascentOrder: String? = null,
@@ -51,8 +50,6 @@ data class ProfileClimbState(
     val gymOrder: String? = null,
     /** Mis rocodromos favoritos: van primero mientras no se haya ordenado a mano. */
     val favorites: Set<Long> = emptySet(),
-    /** Tableros plegados en la pestaña Boards (nombres de [com.meteomontana.android.domain.model.gym.BoardKind]). */
-    val expandedBoards: Set<String> = emptySet(),
     val streakWeeks: Int = 0,
     /** Grado máximo en roca y nº de escuelas del diario (para la línea «Roca» de Estadísticas). */
     val rockMax: String? = null,
@@ -63,7 +60,9 @@ data class ProfileClimbState(
     val rockMaxBoulder: String? = null,
     val rockMaxRoute: String? = null,
     /** false = sin red y sin copia guardada del resumen de rocódromo: la pantalla enseña «—», nunca un 0 falso. */
-    val summaryKnown: Boolean = true
+    val summaryKnown: Boolean = true,
+    /** Color (hex) de cada presa que se apunta por color, según las escalas de los rocódromos conocidos. */
+    val colors: Map<String, String> = emptyMap()
 ) {
     /** Días escalando en total: roca + sesiones de rocódromo (un día en cada sitio cuenta aparte). */
     val totalDays: Int get() = (rockDays ?: 0) + summary.sessions
@@ -90,7 +89,6 @@ class ProfileClimbViewModel @Inject constructor(
     private val gymOrderPref: GymOrderPreference,
     private val gymOrderUc: GymOrderUseCase,
     private val getFavorites: GetGymFavoritesUseCase,
-    private val boardsExpandedPref: BoardsExpandedPreference,
     /** Copia local de las stats del diario: sin conexión el perfil enseña lo último que se vio, no ceros. */
     private val profileCache: com.meteomontana.android.data.local.ProfileCache
 ) : ViewModel() {
@@ -98,12 +96,11 @@ class ProfileClimbViewModel @Inject constructor(
     val state: StateFlow<ProfileClimbState> = _state
 
     /** [uid] null = el perfil propio ([myUid] es mi uid para pedir el resumen al servidor). */
-    fun load(uid: String?, myUid: String?) {
+    fun load(uid: String?, myUid: String?): Job {
         val own = uid == null || uid == myUid
         val gyms = getCachedGyms().associateBy { it.id }
         if (own) _state.update { build(if (myUid != null) getSummary.offline(myUid) { gyms[it]?.name } else getSummary.local { gyms[it]?.name }, it.rockDays, gyms, own = true, it.favorites).copy(rockMax = it.rockMax, schools = it.schools, rockBoulders = it.rockBoulders, rockRoutes = it.rockRoutes, rockMaxBoulder = it.rockMaxBoulder, rockMaxRoute = it.rockMaxRoute) }
-        _state.update { it.copy(expandedBoards = boardsExpandedPref.get()) }
-        viewModelScope.launch {
+        return viewModelScope.launch {
             val favs = runCatching { getFavorites.execute() }.getOrDefault(_state.value.favorites)
             val rock = async { runCatching { if (own) getMyJournal() else getUserJournal(uid!!) }.getOrNull()?.let { JournalStatsCalculator.rockDays(it) } }
             val jstats = async { runCatching { if (own) getMyStats() else getUserStats(uid!!) }.getOrNull() }
@@ -168,32 +165,16 @@ class ProfileClimbViewModel @Inject constructor(
         viewModelScope.launch { gymOrderPref.save(order) { gymOrderUc.set(it) } }
     }
 
-    /** Pliega o despliega un tablero de la pestaña Boards y lo recuerda. */
-    fun toggleBoard(kind: com.meteomontana.android.domain.model.gym.BoardKind) {
-        val next = _state.value.expandedBoards.let { if (kind.name in it) it - kind.name else it + kind.name }
-        boardsExpandedPref.set(next)
-        _state.update { it.copy(expandedBoards = next) }
-    }
-
-    /** Elige (o quita, con null) mi rocódromo desde el hueco del perfil: se ve ya y se sube al servidor. */
-    fun setHomeGym(gym: Gym?) {
-        homeGymPref.set(gym?.id)
-        _state.update { it.copy(homeGym = gym?.let { g -> HomeGym(g.id, g.name, g.city) }) }
-        viewModelScope.launch { runCatching { homeGymUc.set(gym?.id) } }
-    }
-
     fun gym(id: Long): Gym? = getCachedGyms().firstOrNull { it.id == id }
 
     private fun build(summary: GymSummary, rockDays: Int?, gyms: Map<Long, Gym>, own: Boolean, favorites: Set<Long>): ProfileClimbState {
         val colorHex = { key: String -> gyms.values.firstNotNullOfOrNull { it.scale?.takeIf { s -> s.isColors }?.levelNamed(key)?.hex } }
-        val segs = GymBreakdown.byGrade(summary.items).map { (g, n) -> BarSeg(g, null, g.uppercase(), n, GymAscentKeys.gradeRank(g)) } +
-            GymBreakdown.byColor(summary.items).mapNotNull { a ->
-                colorHex(a.key)?.let { BarSeg(null, it, com.meteomontana.android.util.CatalogLabels.holdColor(a.key), a.count, 1000) }
-            }
         val gymOrder = if (own) gymOrderPref.get() ?: summary.gymOrder else summary.gymOrder
         val sorted = summary.copy(byGym = GymOrder.sort(summary.byGym, GymOrder.parse(gymOrder), favorites))
         return ProfileClimbState(
-            summary = sorted, gymOrder = gymOrder, favorites = favorites, expandedBoards = boardsExpandedPref.get(), rockDays = rockDays, segments = segs.sortedBy { it.order },
+            summary = sorted,
+            colors = GymBreakdown.byColor(summary.items).mapNotNull { a -> colorHex(a.key)?.let { a.key to it } }.toMap(),
+            gymOrder = gymOrder, favorites = favorites, rockDays = rockDays,
             homeGym = summary.homeGym ?: if (own) homeGymPref.get()?.let { gyms[it] }?.let { HomeGym(it.id, it.name, it.city) } else null,
             ascentOrder = if (own) ascentOrderPref.get() ?: summary.ascentOrder else summary.ascentOrder,
             streakWeeks = if (own) getStats.cached().streakWeeks else 0

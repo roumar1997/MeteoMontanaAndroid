@@ -1,318 +1,148 @@
 package com.meteomontana.android.ui.screens.profile
 
-import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.util.AppText
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import com.meteomontana.android.ui.components.PersonAvatar
+import com.meteomontana.android.ui.components.floating.FloatingPill
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import android.app.Activity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.meteomontana.android.BuildConfig
 import com.meteomontana.android.R
-import androidx.lifecycle.ViewModel
+import com.meteomontana.android.data.api.ApiLanguage
+import com.meteomontana.android.ui.components.LocalFeatureFlags
+import com.meteomontana.android.ui.components.floating.ConfirmSheet
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetAction
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.WideButtonLook
+import com.meteomontana.android.ui.components.resetAllHints
+import com.meteomontana.android.ui.guide.GuidesToggleRow
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.navigation.Destination
+import com.meteomontana.android.ui.screens.FloatingPage
+import com.meteomontana.android.ui.screens.PageCard
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.util.AppLanguage
+import com.meteomontana.android.util.AppText
 
-// Ajustes del perfil: idioma, secciones y filas del menú.
-
-/** Fila "Idioma" de Ajustes: abre un diálogo Automático / Español / English. */
+/** Ajustes: yo, mi actividad, cómo se comporta la app y la sesión. */
 @Composable
-internal fun LanguageRow() {
-    val ctx = LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    val current = com.meteomontana.android.util.AppLanguage.get(ctx)
-    val options = listOf(
-        com.meteomontana.android.util.AppLanguage.SYSTEM to stringResource(R.string.language_system),
-        com.meteomontana.android.util.AppLanguage.ES to stringResource(R.string.language_es),
-        com.meteomontana.android.util.AppLanguage.EN to stringResource(R.string.language_en),
-    )
-    MenuRow(CumbreIcons.Globe, stringResource(R.string.settings_language)) { open = true }
-    if (open) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(stringResource(R.string.language_dialog_title)) },
-            text = {
-                Column {
-                    options.forEach { (value, label) ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                open = false
-                                if (value != current) {
-                                    com.meteomontana.android.util.AppLanguage.set(ctx, value)
-                                    // OJO: ctx.applicationContext es el MISMO objeto desde que arrancó el
-                                    // proceso, con la configuración (idioma) que tenía entonces — reenvolverlo
-                                    // aquí es lo que de verdad hace que AppText/CatalogLabels lean el idioma
-                                    // nuevo sin esperar a que se mate y reabra la app (Álvaro, 2026-09-28:
-                                    // tras cambiar de idioma, "Granito" y "Malo" seguían en español).
-                                    com.meteomontana.android.util.AppText.init(
-                                        com.meteomontana.android.util.AppLanguage.wrap(ctx.applicationContext)
-                                    )
-                                    com.meteomontana.android.data.api.ApiLanguage.code = com.meteomontana.android.util.AppLanguage.effective(ctx)
-                                    (ctx as? android.app.Activity)?.recreate()
-                                }
-                            }.padding(vertical = 10.dp)
-                        ) {
-                            androidx.compose.material3.RadioButton(selected = value == current, onClick = null)
-                            Spacer(Modifier.padding(start = 12.dp))
-                            Text(label, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { open = false }) { Text(stringResource(R.string.w_close)) }
+internal fun ProfileSettingsScreen(onBack: () -> Unit, go: (Destination) -> Unit, vm: AccountViewModel = hiltViewModel()) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    var deleting by remember { mutableStateOf(false) }
+    FloatingPage(stringResource(R.string.pf_settings), onBack) {
+        MeCard(state) { go(Destination.EditProfile) }
+        MenuTitle(stringResource(R.string.pf_section_activity))
+        MenuCard {
+            MenuRow(CumbreIcons.Download, stringResource(R.string.profile_saved_schools), { go(Destination.SavedSchools) })
+            MenuLine()
+            MenuRow(CumbreIcons.Pin, stringResource(R.string.profile_my_contributions), { go(Destination.MySubmissions) })
+            if (state.isPrivate) {
+                MenuLine()
+                MenuRow(CumbreIcons.PersonAdd, stringResource(R.string.profile_follow_requests), { go(Destination.FollowRequests) })
             }
+        }
+        MenuTitle(stringResource(R.string.pf_section_prefs))
+        MenuCard { Preferences(go) }
+        PageCard { GuidesToggleRow() }
+        WideButton(stringResource(R.string.pf_sign_out), vm::signOut, Modifier.fillMaxWidth(), look = WideButtonLook.Soft, enabled = !state.deleting)
+        WideButton(
+            stringResource(if (state.deleting) R.string.pf_deleting else R.string.pf_delete_account), { deleting = true }, Modifier.fillMaxWidth(),
+            look = WideButtonLook.Danger, enabled = !state.deleting
         )
+        About()
+    }
+    if (deleting) ConfirmSheet(
+        stringResource(R.string.profile_screen_eliminar_tu_cuenta), stringResource(R.string.profile_screen_se_borraran_tu_perfil), stringResource(R.string.pf_delete_account),
+        vm::deleteAccount
+    ) { deleting = false }
+    if (state.deleteFailed) FloatingSheet(stringResource(R.string.pf_delete_failed), vm::dismissFailure) { SheetNote(stringResource(R.string.pf_delete_failed_note)) }
+}
+
+/** Quién soy y cambiarlo. */
+@Composable
+private fun MeCard(state: AccountState, onEdit: () -> Unit) = PageCard {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PersonAvatar(state.photoUrl, state.name, null, 42.dp)
+        TwoLines(state.name.ifBlank { stringResource(R.string.pf_section_you) }, state.handle?.let { "@$it" }.orEmpty(), Modifier.weight(1f))
+        FloatingPill(stringResource(R.string.profile_edit), onEdit)
     }
 }
 
-/** «Mi rocódromo»: la persona lo elige (o lo quita) y sale en su perfil como «Tu rocódromo»; sin elegir, no se muestra. */
 @Composable
-internal fun HomeGymRow(vm: HomeGymViewModel = hiltViewModel()) {
-    var picking by remember { mutableStateOf(false) }
-    val gym = vm.gym
-    MenuRow(CumbreIcons.Pin, stringResource(R.string.settings_home_gym) + (gym?.let { " · " + it.name } ?: "")) { picking = true }
-    if (picking) com.meteomontana.android.ui.screens.gyms.GymPickerSheet(
-        onPick = { g, _ -> picking = false; vm.set(g.id) },
-        onDismiss = { picking = false }
+private fun Preferences(go: (Destination) -> Unit) {
+    val context = LocalContext.current
+    var hintsBack by remember { mutableStateOf(false) }
+    MenuRow(CumbreIcons.Bell, stringResource(R.string.profile_weather_alert), { go(Destination.WeekendAlert) })
+    MenuLine()
+    LanguageRow()
+    if (LocalFeatureFlags.current.isGymsEnabled) {
+        MenuLine()
+        HomeGymRow { go(Destination.HomeGym) }
+    }
+    MenuLine()
+    MenuRow(
+        CumbreIcons.Help, stringResource(com.meteomontana.android.core.ui.R.string.profile_show_hints), { resetAllHints(context); hintsBack = true },
+        detail = if (hintsBack) stringResource(R.string.profile_screen_v3_pistas_reactivadas) else null
     )
-    if (gym != null) MenuRow(CumbreIcons.Trash, stringResource(R.string.settings_home_gym_clear)) { vm.set(null) }
 }
 
-/**
- * Hoja de ajustes (⚙️): agrupa lo que antes ocupaba el perfil — cuenta, mi
- * actividad, preferencias y sesión. Bottom sheet (paridad iOS).
- */
+/** Automático, español o inglés; al cambiar se vuelve a pintar toda la app. */
 @Composable
-internal fun ProfileSettingsScreen(
-    onBack: () -> Unit,
-    isPrivate: Boolean,
-    onEdit: () -> Unit,
-    onSavedSchools: () -> Unit,
-    onWeekendAlert: () -> Unit,
-    onSubmissions: () -> Unit,
-    onOpenFollowRequests: () -> Unit,
-    onSignOut: () -> Unit,
-    onDeleteAccount: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Cabecera: flecha atrás + "Ajustes".
-        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
-            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-                Icon(CumbreIcons.ChevronLeft, contentDescription = stringResource(R.string.profile_screen_atras),
-                    tint = MaterialTheme.colorScheme.onBackground)
-            }
-            Text(stringResource(R.string.profile_settings),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.align(Alignment.Center))
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
-        Column(Modifier.fillMaxWidth()
-            .verticalScroll(androidx.compose.foundation.rememberScrollState())
-            .padding(bottom = 24.dp)) {
-            SettingsSectionLabel(stringResource(R.string.profile_section_account))
-            SettingsGroup { MenuRow(CumbreIcons.Pencil, stringResource(R.string.profile_edit), onEdit) }
-
-            SettingsSectionLabel(stringResource(R.string.profile_section_activity))
-            SettingsGroup {
-                MenuRow(CumbreIcons.Download, stringResource(R.string.profile_saved_schools), onSavedSchools)
-                SettingsDivider()
-                MenuRow(CumbreIcons.Pin, stringResource(R.string.profile_my_contributions), onSubmissions)
-                if (isPrivate) {
-                    SettingsDivider()
-                    MenuRow(CumbreIcons.PersonAdd, stringResource(R.string.profile_follow_requests), onOpenFollowRequests)
+private fun LanguageRow() {
+    val context = LocalContext.current
+    val current = AppLanguage.get(context)
+    var open by remember { mutableStateOf(false) }
+    val options = listOf(AppLanguage.SYSTEM to R.string.language_system, AppLanguage.ES to R.string.language_es, AppLanguage.EN to R.string.language_en)
+    MenuRow(
+        CumbreIcons.Globe, stringResource(R.string.settings_language), { open = true },
+        detail = options.firstOrNull { it.first == current }?.let { stringResource(it.second) }
+    )
+    if (open) FloatingSheet(stringResource(R.string.settings_language), { open = false }) {
+        options.forEach { (value, label) ->
+            SheetAction(if (value == current) CumbreIcons.CheckCircle else CumbreIcons.Circle, stringResource(label), {
+                open = false
+                if (value != current) {
+                    AppLanguage.set(context, value)
+                    // El contexto de la app sigue con el idioma con el que arrancó: se envuelve otra vez para que los textos
+                    // que no pasan por Compose cambien ya, sin tener que cerrar y abrir la app.
+                    AppText.init(AppLanguage.wrap(context.applicationContext))
+                    ApiLanguage.code = AppLanguage.effective(context)
+                    (context as? Activity)?.recreate()
                 }
-            }
-
-            SettingsSectionLabel(stringResource(R.string.profile_section_prefs))
-            val ctx = LocalContext.current
-            SettingsGroup {
-                MenuRow(CumbreIcons.Bell, stringResource(R.string.profile_weather_alert), onWeekendAlert)
-                SettingsDivider()
-                LanguageRow()
-                if (com.meteomontana.android.ui.components.LocalFeatureFlags.current.isGymsEnabled) { SettingsDivider(); HomeGymRow() }
-                SettingsDivider()
-                MenuRow(CumbreIcons.Help, stringResource(com.meteomontana.android.core.ui.R.string.profile_show_hints)) {
-                    com.meteomontana.android.ui.components.resetAllHints(ctx)
-                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.profile_screen_v3_pistas_reactivadas), android.widget.Toast.LENGTH_SHORT).show()
-                }
-            }
-            // Interruptor general de las guías por pantalla ("? AYUDA" parpadea / guía de Escuelas sale sola).
-            SettingsGroup(Modifier.padding(top = 10.dp)) {
-                com.meteomontana.android.ui.guide.GuidesToggleRow(Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
-            }
-
-            // Cierre de la pantalla EXACTAMENTE como iOS (AccountView): botón
-            // "Cerrar sesión" en su recuadro, debajo "Eliminar cuenta" como
-            // texto discreto centrado, y la versión al final del todo. Aquí
-            // estaba en otro orden y "Eliminar cuenta" gritaba en rojo con
-            // papelera, cuando es la acción que MENOS hay que invitar a pulsar.
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(top = 8.dp))
-            var showDelete by remember { mutableStateOf(false) }
-            Box(
-                modifier = Modifier.fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
-                    .clickable(onClick = onSignOut)
-                    .padding(vertical = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(stringResource(R.string.profile_logout),
-                    style = com.meteomontana.android.ui.theme.EyebrowTextStyle,
-                    color = MaterialTheme.colorScheme.onSurface)
-            }
-            Text(
-                stringResource(R.string.profile_delete_account),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-                    .clickable { showDelete = true }
-                    .padding(vertical = 12.dp)
-            )
-            // Que version es esta. Sin esto, "no me ha llegado el arreglo" y
-            // "no lo has arreglado" son indistinguibles.
-            Text(
-                stringResource(R.string.profile_screen_v2_cumbre).trimEnd() + " " + com.meteomontana.android.BuildConfig.VERSION_NAME +
-                    " (vc" + com.meteomontana.android.BuildConfig.VERSION_CODE + ") · " +
-                    com.meteomontana.android.BuildConfig.BUILD_TIME +
-                    if (com.meteomontana.android.BuildConfig.DEBUG) " · staging" else "",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            // Atribución de los datos de rocódromos (ODbL).
-            Text(
-                stringResource(R.string.gym_osm_credit),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            if (showDelete) {
-                AlertDialog(
-                    onDismissRequest = { showDelete = false },
-                    title = { Text(stringResource(R.string.profile_screen_eliminar_tu_cuenta)) },
-                    text = { Text(stringResource(R.string.profile_screen_se_borraran_tu_perfil)) },
-                    confirmButton = {
-                        TextButton(onClick = { showDelete = false; onDeleteAccount() }) {
-                            Text(stringResource(R.string.profile_screen_v2_eliminar), color = MaterialTheme.colorScheme.error)
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showDelete = false }) { Text(stringResource(R.string.common_cancel)) }
-                    }
-                )
-            }
+            })
         }
     }
 }
 
+/** Qué versión es (sin esto, «no me ha llegado el arreglo» y «no está arreglado» no se distinguen) y de quién son los datos. */
 @Composable
-internal fun SettingsSectionLabel(text: String) {
-    Text(text.uppercase(),
-        style = com.meteomontana.android.ui.theme.EyebrowTextStyle,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 8.dp))
-}
-
-/** Grupo redondeado de filas de Ajustes (tarjeta con borde suave y separadores), como las filas de avisos. */
-@Composable
-internal fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(shape).background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-    ) { content() }
-}
-
-@Composable
-internal fun SettingsDivider() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), modifier = Modifier.padding(start = 62.dp))
-}
-
-@Composable
-internal fun MenuRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
-        Text(label, style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-        Icon(CumbreIcons.ChevronRight, contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-    }
-}
-
-
-
-@dagger.hilt.android.lifecycle.HiltViewModel
-class HomeGymViewModel @javax.inject.Inject constructor(
-    private val pref: HomeGymPreference,
-    private val cached: com.meteomontana.android.domain.usecase.gym.GetCachedGymsUseCase,
-    private val server: com.meteomontana.android.domain.usecase.gym.HomeGymUseCase
-) : ViewModel() {
-    var gym by mutableStateOf(pref.get()?.let { id -> cached().firstOrNull { it.id == id } })
-        private set
-
-    init {
-        // El servidor manda: si tiene mi rocódromo lo copio al móvil; si no y yo sí lo tengo (elegido antes), lo subo.
-        viewModelScope.launch {
-            runCatching { server.mine() }.onSuccess { home ->
-                if (home != null) show(home.id, save = true) else pref.get()?.let { runCatching { server.set(it) } }
-            }
-        }
-    }
-
-    fun set(id: Long?) {
-        show(id, save = true)
-        viewModelScope.launch { runCatching { server.set(id) } }
-    }
-
-    private fun show(id: Long?, save: Boolean) {
-        if (save) pref.set(id)
-        gym = id?.let { i -> cached().firstOrNull { it.id == i } }
+private fun About() = Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+    val version = "Cumbre ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.BUILD_TIME}" + if (BuildConfig.DEBUG) " · staging" else ""
+    listOf(version, stringResource(R.string.gym_osm_credit)).forEach {
+        Text(
+            it, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = TextStyle(fontFamily = Sans, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.Center)
+        )
     }
 }

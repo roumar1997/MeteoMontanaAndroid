@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,8 +43,13 @@ fun interface PinPainter {
 
 const val CLUSTER_PREFIX = "cluster:"
 
-/** Lo que tapan las barras y las tarjetas: se encuadra en lo que queda libre. */
-data class PinMapPadding(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val sides: Dp = 28.dp)
+/**
+ * Lo que tapan las barras y las tarjetas: se encuadra en lo que queda libre. [breath] = aire de más por arriba y por abajo al
+ * encuadrar, para puntos grandes o con el nombre debajo (se encuadra su centro, no el dibujo).
+ */
+data class PinMapPadding(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val sides: Dp = 28.dp, val breath: Dp = 6.dp)
+
+internal const val START_ZOOM = 5.0
 
 /** Estado que sobrevive a que el mapa se vuelva a crear, y mandos para moverlo desde fuera. */
 @Stable
@@ -58,6 +64,10 @@ class PinMapState {
 
     /** Puntos que quedan debajo de la lista con la cámara parada. */
     var hiddenBelow by mutableIntStateOf(0)
+        internal set
+
+    /** Zoom con la cámara parada: quien junta puntos según la distancia los rehace al cambiar. */
+    var zoom by mutableDoubleStateOf(START_ZOOM)
         internal set
 
     internal var map by mutableStateOf<MapLibreMap?>(null)
@@ -83,13 +93,19 @@ class PinMapState {
         runCatching { map?.animateCamera(CameraUpdateFactory.zoomBy(delta), 250) }
     }
 
+    /** A qué zoom quedaría [frame] encuadrado; null si el mapa aún no está. */
+    fun zoomFor(frame: GeoFrame): Double? = map?.let { m ->
+        runCatching { m.getCameraForLatLngBounds(bounds(frame), paddingPx)?.zoom }.getOrNull()
+    }
+
+    private fun bounds(f: GeoFrame) = LatLngBounds.from(f.north, f.east, f.south, f.west)
+
     /** Encuadra [frame] dentro de la parte libre. */
     fun fit(frame: GeoFrame, animate: Boolean = true) {
         val m = map ?: return
         runCatching {
-            val bounds = LatLngBounds.from(frame.north, frame.east, frame.south, frame.west)
             val (l, t, r, b) = paddingPx
-            val update = CameraUpdateFactory.newLatLngBounds(bounds, l, t, r, b)
+            val update = CameraUpdateFactory.newLatLngBounds(bounds(frame), l, t, r, b)
             if (animate) m.animateCamera(update, 400) else m.moveCamera(update)
         }
     }

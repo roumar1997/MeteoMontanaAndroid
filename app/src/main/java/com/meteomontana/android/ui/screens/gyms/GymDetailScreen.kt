@@ -6,8 +6,6 @@ import com.meteomontana.android.domain.model.presence.PresencePlace
 import androidx.compose.runtime.LaunchedEffect
 import com.meteomontana.android.ui.icons.CumbreIcons
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,7 +48,6 @@ import com.meteomontana.android.domain.model.gym.Gym
 import com.meteomontana.android.ui.components.IconAction
 import com.meteomontana.android.ui.components.IconActionRow
 import com.meteomontana.android.ui.components.LocalTabBarInset
-import com.meteomontana.android.ui.screens.chat.openDirections
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.ui.theme.Spacing
 import com.meteomontana.android.domain.util.Geo as GeoUtil
@@ -151,8 +148,7 @@ fun GymDetailScreen(
     }
     if (reportOpen && gym != null) GymReportSheet(gym = gym, onDismiss = { reportOpen = false })
     if (trainOpen && gym != null) {
-        val day = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMM", java.util.Locale.getDefault()))
-        GymTrainSheet(gym, stringResource(R.string.gym_train_today_label, day), onDismiss = { trainOpen = false; viewModel.refreshTrained() })
+        WorkoutPage(gym, { trainOpen = false; viewModel.refreshTrained() })
     }
 
 }

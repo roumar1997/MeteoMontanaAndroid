@@ -1,11 +1,12 @@
 package com.meteomontana.android.ui.screens.users
 
 import com.meteomontana.android.util.toUserMessage
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import com.meteomontana.android.data.auth.AuthManager
 import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.JournalStats
 import com.meteomontana.android.domain.model.PublicProfile
@@ -29,8 +30,11 @@ sealed interface PublicProfileUiState {
     data object Loading : PublicProfileUiState
     data class Success(
         val profile: PublicProfile,
-        val status: FollowStatus,
-        val stats: JournalStats? = null
+        /** null = no se sabe (no ha llegado): se dice «—», no cero seguidores. */
+        val status: FollowStatus?,
+        val stats: JournalStats? = null,
+        /** Soy yo, visto como me ven los demás. */
+        val me: Boolean = false
     ) : PublicProfileUiState
     data class Error(val message: String) : PublicProfileUiState
 }
@@ -42,51 +46,67 @@ class PublicProfileViewModel @Inject constructor(
     private val getFollowStatus: GetFollowStatusUseCase,
     private val getUserStats: GetUserStatsUseCase,
     private val followUser: FollowUserUseCase,
-    private val unfollowUser: UnfollowUserUseCase
+    private val unfollowUser: UnfollowUserUseCase,
+    private val auth: AuthManager
 ) : ViewModel() {
     private val uid: String = checkNotNull(savedStateHandle["uid"])
     private val _state = MutableStateFlow<PublicProfileUiState>(PublicProfileUiState.Loading)
     val state: StateFlow<PublicProfileUiState> = _state.asStateFlow()
 
+    /** Seguir o dejar de seguir no ha llegado al servidor. */
+    private val _actionFailed = MutableStateFlow(false)
+    val actionFailed: StateFlow<Boolean> = _actionFailed.asStateFlow()
+    private var following: Job? = null
 
     init { load() }
 
-    fun load() {
-        // Si ya había un perfil en pantalla y la recarga falla, se conserva lo que había (estadísticas, seguidores) en vez de enseñarlo a medias.
-        val prev = _state.value as? PublicProfileUiState.Success
-        if (prev == null) _state.value = PublicProfileUiState.Loading
-        viewModelScope.launch {
-            _state.value = try {
-                // Perfil y follow status en paralelo (ambos solo necesitan uid).
-                coroutineScope {
-                    val profileD = async { getPublicProfile(uid) }
-                    val statusD = async {
-                        runCatching { getFollowStatus(uid) }
-                            .getOrDefault(prev?.status ?: FollowStatus(0, 0, false, false, false))
-                    }
-                    val profile = profileD.await()
-                    val stats = if (profile.locked) null
-                                else runCatching { getUserStats(uid) }.getOrNull() ?: prev?.stats
-                    PublicProfileUiState.Success(profile, statusD.await(), stats)
-                }
-            } catch (t: Throwable) {
-                // Si ya había un perfil en pantalla, un fallo de la recarga no lo tira: se queda lo que había.
-                prev ?: PublicProfileUiState.Error(t.toUserMessage())
+    fun dismissFailure() { _actionFailed.value = false }
+
+    /** Refresca sin vaciar: si falla, se queda lo que había. */
+    fun load(): Job {
+        if (_state.value is PublicProfileUiState.Error) _state.value = PublicProfileUiState.Loading
+        return viewModelScope.launch {
+            val before = _state.value as? PublicProfileUiState.Success
+            try {
+                _state.value = fetch(before)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (before == null) _state.value = PublicProfileUiState.Error(e.toUserMessage())
             }
         }
     }
 
+    private suspend fun fetch(before: PublicProfileUiState.Success?): PublicProfileUiState.Success = coroutineScope {
+        val profileD = async { getPublicProfile(uid) }
+        val statusD = async { attempt { getFollowStatus(uid) } }
+        val profile = profileD.await()
+        val stats = if (profile.locked) null else attempt { getUserStats(uid) } ?: before?.stats
+        PublicProfileUiState.Success(profile, statusD.await() ?: before?.status, stats, me = profile.uid == auth.currentUid())
+    }
+
+    /** Seguir, dejar de seguir o retirar la solicitud, según lo que haya. */
     fun toggleFollow() {
         val cur = _state.value as? PublicProfileUiState.Success ?: return
-        viewModelScope.launch {
+        val status = cur.status ?: return
+        if (following?.isActive == true) return
+        following = viewModelScope.launch {
             try {
-                if (cur.status.iFollowThem) unfollowUser(uid) else followUser(uid)
-                val newStatus = getFollowStatus(uid)
-                val newProfile = runCatching { getPublicProfile(uid) }.getOrDefault(cur.profile)
-                val newStats = if (newProfile.locked) null
-                               else runCatching { getUserStats(uid) }.getOrNull() ?: cur.stats
-                _state.value = PublicProfileUiState.Success(newProfile, newStatus, newStats)
-            } catch (_: Throwable) {}
+                if (status.iFollowThem || status.requestPending) unfollowUser(uid) else followUser(uid)
+                _state.value = fetch(cur)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _actionFailed.value = true
+            }
         }
+    }
+
+    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 }

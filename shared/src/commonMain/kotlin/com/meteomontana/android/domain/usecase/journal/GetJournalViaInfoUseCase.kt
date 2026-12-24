@@ -1,5 +1,9 @@
 package com.meteomontana.android.domain.usecase.journal
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.JournalSession
@@ -45,9 +49,9 @@ class GetJournalViaInfoUseCase(private val blockRepository: BlockRepository) {
     suspend operator fun invoke(entries: List<JournalSession>): Map<String, ViaCatalogInfo> {
         val result = mutableMapOf<String, ViaCatalogInfo>()
         val schoolIds = entries.mapNotNull { it.schoolId?.takeIf { id -> id.isNotBlank() } }.toSet()
-        val blocksBySchool = mutableMapOf<String, List<Block>>()
-        for (sid in schoolIds) {
-            blocksBySchool[sid] = runCatching { blockRepository.getBlocks(sid) }.getOrDefault(emptyList())
+        // Todas las escuelas a la vez: con quince, una detrás de otra tardaba varios segundos.
+        val blocksBySchool = coroutineScope {
+            schoolIds.map { sid -> async { sid to blocksOf(sid) } }.awaitAll().toMap()
         }
         for (e in entries) {
             val sid = e.schoolId?.takeIf { it.isNotBlank() } ?: continue
@@ -112,5 +116,13 @@ class GetJournalViaInfoUseCase(private val blockRepository: BlockRepository) {
             )
         }
         return result
+    }
+
+    private suspend fun blocksOf(schoolId: String): List<Block> = try {
+        blockRepository.getBlocks(schoolId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
     }
 }

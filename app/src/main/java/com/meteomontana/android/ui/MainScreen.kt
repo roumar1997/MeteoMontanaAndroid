@@ -229,7 +229,7 @@ fun MainScreen(
         val online by hiltViewModel<com.meteomontana.android.ui.components.NetworkBannerViewModel>().isOnline.collectAsStateWithLifecycle()
         val inTabs = currentRoute == TABS_HOST
         val statusTop = if (inTabs && online) padding.calculateTopPadding() else 0.dp
-        fun mapBehindClock(route: String) = route == Tab.Schools.route || route == Tab.Meetups.route || route == Tab.Weather.route
+        fun mapBehindClock(route: String) = route == Tab.Schools.route || route == Tab.Meetups.route || route == Tab.Weather.route || route == Tab.Profile.route
         // Tiempo lleva papel detrás del reloj, no el mapa.
         fun whiteClock(route: String) = mapBehindClock(route) && (route != Tab.Weather.route || weatherShowsRadar)
         val sheetChrome = remember { com.meteomontana.android.ui.components.SheetChrome() }
@@ -283,6 +283,7 @@ fun MainScreen(
                     // Cada bandeja sube la burbuja por su cuenta: las dos siguen vivas al cambiar de pestaña.
                     val meetupsLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
                     val weatherLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
+                    val profileLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
                     androidx.compose.runtime.CompositionLocalProvider(
                         com.meteomontana.android.ui.components.LocalBubbleLift provides bubbleLift,
                         com.meteomontana.android.ui.components.LocalSheetChrome provides sheetChrome,
@@ -375,45 +376,12 @@ fun MainScreen(
                     }
                 }
                         tabContainer(Tab.Profile.route) {
-                    // Perfil como pestaña: mismo contenido que el sheet, pero sin CERRAR.
                     com.meteomontana.android.ui.guide.GuideHost("profile") {
+                    // Keep-alive: la pestaña no se destruye; [visible] le dice cuándo refrescarse.
                     com.meteomontana.android.ui.screens.profile.ProfileScreen(
-                        onBack = {},
-                        showClose = false,
-                        // Keep-alive: la pestaña no se recompone al volver a ella →
-                        // el perfil quedaba RANCIO tras marcar vías (solo refrescaba
-                        // al reabrir la app). Recarga al hacerse visible la pestaña
-                        // Y al cerrarse el overlay (diario → escuela → desmarcar →
-                        // volver: la pestaña nunca dejó de estar seleccionada).
                         visible = selectedTab == Tab.Profile.route && !sheetVisible,
-                        onEdit = { openSheet(Routes.EDIT_PROFILE) },
-                        onSubmissions = { openSheet(Routes.MY_SUBMISSIONS) },
-                        onSavedSchools = { openSheet(Routes.SAVED_SCHOOLS) },
-                        onWeekendAlert = { openSheet(Routes.WEEKEND_ALERT) },
-                        onOpenFollowers = {
-                            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
-                                openSheet(Routes.followList(uid, "followers"))
-                            }
-                        },
-                        onOpenFollowing = {
-                            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
-                                openSheet(Routes.followList(uid, "following"))
-                            }
-                        },
-                        onOpenFollowRequests = { openSheet(Routes.FOLLOW_REQUESTS) },
-                        onOpenSchoolEntries = { schoolName -> openSheet(Routes.journalSectors(schoolName)) },
-                        onOpenBoulders = { openSheet(Routes.journalEntries("discipline:BOULDER")) },
-                        onOpenRoutes = { openSheet(Routes.journalEntries("discipline:ROUTE")) },
-                        onOpenAllSchools = { openSheet(Routes.journalSchools(null)) },
-                        onOpenMaxGrade = { openSheet(Routes.journalEntries("grade-max")) },
-                        onOpenProjects = { openSheet(Routes.projects(null)) },
-                        onOpenMyPosts = { openSheet(Routes.myPosts()) },
-                        onOpenStats = { openSheet(Routes.journalStats()) },
-                        onOpenStatsTab = { tab -> openSheet(Routes.journalStats(tab = tab)) },
-                        onOpenGymTraining = { openSheet(com.meteomontana.android.ui.navigation.GymNav.TRAINING) },
-                        onOpenGymAscents = { openSheet(com.meteomontana.android.ui.navigation.GymNav.ascents()) },
-                        onOpenBoards = { openSheet(com.meteomontana.android.ui.navigation.GymNav.boards()) },
-                        onOpenGym = { openSheet(com.meteomontana.android.ui.navigation.GymNav.detail(it)) }
+                        go = { openSheet(it.route) },
+                        onBubble = { profileLift.value = it ?: androidx.compose.ui.unit.Dp.Unspecified }
                     )
                     }
                 }
@@ -514,6 +482,7 @@ fun MainScreen(
                             Tab.Meetups.route -> meetupsLift.value
                             Tab.Schools.route -> bubbleLift.value
                             Tab.Weather.route -> weatherLift.value
+                            Tab.Profile.route -> profileLift.value
                             else -> 0.dp
                         }
                         if (!sheetShowsChat && !(sheetVisible && sheetChrome.bubbleHidden) && lift != androidx.compose.ui.unit.Dp.Unspecified && !onboardingActive && hasAssistantAccess && assistantSwitchedOn) {

@@ -126,7 +126,7 @@
     <string name="guide_done">GOT IT</string>
     <string name="guide_help">HELP</string>
     <string name="guides_toggle_title">Explain each screen to me</string>
-    <string name="guides_toggle_hint">A “?” blinks the first time you open a screen. You can change this in Settings.</string>
+    <string name="guides_toggle_hint">A “?” blinks the first time you open a screen.</string>
     <string name="verified">Verified</string>
     <string name="gear_rope">Rope</string>
     <string name="gear_grigri">Gri-gri</string>

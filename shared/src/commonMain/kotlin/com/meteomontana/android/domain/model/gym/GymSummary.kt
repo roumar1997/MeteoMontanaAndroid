@@ -112,7 +112,7 @@ object GymBreakdown {
     fun gymsFiltered(summary: GymSummary, filter: AscentFilter): List<GymSummaryGym> =
         summary.byGym.mapNotNull { g ->
             val items = filter(g.items, filter)
-            if (items.isEmpty()) null else g.copy(items = items, ascents = items.sumOf { it.count })
+            if (items.isEmpty()) null else g.copy(items = items, ascents = items.sumOf { it.count }, maxGrade = maxGrade(items))
         }
 
     /**
@@ -123,7 +123,7 @@ object GymBreakdown {
         if (filter != AscentFilter.ALL) gymsFiltered(summary, filter)
         else summary.byGym.mapNotNull { g ->
             val items = withoutBoards(g.items)
-            if (items.isEmpty()) null else g.copy(items = items, ascents = items.sumOf { it.count })
+            if (items.isEmpty()) null else g.copy(items = items, ascents = items.sumOf { it.count }, maxGrade = maxGrade(items))
         }
 
     /** Las claves de [items] que NO son de un board. */
@@ -133,7 +133,7 @@ object GymBreakdown {
     fun visitWithoutBoards(g: GymSummaryGym): GymSummaryGym {
         if (g.items.isEmpty()) return g
         val items = withoutBoards(g.items)
-        return g.copy(items = items, ascents = items.sumOf { it.count })
+        return g.copy(items = items, ascents = items.sumOf { it.count }, maxGrade = maxGrade(items))
     }
 
     /** El grado mas dificil de [items] (un doble cuenta por su grado alto); null si no hay ninguno (p. ej. solo colores). */

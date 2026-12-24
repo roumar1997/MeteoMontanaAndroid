@@ -318,6 +318,51 @@ object CumbreIcons {
     val Undo: ImageVector by icon("Undo",
         stroke = "M8.5 4.5L4 9l4.5 4.5M4.5 9h9.7a5.3 5.3 0 0 1 0 10.6H9")
 
+    /** `book` */
+    val Book: ImageVector by icon("Book",
+        stroke = "M12 6.3C10 4.9 7.2 4.4 3.5 4.6v13.6c3.7-.2 6.5 .3 8.5 1.7c2-1.4 4.8-1.9 8.5-1.7V4.6C16.8 4.4 14 4.9 12 6.3ZM12 6.3v13.6")
+
+    /** `trophy` */
+    val Trophy: ImageVector by icon("Trophy",
+        stroke = "M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0ZM7.5 5.7H4.2v1.6a3.3 3.3 0 0 0 3.5 3.3M16.5 5.7h3.3v1.6a3.3 3.3 0 0 1-3.5 3.3M12 14v3.5M8.5 20h7M9.7 20c0-1.5.9-2.5 2.3-2.5s2.3 1 2.3 2.5")
+
+    /** `chart.bar.fill` */
+    val Bars: ImageVector by icon("Bars",
+        stroke = "M5.5 19.5v-7M12 19.5V4.5M18.5 19.5v-10")
+
+    /** `number` */
+    val Hash: ImageVector by icon("Hash",
+        stroke = "M9.5 4L7.5 20M16.5 4l-2 16M4.5 9h15.5M4 15h15.5")
+
+    /** `bolt` */
+    val Bolt: ImageVector by icon("Bolt",
+        stroke = "M13.2 3L5.5 13.5h5.7L10.8 21l7.7-10.5h-5.7Z")
+
+    /** `gauge` */
+    val Gauge: ImageVector by icon("Gauge",
+        stroke = "M5.6 18.5a9 9 0 1 1 12.8 0M12 13l4-4.5")
+
+    /** `medal` */
+    val Medal: ImageVector by icon("Medal",
+        stroke = "M7 15a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM9.3 10.6L6.5 3.5h11l-2.8 7.1M12 3.5v6.5")
+
+    /** `checkmark.2` */
+    val DoubleCheck: ImageVector by icon("DoubleCheck",
+        stroke = "M2.5 12.7l4.3 4.3M7.5 12.5l4.3 4.5L21.5 7M12 11.5L16.2 7")
+
+    /** `viewfinder` */
+    val Viewfinder: ImageVector by icon("Viewfinder",
+        stroke = "M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z")
+
+    /** `gearshape` */
+    val Gear: ImageVector by icon("Gear",
+        stroke = "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM10.3 3.5h3.4l.5 2.6l1.7 1l2.5-.9l1.7 2.9l-2 1.7v2.4l2 1.7l-1.7 2.9l-2.5-.9l-1.7 1l-.5 2.6h-3.4l-.5-2.6l-1.7-1l-2.5 .9l-1.7-2.9l2-1.7v-2.4l-2-1.7l1.7-2.9l2.5 .9l1.7-1Z")
+
+    /** `paintpalette` */
+    val Palette: ImageVector by icon("Palette",
+        stroke = "M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.7-2.2c-.4-1.7 .6-2.8 2.3-2.8h1.7c1.8 0 2.8-1.3 2.8-3.2C20.5 7.3 16.7 3.5 12 3.5Z",
+        fill = "M6.7 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0ZM9 8a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0ZM13.5 7.7a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0Z")
+
     private fun icon(name: String, stroke: String? = null, fill: String? = null): Lazy<ImageVector> = lazy(LazyThreadSafetyMode.NONE) {
         val ink = SolidColor(Color.Black)
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {

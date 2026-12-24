@@ -149,13 +149,13 @@ private fun DayDialog(date: LocalDate, today: LocalDate, onPick: (LocalDate) -> 
 
 /** A vista, flash o los intentos, en una sola fila. Nada viene elegido; tocar lo elegido lo quita. */
 @Composable
-internal fun HowSection(value: StyleAttempts, onChange: (StyleAttempts) -> Unit) {
+internal fun HowSection(value: StyleAttempts, withOnsight: Boolean = true, onChange: (StyleAttempts) -> Unit) {
     val n = value.attempts?.takeIf { !value.flash && !value.onsight }
     val ink = MaterialTheme.colorScheme.onBackground
     Column(Modifier.guideTarget("ascent.how"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AscentTitle(stringResource(R.string.fl_how), optional = true)
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            AscentCell(stringResource(R.string.ascent_onsight), value.onsight, OnsightBrush, OnsightNavy, 1.7f, CumbreIcons.Eye, OnsightBlueEnd) {
+            if (withOnsight) AscentCell(stringResource(R.string.ascent_onsight), value.onsight, OnsightBrush, OnsightNavy, 1.7f, CumbreIcons.Eye, OnsightBlueEnd) {
                 onChange(AttemptsStyleLink.setOnsight(value, !value.onsight))
             }
             AscentCell(stringResource(R.string.fl_flash), value.flash, Brush.horizontalGradient(listOf(FlashGoldStart, FlashGoldEnd)), FlashBrown, 1.55f, Icons.Outlined.FlashOn, FlashGoldEnd) {

@@ -1,16 +1,18 @@
 package com.meteomontana.android.ui.screens.profile
-import com.meteomontana.android.util.toUserMessage
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.data.api.dto.CreateJournalRequest
 import com.meteomontana.android.data.auth.AuthManager
+import com.meteomontana.android.data.local.ProfileCache
 import com.meteomontana.android.domain.model.JournalStats
 import com.meteomontana.android.domain.model.PrivateProfile
-import com.meteomontana.android.domain.usecase.journal.CreateJournalEntryUseCase
 import com.meteomontana.android.domain.usecase.journal.GetMyJournalStatsUseCase
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
+import com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase
+import com.meteomontana.android.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,169 +25,73 @@ sealed interface ProfileUiState {
     data object Loading : ProfileUiState
     data class Success(
         val profile: PrivateProfile,
-        val stats: JournalStats,
-        val followers: Long = 0,
-        val following: Long = 0,
-        /** true cuando los datos vienen de la caché local (sin conexión). */
-        val offline: Boolean = false,
-        /** Nº de vías/bloques marcados como PROYECTO (probando, aún no hecho). */
-        val projectCount: Int = 0
+        /** null = todavía no se sabe. */
+        val stats: JournalStats?,
+        val followers: Long? = null,
+        val following: Long? = null,
+        /** No hay conexión: lo que se ve es la última copia guardada. */
+        val offline: Boolean = false
     ) : ProfileUiState
     data class Error(val message: String) : ProfileUiState
 }
 
+/** Mi perfil: quién soy, mis números y a quién sigo. Primero lo último guardado y, en cuanto llega, lo de ahora. */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val getMyProfile: GetMyProfileUseCase,
     private val getMyJournalStats: GetMyJournalStatsUseCase,
-    private val createJournalEntry: CreateJournalEntryUseCase,
-    private val getFollowStatus: com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase,
-    private val updateMyProfile: com.meteomontana.android.domain.usecase.profile.UpdateMyProfileUseCase,
-    private val profileCache: com.meteomontana.android.data.local.ProfileCache,
-    private val deleteMyAccount: com.meteomontana.android.domain.usecase.profile.DeleteMyAccountUseCase,
-    private val authManager: AuthManager,
-    private val getMyHeight: com.meteomontana.android.domain.usecase.profile.GetMyHeightUseCase,
-    private val setMyHeightUc: com.meteomontana.android.domain.usecase.profile.SetMyHeightUseCase
+    private val getFollowStatus: GetFollowStatusUseCase,
+    private val profileCache: ProfileCache,
+    private val authManager: AuthManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
-
-    /** Mi altura (más o menos de 1,70 m), privada y solo para agrupar mis votos de grado; null = aún no la he elegido. */
-    private val _myHeight = MutableStateFlow<com.meteomontana.android.domain.model.HeightGroup?>(null)
-    val myHeight: StateFlow<com.meteomontana.android.domain.model.HeightGroup?> = _myHeight.asStateFlow()
-
-    fun loadMyHeight() {
-        viewModelScope.launch { runCatching { getMyHeight() }.onSuccess { _myHeight.value = it } }
-    }
-
-    /** La altura se guarda al tocarla (no espera al botón Guardar del material). */
-    fun setMyHeight(group: com.meteomontana.android.domain.model.HeightGroup) {
-        viewModelScope.launch { runCatching { setMyHeightUc(group) }.onSuccess { _myHeight.value = it } }
-    }
+    private var job: Job? = null
 
     init { load() }
 
-    fun load() {
-        // Solo mostramos Loading si NO había datos previos. Así un refresh (ON_RESUME
-        // al volver de Editar perfil) mantiene la pantalla pintada y no parpadea.
-        if (_uiState.value !is ProfileUiState.Success) {
-            _uiState.value = ProfileUiState.Loading
-        }
-        viewModelScope.launch {
-            _uiState.value = try {
-                // Perfil y stats no dependen entre sí: en paralelo ahorramos
-                // un round-trip completo al backend (~350 ms en remoto).
-                // coroutineScope confina el fallo de un async para que lo
-                // capture el catch en vez de cancelar el ViewModel scope.
-                coroutineScope {
-                    val profileDeferred = async { getMyProfile() }
-                    // projectCount viene en la MISMA llamada de stats (junto con
-                    // bloques/vías/escuelas) → se cachea igual y funciona offline.
-                    val statsDeferred = async { getMyJournalStats() }
-                    val profile = profileDeferred.await()
-                    val stats = statsDeferred.await()
-                    val projectCount = stats.projectCount
-                    // Si los seguidores no llegan, se conservan los de antes y NO se cachean ceros inventados.
-                    val followOk = runCatching { getFollowStatus(profile.uid) }.getOrNull()
-                    val prevOk = _uiState.value as? ProfileUiState.Success
-                    val follow = followOk ?: com.meteomontana.android.domain.model.FollowStatus(
-                        prevOk?.followers ?: 0, prevOk?.following ?: 0, false, false)
-                    // Cachea para poder ver el perfil SIN conexión la próxima vez.
-                    if (followOk != null) runCatching { profileCache.save(profile, stats, follow.followers, follow.following) }
-                    ProfileUiState.Success(
-                        withPhotoFallback(profile), stats, follow.followers, follow.following,
-                        projectCount = projectCount
-                    )
-                }
-            } catch (t: Throwable) {
-                // Sin conexión: cae a la última copia cacheada (si existe). Si nunca
-                // se cacheó (p.ej. primera vez tras reinstalar), construimos un perfil
-                // MÍNIMO desde Firebase Auth (disponible offline) en vez de dar error.
-                val cached = profileCache.load()
-                when {
-                    cached != null -> ProfileUiState.Success(
-                        withPhotoFallback(cached.profile), cached.stats, cached.followers, cached.following,
-                        offline = true, projectCount = cached.stats.projectCount
-                    )
-                    authManager.currentUid() != null -> ProfileUiState.Success(
-                        PrivateProfile(
-                            uid = authManager.currentUid()!!,
-                            email = authManager.currentEmail(),
-                            username = null,
-                            displayName = authManager.currentDisplayName(),
-                            photoUrl = authManager.currentPhotoUrl(),
-                            bio = null, topGrade = null,
-                            isPublic = true, isAdmin = false, isPremium = false
-                        ),
-                        JournalStats(0, 0, 0, 0, null, null, null, emptyList()),
-                        offline = true
-                    )
-                    else -> ProfileUiState.Error(t.toUserMessage())
-                }
-            }
-        }
-    }
-
-    /** Si el perfil del backend no tiene foto, usa la de la cuenta de Google
-     *  (Firebase Auth) para que el avatar propio no salga vacío. */
-    private fun withPhotoFallback(p: PrivateProfile): PrivateProfile =
-        if (p.photoUrl.isNullOrBlank()) p.copy(photoUrl = authManager.currentPhotoUrl()) else p
-
-    fun addBlock(req: CreateJournalRequest, onDone: () -> Unit = {}) {
-        viewModelScope.launch {
+    /** Refresca sin vaciar lo que se ve. Termina cuando ha llegado todo (o ha fallado). */
+    fun load(): Job {
+        if (_uiState.value !is ProfileUiState.Success) saved()?.let { _uiState.value = it }
+        job?.cancel()
+        return viewModelScope.launch {
             try {
-                createJournalEntry(req)
-                // Auto-actualiza el grado máximo del perfil si es mayor que el actual.
-                val cur = _uiState.value as? ProfileUiState.Success
-                val curTop = cur?.profile?.topGrade
-                val newGrade = req.grade
-                if (!newGrade.isNullOrBlank() && gradeRank(newGrade) > gradeRank(curTop)) {
-                    runCatching {
-                        updateMyProfile(com.meteomontana.android.data.api.dto.UpdateProfileRequest(topGrade = newGrade))
-                    }
-                }
-                load()
-                onDone()
-            } catch (_: Throwable) {}
-        }
-    }
-
-    /**
-     * Guarda SOLO el material. Los demas campos van a null y el servidor
-     * conserva los suyos, asi que esta hoja no puede pisar el nombre ni la bio.
-     */
-    fun saveGear(gearJson: String, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching {
-                updateMyProfile(com.meteomontana.android.data.api.dto.UpdateProfileRequest(gearJson = gearJson))
+                _uiState.value = fetch()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = (_uiState.value as? ProfileUiState.Success)?.copy(offline = true) ?: minimal() ?: ProfileUiState.Error(e.toUserMessage())
             }
-            load()
-            onDone()
-        }
+        }.also { job = it }
     }
 
-    /** Devuelve un entero comparable para ordenar grados ("6a"<"6b"<"6c"<"6a+"<"7a"…). */
-    private fun gradeRank(g: String?): Int {
-        if (g.isNullOrBlank()) return -1
-        val s = g.lowercase().trim()
-        val n = s.takeWhile { it.isDigit() }.toIntOrNull() ?: return -1
-        val letter = s.firstOrNull { it.isLetter() }?.let { it - 'a' } ?: 0
-        val plus = if (s.endsWith("+")) 1 else 0
-        return n * 100 + letter * 10 + plus * 5
+    private suspend fun fetch(): ProfileUiState.Success = coroutineScope {
+        val profileD = async { getMyProfile() }
+        val statsD = async { getMyJournalStats() }
+        val profile = profileD.await()
+        val stats = statsD.await()
+        // Si los seguidores no llegan, se conservan los de antes y no se guardan ceros inventados.
+        val follow = try { getFollowStatus(profile.uid) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        if (follow != null) runCatching { profileCache.save(profile, stats, follow.followers, follow.following) }
+        val before = _uiState.value as? ProfileUiState.Success
+        ProfileUiState.Success(withPhoto(profile), stats, follow?.followers ?: before?.followers, follow?.following ?: before?.following)
     }
 
-    fun signOut() {
-        viewModelScope.launch { authManager.signOut() }
+    private fun saved(): ProfileUiState.Success? = runCatching { profileCache.load() }.getOrNull()
+        ?.takeIf { it.profile.uid == authManager.currentUid() }
+        ?.let { ProfileUiState.Success(withPhoto(it.profile), it.stats, it.followers, it.following) }
+
+    /** Sin conexión y sin nada guardado: lo que se sabe de la cuenta con la que se ha entrado. */
+    private fun minimal(): ProfileUiState.Success? = authManager.currentUid()?.let { uid ->
+        ProfileUiState.Success(
+            PrivateProfile(
+                uid = uid, email = authManager.currentEmail(), username = null, displayName = authManager.currentDisplayName(),
+                photoUrl = authManager.currentPhotoUrl(), bio = null, topGrade = null, isPublic = true, isAdmin = false, isPremium = false
+            ), stats = null, offline = true
+        )
     }
 
-    /** Borra la cuenta en el backend (datos + Firebase Auth) y cierra sesión.
-     *  [onDone] se llama al terminar (éxito o no) para volver al login. */
-    fun deleteAccount(onDone: () -> Unit = {}) {
-        viewModelScope.launch {
-            runCatching { deleteMyAccount() }
-            runCatching { authManager.signOut() }
-            onDone()
-        }
-    }
+    /** Sin foto propia, la de la cuenta de Google. */
+    private fun withPhoto(p: PrivateProfile): PrivateProfile = if (p.photoUrl.isNullOrBlank()) p.copy(photoUrl = authManager.currentPhotoUrl()) else p
 }

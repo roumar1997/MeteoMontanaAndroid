@@ -10,7 +10,11 @@ import com.meteomontana.android.ui.navigation.Navigator
 import com.meteomontana.android.ui.screens.meetups.CreateMeetupScreen
 import com.meteomontana.android.ui.screens.meetups.MeetupPrefill
 import com.meteomontana.android.ui.screens.profile.BoardsScreen
-import com.meteomontana.android.ui.screens.profile.GymAscentsScreen
+import com.meteomontana.android.ui.screens.profile.BoardScreen
+import com.meteomontana.android.ui.screens.profile.DiaryOpening
+import com.meteomontana.android.ui.screens.profile.DiaryScreen
+import com.meteomontana.android.ui.screens.profile.DiaryTab
+import com.meteomontana.android.domain.model.gym.BoardKind
 import com.meteomontana.android.ui.screens.profile.GymVisitScreen
 
 /**
@@ -29,29 +33,28 @@ fun NavGraphBuilder.gymRoutes(nav: Navigator) {
             onOpenChat = { gym -> nav.navigate(Destination.GymChat(gymId, gym.name)) }
         )
     }
-    composable(GymNav.TRAINING) { GymTrainingScreen(onBack = nav::back) }
     composable(
         route = GymNav.ASCENTS,
         arguments = listOf(navArgument("uid") { type = NavType.StringType; nullable = true; defaultValue = null })
-    ) { entry ->
-        val uid = entry.arguments?.getString("uid")?.takeIf { it.isNotBlank() }
-        GymAscentsScreen(
-            uid = uid,
-            onBack = nav::back,
-            onOpenBoards = { nav.navigate(Destination.GymBoards(uid)) },
-            onOpenGym = { nav.navigate(Destination.GymVisit(it, uid)) }
-        )
+    ) {
+        DiaryScreen(DiaryOpening(DiaryTab.GYM), nav::back, nav::navigate)
     }
     composable(
         route = GymNav.BOARDS,
         arguments = listOf(navArgument("uid") { type = NavType.StringType; nullable = true; defaultValue = null })
     ) { entry ->
         val uid = entry.arguments?.getString("uid")?.takeIf { it.isNotBlank() }
-        BoardsScreen(
-            uid = uid,
-            onBack = nav::back,
-            onOpenGym = { nav.navigate(Destination.GymVisit(it, uid)) }
+        BoardsScreen(uid, nav::back, nav::navigate)
+    }
+    composable(
+        route = GymNav.BOARD,
+        arguments = listOf(
+            navArgument("kind") { type = NavType.StringType },
+            navArgument("uid") { type = NavType.StringType; nullable = true; defaultValue = null }
         )
+    ) { entry ->
+        val kind = BoardKind.entries.firstOrNull { it.wire == entry.arguments?.getString("kind") } ?: BoardKind.KILTER
+        BoardScreen(kind, entry.arguments?.getString("uid")?.takeIf { it.isNotBlank() }, nav::back)
     }
     composable(
         route = GymNav.VISIT,
@@ -63,8 +66,7 @@ fun NavGraphBuilder.gymRoutes(nav: Navigator) {
         GymVisitScreen(
             uid = entry.arguments?.getString("uid")?.takeIf { it.isNotBlank() },
             gymId = entry.arguments?.getString("gymId")?.toLongOrNull() ?: -1L,
-            onBack = nav::back,
-            onOpenGym = { nav.navigate(Destination.GymDetail(it)) }
+            onBack = nav::back, go = nav::navigate
         )
     }
     gymSocialRoutes(nav)

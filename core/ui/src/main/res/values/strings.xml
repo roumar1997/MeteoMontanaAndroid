@@ -126,7 +126,7 @@
     <string name="guide_done">ENTENDIDO</string>
     <string name="guide_help">AYUDA</string>
     <string name="guides_toggle_title">Explicarme cada pantalla</string>
-    <string name="guides_toggle_hint">Un “?” parpadea la primera vez que entras. Puedes cambiarlo en Ajustes.</string>
+    <string name="guides_toggle_hint">Un “?” parpadea la primera vez que entras.</string>
     <string name="verified">Verificado</string>
     <string name="gear_rope">Cuerda</string>
     <string name="gear_grigri">Gri-gri</string>

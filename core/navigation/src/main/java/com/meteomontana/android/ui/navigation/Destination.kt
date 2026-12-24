@@ -33,6 +33,17 @@ sealed interface Destination {
 
     // ── Perfil y diario ──
     data object EditProfile : Destination { override val route = Routes.EDIT_PROFILE }
+    data object ProfileSettings : Destination { override val route = Routes.PROFILE_SETTINGS }
+    data object ProfileGear : Destination { override val route = Routes.PROFILE_GEAR }
+    data object ProfileTitle : Destination { override val route = Routes.PROFILE_TITLE }
+    data object HomeGym : Destination { override val route = Routes.HOME_GYM }
+    data class ShareProfile(val uid: String) : Destination {
+        override val route get() = Routes.shareProfile(uid)
+    }
+    data object YearGoal : Destination { override val route = Routes.YEAR_GOAL }
+    data class Achievements(val uid: String? = null) : Destination {
+        override val route get() = Routes.achievements(uid)
+    }
     data object WeekendAlert : Destination { override val route = Routes.WEEKEND_ALERT }
     data class JournalEntries(val filter: String? = null, val uid: String? = null) : Destination {
         override val route get() = Routes.journalEntries(filter, uid)
@@ -81,12 +92,14 @@ sealed interface Destination {
     data class GymDetail(val gymId: Long) : Destination {
         override val route get() = GymNav.detail(gymId)
     }
-    data object GymTraining : Destination { override val route = GymNav.TRAINING }
     data class GymAscents(val uid: String? = null) : Destination {
         override val route get() = GymNav.ascents(uid)
     }
     data class GymBoards(val uid: String? = null) : Destination {
         override val route get() = GymNav.boards(uid)
+    }
+    data class GymBoard(val kind: String, val uid: String? = null) : Destination {
+        override val route get() = GymNav.board(kind, uid)
     }
     data class GymVisit(val gymId: Long, val uid: String? = null) : Destination {
         override val route get() = GymNav.visit(gymId, uid)

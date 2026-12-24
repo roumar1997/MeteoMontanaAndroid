@@ -71,9 +71,8 @@ import com.meteomontana.android.ui.theme.scoreColor
 
 /** Foto aérea con el punto ([lat], [lon]) en [center]. Teselas sueltas: no hace falta montar un mapa. */
 @Composable
-internal fun ShareMap(lat: Double, lon: Double, width: Dp, height: Dp, center: DpOffset, modifier: Modifier = Modifier, zoom: Int = 17) {
-    val side = 128.dp
-    val tiles = remember(lat, lon, zoom, width, height, center) {
+internal fun ShareMap(lat: Double, lon: Double, width: Dp, height: Dp, center: DpOffset, modifier: Modifier = Modifier, zoom: Int = 17, side: Dp = 128.dp) {
+    val tiles = remember(lat, lon, zoom, width, height, center, side) {
         val reach = maxOf(center.x, width - center.x, maxOf(center.y, height - center.y))
         MapTiles.around(lat, lon, zoom, (reach * 2 / side).toDouble()).map { it to DpOffset(center.x + side * it.dx.toFloat(), center.y + side * it.dy.toFloat()) }
             .filter { (_, at) -> at.x < width && at.y < height && at.x + side > 0.dp && at.y + side > 0.dp }

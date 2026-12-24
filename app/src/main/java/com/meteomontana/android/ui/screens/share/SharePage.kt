@@ -126,10 +126,13 @@ internal fun ShareImage(
 
 /** Pantalla de compartir: la imagen tal como va a salir, lo que se puede cambiar ([options]) y a dónde mandarla. */
 @Composable
-internal fun SharePage(format: ShareFormat, content: ShareText, onDismiss: () -> Unit, options: @Composable ColumnScope.() -> Unit, card: @Composable () -> Unit) {
+internal fun SharePage(
+    format: ShareFormat, content: ShareText, onDismiss: () -> Unit, options: @Composable ColumnScope.() -> Unit, title: String = stringResource(R.string.fl_share_title),
+    card: @Composable () -> Unit
+) {
     val layer = rememberGraphicsLayer()
     val loads = remember { ShareLoads() }
-    FullPage(stringResource(R.string.fl_share_title), onDismiss) {
+    FullPage(title, onDismiss) {
         CompositionLocalProvider(LocalShareLoads provides loads) { SharePreview(format, layer, card) }
         Spacer(Modifier.height(2.dp))
         options()

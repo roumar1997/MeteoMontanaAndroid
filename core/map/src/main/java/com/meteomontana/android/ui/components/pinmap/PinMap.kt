@@ -40,7 +40,6 @@ import org.maplibre.geojson.Point
 
 private const val SPAIN_LAT = 40.4
 private const val SPAIN_LON = -3.7
-private const val SPAIN_ZOOM = 5.0
 
 /** Media anchura del dedo, en dp: se busca el punto más cercano dentro de ese cuadrado. */
 private const val TOUCH_DP = 20f
@@ -82,7 +81,9 @@ fun PinMap(
 
     SideEffect {
         with(density) {
-            state.paddingPx = intArrayOf(padding.sides.roundToPx(), padding.top.roundToPx() + 16, padding.sides.roundToPx(), padding.bottom.roundToPx() + 16)
+            state.paddingPx = intArrayOf(
+                padding.sides.roundToPx(), (padding.top + padding.breath).roundToPx(), padding.sides.roundToPx(), (padding.bottom + padding.breath).roundToPx()
+            )
         }
     }
     MapViewLifecycleEffect(mapView) { state.map = null; style = null }
@@ -173,13 +174,13 @@ private fun buildMapView(
             isAttributionEnabled = false
         }
         map.cameraPosition = state.savedCamera
-            ?: CameraPosition.Builder().target(LatLng(SPAIN_LAT, SPAIN_LON)).zoom(SPAIN_ZOOM).build()
+            ?: CameraPosition.Builder().target(LatLng(SPAIN_LAT, SPAIN_LON)).zoom(START_ZOOM).build()
         // Cada dibujo se crea cuando hace falta por primera vez: con 190 escuelas, solo los que están a la vista.
         addOnStyleImageMissingListener { key ->
             val style = map.style ?: return@addOnStyleImageMissingListener
             paint(key)?.let { style.addImage(key, it) }
         }
-        map.addOnCameraIdleListener { state.savedCamera = map.cameraPosition; onIdle() }
+        map.addOnCameraIdleListener { state.savedCamera = map.cameraPosition; state.zoom = map.cameraPosition.zoom; onIdle() }
         map.addOnMapClickListener { onTap(map, it); true }
         state.map = map
     }
