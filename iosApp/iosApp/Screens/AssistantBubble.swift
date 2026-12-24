@@ -73,8 +73,8 @@ struct AssistantBubble: View {
             if request != nil { open = false }
         }
         .background(
-            EmptyView().sheet(isPresented: $showMeetup) {
-                CreateMeetupView(onCreated: { _ in showMeetup = false }, prefill: meetupPrefill)
+            EmptyView().fullScreenCover(isPresented: $showMeetup) {
+                MeetupCreation(prefill: meetupPrefill)
             }
         )
         .sheet(isPresented: $open, onDismiss: openPendingTarget) {

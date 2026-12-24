@@ -14,7 +14,7 @@ struct GroupChatHeader: View {
         let gym = vm.meetup?.gymId != nil
         let tint = gym ? [Color(hex: 0x3B6FD6), Color(hex: 0x7A45C4)] : [Color(hex: 0x1FA84E), Color(hex: 0x1F7F8C)]
         let people = vm.members.isEmpty ? vm.memberNames.count + 1 : vm.members.count
-        let day = vm.meetup?.days.first.map { detailFormatDayMonth($0) }
+        let day = vm.meetup?.days.first.map { MeetupDays.label($0) }
         let subtitle = [day, LP("chat_header_people", people)].compactMap { $0 }.joined(separator: " · ")
         ChatTopBar(title: vm.groupName, onBack: onBack, onTitleClick: vm.meetupId != nil ? onOpenMeetup : nil, avatar: {
             Circle().fill(LinearGradient(colors: tint, startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 44, height: 44)

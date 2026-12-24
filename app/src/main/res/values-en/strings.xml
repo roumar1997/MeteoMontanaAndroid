@@ -666,7 +666,7 @@
     <string name="mw_summary">Summary</string>
     <string name="mw_privacy_open_sub">Anyone on Cumbre</string>
     <string name="mw_privacy_followers_sub">People you follow</string>
-    <string name="mw_privacy_women_sub">Women and non-binary people only</string>
+    <string name="mw_privacy_women_sub">Only profiles whose gender is Woman</string>
     <string name="mw_photo_add">Add a photo (optional)</string>
     <string name="mw_photo_change">Change photo</string>
     <string name="mw_name_label">Name (optional)</string>

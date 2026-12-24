@@ -79,7 +79,7 @@ final class GroupChatVM: ObservableObject {
                 self.members = mems
                 self.discipline = m.discipline
                 self.myGearJson = mems.first(where: { $0.uid == self.me })?.gearJson
-                let gear = totalGearSummary(mems)
+                let gear = totalGearSummary(mems, discipline: m.discipline, gym: m.isGymMeetup)
                 self.gearSummary = gear.isEmpty ? nil : gear
                 // Enlace de invitación al grupo (los miembros pueden invitar).
                 if let link = try? await AppDependencies.shared.container.meetupApi
@@ -169,7 +169,7 @@ final class GroupChatVM: ObservableObject {
                 self.members = mems
                 self.discipline = updated.discipline
                 self.myGearJson = mems.first(where: { $0.uid == self.me })?.gearJson
-                let gear = totalGearSummary(mems)
+                let gear = totalGearSummary(mems, discipline: updated.discipline, gym: updated.isGymMeetup)
                 self.gearSummary = gear.isEmpty ? nil : gear
             }
         }
@@ -278,9 +278,6 @@ struct GroupChatView: View {
                 members: vm.members, myUid: vm.me
             ) { json in
                 vm.updateMyGear(json)
-                showEditGear = false
-            } onCancel: {
-                showEditGear = false
             }
         }
     }

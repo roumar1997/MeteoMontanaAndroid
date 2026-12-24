@@ -725,7 +725,7 @@
     <string name="mw_summary">Resumen</string>
     <string name="mw_privacy_open_sub">Cualquiera de Cumbre</string>
     <string name="mw_privacy_followers_sub">Gente a la que sigues</string>
-    <string name="mw_privacy_women_sub">Solo mujeres y personas no binarias</string>
+    <string name="mw_privacy_women_sub">Solo perfiles con género Mujer</string>
     <string name="mw_photo_add">Añadir foto (opcional)</string>
     <string name="mw_photo_change">Cambiar foto</string>
     <string name="mw_name_label">Nombre (opcional)</string>

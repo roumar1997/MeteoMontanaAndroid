@@ -1,0 +1,145 @@
+import CoreLocation
+import Shared
+import SwiftUI
+
+/// Lo que se abre encima de la lista.
+enum MeetupSheet: Identifiable, Equatable {
+    case create, alert, filters, help
+    case detail(String)
+    var id: String {
+        switch self {
+        case .create: return "create"
+        case .alert: return "alert"
+        case .filters: return "filters"
+        case .help: return "help"
+        case .detail(let id): return "detail_\(id)"
+        }
+    }
+}
+
+/// Quedadas: el mapa detrás y las tarjetas encima. Gemela de `MeetupsScreen.kt`.
+struct MeetupsView: View {
+    @StateObject private var vm = MeetupsViewModel()
+    @StateObject private var tray = MapTrayState()
+    @StateObject private var map = PinMapState()
+    @State private var selected: String?
+    @State private var sheet: MeetupSheet?
+
+    var body: some View {
+        let shown = vm.shown
+        let listing = vm.listing
+        let places = listing.places(meetups: shown)
+        let count = trayCount(loading: vm.loading && vm.meetups.isEmpty, failed: vm.failed && vm.meetups.isEmpty) {
+            shown.isEmpty ? L("fl_meetups_none") : LP("fl_meetups", shown.count)
+        }
+        let me = vm.me.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+        MapTrayScaffold(state: tray, onRefresh: { await Task { await vm.load() }.value }) { insets in
+            PinMap(pins: places.map(pin), paint: PinImages.paint, state: map, user: me,
+                   frame: tray.measured ? trayFrame(places.map { GeoSpot(lat: $0.spot.lat, lon: $0.spot.lon) }, lat: vm.me?.lat, lon: vm.me?.lon) : nil,
+                   frameKey: "\(vm.me != nil)|\(places.map(\.id).sorted())", padding: PinMapPadding(top: insets.top, bottom: insets.bottom)) { id in
+                selected = id
+                guard let i = shown.firstIndex(where: { listing.placeId(m: $0) == id }) else { return }
+                tray.ensureRow(i)
+                tray.reveal(shown[i].id)
+            }
+        } mapControls: { collapsed in
+            TrayMapControls(tray: tray, map: map, lat: vm.me?.lat, lon: vm.me?.lon, collapsed: collapsed) { Task { await vm.refreshLocation() } }
+        } header: {
+            header(shown.count)
+        } controls: {
+            HStack(spacing: 6) {
+                FloatingSegmented(segments: [
+                    FloatingSegment(MeetupPlaceKind.all, L("meetups_place_all")), FloatingSegment(MeetupPlaceKind.rock, L("meetups_place_rock")),
+                    FloatingSegment(MeetupPlaceKind.gym, L("meetups_place_gym"))
+                ], selected: vm.kind) { vm.kind = $0; selected = nil }
+                FloatingRoundButton(icon: "slider.horizontal.3", label: L("fl_filters"), count: vm.activeFilters) { sheet = .filters }.guideTarget("meetups.filters")
+            }
+        } miniBar: {
+            FloatingMiniBar(title: count, subtitle: next(shown)) { tray.mapOnly = false }
+        } rows: {
+            TrayCountPill(text: count, tray: tray, map: map)
+            if shown.isEmpty { placeholder } else {
+                ForEach(shown.prefix(tray.visibleRows), id: \.id) { m in
+                    MeetupCard(meetup: vm.withMyGear(m), distanceKm: listing.distanceKm(m: m, from: vm.me)?.doubleValue,
+                               highlighted: listing.placeId(m: m) == selected, score: { vm.score(m, $0) }) { sheet = .detail(m.id) }
+                        .trayAnchor(m.id).trayCard()
+                }
+            }
+        }
+        .guideHost("meetups")
+        .onTabReselect(.meetups) { tray.scrollToTop() }
+        .sheet(item: only(pages: false), content: sheetView)
+        .fullScreenCover(item: only(pages: true), content: sheetView)
+        // Los avisos, crear y la ficha cambian lo que se ve aquí: al volver, la campana y la lista tienen que decir la verdad.
+        .onChange(of: sheet) { _, s in if s == nil { Task { await vm.load(quiet: true); await vm.refreshAlert() } } }
+        .onChange(of: "\(vm.kind)|\(vm.activeFilters)|\(vm.schoolId ?? "")") { _, _ in tray.resetRows() }
+        .onAppear { Task { await vm.load(quiet: true); await vm.refreshAlert() } }
+        .task(id: shown.map(\.id)) { await vm.loadScores(shown) }
+    }
+
+    /// Los filtros y la ayuda suben desde abajo; lo demás son páginas enteras.
+    private func only(pages: Bool) -> Binding<MeetupSheet?> {
+        Binding(get: { sheet.flatMap { ($0 == .filters || $0 == .help) == pages ? nil : $0 } }, set: { sheet = $0 })
+    }
+
+    private func pin(_ p: MeetupPlace) -> MapPin {
+        let on = p.id == selected
+        return MapPin(id: p.id, lat: p.spot.lat, lon: p.spot.lon, image: PinKey.meetups(p.meetups.count, gym: p.isGym, selected: on), order: on ? 1 : 0)
+    }
+
+    /// «La próxima: Zarzalejo, Jue 24».
+    private func next(_ shown: [Meetup]) -> String {
+        let first = { (m: Meetup) in m.days.min() ?? m.lastDay }
+        guard let m = shown.min(by: { first($0) < first($1) }) else { return L("meetups_screen_v2_crea_una_para_quedar_a") }
+        return L("fl_meetups_next", m.placeName ?? m.schoolName ?? m.name, MeetupDays.label(first(m)))
+    }
+
+    private func header(_ count: Int) -> some View {
+        FloatingHeader {
+            HStack(spacing: 6) {
+                Text(L("meetups_title")).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+                if count > 0 { MutedText("\(count)") }
+            }
+            .padding(.leading, 13).frame(maxWidth: .infinity, alignment: .leading)
+            FloatingHeaderIcon(icon: "arrow.clockwise", label: L("meetups_screen_v2_recargar")) { Task { await vm.load() } }.frame(width: 40)
+            FloatingHeaderIcon(icon: vm.alertOn ? "bell" : "bell.slash", label: L("meetups_screen_v2_configurar_alertas"), tint: vm.alertOn ? Cumbre.terra : Cumbre.ink2) {
+                sheet = .alert
+            }
+            .frame(width: 40).guideTarget("meetups.alert")
+            FloatingHeaderIcon(icon: "questionmark.circle", label: L("Ayuda")) { if !GuideStore.shared.start("meetups") { sheet = .help } }
+                .frame(width: 40).guidePulse("meetups")
+            FloatingAction(label: L("fl_meetups_create"), icon: "plus") { sheet = .create }.guideTarget("meetups.create")
+        }
+    }
+
+    /// Sin nada que enseñar: cargando, sin red, sin quedadas o ninguna con esos filtros.
+    @ViewBuilder private var placeholder: some View {
+        if vm.loading {
+            ForEach(0..<3, id: \.self) { _ in SkeletonCard().shimmer().floatingCard().trayCard() }
+        } else if vm.failed {
+            MessageCard(title: L(vm.offline ? "meetups_offline" : "meetups_screen_v2_no_se_pudo_cargar"), action: L("common_retry")) { Task { await vm.load() } }.trayCard()
+        } else if vm.activeFilters > 0 || vm.kind != .all {
+            MessageCard(title: L("meetups_empty_filters"), action: L("fl_filters_clear")) { vm.kind = .all; vm.clearFilters() }.trayCard()
+        } else {
+            MessageCard(title: L("meetups_empty"), text: L("meetups_screen_v2_crea_una_para_quedar_a"), action: L("meetups_create")) { sheet = .create }.trayCard()
+        }
+    }
+
+    @ViewBuilder private func sheetView(_ s: MeetupSheet) -> some View {
+        switch s {
+        case .create:
+            NavigationStack {
+                CreateMeetupView { id in
+                    // Recién creada, se enseña: ahí está el botón de invitar.
+                    sheet = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sheet = .detail(id) }
+                }
+            }
+        case .detail(let id): NavigationStack { MeetupDetailView(meetupId: id) }
+        case .alert: MeetupAlertPage()
+        case .filters: MeetupsFilterSheet(vm: vm)
+        case .help: HelpSheet(topicKey: "meetups")
+        }
+    }
+}

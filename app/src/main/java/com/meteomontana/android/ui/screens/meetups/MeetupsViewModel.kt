@@ -374,8 +374,9 @@ class MeetupsViewModel @Inject constructor(
     val uploadingPhoto = _uploadingPhoto.asStateFlow()
 
     /** Sube una foto para la quedada (temporal: usa "new" como ID; el backend usará la URL tal cual). */
-    fun uploadMeetupPhoto(uri: String, onResult: (String?) -> Unit) {
+    fun uploadMeetupPhoto(uri: String, onResult: (String) -> Unit) {
         _uploadingPhoto.value = true
+        _createError.value = null
         viewModelScope.launch {
             try {
                 // readImageCompressed HORNEA la rotación EXIF en los píxeles; antes
@@ -384,8 +385,11 @@ class MeetupsViewModel @Inject constructor(
                     com.meteomontana.android.domain.model.FileRef(uri))
                 val url = photoUploader.uploadMeetupPhoto(bytes, "image/jpeg", "new_${System.currentTimeMillis()}")
                 onResult(url)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
-                onResult(null)
+                // La que hubiera se queda, y se dice: antes se borraba sin avisar.
+                _createError.value = AppText.get(R.string.feed_photo_failed)
             } finally {
                 _uploadingPhoto.value = false
             }
@@ -517,7 +521,8 @@ class MeetupsViewModel @Inject constructor(
         val relation = prefs.getString("relation", null)
         val privacy = prefs.getString("privacy", null)
         val distRaw = prefs.getInt("maxDistanceKm", -1)
-        val dist = if (!prefs.contains("maxDistanceKm")) 25 else if (distRaw > 0) distRaw else null
+        // Sin elegir nada, todas: un límite puesto de serie escondía quedadas sin decirlo.
+        val dist = distRaw.takeIf { it > 0 }
         val discipline = prefs.getString("discipline", null)
         return MeetupsUiState(
             filterRelation = relation,

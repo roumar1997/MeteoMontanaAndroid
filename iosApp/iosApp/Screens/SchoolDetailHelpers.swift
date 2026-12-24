@@ -59,6 +59,11 @@ struct SectionTitle: View {
 
 // MARK: - Helpers
 
+/// Abre el mapa del móvil con el camino hasta ese punto.
+func openDirections(lat: Double, lon: Double) {
+    if let url = URL(string: "https://www.google.com/maps/dir/?api=1&destination=\(lat),\(lon)") { UIApplication.shared.open(url) }
+}
+
 /// La hoja de compartir del sistema, encima de lo que haya abierto.
 @MainActor
 func shareItems(_ items: [Any]) {

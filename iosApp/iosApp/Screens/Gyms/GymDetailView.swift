@@ -136,11 +136,13 @@ struct GymDetailView: View {
             if let gym = vm.gym { GymTrainSheet(gym: gym, dateLabel: L("gym_train_today_label", GymDates.todayLong())) }
         })
         .sheet(item: $web) { link in SafariSheet(url: link.url).ignoresSafeArea() }
-        .sheet(item: $meetupPlace) { place in
-            CreateMeetupView(onCreated: { id in
-                meetupPlace = nil
-                openMeetupId = id
-            }, gym: place)
+        .fullScreenCover(item: $meetupPlace) { place in
+            NavigationStack {
+                CreateMeetupView(onCreated: { id in
+                    meetupPlace = nil
+                    openMeetupId = id
+                }, gym: place)
+            }
         }
         .navigationDestination(isPresented: $chatOpen) {
             if let gym = vm.gym { PlaceChatView(gymId: gym.id, gymName: gym.name) }
