@@ -277,7 +277,7 @@ struct SchoolDetailView: View {
     }
 
     /// «Ver en el mapa» desde la guía: la señala sin abrirla.
-    private func showOnMap(_ blockId: String) {
+    func showOnMap(_ blockId: String) {
         guard let b = data.blocks.first(where: { $0.id == blockId }) else { return }
         select(.map)
         if stage == .full { stage = .hours }

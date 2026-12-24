@@ -95,9 +95,8 @@ struct OfflineSchoolView: View {
         .navigationTitle(snapshot?.school.name ?? L("Offline"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedDay) { d in DayDetailView(day: d, allHours: snapshot?.forecast?.hours ?? []) }
-        .sheet(item: $selectedBlock) { b in
-            BlockInfoSheet(block: b, sectors: blocks.filter { $0.type.uppercased() == "ZONE" },
-                           schoolName: snapshot?.school.name)
+        .fullScreenCover(item: $selectedBlock) { b in
+            StonePage(block: b, school: snapshot?.school.name, rock: snapshot?.school.rockType, sector: blocks.first { $0.id == b.sectorBlockId }?.name)
         }
         .task { await load() }
     }

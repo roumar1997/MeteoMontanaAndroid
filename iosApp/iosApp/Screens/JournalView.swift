@@ -39,7 +39,7 @@ final class JournalViewModel: ObservableObject {
         if let st = try? await getMyStats.invoke() { stats = st }
         let calc = JournalStatsCalculator.shared
         // Un grado doble ("6b+/6c") cuenta para los DOS chips.
-        availableGrades = Set(entries.flatMap { gradeParts($0.grade) })
+        availableGrades = Set(entries.flatMap { GradeVotes.shared.parts(grade: $0.grade) })
             .sorted { calc.gradeRank(grade: $0) > calc.gradeRank(grade: $1) }
         regroup()
         loading = false

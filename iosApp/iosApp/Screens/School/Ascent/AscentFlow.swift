@@ -45,8 +45,12 @@ final class AscentFlow: ObservableObject {
 
     private var container: IosDependencyContainer { AppDependencies.shared.container }
 
-    func loadJournal() async {
-        if let fresh = try? await container.getMyJournal.invoke() { journal = fresh }
+    /// true si ha llegado el diario del servidor.
+    @discardableResult
+    func loadJournal() async -> Bool {
+        guard let fresh = try? await container.getMyJournal.invoke() else { return false }
+        journal = fresh
+        return true
     }
 
     /// El último ascenso apuntado de esa línea.

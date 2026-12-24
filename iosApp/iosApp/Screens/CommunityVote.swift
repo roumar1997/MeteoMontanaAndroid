@@ -5,8 +5,6 @@ import Shared
 /// Regla de diseño (DESIGN.md): todo lo VOTABLE lleva el mismo lenguaje —
 /// chip con borde DISCONTINUO terra + ▾. Se aprende una vez.
 
-let ASPECTS = Aspect.shared.ALL
-
 /// Chip pulsable con borde discontinuo terra + ▾.
 struct VotableChip: View {
     let text: String
@@ -37,8 +35,6 @@ final class CommunityVoteStore: ObservableObject {
     @Published var grade: GradeSummary? = nil
     /// Lo justo de cada vía para pintar su pastilla de grado sin abrir la hoja: nº de votos y si la altura parte la opinión.
     @Published var gradeBadges: [String: GradeBadge] = [:]
-    /// Votos de grado por vía (lineId → total), para enseñar "N votos" junto al grado sin abrir la hoja.
-    var gradeCounts: [String: Int] { gradeBadges.mapValues { $0.count } }
     /// Mi altura (más o menos de 1,70 m), privada; nil = todavía no la he elegido.
     @Published var myHeight: HeightGroup? = nil
 
@@ -86,8 +82,6 @@ final class CommunityVoteStore: ObservableObject {
         }
     }
 
-    private func total(_ g: GradeSummary) -> Int { g.votes.values.reduce(0) { $0 + $1.intValue } }
-
     /// El grupo de altura que manda el servidor (TALL | SHORT | NONE) como valor Swift.
     private static func height(from raw: String?) -> HeightGroup? {
         switch raw {
@@ -101,7 +95,7 @@ final class CommunityVoteStore: ObservableObject {
     nonisolated static func badge(_ g: GradeSummary) -> GradeBadge {
         GradeBadge(
             count: g.votes.values.reduce(0) { $0 + $1.intValue },
-            split: g.heightSplit.map { GradeSplitInfo(tall: $0.tallGrade, short: $0.shortGrade) })
+            split: g.heightSplit.map { GradeSplitInfo(tall: $0.tallGrade, short: $0.shortGrade) }, mine: g.myVote)
     }
 
     /// Mi altura guardada (para saber si hay que pedirla al votar).
@@ -187,7 +181,7 @@ struct VoteBars: View {
             ForEach(ordered, id: \.option) { option, count in
                 let barColor = gradeColored ? GradeColor.chip(option) : Cumbre.terra
                 HStack(spacing: 8) {
-                    Text(option).font(Cumbre.mono(12, .bold))
+                    Text(gradeColored ? option.uppercased() : aspectLabel(option)).font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(option == highlight ? Cumbre.terra : Cumbre.ink)
                         .frame(width: ordered.contains { $0.option.contains("/") } ? 64 : 38, alignment: .leading)
                     GeometryReader { geo in
@@ -208,234 +202,45 @@ struct VoteBars: View {
     }
 }
 
-/// Hoja de votar ORIENTACIÓN (C2).
+/// Hacia dónde mira la piedra (o una de sus fotos) y cuándo le da el sol.
 struct OrientationVoteSheet: View {
     @ObservedObject var store: CommunityVoteStore
     let blockId: String
     let photoIndex: Int?
-    @Environment(\.dismiss) private var dismiss
-    /// Paso fino (2º): aquí se lee el número de grados, no basta con los 15º
-    /// del cono de dirección del mapa.
-    @StateObject private var brujula = HeadingProvider(stepDegrees: 2)
+    /// Paso fino (2º): aquí se lee el número de grados, no basta con los 15º del cono de dirección del mapa.
+    @StateObject private var compass = HeadingProvider(stepDegrees: 2)
 
     var body: some View {
         let summary = store.summaryFor(photoIndex)
-        VStack(alignment: .leading, spacing: 10) {
-            Text("¿HACIA DÓNDE MIRA ESTA PARED?")
-                .font(Cumbre.mono(11, .bold)).tracking(1).foregroundStyle(Cumbre.terra)
-            Text("Vota la comunidad; se muestra la más votada. Un voto por persona — puedes cambiarlo.")
-                .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
-            if let s = summary, !s.votes.isEmpty {
-                VoteBars(
-                    votes: s.votes.mapValues { $0.intValue },
-                    highlight: s.consensus, myVote: s.myVote)
-            } else {
-                Text("Sin votos todavía. ¡Sé el primero!")
-                    .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
-            }
-            // Brújula: INFORMA, no decide. Estando en la roca dice hacia dónde
-            // miras; el punto cardinal lo eliges tú tocando su chip, porque la
-            // brújula del móvil se descalibra con facilidad.
-            if let rumbo = brujula.heading {
-                VStack(spacing: 4) {
-                    CompassDial(headingDegrees: Double(rumbo))
-                        .frame(width: 120, height: 120)
-                    Text(L("Estás mirando al %@ · %@", aspectLabel(Aspect.shared.fromDegrees(degrees: Float(rumbo))),
-                           Aspect.shared.degreesLabel(degrees: Float(rumbo))))
-                        .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
+        FloatingSheet(title: L("fl_faces_to"), subtitle: photoIndex.map { L("fl_photo_number", $0 + 1) }) {
+            VStack(spacing: 10) {
+                if let summary, !summary.votes.isEmpty {
+                    VoteBars(votes: summary.votes.mapValues { $0.intValue }, highlight: summary.consensus, myVote: summary.myVote)
                 }
-                .frame(maxWidth: .infinity)
-            }
-            let cols = [GridItem(.adaptive(minimum: 56), spacing: 6)]
-            LazyVGrid(columns: cols, spacing: 6) {
-                ForEach(ASPECTS, id: \.self) { a in
-                    let selected = summary?.myVote == a
-                    Button {
-                        Task { await store.voteOrientation(blockId: blockId, photoIndex: photoIndex, aspect: a) }
-                    } label: {
-                        Text(aspectLabel(a) + (selected ? " ✓" : ""))
-                            .font(Cumbre.mono(11, .bold))
-                            .foregroundStyle(selected ? .white : Cumbre.ink)
-                            .frame(maxWidth: .infinity).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 6)
-                                .fill(selected ? Cumbre.terra : Cumbre.paper))
-                            .overlay(RoundedRectangle(cornerRadius: 6)
-                                .stroke(selected ? Cumbre.terra : Cumbre.rule, lineWidth: 1))
+                // La brújula informa, no decide: la del móvil se descalibra con facilidad, así que el rumbo lo elige la persona.
+                if let heading = compass.heading {
+                    VStack(spacing: 4) {
+                        CompassDial(headingDegrees: Double(heading)).frame(width: 120, height: 120)
+                        Text(L("community_vote_ui_v2_estas_mirando_al", aspectLabel(Aspect.shared.fromDegrees(degrees: Float(heading))),
+                               Aspect.shared.degreesLabel(degrees: Float(heading))))
+                            .font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
                     }
-                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 8) {
+                    ForEach(Aspect.shared.ALL, id: \.self) { a in
+                        ChoicePill(aspectLabel(a), summary?.myVote == a, wide: true) {
+                            Task { await store.voteOrientation(blockId: blockId, photoIndex: photoIndex, aspect: a) }
+                        }
+                    }
                 }
             }
-            Button("CERRAR") { dismiss() }
-                .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.terra)
-                .frame(maxWidth: .infinity).padding(.top, 6)
+            .padding(.top, 8)
+            if let sun = store.sunByPhoto[photoIndex ?? -1], !sun.hours.isEmpty { SunStripView(sun: sun).padding(.top, 14) }
         }
-        .padding(16)
-        .presentationDetents([.large])
         // La brújula solo mientras la hoja está abierta: el sensor gasta batería.
-        .onAppear { brujula.start() }
-        .onDisappear { brujula.stop() }
-    }
-}
-
-/// Hoja de votar GRADO (C5).
-struct GradeVoteSheet: View {
-    @ObservedObject var store: CommunityVoteStore
-    let lineId: String
-    let canVote: Bool
-    @Environment(\.dismiss) private var dismiss
-    /// "Cambiar" mi altura: vuelve a enseñar las tres opciones.
-    @State private var changingHeight = false
-    /// Lo que has elegido pero AÚN NO has guardado: pulsar grados solo lo cambia, el voto se guarda con GUARDAR.
-    @State private var draft: String? = nil
-    @State private var edited = false
-    @State private var saving = false
-
-    /// El voto que se enseña marcado: tu borrador si has tocado algo, y si no el que ya tienes guardado.
-    private func shownVote(_ s: GradeSummary) -> String? { edited ? draft : s.myVote }
-
-    private let suffixes = ["a", "a+", "b", "b+", "c", "c+"]
-
-    /// Todos los grados en orden (4a, 4a+, ... 8c+): sirve para saber cuáles son contiguos.
-    private var allGrades: [String] {
-        ["4", "5", "6", "7", "8"].flatMap { n in suffixes.map { n + $0 } }
-    }
-
-    /// Qué voto queda al pulsar [g]: si ya está elegido, se quita de un voto doble (queda el otro); si es el contiguo
-    /// del grado elegido, el voto pasa a ser el PAR (6b/6b+, de menor a mayor); si no, es el nuevo voto.
-    private func nextVote(tapping g: String, current: String?) -> String {
-        nextGradeVote(tapping: g, current: current) ?? g
-    }
-
-    var body: some View {
-        ScrollView {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("¿QUÉ GRADO LE DAS?")
-                .font(Cumbre.mono(11, .bold)).tracking(1).foregroundStyle(Cumbre.terra)
-            Text(canVote
-                 ? L("El grado que se muestra es el consenso (con 3+ votos). El del equipador queda como referencia.")
-                 : L("Solo puede votar quien la tiene en su diario (pruébala o encadénala primero)."))
-                .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
-            if let s = store.grade {
-                if s.heightSplit != nil {
-                    Text(L("Opinión repartida según la altura"))
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.terra)
-                        .padding(8).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Cumbre.terraBg).clipShape(RoundedRectangle(cornerRadius: 8))
-                }
-                if HeightVoteGroups.hasHeightData(s) {
-                    HeightVoteGroups(summary: s)
-                } else if !s.votes.isEmpty {
-                    VoteBars(votes: s.votes.mapValues { $0.intValue },
-                             highlight: s.displayedGrade, myVote: s.myVote, gradeColored: true)
-                }
-                HStack {
-                    Text("Mostrado").font(.system(size: 12)).foregroundStyle(Cumbre.ink)
-                    Spacer()
-                    Text((s.displayedGrade ?? "—") +
-                         ((s.setterGrade != nil && s.setterGrade != s.displayedGrade)
-                          ? L("  ·  equipador: %@", s.setterGrade!) : ""))
-                        .font(Cumbre.mono(12, .bold)).foregroundStyle(Cumbre.terra)
-                }
-                .padding(10)
-                .background(Cumbre.terraBg)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                if canVote {
-                    // La altura se pide UNA vez, aquí mismo: hasta que se elige, los grados están apagados.
-                    if store.myHeight == nil || changingHeight {
-                        HeightPromptCard(selected: store.myHeight) { group in
-                            Task { await store.setMyHeight(group); changingHeight = false }
-                        }
-                    } else if let mine = store.myHeight {
-                        HStack {
-                            Text(L("Tu altura: %@", heightLabel(mine))).font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Cumbre.ink)
-                            Spacer()
-                            Button(L("Cambiar")) { changingHeight = true }
-                                .font(.system(size: 12)).foregroundStyle(Cumbre.terra)
-                        }
-                        .padding(10).background(Cumbre.paper)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Cumbre.rule, lineWidth: 1))
-                    }
-                    Text("TU VOTO").font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink3)
-                    if store.myHeight == nil {
-                        Text(L("Elige tu altura para votar")).font(.system(size: 12)).foregroundStyle(Cumbre.terra)
-                    }
-                    Text(L("Pulsa un grado. Si dudas entre dos, pulsa también el de al lado."))
-                        .font(.system(size: 11)).foregroundStyle(Cumbre.ink3)
-                    ForEach(["4", "5", "6", "7", "8"], id: \.self) { n in
-                        HStack(spacing: 6) {
-                            ForEach(suffixes, id: \.self) { suf in
-                                let g = n + suf
-                                let selected = gradeParts(shownVote(s)).contains(g)
-                                let style = GradeColor.chipStyle(g)
-                                let accent = style.dark ? Cumbre.ink : style.stroke
-                                Button {
-                                    // Solo se elige: el voto no se guarda hasta pulsar GUARDAR.
-                                    draft = nextVote(tapping: g, current: shownVote(s))
-                                    edited = true
-                                } label: {
-                                    // Cada grado con SU color; el elegido (o los DOS, si dudas) va relleno.
-                                    Text(g).font(Cumbre.mono(11, .bold))
-                                        .foregroundStyle(selected ? (style.dark ? Color.black : Color.white) : accent)
-                                        .frame(maxWidth: .infinity).padding(.vertical, 7)
-                                        .background(RoundedRectangle(cornerRadius: 6)
-                                            .fill(selected ? GradeColor.chip(g) : Cumbre.paper))
-                                        .overlay(RoundedRectangle(cornerRadius: 6)
-                                            .stroke(selected && !style.dark ? Color.clear : accent, lineWidth: 1))
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(store.myHeight == nil)
-                                .opacity(store.myHeight == nil ? 0.38 : 1)
-                            }
-                        }
-                    }
-                    // GUARDAR: se activa cuando hay una elección nueva distinta de la ya guardada.
-                    let canSave = store.myHeight != nil && edited && draft != nil && draft != s.myVote && !saving
-                    Button {
-                        guard let vote = draft else { return }
-                        saving = true
-                        Task {
-                            let ok = await store.voteGrade(lineId: lineId, grade: vote)
-                            saving = false
-                            if ok { dismiss() }
-                        }
-                    } label: {
-                        Text(L("GUARDAR")).font(Cumbre.mono(12, .bold)).foregroundStyle(.white)
-                            .frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(Capsule().fill(Cumbre.terra))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canSave)
-                    .opacity(canSave ? 1 : 0.38)
-                    if s.myVote != nil, store.myHeight != nil {
-                        Button {
-                            Task {
-                                await store.removeGrade(lineId: lineId)
-                                edited = false
-                                draft = nil
-                            }
-                        } label: {
-                            Text(L("QUITAR MI VOTO")).font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.terra)
-                                .frame(maxWidth: .infinity).padding(.vertical, 10)
-                                .overlay(Capsule().stroke(Cumbre.terra, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            } else {
-                SkeletonList(count: 4, dividers: false) {
-                    HStack(spacing: 10) { Bone(width: 44, height: 14); Bone(height: 14); Bone(width: 28, height: 14) }.padding(.vertical, 6)
-                }
-            }
-            Button("CERRAR") { dismiss() }
-                .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.terra)
-                .frame(maxWidth: .infinity).padding(.top, 6)
-        }
-        .padding(16)
-        }
-        // A pantalla completa: GUARDAR, QUITAR MI VOTO y CERRAR tienen que verse siempre sin arrastrar la hoja.
-        .presentationDetents([.large])
+        .onAppear { compass.start() }
+        .onDisappear { compass.stop() }
     }
 }
 
@@ -451,10 +256,9 @@ struct SunStripView: View {
             VStack(alignment: .leading, spacing: 4) {
                 // N1: titulo + leyenda en la MISMA fila (aprovechar espacio).
                 HStack {
-                    Text("SOL EN ESTA PARED · HOY")
-                        .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink3)
+                    Text(L("community_vote_ui_sol_en_esta_pared")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                     Spacer()
-                    legend(sunColor, L("Sol")); legend(shadeColor, L("Sombra"))
+                    legend(sunColor, L("w_sun")); legend(shadeColor, L("w_shade"))
                 }
                 HStack(spacing: 2) {
                     ForEach(Array(sun.hours.enumerated()), id: \.offset) { _, h in
@@ -462,7 +266,7 @@ struct SunStripView: View {
                             RoundedRectangle(cornerRadius: 4)
                                 .fill(h.inSun ? sunColor : shadeColor)
                                 .frame(height: 18)
-                            Text(hourLabel(h.time)).font(.system(size: 8))
+                            Text(hourLabel(h.time)).font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.7)
                                 .foregroundStyle(Cumbre.ink3)
                         }
                     }
@@ -479,7 +283,13 @@ struct SunStripView: View {
     private func legend(_ color: Color, _ label: String) -> some View {
         HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 9, height: 9)
-            Text(label).font(.system(size: 10)).foregroundStyle(Cumbre.ink3)
+            Text(label).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
         }
     }
+}
+
+/// Qué foto se está votando (nil = la piedra entera).
+struct OrientationTarget: Identifiable {
+    let id = UUID()
+    let photoIndex: Int?
 }

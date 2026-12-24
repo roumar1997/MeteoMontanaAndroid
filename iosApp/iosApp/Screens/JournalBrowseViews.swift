@@ -295,7 +295,7 @@ struct JournalBlocksListView: View {
     }
     private var availableGrades: [String] {
         let calc = JournalStatsCalculator.shared
-        return Set(byDiscipline.flatMap { gradeParts($0.grade) })
+        return Set(byDiscipline.flatMap { GradeVotes.shared.parts(grade: $0.grade) })
             .sorted { calc.gradeRank(grade: $0) > calc.gradeRank(grade: $1) }
     }
     var body: some View {

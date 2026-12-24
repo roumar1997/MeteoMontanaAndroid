@@ -10,7 +10,8 @@ struct SchoolDetailSheets: ViewModifier {
     func body(content: Content) -> some View {
         let s = screen
         content
-            .sheet(item: s.$sheet, onDismiss: { s.guide.refreshJournal(schoolId: s.school.id) }) { which in s.sheetContent(which) }
+            .sheet(item: s.sheets(stone: false)) { which in s.sheetContent(which) }
+            .fullScreenCover(item: s.sheets(stone: true), onDismiss: { s.guide.refreshJournal(schoolId: s.school.id) }) { which in s.sheetContent(which) }
             .sheet(isPresented: s.$finder.showSheet) {
                 SchoolPhotoSheet(finder: s.finder, schoolName: s.school.name) { lineId in
                     s.finder.cancel()
@@ -39,6 +40,12 @@ extension SchoolDetailView {
 
     /// Una hoja no puede abrirse mientras se cierra otra.
     func after(_ what: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: what) }
+
+    /// La ficha de la piedra tapa la pantalla entera; lo demás sube desde abajo.
+    fileprivate func sheets(stone: Bool) -> Binding<SchoolSheet?> {
+        func mine(_ s: SchoolSheet) -> Bool { if case .stone = s { return stone } else { return !stone } }
+        return Binding(get: { sheet.flatMap { mine($0) ? $0 : nil } }, set: { next in if next != nil || sheet.map(mine) == true { sheet = next } })
+    }
 
     private func swap(_ next: SchoolSheet) { sheet = nil; after { sheet = next } }
 
@@ -100,11 +107,11 @@ extension SchoolDetailView {
                              approach: approaches.approach(to: b.id), state: map, onFollow: { a in follow(a) },
                              admin: data.isAdmin ? PlaceAdmin(onMove: { startMoving(b) }, onEdit: { swap(.manage(b)) }, onDelete: { swap(.delete(b)) }) : nil)
         case .stone(let b, let line):
-            BlockInfoSheet(block: fresh(b), sectors: sectors, schoolName: school.name, highlightVia: line,
-                           onEditLines: { swap(.editLines(b)) }, onAssignSector: { swap(.assignSector(b)) },
-                           onDelete: data.isAdmin ? { sheet = nil; delete(b) } : nil,
-                           onRateLine: { lineId, stars in rate(b, lineId, stars) },
-                           gradeMatchingLineIds: guide.stoneFilter.picksLines ? Set(b.lines.filter { guide.stoneFilter.matches(block: b, line: $0) }.map(\.id)) : nil)
+            StonePage(block: fresh(b), school: school.name, rock: school.rockType, sector: sectors.first { $0.id == fresh(b).sectorBlockId }?.name, openLine: line,
+                      matching: guide.stoneFilter.picksLines ? Set(b.lines.filter { guide.stoneFilter.matches(block: b, line: $0) }.map(\.id)) : nil,
+                      host: StoneHost(onEdit: { swap(.editLines(b)) }, onSector: sectors.isEmpty ? nil : { swap(.assignSector(b)) },
+                                      onDelete: data.isAdmin ? { sheet = nil; delete(b) } : nil,
+                                      onShowOnMap: { sheet = nil; after { showOnMap(b.id) } }, onRated: { Task { await reloadStones() } }))
         case .editLines(let b):
             EditLinesSheet(block: fresh(b), schoolId: school.id, focusVia: nil, contextMarkers: contextMarkers) { ok in finished(ok) }
         case .assignSector(let b):
@@ -128,16 +135,6 @@ extension SchoolDetailView {
     private func delete(_ b: Block) {
         Task {
             await reporting(L("error_unknown")) { try await container.deleteBlock.invoke(blockId: b.id) }
-            await reloadStones()
-        }
-    }
-
-    private func rate(_ b: Block, _ lineId: String, _ stars: Int) {
-        Task {
-            await reporting(L("error_unknown")) {
-                if stars == 0 { _ = try await container.rateLine.unrate(blockId: b.id, lineId: lineId) }
-                else { _ = try await container.rateLine.rate(blockId: b.id, lineId: lineId, stars: Int32(stars)) }
-            }
             await reloadStones()
         }
     }

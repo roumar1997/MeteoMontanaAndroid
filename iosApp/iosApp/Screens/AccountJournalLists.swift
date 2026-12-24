@@ -87,7 +87,7 @@ struct AccountBlocksList: View {
     /// Grados presentes, de mas duro a mas facil.
     private var availableGrades: [String] {
         let calc = JournalStatsCalculator.shared
-        return Set(entries.flatMap { gradeParts(gradeOf($0)) })
+        return Set(entries.flatMap { GradeVotes.shared.parts(grade: gradeOf($0)) })
             .sorted { calc.gradeRank(grade: $0) > calc.gradeRank(grade: $1) }
     }
 

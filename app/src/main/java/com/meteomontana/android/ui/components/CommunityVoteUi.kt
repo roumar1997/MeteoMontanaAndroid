@@ -36,7 +36,9 @@ import com.meteomontana.android.ui.components.floating.ChoicePill
  * [barColor] = el color de cada opción (los grados llevan el suyo, como en la app); null = terracota.
  */
 @Composable
-internal fun VoteBars(votes: Map<String, Int>, highlight: String?, myVote: String?, barColor: ((String) -> Color)? = null) {
+internal fun VoteBars(
+    votes: Map<String, Int>, highlight: String?, myVote: String?, label: (String) -> String = String::uppercase, barColor: ((String) -> Color)? = null
+) {
     val max = (votes.values.maxOrNull() ?: 1).coerceAtLeast(1)
     com.meteomontana.android.domain.usecase.community.VoteOrdering.ordered(votes).forEach { (option, count) ->
         val color = barColor?.invoke(option) ?: Terra
@@ -46,7 +48,7 @@ internal fun VoteBars(votes: Map<String, Int>, highlight: String?, myVote: Strin
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                option,
+                label(option),
                 fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 color = if (option == highlight) Terra else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.widthIn(min = 38.dp)
@@ -70,7 +72,7 @@ internal fun VoteBars(votes: Map<String, Int>, highlight: String?, myVote: Strin
 @Composable
 fun OrientationVoteContent(summary: OrientationSummary?, onVote: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (summary != null && summary.votes.isNotEmpty()) VoteBars(summary.votes, summary.consensus, summary.myVote)
+        if (summary != null && summary.votes.isNotEmpty()) VoteBars(summary.votes, summary.consensus, summary.myVote, label = CatalogLabels::aspect)
         // La brújula informa, no decide: la del móvil se descalibra con facilidad, así que el rumbo lo elige la persona.
         rememberDeviceHeading(stepDegrees = 2f)?.let { heading ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {

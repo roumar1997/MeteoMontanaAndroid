@@ -67,14 +67,16 @@ struct ChoicePill: View {
     let label: String
     let selected: Bool
     let action: () -> Void
-    init(_ label: String, _ selected: Bool, action: @escaping () -> Void) {
-        self.label = label; self.selected = selected; self.action = action
+    /// Ocupa todo su hueco (en filas de pastillas iguales).
+    var wide = false
+    init(_ label: String, _ selected: Bool, wide: Bool = false, action: @escaping () -> Void) {
+        self.label = label; self.selected = selected; self.wide = wide; self.action = action
     }
     var body: some View {
         Button(action: action) {
             Text(label).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 .foregroundStyle(selected ? .white : Cumbre.ink2)
-                .padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 36)
+                .padding(.horizontal, wide ? 6 : 14).padding(.vertical, 8).frame(maxWidth: wide ? .infinity : nil, minHeight: 36)
                 .background(selected ? Cumbre.terraFill : Cumbre.paper, in: Capsule()).contentShape(Capsule())
         }
         .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
