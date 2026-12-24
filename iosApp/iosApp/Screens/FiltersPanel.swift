@@ -71,12 +71,3 @@ struct FiltersPanel<Content: View>: View {
         )
     }
 }
-
-/// Todo como de base: 50 km, cualquier estilo y roca, todas las escuelas, sin grado ni orientación, por cercanía.
-@MainActor func resetSchoolFilters(_ vm: SchoolListViewModel, _ explore: ExploreLinesViewModel) {
-    vm.maxDistanceKm = 50
-    vm.style = nil
-    vm.rock = nil
-    vm.showMode = .all
-    explore.clearAll()
-}
