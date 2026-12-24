@@ -12,6 +12,8 @@ BASELINE=config/oversized-baseline.txt
 
 files() { git ls-files 'app/src/main/*.kt' 'core/*/src/*.kt' 'feature/*/src/*.kt' 'build-logic/*.kt' 'shared/src/*.kt' 'iosApp/*.swift'; }
 count() { wc -l < "$1" | tr -d ' '; }
+# "líneas fichero" de todos, de una vez: con un proceso por fichero tardaba más de 40 s en Windows. Los borrados sin commit no cuentan.
+counts() { files | while IFS= read -r f; do [[ -f "$f" ]] && printf '%s\0' "$f"; done | xargs -0 awk 'FNR == 1 && NR > 1 { print n, f } { n = FNR; f = FILENAME } END { if (f) print n, f }'; }
 
 # --shrink: reescribe la lista con lo que queda por encima de 600 y su tamaño ACTUAL (solo puede bajar; no añade nada nuevo).
 if [[ "${1:-}" == "--shrink" ]]; then
@@ -25,7 +27,7 @@ if [[ "${1:-}" == "--shrink" ]]; then
 fi
 
 if [[ "${1:-}" == "--list" ]]; then
-  files | while read -r f; do n=$(count "$f"); (( n > LIMIT )) && echo "$n $f"; done | sort -rn
+  counts | awk -v limit="$LIMIT" '$1 > limit' | sort -rn
   exit 0
 fi
 
@@ -33,8 +35,7 @@ declare -A allowed=()
 while read -r n f; do [[ -z "${n:-}" || "$n" == \#* ]] && continue; allowed["$f"]=$n; done < "$BASELINE"
 
 fail=0
-while read -r f; do
-  n=$(count "$f")
+while read -r n f; do
   if [[ -n "${allowed[$f]:-}" ]]; then
     if (( n > allowed[$f] )); then
       echo "❌ $f ha CRECIDO: $n líneas (antes ${allowed[$f]}). Pártelo en vez de añadirle más."; fail=1
@@ -44,7 +45,7 @@ while read -r f; do
   elif (( n > LIMIT )); then
     echo "❌ $f tiene $n líneas (límite $LIMIT). Pártelo por responsabilidades (ARCHITECTURE.md §2)."; fail=1
   fi
-done < <(files)
+done < <(counts)
 
 for f in "${!allowed[@]}"; do
   [[ -f "$f" ]] || { echo "❌ $f ya no existe: quítalo de $BASELINE."; fail=1; }
