@@ -6,8 +6,8 @@ import com.meteomontana.android.domain.model.PrivateProfile
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateMyProfileUseCase
 import com.meteomontana.android.ui.screens.profile.EditProfileViewModel
-import com.meteomontana.android.ui.screens.profile.Gender
-import com.meteomontana.android.ui.screens.profile.ProfileForm
+import com.meteomontana.android.domain.usecase.profile.Gender
+import com.meteomontana.android.domain.usecase.profile.ProfileForm
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.slot

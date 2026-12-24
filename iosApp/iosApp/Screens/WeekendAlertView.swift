@@ -1,267 +1,166 @@
 import SwiftUI
 import Shared
 
-// Alerta de tiempo — réplica de WeekendAlertScreen.kt. Configura una alerta que
-// compara hasta 3 escuelas (o las mejores en un radio) para los días elegidos.
-// Persiste en /api/me/weekend-alert. (El push lo manda el backend a tus tokens
-// FCM; en iOS el envío llegará cuando exista el bridge de FCM.)
-
-private let DAY_LABELS = ["L", "M", "X", "J", "V", "S", "D"]   // ISO 1..7
-private let HOUR_OPTIONS = [7, 8, 9, 10, 20, 21]
-private let RADIUS_OPTIONS = [25, 50, 100, 150, 200]
-
+/// Avisos del tiempo. Qué se puede elegir y qué falta para guardar vive en `WeekendAlertRules` (shared).
 @MainActor
 final class WeekendAlertViewModel: ObservableObject {
-    @Published var loading = true
-    @Published var enabled = false
-    @Published var alertDays: Set<Int> = [5, 6, 7]
-    @Published var notifyDay = 4
-    @Published var notifyHour = 20
-    @Published var nearby = false
-    @Published var radiusKm = 50
-    @Published var selected: [School] = []
-    @Published var query = ""
-    @Published var suggestions: [School] = []
-    @Published var optimalEnabled = false
-    @Published var optimalThreshold = 70
-    @Published var saving = false
-    @Published var savedOk = false
-    @Published var error: String?
-
-    private let container = AppDependencies.shared.container
-    private let bridge = AppDependencies.shared.locationBridge
-    private var catalog: [School] = []
+    @Published private(set) var loading = true
+    /// Sin saber lo que hay guardado no se enseña nada: guardar encima lo borraría.
+    @Published private(set) var error: String?
+    @Published private(set) var alert: WeekendAlert?
+    /// nil = este servidor todavía no tiene estos avisos: no se ofrecen.
+    @Published private(set) var schools: SchoolAlerts?
+    @Published private(set) var names: [String: String] = [:]
+    @Published private(set) var saving = false
+    @Published private(set) var saved = false
+    @Published var failure: String?
+    private var savedSchools: SchoolAlerts?
+    private let c = AppDependencies.shared.container
 
     func load() async {
         loading = true
-        catalog = (try? await container.getSchools.invoke(
-            region: nil, style: nil, rockType: nil, lat: nil, lon: nil, radioKm: nil)) ?? []
-        if let dto = try? await container.getWeekendAlert.invoke() {
-            enabled = dto.enabled
-            notifyDay = Int(dto.notifyDay)
-            notifyHour = Int(dto.notifyHour)
-            let days = dto.alertDays.map { Int($0.intValue) }
-            alertDays = Set(days.isEmpty ? [5, 6, 7] : days)
-            nearby = dto.mode.caseInsensitiveCompare("NEARBY") == .orderedSame
-            radiusKm = dto.radiusKm.map { Int($0.intValue) } ?? 50
-            let byId = Dictionary(catalog.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-            selected = dto.schoolIds.compactMap { byId[$0] }
-            optimalEnabled = dto.optimalEnabled?.boolValue ?? false
-            optimalThreshold = dto.optimalThreshold.map { Int($0.intValue) } ?? 70
+        error = nil
+        do {
+            alert = try await c.getWeekendAlert.invoke()
+            savedSchools = (try? await c.getSchoolAlerts.invoke()) ?? nil
+            schools = savedSchools
+            loading = false
+        } catch {
+            self.error = ErrorPresenter.friendly(error)
+            loading = false
+            return
         }
-        loading = false
+        // Los nombres son un adorno: sin ellos las escuelas elegidas siguen elegidas.
+        var catalog = (try? await c.cachedSchools?.load()) ?? []
+        if catalog.isEmpty { catalog = (try? await c.getSchools.invoke(region: nil, style: nil, rockType: nil, lat: nil, lon: nil, radioKm: nil)) ?? [] }
+        names = Dictionary(catalog.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
     }
 
-    func search(_ q: String) {
-        query = q
-        let needle = q.trimmingCharacters(in: .whitespaces).lowercased()
-        guard needle.count >= 2 else { suggestions = []; return }
-        suggestions = catalog
-            .filter { $0.name.lowercased().contains(needle) }
-            .filter { c in !selected.contains { $0.id == c.id } }
-            .prefix(5).map { $0 }
-    }
+    func edit(_ change: (WeekendAlert) -> WeekendAlert) { alert = alert.map(change) }
+    func editSchools(dry: Bool? = nil, wind: Bool? = nil) { schools = schools.map { SchoolAlerts(dry: dry ?? $0.dry, wind: wind ?? $0.wind) } }
 
     func add(_ s: School) {
-        guard selected.count < 3 else { return }
-        selected.append(s); query = ""; suggestions = []; savedOk = false
-    }
-    func remove(_ id: String) { selected.removeAll { $0.id == id }; savedOk = false }
-    func toggleDay(_ d: Int) {
-        if alertDays.contains(d) { alertDays.remove(d) } else { alertDays.insert(d) }
-        savedOk = false; error = nil
+        names[s.id] = s.name
+        edit { WeekendAlertRules.shared.add(alert: $0, id: s.id) }
     }
 
     func save() async {
-        if enabled && !nearby && selected.isEmpty { error = L("Elige al menos una escuela"); return }
-        if enabled && alertDays.isEmpty { error = L("Elige al menos un día a comparar"); return }
-        saving = true; error = nil
+        guard let alert, !saving else { return }
+        switch WeekendAlertRules.shared.missing(alert: alert) {
+        case .school: failure = L("weekend_alert_screen_v4_elige_al_menos_una_escuela"); return
+        case .day: failure = L("weekend_alert_screen_v4_elige_al_menos_un_dia"); return
+        default: break
+        }
+        saving = true
+        failure = nil
         defer { saving = false }
-
-        var lat: Double?; var lon: Double?
-        if nearby {
-            if let loc = try? await container.locationProvider?.current() { lat = loc.lat; lon = loc.lon }
-            if lat == nil {
-                error = L("No pudimos obtener tu ubicación — concede el permiso e inténtalo de nuevo")
-                return
-            }
+        let here = WeekendAlertRules.shared.isNearby(alert: alert) ? (try? await c.locationProvider?.current()) ?? nil : nil
+        guard let ready = WeekendAlertRules.shared.toSend(alert: alert, lat: here.map { KotlinDouble(double: $0.lat) }, lon: here.map { KotlinDouble(double: $0.lon) }) else {
+            failure = L("weekend_alert_screen_v4_no_pudimos_obtener_tu_ubicacion")
+            return
         }
-        let dto = WeekendAlert(
-            enabled: enabled,
-            notifyDay: Int32(notifyDay),
-            notifyHour: Int32(notifyHour),
-            schoolIds: nearby ? [] : selected.map { $0.id },
-            mode: nearby ? "NEARBY" : "SCHOOLS",
-            radiusKm: nearby ? KotlinInt(int: Int32(radiusKm)) : nil,
-            lat: lat.map { KotlinDouble(double: $0) },
-            lon: lon.map { KotlinDouble(double: $0) },
-            alertDays: alertDays.sorted().map { KotlinInt(int: Int32($0)) },
-            optimalEnabled: KotlinBoolean(bool: optimalEnabled),
-            optimalThreshold: KotlinInt(int: Int32(optimalThreshold))
-        )
-        if (try? await container.updateWeekendAlert.invoke(alert: dto)) != nil {
-            savedOk = true
-        } else {
-            error = L("No se pudo guardar. Revisa la conexión.")
-        }
+        do {
+            _ = try await c.updateWeekendAlert.invoke(alert: ready)
+            if let schools, schools != savedSchools { savedSchools = try await c.updateSchoolAlerts.invoke(alerts: schools) }
+            saved = true
+        } catch { failure = ErrorPresenter.friendly(error) }
     }
-
-    func requestLocation() { bridge.requestPermission() }
 }
 
+/// Alerta de tiempo: qué avisos quiero y, al encender cada uno, cómo. Gemela de `WeekendAlertScreen.kt`.
 struct WeekendAlertView: View {
     @StateObject private var vm = WeekendAlertViewModel()
+    @State private var picking = false
     @Environment(\.dismiss) private var dismiss
+    private let rules = WeekendAlertRules.shared
 
     var body: some View {
-        Group {
-            if vm.loading {
-                SkeletonList(count: 6) { SkeletonRow() }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            } else {
-                form
-            }
+        FullPage(title: L("weekend_alert_screen_v2_alerta_de_tiempo"), onClose: { dismiss() }) { EmptyView() } content: {
+            if let a = vm.alert { choices(a) } else { LoadNotice(loading: vm.loading, error: vm.error) { await vm.load() } }
+        } footer: {
+            if vm.alert != nil { WideButton(L(vm.saving ? "ac_saving" : "ac_save"), enabled: !vm.saving) { Task { await vm.save() } } }
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .navigationTitle(NSLocalizedString("profile_weather_alert", comment: ""))
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await vm.load() }
-        .onChange(of: vm.savedOk) { _, ok in
-            if ok { Task { try? await Task.sleep(nanoseconds: 600_000_000); dismiss() } }
-        }
+        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .task { if vm.alert == nil { await vm.load() } }
+        .onChange(of: vm.saved) { _, saved in if saved { dismiss() } }
+        .sheet(isPresented: $picking) { SchoolPickerSheet { vm.add($0) } }
+        .failureSheet($vm.failure)
     }
 
-    private var form: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("Te enviamos una notificación comparando hasta 3 escuelas para los días que elijas de la próxima semana: nota global, desglose por día y aviso de lluvia.")
-                    .font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
-
-                toggleRow(L("ACTIVADA"), isOn: $vm.enabled)
-
-                section(L("DÍAS A COMPARAR")) {
-                    HStack(spacing: 6) {
-                        ForEach(1...7, id: \.self) { iso in
-                            chip(DAY_LABELS[iso - 1], selected: vm.alertDays.contains(iso)) { vm.toggleDay(iso) }
-                        }
-                    }
-                }
-
-                section(L("MODO")) {
-                    HStack(spacing: 8) {
-                        chip(L("MIS ESCUELAS"), selected: !vm.nearby) { vm.nearby = false; vm.savedOk = false }
-                        chip(L("POR CERCANÍA"), selected: vm.nearby) { vm.nearby = true; vm.savedOk = false }
-                    }
-                }
-
-                if vm.nearby {
-                    section(L("RADIO")) {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
-                                ForEach(RADIUS_OPTIONS, id: \.self) { km in
-                                    chip("\(km) km", selected: vm.radiusKm == km) { vm.radiusKm = km; vm.savedOk = false }
-                                }
-                            }
-                        }
-                        Button("Activar ubicación") { vm.requestLocation() }
-                            .font(Cumbre.mono(11)).foregroundStyle(Cumbre.terra)
-                    }
-                } else {
-                    schoolPicker
-                }
-
-                section(L("DÍA DE AVISO")) {
-                    HStack(spacing: 6) {
-                        ForEach(1...7, id: \.self) { iso in
-                            chip(DAY_LABELS[iso - 1], selected: vm.notifyDay == iso) { vm.notifyDay = iso; vm.savedOk = false }
-                        }
-                    }
-                }
-                section(L("HORA DE AVISO")) {
-                    HStack(spacing: 6) {
-                        ForEach(HOUR_OPTIONS, id: \.self) { h in
-                            chip("\(h):00", selected: vm.notifyHour == h) { vm.notifyHour = h; vm.savedOk = false }
-                        }
-                    }
-                }
-
-                Divider().overlay(Cumbre.rule)
-                toggleRow(L("VENTANA ÓPTIMA HOY"), isOn: $vm.optimalEnabled)
-                Text("Aviso si hoy hay una buena franja en tus favoritas.")
-                    .font(Cumbre.mono(10)).foregroundStyle(Cumbre.ink3)
-                if vm.optimalEnabled {
-                    HStack(spacing: 6) {
-                        ForEach([60, 70, 80], id: \.self) { t in
-                            chip("≥ \(t)", selected: vm.optimalThreshold == t) { vm.optimalThreshold = t; vm.savedOk = false }
-                        }
-                    }
-                }
-
-                if let e = vm.error { Text(e).font(.system(size: 13)).foregroundStyle(Cumbre.bad) }
-
-                Button { Task { await vm.save() } } label: {
-                    HStack {
-                        if vm.saving { ProgressView().tint(.white) }
-                        Text(vm.savedOk ? L("GUARDADO ✓") : L("GUARDAR")).font(Cumbre.mono(13, .bold)).tracking(0.8)
-                    }
-                    .foregroundStyle(.white).padding(.vertical, 14).frame(maxWidth: .infinity)
-                    .background(vm.savedOk ? Cumbre.ok : Cumbre.terra)
-                }
-                .buttonStyle(.plain).disabled(vm.saving)
-            }
-            .padding(16)
+    @ViewBuilder private func choices(_ a: WeekendAlert) -> some View {
+        let optimal = a.optimalEnabled?.boolValue == true
+        PageNote(L("ac_alerts_note"))
+        PageCard {
+            SwitchRow(L("ac_weekend"), L("ac_weekend_note"), a.enabled) { on in vm.edit { $0.with(enabled: on) } }
+            if a.enabled { weekend(a) }
         }
-    }
-
-    private var schoolPicker: some View {
-        section(L("ESCUELAS (máx 3)")) {
-            ForEach(vm.selected, id: \.id) { s in
-                HStack {
-                    Text(s.name).font(.system(size: 14)).foregroundStyle(Cumbre.ink)
-                    Spacer()
-                    Button { vm.remove(s.id) } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(Cumbre.ink3)
-                    }.buttonStyle(.plain)
-                }
-                .padding(.vertical, 4)
+        PageCard {
+            SwitchRow(L("ac_today"), L("ac_today_note"), optimal) { on in vm.edit { $0.with(optimalEnabled: on) } }
+            if optimal {
+                FieldLabel(L("ac_threshold"))
+                options(rules.THRESHOLDS.map { $0.intValue }, a.optimalThreshold?.intValue ?? Int(rules.DEFAULT_THRESHOLD), { "\($0)" }) { t in vm.edit { $0.with(optimalThreshold: t) } }
             }
-            if vm.selected.count < 3 {
-                TextField(NSLocalizedString("create_meetup_school_search", comment: ""), text: Binding(get: { vm.query }, set: { vm.search($0) }))
-                    .font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                    .autocorrectionDisabled()
-                    .padding(10).background(Cumbre.paper).overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
-                ForEach(vm.suggestions, id: \.id) { s in
-                    Button { vm.add(s) } label: {
-                        Text(s.name).font(.system(size: 14)).foregroundStyle(Cumbre.ink2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 6)
-                    }.buttonStyle(.plain)
-                }
+        }
+        if let s = vm.schools {
+            PageCard {
+                SwitchRow(L("ac_dry"), L("ac_dry_note"), s.dry) { vm.editSchools(dry: $0) }
+                RowRule()
+                SwitchRow(L("ac_wind"), L("ac_wind_note"), s.wind) { vm.editSchools(wind: $0) }
             }
         }
     }
 
-    private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).eyebrow()
-            content()
+    /// Qué días comparo, cuándo me avisan y entre qué escuelas.
+    @ViewBuilder private func weekend(_ a: WeekendAlert) -> some View {
+        let nearby = rules.isNearby(alert: a)
+        let days = a.alertDays.map { $0.intValue }
+        FieldLabel(L("ac_days"))
+        week({ days.contains($0) }) { d in vm.edit { rules.toggleDay(alert: $0, day: Int32(d)) } }
+        FieldLabel(L("ac_notify_day"))
+        week({ $0 == Int(a.notifyDay) }) { d in vm.edit { $0.with(notifyDay: d) } }
+        FieldLabel(L("ac_notify_hour"))
+        options(rules.hours(alert: a).map { $0.intValue }, Int(a.notifyHour), { "\($0):00" }) { h in vm.edit { $0.with(notifyHour: h) } }
+        FieldLabel(L("ac_compare"))
+        options([false, true], nearby, { L($0 ? "ac_nearby" : "ac_my_schools") }) { on in vm.edit { rules.setNearby(alert: $0, on: on) } }
+        if nearby {
+            FieldLabel(L("ac_radius"))
+            options(rules.RADII.map { $0.intValue }, a.radiusKm?.intValue ?? Int(rules.DEFAULT_RADIUS), { "\($0) km" }) { km in vm.edit { $0.with(radiusKm: km) } }
+            SheetNote(L("weekend_alert_screen_v2_compararemos_las_3_mejores_escuelas"))
+        } else {
+            FieldLabel(L("ac_schools_max", Int(rules.MAX_SCHOOLS)))
+            FlowLayoutView(spacing: 6) {
+                ForEach(a.schoolIds, id: \.self) { id in
+                    FloatingPill(vm.names[id] ?? id, active: true, trailing: "xmark") { vm.edit { rules.remove(alert: $0, id: id) } }
+                }
+                if a.schoolIds.count < Int(rules.MAX_SCHOOLS) { FloatingPill(L("ac_add_school"), leading: "plus") { picking = true } }
+            }
         }
     }
 
-    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        HStack {
-            Text(title).eyebrow()
-            Spacer()
-            Toggle("", isOn: isOn).labelsHidden().tint(Cumbre.terra)
+    /// La semana entera en una fila, de lunes (1) a domingo (7).
+    private func week(_ selected: @escaping (Int) -> Bool, _ onDay: @escaping (Int) -> Void) -> some View {
+        let names = CalendarLabels.weekdaysShortSunFirst()
+        return HStack(spacing: 5) {
+            ForEach(1...7, id: \.self) { d in
+                let name = names[d % 7]
+                ChoicePill(dayLetter(d), selected(d), wide: true) { onDay(d) }.accessibilityLabel(name)
+            }
         }
     }
 
-    private func chip(_ t: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(t).font(Cumbre.mono(11, .bold)).tracking(0.4)
-                .foregroundStyle(selected ? .white : Cumbre.ink2)
-                .padding(.horizontal, 11).padding(.vertical, 7)
-                .background(selected ? Cumbre.terra : Cumbre.paper)
-                .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
-        }.buttonStyle(.plain)
+    /// La misma inicial que en el resto de la app (en español, X para el miércoles).
+    private func dayLetter(_ day: Int) -> String { DayLetters.shared.of(iso: "2024-01-0\(day)", lang: LanguageManager.shared.effectiveCode) }
+
+    private func options<T: Hashable>(_ all: [T], _ selected: T, _ label: @escaping (T) -> String, _ onSelect: @escaping (T) -> Void) -> some View {
+        FlowLayoutView(spacing: 6) { ForEach(all, id: \.self) { o in ChoicePill(label(o), o == selected) { onSelect(o) } } }
+    }
+}
+
+private extension WeekendAlert {
+    func with(enabled: Bool? = nil, notifyDay: Int? = nil, notifyHour: Int? = nil, radiusKm: Int? = nil, optimalEnabled: Bool? = nil, optimalThreshold: Int? = nil) -> WeekendAlert {
+        WeekendAlert(enabled: enabled ?? self.enabled, notifyDay: notifyDay.map { Int32($0) } ?? self.notifyDay, notifyHour: notifyHour.map { Int32($0) } ?? self.notifyHour,
+                     schoolIds: schoolIds, mode: mode, radiusKm: radiusKm.map { KotlinInt(int: Int32($0)) } ?? self.radiusKm, lat: lat, lon: lon, alertDays: alertDays,
+                     optimalEnabled: optimalEnabled.map { KotlinBoolean(bool: $0) } ?? self.optimalEnabled,
+                     optimalThreshold: optimalThreshold.map { KotlinInt(int: Int32($0)) } ?? self.optimalThreshold)
     }
 }

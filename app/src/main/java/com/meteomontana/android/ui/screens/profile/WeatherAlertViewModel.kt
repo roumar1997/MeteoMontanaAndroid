@@ -12,6 +12,7 @@ import com.meteomontana.android.domain.usecase.profile.GetSchoolAlertsUseCase
 import com.meteomontana.android.domain.usecase.profile.GetWeekendAlertUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateSchoolAlertsUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateWeekendAlertUseCase
+import com.meteomontana.android.domain.usecase.profile.WeekendAlertRules
 import com.meteomontana.android.domain.usecase.schools.SchoolLinesExplorer
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.util.toUserMessage
@@ -37,15 +38,7 @@ data class WeatherAlertState(
     val saved: Boolean = false,
     val failure: String? = null
 ) {
-    val nearby: Boolean get() = alert?.mode.equals(NEARBY, ignoreCase = true)
-
-    companion object {
-        const val NEARBY = "NEARBY"
-        const val SCHOOLS = "SCHOOLS"
-        const val MAX_SCHOOLS = 3
-        const val DEFAULT_RADIUS = 50
-        const val DEFAULT_THRESHOLD = 70
-    }
+    val nearby: Boolean get() = WeekendAlertRules.isNearby(alert)
 }
 
 /** Avisos del tiempo: comparar escuelas para el fin de semana, buen rato hoy, vuelve a estar seca y mucho viento. */
@@ -87,11 +80,9 @@ class WeatherAlertViewModel @Inject constructor(
 
     fun editSchools(change: SchoolAlerts.() -> SchoolAlerts) = _state.update { it.copy(schools = it.schools?.change()) }
 
-    fun toggleDay(day: Int) = edit { copy(alertDays = if (day in alertDays) alertDays - day else (alertDays + day).sorted()) }
+    fun toggleDay(day: Int) = edit { WeekendAlertRules.toggleDay(this, day) }
 
-    fun setNearby(on: Boolean) = edit {
-        if (on) copy(mode = WeatherAlertState.NEARBY, radiusKm = radiusKm ?: WeatherAlertState.DEFAULT_RADIUS) else copy(mode = WeatherAlertState.SCHOOLS)
-    }
+    fun setNearby(on: Boolean) = edit { WeekendAlertRules.setNearby(this, on) }
 
     fun search(query: String) {
         val q = SchoolLinesExplorer.fold(query)
@@ -101,26 +92,24 @@ class WeatherAlertViewModel @Inject constructor(
 
     fun add(id: String) {
         _state.update { it.copy(results = emptyList()) }
-        edit { if (schoolIds.size >= WeatherAlertState.MAX_SCHOOLS || id in schoolIds) this else copy(schoolIds = schoolIds + id) }
+        edit { WeekendAlertRules.add(this, id) }
     }
 
-    fun remove(id: String) = edit { copy(schoolIds = schoolIds - id) }
+    fun remove(id: String) = edit { WeekendAlertRules.remove(this, id) }
 
     fun save() {
         val alert = _state.value.alert ?: return
         if (_state.value.saving) return
-        val nearby = _state.value.nearby
-        val missing = when {
-            !alert.enabled -> null
-            !nearby && alert.schoolIds.isEmpty() -> R.string.weekend_alert_screen_v4_elige_al_menos_una_escuela
-            alert.alertDays.isEmpty() -> R.string.weekend_alert_screen_v4_elige_al_menos_un_dia
-            else -> null
+        val missing = when (WeekendAlertRules.missing(alert)) {
+            WeekendAlertRules.Missing.SCHOOL -> R.string.weekend_alert_screen_v4_elige_al_menos_una_escuela
+            WeekendAlertRules.Missing.DAY -> R.string.weekend_alert_screen_v4_elige_al_menos_un_dia
+            null -> null
         }
         if (missing != null) return _state.update { it.copy(failure = AppText.get(missing)) }
         _state.update { it.copy(saving = true, failure = null) }
         viewModelScope.launch {
             try {
-                val placed = if (nearby) alert.fromHere() else alert.copy(radiusKm = null, lat = null, lon = null)
+                val placed = alert.ready()
                 if (placed == null) {
                     _state.update { it.copy(saving = false, failure = AppText.get(R.string.weekend_alert_screen_v4_no_pudimos_obtener_tu_ubicacion)) }
                     return@launch
@@ -136,12 +125,10 @@ class WeatherAlertViewModel @Inject constructor(
         }
     }
 
-    /** Por cercanía se mide desde donde estoy al guardar; sin GPS vale el último sitio, y sin ninguno no se puede. */
-    private suspend fun WeekendAlert.fromHere(): WeekendAlert? {
-        val here = attempt { location.current() }
-        val lat = here?.lat ?: lat
-        val lon = here?.lon ?: lon
-        return if (lat == null || lon == null) null else copy(lat = lat, lon = lon)
+    /** Por cercanía se mide desde donde estoy; null = no se sabe dónde. */
+    private suspend fun WeekendAlert.ready(): WeekendAlert? {
+        val here = if (WeekendAlertRules.isNearby(this)) attempt { location.current() } else null
+        return WeekendAlertRules.toSend(this, here?.lat, here?.lon)
     }
 
     fun dismissFailure() = _state.update { it.copy(failure = null) }

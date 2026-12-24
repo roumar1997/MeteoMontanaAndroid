@@ -18,6 +18,18 @@ enum PinKey {
     static func gym(_ kind: GymKind, selected: Bool, label: String? = nil) -> String {
         join(["gym", kind == .municipal ? "m" : (kind == .free ? "f" : "g"), "\(selected)", label ?? ""])
     }
+    /// Una o varias escuelas del mapa del perfil: cuántos ascensos, el grado más duro y el nombre a un lado.
+    static func bubble(_ count: Int, grade: String?, size: Double, side: BubbleLabelSide, label: String) -> String {
+        let at: String
+        switch side {
+        case .below: at = "below"
+        case .above: at = "above"
+        case .right: at = "right"
+        case .left: at = "left"
+        default: at = "none"
+        }
+        return join(["bubble", "\(count)", grade ?? "", "\(size)", at, label])
+    }
     static func meetups(_ count: Int, gym: Bool, selected: Bool) -> String { join(["meetups", "\(count)", "\(gym)", "\(selected)"]) }
 }
 
@@ -38,7 +50,35 @@ enum PinImages {
         case "lines" where p.count == 4: return filled(p[1], scoreColor(Int(p[2])), p[3] == "true")
         case "gym" where p.count == 4: return gym(p[1], selected: p[2] == "true", label: p[3].isEmpty ? nil : p[3])
         case "meetups" where p.count == 4: return meetups(p[1], gym: p[2] == "true", selected: p[3] == "true")
+        case "bubble" where p.count == 6: return bubble(p[1], grade: p[2].isEmpty ? nil : p[2], size: CGFloat(Double(p[3]) ?? 30), side: p[4], name: p[5])
         default: return nil
+        }
+    }
+
+    /// El lienzo es simétrico: así el centro del dibujo cae siempre en la escuela.
+    private static func bubble(_ count: String, grade: String?, size: CGFloat, side: String, name: String) -> UIImage {
+        let edge: CGFloat = 6, room: CGFloat = 15, r = size / 2
+        let nameWidth = side == "none" ? 0 : (name as NSString).size(withAttributes: [.font: font(11.5)]).width
+        let beside = side == "left" || side == "right"
+        let halfW = (beside ? r + 3 + nameWidth : max(r, nameWidth / 2)) + edge
+        let halfH = r + (beside ? 0 : room) + edge
+        let look = GradeColor.style(grade)
+        let ring = look.dark ? UIColor(rgb: 0xC9C2AE) : UIColor(look.stroke)
+        return UIGraphicsImageRenderer(size: CGSize(width: halfW * 2, height: halfH * 2)).image { ctx in
+            let c = CGPoint(x: halfW, y: halfH)
+            shadowed(ctx.cgContext) { circle(c, r, ring) }
+            circle(c, r - 3, .white)
+            text(count, at: c, size: 12.5, color: ink)
+            let at: CGPoint
+            switch side {
+            case "below": at = CGPoint(x: halfW, y: halfH + r + room / 2)
+            case "above": at = CGPoint(x: halfW, y: halfH - r - room / 2)
+            case "right": at = CGPoint(x: halfW + r + 3 + nameWidth / 2, y: halfH)
+            case "left": at = CGPoint(x: halfW - r - 3 - nameWidth / 2, y: halfH)
+            default: return
+            }
+            ctx.cgContext.setShadow(offset: CGSize(width: 0, height: 1), blur: 3, color: UIColor.black.cgColor)
+            text(name, at: at, size: 11.5, color: .white)
         }
     }
 

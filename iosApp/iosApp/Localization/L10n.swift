@@ -120,6 +120,11 @@ enum CalendarLabels {
 
     static func monthsShort() -> [String] { cal.shortMonthSymbols.map(clean) }
     static func monthsLong() -> [String] { cal.monthSymbols }
+    /// Dentro de una fecha, en español el mes va en minúscula: «15 oct».
+    static func monthInDate(_ month: Int) -> String {
+        let name = monthsShort()[month - 1]
+        return LanguageManager.shared.effectiveCode == "es" ? name.lowercased() : name
+    }
     /// Domingo primero (índice 0 = domingo), como `Calendar.component(.weekday)` - 1.
     static func weekdaysShortSunFirst() -> [String] { cal.shortWeekdaySymbols.map(clean) }
 }

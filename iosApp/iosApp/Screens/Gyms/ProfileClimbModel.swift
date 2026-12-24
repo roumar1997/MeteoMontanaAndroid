@@ -50,14 +50,6 @@ enum ProfilePrefs {
     }
 }
 
-/// Un tramo de la barra de colores: un grado o el color de una escala, con cuántas veces y su orden de dificultad.
-struct BarSeg: Hashable {
-    let grade: String?
-    let hex: String?
-    let count: Int
-    let order: Int
-}
-
 /// Lo del rocódromo en el perfil, propio o de otra persona. Espejo de `ProfileClimbViewModel` (Android): el cálculo vive
 /// en shared (`GymBreakdown`, `GymOrder`); aquí solo se junta y se guarda el orden elegido.
 @MainActor
@@ -66,15 +58,12 @@ final class ProfileClimbModel: ObservableObject {
                                         homeGym: nil, ascentOrder: nil, gymOrder: nil, boardProblems: [], boardAscents: [])
     /// `summary.byGym` ya ordenado (favoritos primero o el orden elegido).
     @Published var byGym: [GymSummaryGym] = []
-    @Published var rockDays: Int?
-    @Published var segments: [BarSeg] = []
     @Published var homeGym: HomeGym?
     @Published var ascentOrder: String?
     @Published var gymOrder: String?
     @Published var favorites = Set<Int64>()
     @Published var expandedBoards = ProfilePrefs.expandedBoards
     @Published var streakWeeks = 0
-    @Published var stats: JournalStats?
     @Published var loaded = false
     /// false = sin red y sin copia guardada del resumen de rocódromo: la pantalla enseña «—», nunca un 0 falso.
     @Published var summaryKnown = true
@@ -85,7 +74,6 @@ final class ProfileClimbModel: ObservableObject {
     private var gyms: [Int64: Gym] { Dictionary(c.gyms.getCachedGyms.invoke().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
 
     var own: Bool { uid == nil }
-    var totalDays: Int { (rockDays ?? 0) + Int(summary.sessions) }
 
     func load(uid: String?) async {
         self.uid = uid
@@ -98,14 +86,7 @@ final class ProfileClimbModel: ObservableObject {
         }
         if let ids = try? await c.gyms.getGymFavorites.execute() { favorites = Set(ids.map { $0.int64Value }) }
         if own {
-            if let st = try? await c.getMyJournalStats.invoke() { stats = st }
-            if let entries = try? await c.getMyJournal.invoke() { rockDays = Int(JournalStatsCalculator.shared.rockDays(entries: entries)) }
             try? await c.gyms.getGymSummary.refresh()
-        } else if let uid {
-            if let st = try? await c.getUserStats.invoke(uid: uid) { stats = st }
-            if let entries = try? await c.getUserJournal.invoke(uid: uid) {
-                rockDays = Int(JournalStatsCalculator.shared.rockDays(entries: entries))
-            }
         }
         let target = own ? me : uid
         var remote: GymSummary?
@@ -132,14 +113,6 @@ final class ProfileClimbModel: ObservableObject {
 
     private func apply(_ s: GymSummary, _ gyms: [Int64: Gym]) {
         summary = s
-        var segs: [BarSeg] = GymBreakdown.shared.byGrade(items: s.items).compactMap { p in
-            guard let g = p.first as? String, let n = p.second else { return nil }
-            return BarSeg(grade: g, hex: nil, count: Int(truncating: n), order: Int(GymAscentKeys.shared.gradeRank(grade: g)))
-        }
-        for a in GymBreakdown.shared.byColor(items: s.items) {
-            if let hex = colorHex(a.key, gyms) { segs.append(BarSeg(grade: nil, hex: hex, count: Int(a.count), order: 1000)) }
-        }
-        segments = segs.sorted { $0.order < $1.order }
         gymOrder = own ? (ProfileOrderPref.gyms.get() ?? s.gymOrder) : s.gymOrder
         sortGyms()
         homeGym = s.homeGym ?? (own ? ProfilePrefs.homeGymId.flatMap { gyms[$0] }.map { HomeGym(id: $0.id, name: $0.name, city: $0.city) } : nil)
@@ -185,11 +158,5 @@ final class ProfileClimbModel: ObservableObject {
         let name = kind.name
         if expandedBoards.contains(name) { expandedBoards.remove(name) } else { expandedBoards.insert(name) }
         ProfilePrefs.expandedBoards = expandedBoards
-    }
-
-    func setHomeGym(_ g: Gym?) {
-        ProfilePrefs.homeGymId = g?.id
-        homeGym = g.map { HomeGym(id: $0.id, name: $0.name, city: $0.city) }
-        Task { _ = try? await c.gyms.homeGym.set(gymId: g.map { KotlinLong(value: $0.id) }) }
     }
 }

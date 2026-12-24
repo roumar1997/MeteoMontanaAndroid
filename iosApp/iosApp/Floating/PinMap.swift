@@ -70,6 +70,16 @@ final class PinMapState: ObservableObject {
     /// Los botones + y −: acerca o aleja sin mover el centro.
     func zoomBy(_ delta: Double) { if let map { map.setZoomLevel(map.zoomLevel + delta, animated: true) } }
 
+    /// A qué zoom quedaría encuadrado `frame` en la parte libre; nil si el mapa aún no tiene tamaño.
+    func zoomFor(_ frame: GeoFrame) -> Double? {
+        guard let map, map.bounds.height > padding.top + padding.bottom + 40, map.bounds.width > 80 else { return nil }
+        let bounds = MLNCoordinateBounds(
+            sw: CLLocationCoordinate2D(latitude: frame.south, longitude: frame.west),
+            ne: CLLocationCoordinate2D(latitude: frame.north, longitude: frame.east))
+        let camera = map.cameraThatFitsCoordinateBounds(bounds, edgePadding: padding.edges)
+        return MLNZoomLevelForAltitude(camera.altitude, 0, camera.centerCoordinate.latitude, map.bounds.size)
+    }
+
     /// Encuadra `frame` dentro de la parte libre. false = el mapa aún no tiene tamaño.
     @discardableResult
     func fit(_ frame: GeoFrame, animated: Bool = true) -> Bool {

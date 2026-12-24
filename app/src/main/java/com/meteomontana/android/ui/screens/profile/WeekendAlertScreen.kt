@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.SchoolAlerts
 import com.meteomontana.android.domain.model.WeekendAlert
+import com.meteomontana.android.domain.usecase.profile.WeekendAlertRules
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.FloatingPill
 import com.meteomontana.android.ui.components.floating.WideButton
@@ -35,9 +36,6 @@ import com.meteomontana.android.ui.screens.meetups.SchoolPickerSheet
 import com.meteomontana.android.ui.screens.users.FailureSheet
 import com.meteomontana.android.util.CalendarLabels
 
-private val HOURS = listOf(7, 8, 9, 10, 20, 21)
-private val RADII = listOf(25, 50, 100, 200)
-private val THRESHOLDS = listOf(60, 70, 80)
 
 /** Alerta de tiempo: qué avisos quiero y, al encender cada uno, cómo. */
 @Composable
@@ -61,7 +59,7 @@ internal fun WeekendAlertScreen(onBack: () -> Unit, vm: WeatherAlertViewModel = 
             SwitchRow(stringResource(R.string.ac_today), stringResource(R.string.ac_today_note), alert.optimalEnabled == true) { on -> vm.edit { copy(optimalEnabled = on) } }
             if (alert.optimalEnabled == true) Column {
                 FieldLabel(stringResource(R.string.ac_threshold))
-                Options(THRESHOLDS, alert.optimalThreshold ?: WeatherAlertState.DEFAULT_THRESHOLD, { "$it" }) { t -> vm.edit { copy(optimalThreshold = t) } }
+                Options(WeekendAlertRules.THRESHOLDS, alert.optimalThreshold ?: WeekendAlertRules.DEFAULT_THRESHOLD, { "$it" }) { t -> vm.edit { copy(optimalThreshold = t) } }
             }
         }
         state.schools?.let { SchoolSwitches(it, vm::editSchools) }
@@ -84,13 +82,12 @@ private fun WeekendOptions(state: WeatherAlertState, alert: WeekendAlert, vm: We
     FieldLabel(stringResource(R.string.ac_notify_day))
     WeekRow({ it == alert.notifyDay }) { d -> vm.edit { copy(notifyDay = d) } }
     FieldLabel(stringResource(R.string.ac_notify_hour))
-    // Si se guardó otra hora (desde el asistente), también sale.
-    Options((HOURS + alert.notifyHour).distinct().sorted(), alert.notifyHour, { "$it:00" }) { h -> vm.edit { copy(notifyHour = h) } }
+    Options(WeekendAlertRules.hours(alert), alert.notifyHour, { "$it:00" }) { h -> vm.edit { copy(notifyHour = h) } }
     FieldLabel(stringResource(R.string.ac_compare))
     Options(listOf(false, true), state.nearby, { stringResource(if (it) R.string.ac_nearby else R.string.ac_my_schools) }, vm::setNearby)
     if (state.nearby) {
         FieldLabel(stringResource(R.string.ac_radius))
-        Options(RADII, alert.radiusKm ?: WeatherAlertState.DEFAULT_RADIUS, { "$it km" }) { km -> vm.edit { copy(radiusKm = km) } }
+        Options(WeekendAlertRules.RADII, alert.radiusKm ?: WeekendAlertRules.DEFAULT_RADIUS, { "$it km" }) { km -> vm.edit { copy(radiusKm = km) } }
         PageNote(stringResource(R.string.weekend_alert_screen_v2_compararemos_las_3_mejores_escuelas))
     } else ChosenSchools(state, alert, vm)
 }
@@ -98,10 +95,10 @@ private fun WeekendOptions(state: WeatherAlertState, alert: WeekendAlert, vm: We
 @Composable
 private fun ChosenSchools(state: WeatherAlertState, alert: WeekendAlert, vm: WeatherAlertViewModel) {
     var picking by remember { mutableStateOf(false) }
-    FieldLabel(stringResource(R.string.ac_schools_max, WeatherAlertState.MAX_SCHOOLS))
+    FieldLabel(stringResource(R.string.ac_schools_max, WeekendAlertRules.MAX_SCHOOLS))
     Pills {
         alert.schoolIds.forEach { id -> FloatingPill(state.names[id] ?: id, { vm.remove(id) }, active = true, trailing = CumbreIcons.Close) }
-        if (alert.schoolIds.size < WeatherAlertState.MAX_SCHOOLS) FloatingPill(stringResource(R.string.ac_add_school), { picking = true }, leading = CumbreIcons.Plus)
+        if (alert.schoolIds.size < WeekendAlertRules.MAX_SCHOOLS) FloatingPill(stringResource(R.string.ac_add_school), { picking = true }, leading = CumbreIcons.Plus)
     }
     if (picking) SchoolPickerSheet(state.results, vm::search, { vm.add(it.id); picking = false }, { vm.search(""); picking = false })
 }

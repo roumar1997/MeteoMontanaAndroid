@@ -14,6 +14,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.PrivateProfile
+import com.meteomontana.android.domain.usecase.profile.Gender
+import com.meteomontana.android.domain.usecase.profile.ProfileForm
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.SheetField
 import com.meteomontana.android.ui.components.floating.WideButton

@@ -1,7 +1,7 @@
 import Foundation
 import Shared
 
-/// Caché LOCAL del perfil privado + stats + diario, para poder ver el perfil
+/// Caché LOCAL del perfil privado y del diario, para poder ver el perfil
 /// SIN conexión (espejo del ProfileCache de Android). Se guarda cada vez que el
 /// perfil carga online; offline se reconstruye desde aquí. Persiste en
 /// UserDefaults como JSON (los modelos Kotlin no son Codable → snapshots propios).
@@ -10,48 +10,56 @@ final class ProfileCache {
     private let key = "profile_cache_snapshot"
     private init() {}
 
-    func save(profile: PrivateProfile, stats: JournalStats?, entries: [JournalSession], followers: Int64, following: Int64) {
-        let snap = Snapshot(
-            profile: ProfileSnap(profile),
-            stats: stats.map { StatsSnap($0) },
-            entries: entries.map { EntrySnap($0) },
-            followers: followers,
-            following: following
-        )
-        if let data = try? JSONEncoder().encode(snap) {
-            UserDefaults.standard.set(data, forKey: key)
-        }
+    /// Quién soy y a quién sigo. El diario guardado se conserva si es de la misma cuenta.
+    func save(profile: PrivateProfile, followers: Int64?, following: Int64?) {
+        let before = snapshot()
+        let mine = before?.profile.uid == profile.uid
+        store(Snapshot(profile: ProfileSnap(profile), entries: mine ? before?.entries ?? [] : [],
+                       followers: followers ?? (mine ? before?.followers : nil), following: following ?? (mine ? before?.following : nil),
+                       journalOf: mine ? before?.journalOf : nil))
+    }
+
+    /// El diario tal como lo manda el servidor. Sin perfil guardado de esa cuenta no se guarda: no se sabría de quién es.
+    func save(entries: [JournalSession], uid: String) {
+        guard let before = snapshot(), before.profile.uid == uid else { return }
+        store(Snapshot(profile: before.profile, entries: entries.map { EntrySnap($0) }, followers: before.followers, following: before.following, journalOf: uid))
+    }
+
+    /// nil = el diario de esa cuenta no se ha llegado a guardar nunca.
+    func entries(uid: String) -> [JournalSession]? {
+        guard let snap = snapshot(), snap.profile.uid == uid, snap.journalOf == uid || !snap.entries.isEmpty else { return nil }
+        return snap.entries.map { $0.toModel() }
     }
 
     /// Última copia cacheada reconstruida como modelos Kotlin, o nil si nunca cargó online.
     func load() -> Cached? {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return nil }
-        return Cached(
-            profile: snap.profile.toModel(),
-            stats: snap.stats?.toModel(),
-            entries: snap.entries.map { $0.toModel() },
-            followers: snap.followers,
-            following: snap.following
-        )
+        snapshot().map { Cached(profile: $0.profile.toModel(), followers: $0.followers, following: $0.following) }
+    }
+
+    private func snapshot() -> Snapshot? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
+    }
+
+    private func store(_ snap: Snapshot) {
+        if let data = try? JSONEncoder().encode(snap) { UserDefaults.standard.set(data, forKey: key) }
     }
 
     struct Cached {
         let profile: PrivateProfile
-        let stats: JournalStats?
-        let entries: [JournalSession]
-        let followers: Int64
-        let following: Int64
+        /// nil = nunca se supieron: se enseña «—», no un cero.
+        let followers: Int64?
+        let following: Int64?
     }
 
     // MARK: - Snapshots Codable
 
     private struct Snapshot: Codable {
         let profile: ProfileSnap
-        let stats: StatsSnap?
         let entries: [EntrySnap]
-        let followers: Int64
-        let following: Int64
+        let followers: Int64?
+        let following: Int64?
+        /// De quién es el diario guardado (un diario vacío también vale); las copias antiguas no lo traen.
+        let journalOf: String?
     }
 
     private struct ProfileSnap: Codable {
@@ -76,45 +84,15 @@ final class ProfileCache {
         }
     }
 
-    private struct StatsSnap: Codable {
-        let blockCount: Int32, schoolCount: Int32
-        let maxGrade: String?
-        let bySchool: [SchoolStatSnap]
-        let boulderCount: Int32, routeCount: Int32
-        let maxBoulderGrade: String?, maxRouteGrade: String?
-        let projectCount: Int32, projectBoulderCount: Int32, projectRouteCount: Int32
-        init(_ s: JournalStats) {
-            blockCount = s.blockCount; schoolCount = s.schoolCount
-            maxGrade = s.maxGrade; bySchool = s.bySchool.map { SchoolStatSnap($0) }
-            boulderCount = s.boulderCount; routeCount = s.routeCount
-            maxBoulderGrade = s.maxBoulderGrade; maxRouteGrade = s.maxRouteGrade
-            projectCount = s.projectCount; projectBoulderCount = s.projectBoulderCount
-            projectRouteCount = s.projectRouteCount
-        }
-        func toModel() -> JournalStats {
-            JournalStats(blockCount: blockCount, boulderCount: boulderCount, routeCount: routeCount,
-                         schoolCount: schoolCount, maxGrade: maxGrade,
-                         maxBoulderGrade: maxBoulderGrade, maxRouteGrade: maxRouteGrade,
-                         bySchool: bySchool.map { $0.toModel() },
-                         projectCount: projectCount, projectBoulderCount: projectBoulderCount,
-                         projectRouteCount: projectRouteCount)
-        }
-    }
-
-    private struct SchoolStatSnap: Codable {
-        let schoolName: String, blockCount: Int32, maxGrade: String?
-        init(_ s: SchoolStats) { schoolName = s.schoolName; blockCount = s.blockCount; maxGrade = s.maxGrade }
-        func toModel() -> SchoolStats {
-            SchoolStats(schoolName: schoolName, blockCount: blockCount, maxGrade: maxGrade)
-        }
-    }
-
     private struct EntrySnap: Codable {
         let id: String, schoolId: String?, schoolName: String?, sector: String?
         let blockName: String, grade: String?, notes: String?, date: String, createdAt: String
         let discipline: String
         let status: String
+        // Opcionales: las copias guardadas con versiones anteriores no los traen.
+        let lineId: String?, onsight: Bool?, flash: Bool?, attempts: Int?
         init(_ e: JournalSession) {
+            lineId = e.lineId; onsight = e.aVista; flash = e.alFlash; attempts = e.attempts?.intValue
             id = e.id; schoolId = e.schoolId; schoolName = e.schoolName; sector = e.sector
             blockName = e.blockName; grade = e.grade; notes = e.notes; date = e.date; createdAt = e.createdAt
             discipline = e.discipline
@@ -123,8 +101,8 @@ final class ProfileCache {
         func toModel() -> JournalSession {
             JournalSession(id: id, schoolId: schoolId, schoolName: schoolName, sector: sector,
                            blockName: blockName, grade: grade, notes: notes, date: date, createdAt: createdAt,
-                           discipline: discipline, lineId: nil, status: status,
-                           aVista: false, alFlash: false, attempts: nil)
+                           discipline: discipline, lineId: lineId, status: status,
+                           aVista: onsight ?? false, alFlash: flash ?? false, attempts: attempts.map { KotlinInt(int: Int32($0)) })
         }
     }
 }

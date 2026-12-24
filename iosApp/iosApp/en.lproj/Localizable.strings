@@ -2641,3 +2641,7 @@
 "Viento %@ km/h" = "Wind %@ km/h";
 "VIENTO %@ km/h %@  ·  RACHAS %@ km/h  ·  HUM %@%" = "WIND %@ km/h %@  ·  GUSTS %@ km/h  ·  HUMIDITY %@%";
 "Viento" = "Wind";
+"Administrar" = "Manage";
+"Aportaciones: %@ aprobadas · %@ rechazadas · %@ pendientes" = "Contributions: %@ approved · %@ rejected · %@ pending";
+"Denuncias: %@ · Avisos: %@" = "Reports: %@ · Warnings: %@";
+"Fuera de la app" = "Banned from the app";
