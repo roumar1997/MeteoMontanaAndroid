@@ -3,33 +3,6 @@ import Shared
 
 // Apuntar un bloque en el diario: buscador de escuela, sugerencias de vías reales y el formulario.
 
-/// Carga una escuela por id y muestra su detalle (para abrir desde el diario).
-/// Si `openVia` se indica, el detalle abre la piedra que contiene esa vía.
-struct SchoolLoaderView: View {
-    let schoolId: String
-    var openVia: String? = nil
-    @State private var school: School?
-    @State private var failed = false
-    var body: some View {
-        Group {
-            if let school {
-                SchoolDetailView(school: school, openVia: openVia)
-            } else if failed {
-                Text("No se pudo abrir la escuela.")
-                    .font(.system(size: 14)).foregroundStyle(Cumbre.ink2)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                SkeletonSchoolDetail()
-            }
-        }
-        .task {
-            if let s = try? await AppDependencies.shared.container.getSchoolById.invoke(id: schoolId) {
-                school = s
-            } else { failed = true }
-        }
-    }
-}
-
 let JOURNAL_GRADES = ["4", "5a", "5b", "5c", "6a", "6a+", "6b", "6b+", "6c", "6c+",
     "7a", "7a+", "7b", "7b+", "7c", "7c+", "8a", "8a+", "8b", "8b+", "8c", "8c+", "9a", "9a+"]
 

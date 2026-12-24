@@ -1,10 +1,10 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatMessages
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.chat.ChatLinks
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.SchoolScore
@@ -100,7 +100,7 @@ class PlaceChatViewModel @Inject constructor(
 
     fun send(text: String) {
         if (text.isBlank()) return
-        val reply = _state.value.chat.replyingTo?.let { it.copy(text = ChatLinks.preview(it.text)) }
+        val reply = _state.value.chat.replyingTo?.let(ChatMessages::quoted)
         cancelReply()
         log.join(place, _state.value.name, System.currentTimeMillis())
         viewModelScope.launch {

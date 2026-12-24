@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatMessages
+import com.meteomontana.android.domain.chat.ChatPerson
 import com.meteomontana.android.util.AppText
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -211,7 +213,7 @@ class GroupChatViewModel @Inject constructor(
 
     fun send(text: String) {
         if (!_state.value.canWrite || text.isBlank()) return
-        val reply = _state.value.replyingTo?.let { it.copy(text = ChatLinks.preview(it.text)) }
+        val reply = _state.value.replyingTo?.let(ChatMessages::quoted)
         _state.value = _state.value.copy(replyingTo = null)
         viewModelScope.launch {
             val ok = runCatching {

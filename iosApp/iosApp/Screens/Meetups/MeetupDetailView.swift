@@ -40,7 +40,7 @@ struct MeetupDetailView: View {
         .navigationDestination(item: $exit) { exit in
             switch exit {
             case .chat(let id, let name): GroupChatView(convId: id, groupName: name)
-            case .school(let id): SchoolLoaderView(schoolId: id)
+            case .school(let id): SchoolDetailLoaderView(schoolId: id)
             case .gym(let id): GymDetailView(gymId: id)
             case .person(let uid): PublicProfileView(uid: uid)
             }

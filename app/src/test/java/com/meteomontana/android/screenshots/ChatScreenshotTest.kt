@@ -11,10 +11,10 @@ import com.meteomontana.android.domain.model.MeetupMember
 import com.meteomontana.android.domain.model.presence.PresencePlace
 import com.meteomontana.android.domain.port.ChatService.ChatMessage
 import com.meteomontana.android.ui.screens.chat.ChatComposer
-import com.meteomontana.android.ui.screens.chat.ChatPerson
-import com.meteomontana.android.ui.screens.chat.ChatRow
-import com.meteomontana.android.ui.screens.chat.ChatRowKind
-import com.meteomontana.android.ui.screens.chat.ChatTarget
+import com.meteomontana.android.domain.chat.ChatPerson
+import com.meteomontana.android.domain.chat.ChatRow
+import com.meteomontana.android.domain.chat.ChatRowKind
+import com.meteomontana.android.domain.chat.ChatTarget
 import com.meteomontana.android.ui.screens.chat.ChatThread
 import com.meteomontana.android.ui.screens.chat.ConversationActions
 import com.meteomontana.android.ui.screens.chat.ConversationUi

@@ -444,6 +444,12 @@ class IosDependencyContainer(
     private val meetupRepo: com.meteomontana.android.domain.repository.MeetupRepository =
         com.meteomontana.android.data.repository.KtorMeetupRepository(meetupApi, meetupCache, networkMonitor)
     val getMeetups: GetMeetupsUseCase? = meetupCache?.let { GetMeetupsUseCase(meetupRepo) }
+    /** Lo que se manda a un chat: buscarlo y pintar su tarjeta. */
+    val resolveChatCard = com.meteomontana.android.domain.chat.ResolveChatCardUseCase(schoolRepository, blockRepository, meetupRepo, forecastRepository)
+    /** Uno nuevo cada vez: recuerda lo buscado mientras la hoja está abierta. */
+    fun chatSendables() = com.meteomontana.android.domain.chat.ChatSendables(
+        com.meteomontana.android.domain.chat.GetMyLinesUseCase(journalRepository, blockRepository), searchLines, getSchools, getTodayScores, gyms.searchBoardProblems, getMeetups
+    )
     val getMeetup: GetMeetupUseCase? = meetupCache?.let { GetMeetupUseCase(meetupRepo) }
     val createMeetup: CreateMeetupUseCase? = meetupCache?.let { CreateMeetupUseCase(meetupRepo) }
     val joinMeetup: JoinMeetupUseCase? = meetupCache?.let { JoinMeetupUseCase(meetupRepo) }

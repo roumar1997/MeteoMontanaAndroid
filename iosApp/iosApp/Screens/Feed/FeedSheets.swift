@@ -28,7 +28,7 @@ enum FeedNav: Hashable {
 
     @ViewBuilder var screen: some View {
         switch self {
-        case .school(let id, let via): SchoolLoaderView(schoolId: id, openVia: via)
+        case .school(let id, let via): SchoolDetailLoaderView(schoolId: id, openVia: via)
         case .user(let uid): PublicProfileView(uid: uid)
         }
     }

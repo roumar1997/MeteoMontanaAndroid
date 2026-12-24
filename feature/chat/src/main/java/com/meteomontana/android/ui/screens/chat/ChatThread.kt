@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatMessages
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +49,7 @@ fun ChatThread(
         if (list.firstVisibleItemIndex > 10) list.scrollToItem(0) else list.animateScrollToItem(0)
     }
     val days = remember(messages) { chatDayStarts(messages) }
-    val runs = remember(messages) { chatRunPositions(messages.map { it.fromUid }) { messages[it].id in days }.reversed() }
+    val runs = remember(messages) { ChatMessages.runs(messages.map { it.fromUid }, messages.indices.filter { messages[it].id in days }.toSet()).reversed() }
     LazyColumn(
         Modifier.fillMaxSize(), list, reverseLayout = true, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom)
     ) {

@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatCaptions
+import com.meteomontana.android.ui.share.shareBaseUrl
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -89,22 +91,22 @@ private fun PickSheet(kind: SendKind, viewModel: SendToChatViewModel, onDismiss:
             when (kind) {
                 SendKind.LINE -> {
                     if (ui.query.isBlank() && !ui.lines.isNullOrEmpty()) SheetNote(stringResource(R.string.chat_send_line_mine), Modifier.padding(top = 4.dp))
-                    Results(ui.lines) { LineChoiceRow(it) { onSend(SendToChatViewModel.message(it.hit)) } }
+                    Results(ui.lines) { LineChoiceRow(it) { onSend(ChatCaptions.line(it.hit, shareBaseUrl())) } }
                 }
                 SendKind.SCHOOL -> Results(ui.schools) { c ->
                     PickRow({ MiniSatellite(c.school.lat, c.school.lon, side = 46.dp, zoom = 14) }, c.school.name, listOfNotNull(c.km?.let { "$it km" }, c.school.region).joinToString(" · "),
-                        { c.score?.let { ScoreTag(it) } }) { onSend(SendToChatViewModel.message(c.school)) }
+                        { c.score?.let { ScoreTag(it) } }) { onSend(ChatCaptions.school(c.school, shareBaseUrl())) }
                 }
                 SendKind.BOARD -> {
                     if (ui.query.isBlank() && ui.boards?.isEmpty() == true) SheetNote(stringResource(R.string.chat_send_board_type), Modifier.padding(vertical = 10.dp))
                     else Results(ui.boards) { b ->
-                        PickRow({ PickIcon(CumbreIcons.Grid) }, b.name, listOfNotNull(boardName(b.board.wire), b.angle?.let { "$it°" }).joinToString(" · "), { GradePill(b.grade) }) {
-                            onSend(SendToChatViewModel.message(b))
+                        PickRow({ PickIcon(CumbreIcons.Grid) }, b.name, listOfNotNull(ChatCaptions.boardName(b.board.wire), b.angle?.let { "$it°" }).joinToString(" · "), { GradePill(b.grade) }) {
+                            onSend(ChatCaptions.board(b, shareBaseUrl()))
                         }
                     }
                 }
                 SendKind.MEETUP -> if (ui.query.isBlank() && ui.meetups?.isEmpty() == true) SheetNote(stringResource(R.string.chat_send_meetup_empty), Modifier.padding(vertical = 10.dp))
-                else Results(ui.meetups) { m -> PickRow({ PickIcon(CumbreIcons.Groups) }, m.name, meetupLine(m), { }) { onSend(SendToChatViewModel.message(m)) } }
+                else Results(ui.meetups) { m -> PickRow({ PickIcon(CumbreIcons.Groups) }, m.name, meetupLine(m), { }) { onSend(ChatCaptions.meetup(m, shareBaseUrl())) } }
             }
         }
     }

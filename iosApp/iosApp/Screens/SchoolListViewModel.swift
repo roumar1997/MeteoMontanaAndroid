@@ -218,7 +218,7 @@ final class SchoolListViewModel: ObservableObject {
             for await convs in chat.observeMyConversations() {
                 guard let self else { return }
                 self.unreadChats = convs
-                    .filter { !chatIsHiddenForMe($0) }
+                    .filter { !ChatRows.shared.isHidden(c: $0) && !MutedChats.contains($0.id) }
                     .reduce(0) { $0 + Int(truncatingIfNeeded: $1.unreadCount) }
                 self.warmChatProfiles(convs)
             }

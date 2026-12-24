@@ -54,7 +54,7 @@ extension ProfileRoute {
         case .board(let kind, let uid): GymBoardView(kind: kind, uid: uid)
         case .gymVisit(let id, let uid): GymVisitView(uid: uid, gymId: id)
         case .gym(let id): GymDetailView(gymId: id)
-        case .school(let id, let via, let viaId): SchoolLoaderView(schoolId: id, openVia: viaId?.nilIfBlank ?? via)
+        case .school(let id, let via, let viaId): SchoolDetailLoaderView(schoolId: id, openVia: viaId?.nilIfBlank ?? via)
         case .chat(let uid, let name): ChatView(otherUid: uid, otherName: name)
         }
     }

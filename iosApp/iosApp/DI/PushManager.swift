@@ -50,7 +50,9 @@ final class PushManager: NSObject, MessagingDelegate, UNUserNotificationCenterDe
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .badge, .sound])
+        // Un chat silenciado no avisa con la app abierta; con ella cerrada lo enseña el sistema.
+        let id = notification.request.content.userInfo["targetId"] as? String ?? ""
+        completionHandler(MutedChats.contains(id) ? [.badge] : [.banner, .badge, .sound])
     }
 
     /// TOCAR la notificación → navegar al destino según su `targetType`

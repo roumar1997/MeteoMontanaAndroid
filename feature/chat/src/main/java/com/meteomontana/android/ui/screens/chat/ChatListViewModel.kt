@@ -1,9 +1,13 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatPerson
+import com.meteomontana.android.domain.chat.ChatRow
+import com.meteomontana.android.domain.chat.ChatRows
+import com.meteomontana.android.domain.chat.ChatTarget
+import com.meteomontana.android.domain.chat.ChatWords
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.chat.ChatLinks
 import com.meteomontana.android.domain.chat.PlaceChat
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.model.Meetup
@@ -34,13 +38,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-/** "Borrada para mí" y sin mensajes posteriores → no se muestra. Compartido entre la lista y el badge de no leídos. */
-fun isHiddenForMe(c: ChatService.Conversation): Boolean {
-    val cleared = c.clearedAtMillis ?: return false
-    val last = c.lastAtMillis ?: return true
-    return last <= cleared
-}
 
 data class ChatListUi(
     val rows: List<ChatRow> = emptyList(),
@@ -81,10 +78,10 @@ class ChatListViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(chatService.observeMyConversations(), meetups) { convs, byConv -> convs.filterNot(::isHiddenForMe) to byConv }
+            combine(chatService.observeMyConversations(), meetups) { convs, byConv -> convs.filterNot(ChatRows::isHidden) to byConv }
                 .catch { _ui.update { it.copy(loading = false) } }
                 .collect { (convs, byConv) ->
-                    val known = people.resolve(convs.flatMap { c -> c.participants.filter { !c.isGroup && it != me } + listOfNotNull(c.lastFromUid.takeIf { c.isGroup }) })
+                    val known = people.resolve(ChatRows.peopleIn(convs, me))
                     conversationRows = convs.map { conversationRow(it, byConv[it.id], known) }
                     publish()
                 }
@@ -136,37 +133,19 @@ class ChatListViewModel @Inject constructor(
 
     private fun publish() = _ui.update { it.copy(rows = conversationRows + placeRows.values, loading = false) }
 
-    private fun conversationRow(c: ChatService.Conversation, meetup: Meetup?, known: Map<String, ChatPerson>): ChatRow {
-        val other = c.participants.firstOrNull { it != me }.orEmpty()
-        val kind = when { !c.isGroup -> ChatRowKind.PERSON; meetup == null -> ChatRowKind.GROUP; meetup.isGymMeetup -> ChatRowKind.GYM_MEETUP; else -> ChatRowKind.MEETUP }
-        return ChatRow(
-            key = c.id, kind = kind,
-            title = if (c.isGroup) c.name ?: AppText.get(R.string.w_group) else known[other]?.name ?: other.take(6),
-            last = ChatLinks.preview(c.lastMessage.orEmpty()), from = author(c.lastFromUid, known, c.isGroup), atMillis = c.lastAtMillis,
-            unread = c.unreadCount, muted = MutedChatsStore.isMuted(context, c.id), photoUrl = known[other]?.photoUrl.takeIf { !c.isGroup },
-            lat = meetup?.schoolLat, lon = meetup?.schoolLon, target = if (c.isGroup) ChatTarget.Group(c.id) else ChatTarget.Person(other, c.id)
-        )
-    }
+    private fun conversationRow(c: ChatService.Conversation, meetup: Meetup?, known: Map<String, ChatPerson>): ChatRow =
+        ChatRows.conversation(c, meetup, me, known, MutedChatsStore.isMuted(context, c.id), words())
 
-    private fun author(uid: String?, known: Map<String, ChatPerson>, group: Boolean): String = when {
-        uid == null -> ""
-        uid == me -> AppText.get(R.string.school_presence_row_v3_tu)
-        group -> known[uid]?.name.orEmpty()
-        else -> ""
-    }
+    private fun words() = ChatWords(AppText.get(R.string.w_group), AppText.get(R.string.school_presence_row_v3_tu))
 
     private suspend fun watchPlace(chat: PlaceChat) {
         val place = chat.place
         val school = (place as? PresencePlace.School)?.let { s -> try { getSchool(s.id) } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
-        placeChats.observeMessages(place.chatId, PLACE_WINDOW).catch { }.collect { messages ->
-            val last = messages.lastOrNull()
-            val known = people.resolve(listOfNotNull(last?.fromUid))
-            placeRows[place] = ChatRow(
-                key = place.chatId, kind = if (place is PresencePlace.Gym) ChatRowKind.GYM else ChatRowKind.SCHOOL,
-                title = if (place is PresencePlace.Gym) chat.name else AppText.get(R.string.chat_of_place, chat.name),
-                last = ChatLinks.preview(last?.text.orEmpty()), from = author(last?.fromUid, known, group = true), atMillis = last?.createdAtMillis ?: chat.readAtMillis,
-                unread = messages.count { it.fromUid != me && (it.createdAtMillis ?: 0) > chat.readAtMillis }.toLong(),
-                muted = MutedChatsStore.isMuted(context, place.chatId), lat = school?.lat, lon = school?.lon, target = ChatTarget.Place(place, chat.name)
+        placeChats.observeMessages(place.chatId, ChatRows.PLACE_WINDOW).catch { }.collect { messages ->
+            val known = people.resolve(listOfNotNull(messages.lastOrNull()?.fromUid))
+            placeRows[place] = ChatRows.place(
+                chat, if (place is PresencePlace.Gym) chat.name else AppText.get(R.string.chat_of_place, chat.name), messages, me, known,
+                MutedChatsStore.isMuted(context, place.chatId), words(), school?.lat, school?.lon
             )
             publish()
         }
@@ -175,8 +154,4 @@ class ChatListViewModel @Inject constructor(
     private suspend fun <T> orEmpty(load: suspend () -> List<T>): List<T> =
         try { load() } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
 
-    private companion object {
-        /** Mensajes que se miran de cada sitio: bastan para el último y para contar los nuevos. */
-        const val PLACE_WINDOW = 20
-    }
 }

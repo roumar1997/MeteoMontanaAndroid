@@ -19,8 +19,8 @@ import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.ui.screens.chat.ChatListViewModel
 import com.meteomontana.android.ui.screens.chat.ChatPeople
-import com.meteomontana.android.ui.screens.chat.ChatRowKind
-import com.meteomontana.android.ui.screens.chat.isHiddenForMe
+import com.meteomontana.android.domain.chat.ChatRowKind
+import com.meteomontana.android.domain.chat.ChatRows
 import com.meteomontana.android.util.AppText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -42,7 +42,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * ChatList: isHiddenForMe (borrada para mí sin mensajes posteriores) + carga de
+ * ChatList: ChatRows.isHidden (borrada para mí sin mensajes posteriores) + carga de
  * contactos (seguidores ∪ seguidos, sin repetir, ordenados) + borrado optimista + filas de cada tipo.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,22 +54,22 @@ class ChatListViewModelTest {
         id = id, participants = listOf("me", "otro"), lastMessage = "hola", lastFromUid = "otro",
         lastAtMillis = lastAt, unreadCount = 0, clearedAtMillis = cleared)
 
-    // ── isHiddenForMe: función pura compartida con el badge de no-leídos ──
+    // ── ChatRows.isHidden: función pura compartida con el badge de no-leídos ──
 
     @Test fun `no borrada nunca se oculta`() {
-        assertFalse(isHiddenForMe(conv("c", cleared = null, lastAt = 100)))
+        assertFalse(ChatRows.isHidden(conv("c", cleared = null, lastAt = 100)))
     }
 
     @Test fun `borrada sin mensajes posteriores se oculta`() {
-        assertTrue(isHiddenForMe(conv("c", cleared = 200, lastAt = 150)))
+        assertTrue(ChatRows.isHidden(conv("c", cleared = 200, lastAt = 150)))
     }
 
     @Test fun `borrada pero con mensaje POSTERIOR reaparece`() {
-        assertFalse(isHiddenForMe(conv("c", cleared = 200, lastAt = 300)))
+        assertFalse(ChatRows.isHidden(conv("c", cleared = 200, lastAt = 300)))
     }
 
     @Test fun `borrada y sin ultimo mensaje se oculta`() {
-        assertTrue(isHiddenForMe(conv("c", cleared = 200, lastAt = null)))
+        assertTrue(ChatRows.isHidden(conv("c", cleared = 200, lastAt = null)))
     }
 
     // ── loadContacts y borrado optimista ──

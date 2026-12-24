@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatPerson
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

@@ -6,6 +6,12 @@ import com.meteomontana.android.data.api.KtorSchoolPresenceApi
 import com.meteomontana.android.data.local.SharedPrefsKeyValueStore
 import com.meteomontana.android.data.repository.KtorPlacePresenceRepository
 import com.meteomontana.android.domain.chat.GetMyLinesUseCase
+import com.meteomontana.android.domain.chat.ChatSendables
+import com.meteomontana.android.domain.usecase.gym.SearchBoardProblemsUseCase
+import com.meteomontana.android.domain.usecase.meetups.GetMeetupsUseCase
+import com.meteomontana.android.domain.usecase.schools.GetSchoolsUseCase
+import com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase
+import com.meteomontana.android.domain.usecase.schools.SearchLinesUseCase
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.chat.ResolveChatCardUseCase
 import com.meteomontana.android.domain.repository.BlockRepository
@@ -48,4 +54,8 @@ object ChatPlacesModule {
         ResolveChatCardUseCase(schools, blocks, meetups, forecast)
 
     @Provides fun provideGetMyLines(journal: JournalRepository, blocks: BlockRepository) = GetMyLinesUseCase(journal, blocks)
+
+    @Provides fun provideChatSendables(
+        lines: GetMyLinesUseCase, searchLines: SearchLinesUseCase, schools: GetSchoolsUseCase, scores: GetTodayScoresUseCase, boards: SearchBoardProblemsUseCase, meetups: GetMeetupsUseCase
+    ) = ChatSendables(lines, searchLines, schools, scores, boards, meetups)
 }

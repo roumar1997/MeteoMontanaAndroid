@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatCaptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -140,13 +141,11 @@ private fun BoxScope.BoardCover(card: ChatCard.Board) {
     Box(Modifier.fillMaxSize().background(BoardBlue))
     Icon(CumbreIcons.Grid, contentDescription = null, tint = Color.White.copy(alpha = 0.35f), modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(56.dp))
     Text(
-        listOfNotNull(boardName(card.board), card.angle?.let { "$it°" }).joinToString(" · "),
+        listOfNotNull(ChatCaptions.boardName(card.board), card.angle?.let { "$it°" }).joinToString(" · "),
         Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 10.dp),
         color = Color.White, fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1
     )
 }
-
-internal fun boardName(wire: String): String = wire.lowercase().replaceFirstChar { it.uppercase() }
 
 /** Ya no existe o no se ha podido cargar: su enlace de siempre. */
 @Composable

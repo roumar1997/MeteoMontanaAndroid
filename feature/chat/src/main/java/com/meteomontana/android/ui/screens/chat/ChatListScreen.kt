@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatFilter
+import com.meteomontana.android.domain.chat.ChatRow
+import com.meteomontana.android.domain.chat.ChatRows
+import com.meteomontana.android.domain.chat.ChatTarget
 import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.ui.components.BubbleRoom
 import androidx.compose.foundation.background
@@ -68,7 +72,7 @@ fun ChatListScreen(
     var filter by rememberSaveable { mutableStateOf(ChatFilter.ALL) }
     var query by rememberSaveable { mutableStateOf("") }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
-    val shown = remember(ui.rows, filter, query) { visibleChats(ui.rows, filter, query) }
+    val shown = remember(ui.rows, filter, query) { ChatRows.visible(ui.rows, filter, query) }
     // La lista pasa por detrás de las pestañas, como en el resto de la app.
     val below = LocalSheetInsets.current.bottom
     Column(Modifier.bleedInto(SheetInsets(bottom = below)).fillMaxSize().background(MaterialTheme.colorScheme.background)) {

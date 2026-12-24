@@ -170,7 +170,7 @@ class SchoolListViewModel @Inject constructor(
             runCatching {
                 chatService.observeMyConversations().collect { convs ->
                     _chatUnread.value = convs
-                        .filterNot { com.meteomontana.android.ui.screens.chat.isHiddenForMe(it) }
+                        .filterNot { com.meteomontana.android.domain.chat.ChatRows.isHidden(it) || com.meteomontana.android.push.MutedChatsStore.isMuted(appContext, it.id) }
                         .sumOf { it.unreadCount }
                     warmChatProfiles(convs)
                 }

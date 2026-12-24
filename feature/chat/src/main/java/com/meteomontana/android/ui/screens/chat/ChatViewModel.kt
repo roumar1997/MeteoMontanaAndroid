@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatMessages
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -85,10 +86,9 @@ class ChatViewModel @Inject constructor(
      *  ordenados por fecha. Actualiza el estado directamente (no depende de que el
      *  combine reaccione, que offline no siempre ocurre). */
     private fun rebuildMessages() {
-        pending.removeAll { p ->
-            lastServer.any { it.fromUid == p.fromUid && it.text == p.text && it.replyToId == p.replyToId }
-        }
-        val merged = (lastServer + pending).sortedBy { it.createdAtMillis ?: Long.MAX_VALUE }
+        val waiting = ChatMessages.stillPending(lastServer, pending)
+        pending.retainAll(waiting)
+        val merged = ChatMessages.merged(lastServer, waiting)
         val canWrite = _state.value.canWrite || lastServer.isNotEmpty() || conversationExists
         val canLoadMore = lastRawCount >= messageLimit.value
         _state.value = _state.value.copy(
@@ -118,8 +118,7 @@ class ChatViewModel @Inject constructor(
                 lastRawCount = msgs.size
                 conversationExists = convs.any { it.id == convId }
                 val cleared = convs.firstOrNull { it.id == convId }?.clearedAtMillis
-                if (cleared == null) msgs
-                else msgs.filter { (it.createdAtMillis ?: Long.MAX_VALUE) > cleared }
+                ChatMessages.after(msgs, cleared)
             }.collect { server ->
                 lastServer = server
                 rebuildMessages()
@@ -146,7 +145,7 @@ class ChatViewModel @Inject constructor(
     fun send(text: String) {
         if (!_state.value.canWrite) return
         // Se cita lo que se lee: de una tarjeta, su pie y no su enlace.
-        val reply = _state.value.replyingTo?.let { it.copy(text = ChatLinks.preview(it.text)) }
+        val reply = _state.value.replyingTo?.let(ChatMessages::quoted)
         _state.value = _state.value.copy(replyingTo = null)
         // Eco optimista: muestra el mensaje YA (estilo WhatsApp), antes de tocar la
         // red. Se reconcilia cuando llega el mensaje real del servidor.

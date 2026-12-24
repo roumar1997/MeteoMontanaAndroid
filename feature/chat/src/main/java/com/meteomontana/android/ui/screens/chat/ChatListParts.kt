@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatRow
+import com.meteomontana.android.domain.chat.ChatRowKind
+import com.meteomontana.android.domain.chat.ChatTarget
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll

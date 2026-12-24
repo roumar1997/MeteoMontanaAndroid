@@ -370,13 +370,15 @@ extension View {
 /// Abre una escuela de la que solo se sabe el id (enlaces, avisos).
 struct SchoolDetailLoaderView: View {
     let schoolId: String
+    /// La línea (id o nombre) que se abre al llegar.
+    var openVia: String?
     @State private var school: School?
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         if let school {
-            SchoolDetailView(school: school)
+            SchoolDetailView(school: school, openVia: openVia)
         } else {
             VStack(spacing: Floating.gap) {
                 FloatingHeader {

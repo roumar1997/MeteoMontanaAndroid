@@ -150,7 +150,7 @@ struct AdminNoteDetailView: View {
                         .compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
                 if let sid = note.schoolId, !sid.isEmpty {
-                    NavigationLink(destination: SchoolLoaderView(schoolId: sid)) {
+                    NavigationLink(destination: SchoolDetailLoaderView(schoolId: sid)) {
                         Text("VER ESCUELA ▸").font(Cumbre.mono(10, .bold)).tracking(1)
                             .foregroundStyle(Cumbre.terra)
                             .padding(.vertical, 8)
