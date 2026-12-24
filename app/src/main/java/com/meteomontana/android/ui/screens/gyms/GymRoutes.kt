@@ -28,9 +28,13 @@ fun NavGraphBuilder.gymRoutes(nav: Navigator) {
     ) { entry ->
         val gymId = entry.arguments?.getString("gymId")?.toLongOrNull() ?: -1L
         GymDetailScreen(
-            onBack = nav::back,
-            onCreateMeetup = { gym -> nav.navigate(Destination.GymMeetup(gymId, gym.name)) },
-            onOpenChat = { gym -> nav.navigate(Destination.GymChat(gymId, gym.name)) }
+            GymExits(
+                onBack = nav::back,
+                onMeetup = { gym -> nav.navigate(Destination.GymMeetup(gymId, gym.name)) },
+                onChat = { gym -> nav.navigate(Destination.GymChat(gymId, gym.name)) },
+                onPerson = { uid -> nav.navigate(Destination.Chat(uid)) },
+                onHistory = { nav.navigate(Destination.GymVisit(gymId, null)) }
+            )
         )
     }
     composable(

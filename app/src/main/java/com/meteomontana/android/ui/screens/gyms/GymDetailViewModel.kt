@@ -1,10 +1,12 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.R
+import com.meteomontana.android.util.AppText
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.gym.Gym
-import com.meteomontana.android.domain.model.gym.GymSessionSource
 import com.meteomontana.android.domain.usecase.gym.GetCachedGymsUseCase
 import com.meteomontana.android.domain.usecase.gym.GetGymFavoritesUseCase
 import com.meteomontana.android.domain.usecase.gym.GetGymUseCase
@@ -22,7 +24,9 @@ data class GymDetailState(
     val loadFailed: Boolean = false,
     val favorite: Boolean = false,
     /** Ya hay entreno apuntado hoy en este rocódromo. */
-    val trainedToday: Boolean = false
+    val trainedToday: Boolean = false,
+    /** Algo que no se ha podido guardar, ya en palabras de la persona. */
+    val failure: String? = null
 )
 
 /** Ficha de un rocódromo: la ficha (de la copia local al instante), el favorito y «Quién va hoy». */
@@ -43,42 +47,54 @@ class GymDetailViewModel @Inject constructor(
     )
     val state: StateFlow<GymDetailState> = _state
 
-    init {
+    /** Ya ha tocado la estrella: lo que llegue tarde del servidor no la cambia. */
+    private var favoriteTouched = false
+
+    init { load() }
+
+    /** La copia local ya pinta la ficha; el servidor la refresca (precio, horario, verificación). */
+    fun load() {
+        _state.update { it.copy(loadFailed = false) }
         viewModelScope.launch {
-            // La copia local ya pinta la ficha; el servidor la refresca (precio, horario, verificación).
-            runCatching { getGym.execute(gymId) }
-                .onSuccess { g -> _state.update { it.copy(gym = g, loadFailed = false) } }
+            attempt { getGym.execute(gymId) }
+                .onSuccess { g -> _state.update { it.copy(gym = g) } }
                 .onFailure { _state.update { s -> s.copy(loadFailed = s.gym == null) } }
-            runCatching { getFavorites.execute() }.onSuccess { ids -> _state.update { it.copy(favorite = gymId in ids) } }
+        }
+        viewModelScope.launch {
+            attempt { getFavorites.execute() }.onSuccess { ids -> if (!favoriteTouched) _state.update { it.copy(favorite = gymId in ids) } }
         }
     }
 
     /** Marcar «Aquí» ya apunta el entreno en el servidor: se relee para que el botón lo refleje. */
     fun hereMarked() {
         viewModelScope.launch {
-            runCatching { recordSession.refresh() }.onSuccess { refreshTrained() }
+            attempt { recordSession.refresh() }.onSuccess { refreshTrained() }
         }
     }
 
     /** Tras cerrar la hoja de entreno: relee si hoy ya hay sesión apuntada en este rocódromo. */
     fun refreshTrained() = _state.update { it.copy(trainedToday = recordSession.hasSessionToday(gymId)) }
 
-    /** «He entrenado aquí hoy»: apunta el día de hoy o, si ya estaba apuntado, lo quita. Funciona sin red. */
-    fun toggleTraining() {
-        val done = _state.value.trainedToday
-        _state.update { it.copy(trainedToday = !done) }
+    /** Quita el entreno de hoy con todo lo que tenga apuntado. Funciona sin red. */
+    fun removeTodaysSession() {
         viewModelScope.launch {
-            val ok = runCatching { if (done) recordSession.undo(gymId) else recordSession.execute(gymId, GymSessionSource.MANUAL) }.isSuccess
-            if (!ok) _state.update { it.copy(trainedToday = done) }
+            attempt { recordSession.undo(gymId) }.onFailure { _state.update { it.copy(failure = AppText.get(R.string.gp_train_failed)) } }
+            refreshTrained()
         }
     }
 
     fun toggleFavorite() {
         val now = !_state.value.favorite
+        favoriteTouched = true
         _state.update { it.copy(favorite = now) }
         viewModelScope.launch {
-            runCatching { setFavorite.execute(gymId, now) }
-                .onFailure { _state.update { s -> s.copy(favorite = !now) } }
+            attempt { setFavorite.execute(gymId, now) }
+                .onFailure { _state.update { s -> s.copy(favorite = !now, failure = AppText.get(R.string.gp_favorite_failed)) } }
         }
     }
+
+    fun failureSeen() = _state.update { it.copy(failure = null) }
+
+    /** Como `runCatching`, pero salir de la pantalla no cuenta como un fallo. */
+    private suspend fun <T> attempt(block: suspend () -> T): Result<T> = runCatching { block() }.onFailure { if (it is CancellationException) throw it }
 }

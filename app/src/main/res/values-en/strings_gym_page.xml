@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gp_history">Your history here</string>
+    <string name="gp_undo_title">Remove today\'s session?</string>
+    <string name="gp_undo_text">Everything you logged today at this gym will be deleted. This can\'t be undone.</string>
+    <string name="gp_undo">Remove session</string>
+    <string name="gp_undo_row">Remove today\'s session</string>
+    <string name="gp_favorite_failed">Couldn\'t save the favourite. Check your connection.</string>
+    <string name="gp_train_failed">Couldn\'t remove the session. Try again.</string>
+    <string name="gp_load_failed">Couldn\'t load this gym. Check your connection.</string>
+    <string name="gp_people">Here now</string>
+    <string name="gp_scale">Grading scale</string>
+    <string name="gp_hours">Opening hours</string>
+    <string name="gp_price">Approximate price</string>
+    <string name="gp_services">Services</string>
+    <string name="gp_closed">This gym is no longer open.</string>
+</resources>

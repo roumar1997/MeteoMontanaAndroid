@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.screens.gyms
 
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.screens.profile.MenuCard
+import com.meteomontana.android.ui.screens.profile.MenuLine
+import com.meteomontana.android.ui.screens.profile.MenuRow
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.screens.propose.FieldLabel
 import androidx.compose.foundation.background
@@ -11,15 +15,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -38,35 +38,25 @@ import com.meteomontana.android.domain.model.gym.GymReportIssue
 import com.meteomontana.android.domain.model.gym.GymScalePresets
 import com.meteomontana.android.ui.theme.terraFillColor
 
-/**
- * «Añadir foto» de la ficha: va como reporte con foto para que un admin la apruebe («Solo fotos tuyas»). El servidor
- * aún no devuelve fotos aprobadas de la ficha, así que no se muestra ninguna (ni hay «Denunciar foto»): ver
- * BACKEND-PENDIENTE.md.
- */
+/** Mejorar la ficha: mandar una foto o corregir un dato. Las dos cosas las revisa un admin antes de verse. */
 @Composable
-internal fun GymPhotoContribute(gym: Gym, viewModel: GymReportViewModel = hiltViewModel()) {
+internal fun GymImproveCard(gym: Gym, viewModel: GymReportViewModel = hiltViewModel(key = "gym_photo"), onFix: () -> Unit) {
     val status by viewModel.status.collectAsStateWithLifecycle()
-    var started by remember { mutableStateOf(false) }
-    val pick = rememberGymPhotoPicker { uri ->
-        started = true
-        viewModel.sendCorrection(gym.id, setOf(GymReportIssue.OTHER), ctxComment, uri)
+    val pick = rememberGymPhotoPicker { uri -> viewModel.sendCorrection(gym.id, setOf(GymReportIssue.OTHER), PHOTO_COMMENT, uri) }
+    val note = when (status) {
+        ReportStatus.SENT -> R.string.gym_sent
+        ReportStatus.FAILED -> R.string.gym_send_error
+        ReportStatus.SENDING -> R.string.pr_sending
+        else -> R.string.gym_photo_own_only
     }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        GymActionPill(
-            stringResource(R.string.gym_photo_add), { viewModel.reset(); pick() }, Modifier.fillMaxWidth(),
-            enabled = status != ReportStatus.SENDING
-        )
-        val (text, color) = when {
-            started && status == ReportStatus.SENT -> R.string.gym_sent to MaterialTheme.colorScheme.onSurfaceVariant
-            started && status == ReportStatus.FAILED -> R.string.gym_send_error to MaterialTheme.colorScheme.error
-            started && status == ReportStatus.SENDING -> R.string.gym_review_note to MaterialTheme.colorScheme.onSurfaceVariant
-            else -> R.string.gym_photo_own_only to MaterialTheme.colorScheme.onSurfaceVariant
-        }
-        Text(stringResource(text), fontSize = 12.sp, color = color, textAlign = TextAlign.Center)
+    MenuCard {
+        MenuRow(CumbreIcons.Camera, stringResource(R.string.gym_photo_add), { if (status != ReportStatus.SENDING) pick() }, detail = stringResource(note))
+        MenuLine()
+        MenuRow(CumbreIcons.Pencil, stringResource(R.string.gym_fix_cta), onFix)
     }
 }
 
-private const val ctxComment = "Foto de la comunidad"
+private const val PHOTO_COMMENT = "Foto de la comunidad"
 
 /** Editor de «Escala de colores o grados»: Colores | Grados y, con colores, tocarlos de fácil a difícil. */
 @OptIn(ExperimentalLayoutApi::class)

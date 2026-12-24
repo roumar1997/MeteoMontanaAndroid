@@ -3,12 +3,10 @@ package com.meteomontana.android.ui.screens.gyms
 import com.meteomontana.android.ui.components.gymGlyph
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -108,31 +105,3 @@ internal fun GymFavoriteStar(isFavorite: Boolean, onToggle: () -> Unit, modifier
         )
     }
 }
-
-/** Botón en píldora: primario relleno del color de la marca o neutro sobre papel. */
-@Composable
-internal fun GymActionPill(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    primary: Boolean = false,
-    icon: Int? = null,
-    enabled: Boolean = true
-) {
-    val fg = if (primary) Color.White else MaterialTheme.colorScheme.onBackground
-    Row(
-        modifier
-            .clip(CircleShape)
-            .background(if (primary) com.meteomontana.android.ui.theme.terraFillColor() else MaterialTheme.colorScheme.surface)
-            .let { if (primary) it else it.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape) }
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-        Text(text, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-

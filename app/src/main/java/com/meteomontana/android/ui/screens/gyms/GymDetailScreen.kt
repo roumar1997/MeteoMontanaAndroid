@@ -1,180 +1,104 @@
 package com.meteomontana.android.ui.screens.gyms
 
-import com.meteomontana.android.ui.presence.PlacePresenceViewModel
-import com.meteomontana.android.ui.presence.rememberPresenceToggle
-import com.meteomontana.android.domain.model.presence.PresencePlace
-import androidx.compose.runtime.LaunchedEffect
-import com.meteomontana.android.ui.icons.CumbreIcons
-import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.gym.Gym
-import com.meteomontana.android.ui.components.IconAction
-import com.meteomontana.android.ui.components.IconActionRow
-import com.meteomontana.android.ui.components.LocalTabBarInset
-import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.domain.util.Geo as GeoUtil
+import com.meteomontana.android.domain.model.presence.PresencePlace
+import com.meteomontana.android.domain.util.Geo
+import com.meteomontana.android.ui.components.floating.ConfirmSheet
+import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.WideButtonLook
+import com.meteomontana.android.ui.components.rememberUserLocation
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.presence.PlacePresenceViewModel
+import com.meteomontana.android.ui.presence.PresencePeopleSheet
+import com.meteomontana.android.ui.presence.rememberPresenceToggle
+import com.meteomontana.android.ui.screens.FloatingPage
+import com.meteomontana.android.ui.screens.profile.DiaryNotice
+import com.meteomontana.android.ui.screens.profile.MenuCard
+import com.meteomontana.android.ui.screens.profile.MenuLine
+import com.meteomontana.android.ui.screens.profile.MenuRow
+import com.meteomontana.android.ui.screens.users.FailureSheet
 
-/**
- * Ficha completa de un rocódromo (maqueta aprobada): etiquetas, nombre, dirección y distancia, acciones
- * (Cómo llegar, Web, Instagram), modalidad, horario, precio con su fecha, servicios, «Quién va hoy», crear quedada
- * y «¿Algo no es así? Corregir». Lo que no se sabe sale como «Sin confirmar», nunca como «No».
- */
+/** A dónde se va desde la ficha de un rocódromo. */
+data class GymExits(
+    val onBack: () -> Unit, val onMeetup: (Gym) -> Unit, val onChat: (Gym) -> Unit, val onPerson: (uid: String) -> Unit, val onHistory: () -> Unit
+)
+
+/** La ficha de un rocódromo. Lo que no se sabe sale como «Sin confirmar», nunca como «No». */
 @Composable
-fun GymDetailScreen(
-    onBack: () -> Unit,
-    onCreateMeetup: (Gym) -> Unit,
-    onOpenChat: (Gym) -> Unit = {},
-    modifier: Modifier = Modifier,
-    viewModel: GymDetailViewModel = hiltViewModel()
-) {
+internal fun GymDetailScreen(exits: GymExits, viewModel: GymDetailViewModel = hiltViewModel(), people: PlacePresenceViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val presence by people.state.collectAsStateWithLifecycle()
     val gym = state.gym
-    val ctx = LocalContext.current
-    var reportOpen by remember { mutableStateOf(false) }
-    var trainOpen by remember { mutableStateOf(false) }
-    val userLoc = com.meteomontana.android.ui.components.rememberUserLocation()
-    val presenceModel: PlacePresenceViewModel = hiltViewModel()
-    val presence by presenceModel.state.collectAsStateWithLifecycle()
-    val toggleHere = rememberPresenceToggle(presence, presenceModel)
-    LaunchedEffect(gym?.name) { presenceModel.load(PresencePlace.Gym(viewModel.gymId), gym?.name.orEmpty()) }
+    val context = LocalContext.current
+    val toggleHere = rememberPresenceToggle(presence, people)
+    var sheet by remember { mutableStateOf<GymSheet?>(null) }
+    val close = { sheet = null }
+    LaunchedEffect(gym?.name) { people.load(PresencePlace.Gym(viewModel.gymId), gym?.name.orEmpty()) }
     LaunchedEffect(presence.here) { if (presence.here) viewModel.hereMarked() }
 
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        IconActionRow(
-            count = 4,
-            modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-        ) { item ->
-            IconAction(description = stringResource(com.meteomontana.android.core.ui.R.string.common_close), onClick = onBack, modifier = item,
-                icon = CumbreIcons.ChevronLeft)
-            IconAction(description = stringResource(R.string.gym_chat_open), onClick = { gym?.let(onOpenChat) }, modifier = item,
-                icon = CumbreIcons.Bubbles)
-            IconAction(description = stringResource(R.string.gym_map_open), onClick = { gym?.let { openGymOnMap(ctx, it) } }, modifier = item,
-                icon = CumbreIcons.Pin, enabled = gym != null)
-            IconAction(
-                description = stringResource(if (state.favorite) R.string.gym_favorite_remove else R.string.gym_favorite_add),
-                onClick = viewModel::toggleFavorite, modifier = item, active = state.favorite,
-                icon = if (state.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder
-            )
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
-        when {
-            gym == null && state.loadFailed -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text(stringResource(R.string.gym_load_error), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(Spacing.xl))
+    FloatingPage(
+        gym?.name ?: stringResource(R.string.pf_gym_unknown), exits.onBack,
+        actions = {
+            if (gym != null) {
+                GymFavoriteStar(state.favorite, viewModel::toggleFavorite)
+                FloatingHeaderIcon(CumbreIcons.Share, stringResource(R.string.gym_share), { shareGym(context, gym) })
             }
-            gym == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            else -> Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.lg).padding(top = Spacing.md, bottom = LocalTabBarInset.current + Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                GymHeader(gym, userLoc?.let { GeoUtil.haversineKm(it.lat, it.lon, gym.lat, gym.lon) })
-                GymPresenceCard(
-                    people = presence.people, iAmHere = presence.here, busy = presence.busy, onToggle = toggleHere
-                )
-                GymQuickActions(gym, ctx, Modifier.padding(top = Spacing.xs))
-                gym.instagram?.takeIf { it.isNotBlank() }?.let { insta ->
-                    Text(
-                        stringResource(R.string.gym_instagram), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).clickable { openUrl(ctx, instagramUrl(insta)) }.padding(Spacing.xs)
-                    )
-                }
-                Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GymActionPill(
-                        stringResource(if (state.trainedToday) R.string.gym_train_short_done else R.string.gym_train_short),
-                        { trainOpen = true }, Modifier.weight(1f), primary = !state.trainedToday
-                    )
-                    GymActionPill(stringResource(R.string.gym_meetup_short), { onCreateMeetup(gym) }, Modifier.weight(1f))
-                }
-                if (state.trainedToday) Text(
-                    stringResource(R.string.gym_train_undo), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = viewModel::toggleTraining).padding(Spacing.sm)
-                )
-                GymServicesSection(gym)
-                Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) { GymPhotoContribute(gym) }
-                    Box(
-                        Modifier.weight(1f).height(44.dp).clip(CircleShape)
-                            .border(androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant), CircleShape)
-                            .clickable { reportOpen = true }.padding(horizontal = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(stringResource(R.string.gym_fix_cta), fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2)
-                    }
-                }
-                GymInfoSections(gym)
-                GymFooterNotes(gym)
+        },
+        footer = if (gym == null || gym.closed) null else ({ GymActions({ sheet = GymSheet.TRAIN }) { exits.onMeetup(gym) } })
+    ) {
+        if (gym == null) {
+            DiaryNotice(!state.loadFailed, stringResource(R.string.gp_load_failed), viewModel::load)
+            return@FloatingPage
+        }
+        val here = rememberUserLocation()
+        GymPlaceCard(gym, here?.let { Geo.haversineKm(it.lat, it.lon, gym.lat, gym.lon) })
+        GymPeopleCard(presence.people, presence.here, presence.busy, toggleHere, { sheet = GymSheet.PEOPLE }) { exits.onChat(gym) }
+        MenuCard {
+            MenuRow(CumbreIcons.Book, stringResource(R.string.gp_history), exits.onHistory, detail = if (state.trainedToday) stringResource(R.string.gym_train_done) else null)
+            if (state.trainedToday) {
+                MenuLine()
+                MenuRow(CumbreIcons.Trash, stringResource(R.string.gp_undo_row), { sheet = GymSheet.UNDO }, trailing = {})
             }
         }
+        GymInfoSections(gym)
+        GymImproveCard(gym) { sheet = GymSheet.REPORT }
+        GymFooterNotes(gym)
     }
-    if (reportOpen && gym != null) GymReportSheet(gym = gym, onDismiss = { reportOpen = false })
-    if (trainOpen && gym != null) {
-        WorkoutPage(gym, { trainOpen = false; viewModel.refreshTrained() })
+    FailureSheet(state.failure, viewModel::failureSeen)
+    if (gym != null) when (sheet) {
+        GymSheet.REPORT -> GymReportSheet(gym, close)
+        GymSheet.TRAIN -> WorkoutPage(gym, { close(); viewModel.refreshTrained() })
+        GymSheet.PEOPLE -> PresencePeopleSheet(presence.people, presence.myUid, close) { uid -> close(); exits.onPerson(uid) }
+        GymSheet.UNDO -> ConfirmSheet(
+            stringResource(R.string.gp_undo_title), stringResource(R.string.gp_undo_text), stringResource(R.string.gp_undo), viewModel::removeTodaysSession, close
+        )
+        null -> Unit
     }
-
 }
+
+private enum class GymSheet { REPORT, TRAIN, PEOPLE, UNDO }
 
 @Composable
-private fun GymHeader(gym: Gym, distanceKm: Double?) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        GymTags(gym, gym.openStatusNow())
-        Text(
-            gym.name, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 27.sp,
-            color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = Spacing.xs)
-        )
-        val line = listOfNotNull(
-            gym.address?.takeIf { it.isNotBlank() } ?: listOf(gym.city,
-                gym.province).filter { it.isNotBlank() }.joinToString(", ").ifEmpty { null },
-            GymPresentation.distanceText(distanceKm)
-        ).joinToString(" · ")
-        if (line.isNotEmpty()) Text(line, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun GymActions(onTrain: () -> Unit, onMeetup: () -> Unit) =
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        WideButton(stringResource(R.string.gv_log), onTrain, Modifier.weight(1f), icon = CumbreIcons.Plus)
+        WideButton(stringResource(R.string.gym_meetup_short), onMeetup, Modifier.weight(1f), look = WideButtonLook.Soft, icon = CumbreIcons.Groups)
     }
-}
-
-private fun openUrl(ctx: Context, url: String) {
-    com.meteomontana.android.util.openInApp(ctx, url)
-}
-
-internal fun webUrl(raw: String): String = com.meteomontana.android.domain.model.gym.GymLinks.webUrl(raw)
-
-/** Acepta «@nombre», «nombre» o la URL entera. */
-internal fun instagramUrl(raw: String): String = com.meteomontana.android.domain.model.gym.GymLinks.instagramUrl(raw)

@@ -8,8 +8,8 @@ import com.meteomontana.android.domain.model.gym.GymOpenStatus
 import com.meteomontana.android.domain.model.gym.GymVerification
 import com.meteomontana.android.domain.model.gym.OpeningSlot
 import com.meteomontana.android.ui.screens.gyms.GymPresentation
-import com.meteomontana.android.ui.screens.gyms.instagramUrl
-import com.meteomontana.android.ui.screens.gyms.webUrl
+
+import com.meteomontana.android.domain.model.gym.GymLinks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -104,10 +104,10 @@ class GymPresentationTest {
     }
 
     @Test fun `enlaces de web e instagram`() {
-        assertEquals("https://sputnik.es", webUrl("sputnik.es"))
-        assertEquals("http://x.es", webUrl("http://x.es"))
-        assertEquals("https://instagram.com/sputnik", instagramUrl("@sputnik"))
-        assertEquals("https://instagram.com/sputnik", instagramUrl("sputnik"))
-        assertEquals("https://www.instagram.com/s/", instagramUrl("https://www.instagram.com/s/"))
+        assertEquals("https://sputnik.es", GymLinks.webUrl("sputnik.es"))
+        assertEquals("http://x.es", GymLinks.webUrl("http://x.es"))
+        assertEquals("https://instagram.com/sputnik", GymLinks.instagramUrl("@sputnik"))
+        assertEquals("https://instagram.com/sputnik", GymLinks.instagramUrl("sputnik"))
+        assertEquals("https://www.instagram.com/s/", GymLinks.instagramUrl("https://www.instagram.com/s/"))
     }
 }

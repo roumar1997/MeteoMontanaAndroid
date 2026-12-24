@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gp_history">Tu historial aquí</string>
+    <string name="gp_undo_title">¿Quitar el entreno de hoy?</string>
+    <string name="gp_undo_text">Se borra lo que has apuntado hoy en este rocódromo. No se puede recuperar.</string>
+    <string name="gp_undo">Quitar el entreno</string>
+    <string name="gp_undo_row">Quitar el entreno de hoy</string>
+    <string name="gp_favorite_failed">No se ha podido guardar el favorito. Comprueba la conexión.</string>
+    <string name="gp_train_failed">No se ha podido quitar el entreno. Prueba otra vez.</string>
+    <string name="gp_load_failed">No se ha podido cargar este rocódromo. Comprueba la conexión.</string>
+    <string name="gp_people">Aquí ahora</string>
+    <string name="gp_scale">Escala de dificultad</string>
+    <string name="gp_hours">Horario</string>
+    <string name="gp_price">Precio orientativo</string>
+    <string name="gp_services">Servicios</string>
+    <string name="gp_closed">Este rocódromo ya no está abierto.</string>
+</resources>
