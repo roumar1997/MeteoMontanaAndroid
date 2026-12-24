@@ -1,97 +1,133 @@
 package com.meteomontana.android.ui.screens.weather
-import com.meteomontana.android.util.toUserMessage
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.port.LocationProvider
+import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.FavoriteSchool
-import com.meteomontana.android.domain.model.FavoritesGrid
 import com.meteomontana.android.domain.model.Forecast
+import com.meteomontana.android.domain.model.UserLocation
+import com.meteomontana.android.domain.port.LocationProvider
+import com.meteomontana.android.domain.usecase.blocks.GetBlocksUseCase
 import com.meteomontana.android.domain.usecase.favorites.GetMyFavoritesUseCase
-import com.meteomontana.android.domain.usecase.forecast.GetForecastByLocationUseCase
-import com.meteomontana.android.domain.usecase.forecast.GetForecastUseCase
+import com.meteomontana.android.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-sealed interface WeatherUiState {
-    data object Loading : WeatherUiState
-    /** Favoritas SIEMPRE presentes, aunque no haya permiso: quien rechazó la
-     *  ubicación puede igualmente ver el tiempo de sus escuelas favoritas
-     *  (espejo de WeatherView.swift, que carga favoritas ANTES del gate).
-     *  Antes Android las escondía del todo sin permiso. */
-    data class NeedPermission(val favorites: List<FavoriteSchool> = emptyList()) : WeatherUiState
-    data class Success(
-        val forecast: Forecast,
-        val favorites: List<FavoriteSchool>,
-        val selectedFavoriteId: String?,
-        val grid: FavoritesGrid?
-    ) : WeatherUiState
-    data class Error(val message: String) : WeatherUiState
+/** Una escuela elegida en Tiempo. Sin ninguna elegida se mira el tiempo de donde está la persona. */
+data class WeatherPlace(val id: String, val name: String)
+
+/** Por qué no hay previsión que enseñar. */
+sealed interface WeatherProblem {
+    data object NoPermission : WeatherProblem
+    data object NoFix : WeatherProblem
+    data class Failed(val message: String) : WeatherProblem
 }
 
+data class WeatherUiState(
+    val favorites: List<FavoriteSchool> = emptyList(),
+    /** Null = «Tu ubicación». */
+    val place: WeatherPlace? = null,
+    val me: UserLocation? = null,
+    val forecast: Forecast? = null,
+    val problem: WeatherProblem? = null,
+    val onMap: ScoredSchools = ScoredSchools(),
+    /** Piedras, parkings y sectores de la escuela elegida. */
+    val stones: List<Block> = emptyList()
+)
+
+/**
+ * Pestaña Tiempo: la previsión de un sitio y lo que se pinta en su mapa. Cambiar de sitio anula lo que se estuviera pidiendo,
+ * y lo que ya se ha visto se enseña al momento mientras llega lo nuevo. Un fallo nunca borra lo que hay en pantalla.
+ */
 @HiltViewModel
 class WeatherViewModel @Inject constructor(
-    private val getForecast: GetForecastUseCase,
-    private val getForecastByLocation: GetForecastByLocationUseCase,
+    private val placeForecast: PlaceForecast,
     private val getMyFavorites: GetMyFavoritesUseCase,
-    private val getFavoritesGrid: com.meteomontana.android.domain.usecase.favorites.GetFavoritesGridUseCase,
+    private val getBlocks: GetBlocksUseCase,
+    private val scoredSchools: ScoredSchoolsSource,
     private val locationProvider: LocationProvider
 ) : ViewModel() {
-    private val _state = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
+    private val _state = MutableStateFlow(WeatherUiState())
     val state: StateFlow<WeatherUiState> = _state.asStateFlow()
 
-    private var favorites: List<FavoriteSchool> = emptyList()
-    private var grid: FavoritesGrid? = null
+    /** Lo último visto de cada sitio (clave null = donde estás). */
+    private val seen = mutableMapOf<String?, Forecast>()
+    private var placeJob: Job? = null
+    private var aroundJob: Job? = null
 
-    init { tryLoad() }
-
-    fun tryLoad() {
-        // Si ya hay una previsión en pantalla, no se tira: la recarga la sustituye solo cuando llega.
-        if (_state.value !is WeatherUiState.Success) _state.value = WeatherUiState.Loading
-        viewModelScope.launch {
-            // Favoritas y grid se cargan ANTES del gate de permiso: sin ellas,
-            // rechazar la ubicación dejaba sin ver el tiempo de NINGUNA
-            // escuela, ni siquiera las favoritas guardadas (Álvaro,
-            // 2026-08-24: paridad con iOS, que carga favoritas primero).
-            favorites = runCatching { getMyFavorites() }.getOrDefault(favorites)
-            grid = runCatching { getFavoritesGrid() }.getOrNull() ?: grid
-
-            if (!locationProvider.hasPermission()) {
-                _state.value = WeatherUiState.NeedPermission(favorites)
-                return@launch
-            }
-
-            val loc = runCatching { locationProvider.current() }.getOrNull() ?: return@launch run {
-                _state.value = loadForecastByLatLon(40.4168, -3.7038)
-            }
-            _state.value = loadForecastByLatLon(loc.lat, loc.lon)
-        }
-    }
-
-    fun selectFavorite(schoolId: String?) {
-        viewModelScope.launch {
-            _state.value = if (schoolId == null) {
-                val loc = runCatching { locationProvider.current() }.getOrNull()
-                if (loc != null) loadForecastByLatLon(loc.lat, loc.lon)
-                else loadForecastByLatLon(40.4168, -3.7038)
-            } else {
-                try {
-                    WeatherUiState.Success(getForecast(schoolId), favorites, schoolId, grid)
-                } catch (t: Throwable) {
-                    WeatherUiState.Error(t.toUserMessage())
-                }
+    /** Al entrar en la pestaña, y al volver a ella: el sitio elegido se queda como estaba. */
+    fun refresh() {
+        loadPlace(_state.value.place)
+        aroundJob?.cancel()
+        aroundJob = viewModelScope.launch {
+            launch { attempt { getMyFavorites() }?.let { list -> _state.update { it.copy(favorites = list.distinctBy { f -> f.id }) } } }
+            scoredSchools.load().collect { fresh ->
+                // La copia del móvil viene sin notas: no apaga las que ya se ven.
+                _state.update { s -> s.copy(onMap = if (fresh.scores.isEmpty()) fresh.copy(scores = s.onMap.scores) else fresh) }
             }
         }
     }
 
-    private suspend fun loadForecastByLatLon(lat: Double, lon: Double): WeatherUiState =
+    fun choose(place: WeatherPlace?) {
+        if (place?.id == _state.value.place?.id && _state.value.forecast != null) return
+        _state.update {
+            it.copy(place = place, forecast = seen[place?.id], problem = null, stones = place?.let { p -> getBlocks.cached(p.id) }.orEmpty())
+        }
+        loadPlace(place)
+    }
+
+    fun retry() {
+        _state.update { it.copy(problem = null) }
+        loadPlace(_state.value.place)
+    }
+
+    private fun loadPlace(place: WeatherPlace?) {
+        placeJob?.cancel()
+        placeJob = viewModelScope.launch {
+            if (place == null) return@launch loadHere()
+            launch { attempt { getBlocks(place.id) }?.let { blocks -> _state.update { it.copy(stones = blocks) } } }
+            show(place.id, ForecastTarget.School(place.id))
+        }
+    }
+
+    private suspend fun loadHere() {
+        if (!locationProvider.hasPermission()) {
+            _state.update { it.copy(me = null, forecast = null, problem = WeatherProblem.NoPermission) }
+            return
+        }
+        val me = attempt { locationProvider.current() } ?: _state.value.me
+        if (me == null) {
+            _state.update { it.copy(problem = WeatherProblem.NoFix.takeIf { _ -> _state.value.forecast == null }) }
+            return
+        }
+        _state.update { it.copy(me = me) }
+        show(null, ForecastTarget.Spot(me.lat, me.lon))
+    }
+
+    private suspend fun show(key: String?, target: ForecastTarget) {
         try {
-            WeatherUiState.Success(getForecastByLocation(lat, lon, null), favorites, null, grid)
-        } catch (t: Throwable) {
-            WeatherUiState.Error(t.toUserMessage())
+            val forecast = placeForecast(target)
+            seen[key] = forecast
+            _state.update { it.copy(forecast = forecast, problem = null) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(problem = if (it.forecast == null) WeatherProblem.Failed(e.toUserMessage()) else null) }
         }
+    }
+
+    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 }

@@ -1,12 +1,12 @@
 package com.meteomontana.android.ui.screens.detail
 
-import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.components.StageArrows
+import com.meteomontana.android.ui.components.StageGrip
+import com.meteomontana.android.ui.components.TodayStage
+import com.meteomontana.android.ui.components.WhyThisIndex
+import com.meteomontana.android.ui.components.stageGestures
+import com.meteomontana.android.domain.util.GOOD_SCORE
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,38 +14,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
-import com.meteomontana.android.domain.model.Current
 import com.meteomontana.android.domain.model.Forecast
 import com.meteomontana.android.domain.model.HourForecast
-import com.meteomontana.android.domain.model.ScoreFactor
 import com.meteomontana.android.domain.model.SectorHours
 import com.meteomontana.android.ui.components.HourlyScoreGrid
 import com.meteomontana.android.ui.components.floating.floatingCard
@@ -55,14 +40,6 @@ import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.ui.theme.scoreColor
-import com.meteomontana.android.util.ForecastText
-
-/** Cuánto enseña la tarjeta de hoy: solo el veredicto, también las horas, o además el porqué. */
-enum class TodayStage { FOLDED, HOURS, FULL }
-
-/** A partir de esta nota se puede escalar. */
-private const val GOOD_SCORE = 55
-private val DRAG_TO_CHANGE = 26.dp
 
 /**
  * La tarjeta de hoy sobre el mapa. Se arrastra arriba o abajo, o se usan las flechas; tocarla la pliega y despliega.
@@ -79,12 +56,7 @@ internal fun SchoolTodayCard(
     val current = forecast.current
     Column(modifier.fillMaxWidth().floatingCard().guideTarget("detail.hoy")) {
         Column(if (onStage == null) Modifier else Modifier.stageGestures(stage, onStage)) {
-            if (onStage != null) {
-                Box(
-                    Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).size(width = 32.dp, height = 4.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.outline)
-                )
-            }
+            if (onStage != null) StageGrip(Modifier.align(Alignment.CenterHorizontally))
             Verdict(forecast, stage, onStage)
         }
         AnimatedVisibility(stage != TodayStage.FOLDED) {
@@ -103,23 +75,6 @@ internal fun SchoolTodayCard(
             }
         }
     }
-}
-
-@Composable
-private fun Modifier.stageGestures(stage: TodayStage, onStage: (TodayStage) -> Unit): Modifier {
-    val now by rememberUpdatedState(stage)
-    var dragged by remember { mutableFloatStateOf(0f) }
-    val threshold = with(LocalDensity.current) { DRAG_TO_CHANGE.toPx() }
-    return this
-        .draggable(
-            rememberDraggableState { dragged += it }, Orientation.Vertical,
-            onDragStarted = { dragged = 0f },
-            onDragStopped = {
-                val next = now.ordinal + if (dragged < -threshold) 1 else if (dragged > threshold) -1 else 0
-                onStage(TodayStage.entries[next.coerceIn(0, TodayStage.entries.lastIndex)])
-            }
-        )
-        .clickable { onStage(if (now == TodayStage.FOLDED) TodayStage.HOURS else TodayStage.FOLDED) }
 }
 
 @Composable
@@ -148,43 +103,7 @@ private fun Verdict(forecast: Forecast, stage: TodayStage, onStage: ((TodayStage
                     style = TextStyle(fontFamily = Sans, fontSize = 12.sp, platformStyle = NoFontPadding))
             }
         }
-        if (onStage != null) {
-            if (stage != TodayStage.FOLDED) StageArrow(CumbreIcons.ChevronDown, stringResource(R.string.fl_card_less)) { onStage(TodayStage.entries[stage.ordinal - 1]) }
-            if (stage != TodayStage.FULL) StageArrow(CumbreIcons.ChevronUp, stringResource(R.string.fl_card_more)) { onStage(TodayStage.entries[stage.ordinal + 1]) }
-        }
-    }
-}
-
-@Composable
-private fun StageArrow(icon: ImageVector, description: String, onClick: () -> Unit) {
-    Box(
-        Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { Icon(icon, description, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(21.dp)) }
-}
-
-/** De qué sale la nota: cada factor con su valor y si ayuda. */
-@Composable
-internal fun WhyThisIndex(current: Current, modifier: Modifier = Modifier, titleSize: Int = 14, titleFamily: androidx.compose.ui.text.font.FontFamily = Sans) {
-    Column(modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp)) {
-        Text(stringResource(R.string.fl_why_index), color = MaterialTheme.colorScheme.onBackground,
-            style = TextStyle(fontFamily = titleFamily, fontWeight = FontWeight.Bold, fontSize = titleSize.sp, platformStyle = NoFontPadding))
-        val note = current.drying?.message ?: stringResource(if (current.dryRock) R.string.forecast_body_v3_lista_para_escalar else R.string.forecast_body_v3_mejor_esperar_a_que_seque)
-        Text(note, Modifier.padding(top = 4.dp, bottom = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.sp))
-        current.factors.forEach { FactorLine(it) }
-    }
-}
-
-@Composable
-private fun FactorLine(factor: ScoreFactor) {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        val style = TextStyle(fontFamily = Sans, fontSize = 13.5.sp, lineHeight = 18.sp)
-        Text(ForecastText.factorName(factor.name).lowercase().replaceFirstChar { it.uppercase() }, Modifier.weight(0.42f), color = MaterialTheme.colorScheme.onBackground, style = style)
-        Text(
-            ForecastText.factorDisplay(factor.display) + if (factor.passes) " ✓" else " ✕", Modifier.weight(0.58f), textAlign = TextAlign.End, style = style,
-            color = if (factor.passes) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
-        )
+        if (onStage != null) StageArrows(stage, onStage)
     }
 }
 

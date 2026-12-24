@@ -90,13 +90,8 @@ fun MainScreen(
     var selectedTab by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(Tab.Schools.route)
     }
-    // La primera pestaña ("Radar") aloja Radar + Tiempo (conmutador
-    // TIEMPO ⇄ RADAR). true = Radar visible — ES la vista por defecto (la
-    // pestaña se llama Radar). Sobrevive al cambio de pestaña (keep-alive)
-    // y a recreaciones (saveable).
-    var weatherShowsRadar by androidx.compose.runtime.saveable.rememberSaveable {
-        androidx.compose.runtime.mutableStateOf(true)
-    }
+    // La primera pestaña aloja Tiempo y Radar. Se abre siempre en Tiempo; mientras la app sigue viva recuerda cuál se miraba.
+    var weatherShowsRadar by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     // Compat: la antigua pestaña "radar" ya no existe — cualquier estado/enlace
     // que apuntara a ella cae en Tiempo con el Radar abierto.
     if (selectedTab == "radar") {
@@ -234,11 +229,12 @@ fun MainScreen(
         val online by hiltViewModel<com.meteomontana.android.ui.components.NetworkBannerViewModel>().isOnline.collectAsStateWithLifecycle()
         val inTabs = currentRoute == TABS_HOST
         val statusTop = if (inTabs && online) padding.calculateTopPadding() else 0.dp
-        fun trayTab(route: String) = route == Tab.Schools.route || route == Tab.Meetups.route
-        fun mapBehindClock(route: String) = trayTab(route) || (route == Tab.Weather.route && weatherShowsRadar)
+        fun mapBehindClock(route: String) = route == Tab.Schools.route || route == Tab.Meetups.route || route == Tab.Weather.route
+        // Tiempo lleva papel detrás del reloj, no el mapa.
+        fun whiteClock(route: String) = mapBehindClock(route) && (route != Tab.Weather.route || weatherShowsRadar)
         val sheetChrome = remember { com.meteomontana.android.ui.components.SheetChrome() }
         com.meteomontana.android.ui.components.floating.StatusBarOverMap(
-            active = inTabs && online && !onboardingActive && if (sheetVisible) sheetChrome.mapBehindClock else trayTab(selectedTab)
+            active = inTabs && online && !onboardingActive && if (sheetVisible) sheetChrome.mapBehindClock else whiteClock(selectedTab)
         )
         val effectivePadding = when {
             armazonConMaterial -> androidx.compose.foundation.layout.PaddingValues(
@@ -286,6 +282,7 @@ fun MainScreen(
                     val bubbleLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
                     // Cada bandeja sube la burbuja por su cuenta: las dos siguen vivas al cambiar de pestaña.
                     val meetupsLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
+                    val weatherLift = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.dp) }
                     androidx.compose.runtime.CompositionLocalProvider(
                         com.meteomontana.android.ui.components.LocalBubbleLift provides bubbleLift,
                         com.meteomontana.android.ui.components.LocalSheetChrome provides sheetChrome,
@@ -354,18 +351,10 @@ fun MainScreen(
                             }
                         }
                         tabContainer(Tab.Weather.route) {
-                    // Tiempo + Radar conviven en la primera pestaña (conmutador
-                    // TIEMPO ⇄ RADAR). Mismo truco keep-alive que las tabs: las
-                    // dos capas quedan compuestas (el radar entra lazy la primera
-                    // vez) y el toggle solo alterna visibilidad — sin recrear el
-                    // mapa del radar ni flashes.
-                    var radarVisited by androidx.compose.runtime.saveable.rememberSaveable {
-                        androidx.compose.runtime.mutableStateOf(false)
-                    }
-                    if (weatherShowsRadar) radarVisited = true
-                    WeatherRadarTab(weatherShowsRadar, radarVisited,
-                        weatherVisible = selectedTab == Tab.Weather.route && !sheetVisible,
+                    androidx.compose.runtime.CompositionLocalProvider(com.meteomontana.android.ui.components.LocalBubbleLift provides weatherLift) {
+                    WeatherRadarTab(weatherShowsRadar, visible = selectedTab == Tab.Weather.route && !sheetVisible,
                         onShowRadar = { weatherShowsRadar = it }, openSheet = { openSheet(it) })
+                    }
                 }
                         tabContainer(Tab.Schools.route) {
                     com.meteomontana.android.ui.guide.GuideHost("schools") {
@@ -521,8 +510,13 @@ fun MainScreen(
                         }
                         // Burbuja del asistente: abajo a la derecha, por encima de las pestañas y de lo que se abra
                         // encima (también se ve en la ficha de una escuela). Se esconde en los chats, donde estorba.
-                        val lift = if (sheetVisible) sheetChrome.bubbleLift else if (selectedTab == Tab.Meetups.route) meetupsLift.value else if (selectedTab == Tab.Schools.route) bubbleLift.value else 0.dp
-                        if (!sheetShowsChat && !(sheetVisible && sheetChrome.bubbleHidden) && !onboardingActive && hasAssistantAccess && assistantSwitchedOn) {
+                        val lift = if (sheetVisible) sheetChrome.bubbleLift else when (selectedTab) {
+                            Tab.Meetups.route -> meetupsLift.value
+                            Tab.Schools.route -> bubbleLift.value
+                            Tab.Weather.route -> weatherLift.value
+                            else -> 0.dp
+                        }
+                        if (!sheetShowsChat && !(sheetVisible && sheetChrome.bubbleHidden) && lift != androidx.compose.ui.unit.Dp.Unspecified && !onboardingActive && hasAssistantAccess && assistantSwitchedOn) {
                             com.meteomontana.android.ui.assistant.AssistantBubble(
                                 viewModel = assistantVm,
                                 onOpenTarget = { schoolId, viaId -> openSheet(Routes.schoolDetail(schoolId, viaId = viaId)) },

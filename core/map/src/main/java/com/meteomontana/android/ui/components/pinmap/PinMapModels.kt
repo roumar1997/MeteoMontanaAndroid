@@ -29,6 +29,8 @@ data class MapPin(
     val image: String,
     /** El mismo dibujo con el nombre debajo, para cuando el mapa está cerca. */
     val labelledImage: String = image,
+    /** Pegado al suelo, cuando se distinguen las piedras. Vacío = no se pinta. */
+    val closeImage: String = labelledImage,
     /** A mayor número, más arriba se pinta. */
     val order: Int = 0
 )
@@ -74,6 +76,11 @@ class PinMapState {
     fun zoomIn(lat: Double, lon: Double, by: Double = 2.0) {
         val m = map ?: return
         runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), m.cameraPosition.zoom + by), 400) }
+    }
+
+    /** Los botones + y −: acerca o aleja sin mover el centro. */
+    fun zoomBy(delta: Double) {
+        runCatching { map?.animateCamera(CameraUpdateFactory.zoomBy(delta), 250) }
     }
 
     /** Encuadra [frame] dentro de la parte libre. */

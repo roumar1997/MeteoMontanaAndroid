@@ -16,15 +16,19 @@ import org.maplibre.geojson.Point
 internal const val PINS_LAYER = "pins-layer"
 private const val PINS_SOURCE = "pins"
 private const val USER_SOURCE = "me"
-private const val USER_LAYER = "me-layer"
+internal const val USER_LAYER = "me-layer"
 private const val USER_IMAGE = "me-dot"
 internal const val ID = "id"
 private const val IMAGE = "image"
 private const val IMAGE_LABELLED = "imageLabelled"
+private const val IMAGE_CLOSE = "imageClose"
 private const val ORDER = "order"
 
 /** Zoom a partir del cual los puntos enseñan su nombre: más lejos se pisarían. */
 private const val LABEL_ZOOM = 8.5f
+
+/** Zoom en el que ya se distinguen las piedras de una escuela. */
+private const val CLOSE_ZOOM = 13f
 private const val CLUSTER_RADIUS = 34
 private const val CLUSTER_MAX_ZOOM = 12
 
@@ -41,12 +45,13 @@ internal fun installPinLayers(style: Style, clustered: Boolean) {
     )
     val far = Expression.get(IMAGE)
     val near = Expression.get(IMAGE_LABELLED)
-    val single = Expression.step(Expression.zoom(), far, Expression.stop(LABEL_ZOOM, near))
+    val close = Expression.get(IMAGE_CLOSE)
+    val single = Expression.step(Expression.zoom(), far, Expression.stop(LABEL_ZOOM, near), Expression.stop(CLOSE_ZOOM, close))
     // `zoom` solo puede ir en la expresión de fuera: el grupo se resuelve dentro de cada escalón.
     val image = if (!clustered) single else {
         val group = Expression.concat(Expression.literal(CLUSTER_PREFIX), Expression.toString(Expression.get("point_count")))
         fun orGroup(e: Expression) = Expression.switchCase(Expression.has("point_count"), group, e)
-        Expression.step(Expression.zoom(), orGroup(far), Expression.stop(LABEL_ZOOM, orGroup(near)))
+        Expression.step(Expression.zoom(), orGroup(far), Expression.stop(LABEL_ZOOM, orGroup(near)), Expression.stop(CLOSE_ZOOM, orGroup(close)))
     }
     style.addLayer(
         SymbolLayer(PINS_LAYER, PINS_SOURCE).withProperties(
@@ -64,6 +69,7 @@ internal fun updatePins(style: Style, pins: List<MapPin>) {
             addStringProperty(ID, p.id)
             addStringProperty(IMAGE, p.image)
             addStringProperty(IMAGE_LABELLED, p.labelledImage)
+            addStringProperty(IMAGE_CLOSE, p.closeImage)
             addNumberProperty(ORDER, p.order)
         }
     }

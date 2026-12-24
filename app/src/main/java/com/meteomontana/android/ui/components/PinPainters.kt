@@ -25,10 +25,18 @@ private const val TERRA = "#C2410C"
 private const val RAIN = "#2563C7"
 private const val MAX_LABEL = 18
 
+/** Sin nota todavía, gris: en rojo parecería que no se puede escalar. */
+private const val NO_SCORE = "#8A857A"
+
+private fun scoreArgb(score: Int?): Int = score?.let { scoreColor(it).toArgb() } ?: NO_SCORE.toColorInt()
+
 /** Claves de dibujo: puntos iguales comparten bitmap. */
 object PinKey {
     fun school(score: Int?, wet: Boolean, selected: Boolean, label: String? = null) =
         listOf("school", score ?: "", wet, selected, label.orEmpty()).joinToString(SEP)
+
+    /** Solo el color, sin número: para mapas muy lejanos. */
+    fun dot(score: Int?, wet: Boolean) = listOf("dot", score ?: "", wet).joinToString(SEP)
 
     fun lines(count: Int, score: Int?, selected: Boolean) = listOf("lines", count, score ?: "", selected).joinToString(SEP)
 
@@ -50,7 +58,8 @@ class SchoolsPinPainter(private val context: Context) : PinPainter {
         val p = key.split(SEP)
         return when (p[0]) {
             "school" -> school(p[1].toIntOrNull(), p[2].toBoolean(), p[3].toBoolean(), p[4].ifEmpty { null })
-            "lines" -> filled(p[1], scoreColor(p[2].toIntOrNull() ?: 0).toArgb(), p[3].toBoolean())
+            "dot" -> dot(p[1].toIntOrNull(), p[2].toBoolean())
+            "lines" -> filled(p[1], scoreArgb(p[2].toIntOrNull()), p[3].toBoolean())
             "gym" -> gym(GymKind.valueOf(p[1]), p[2].toBoolean(), p[3].ifEmpty { null })
             "meetups" -> meetups(p[1], p[2].toBoolean(), p[3].toBoolean())
             else -> null
@@ -87,11 +96,16 @@ class SchoolsPinPainter(private val context: Context) : PinPainter {
     }
 
     private fun school(score: Int?, wet: Boolean, selected: Boolean, label: String?): Bitmap = disc(if (selected) 46f else 34f, label) { c, x, y, r ->
-        val color = if (wet) RAIN.toColorInt() else scoreColor(score ?: 0).toArgb()
+        val color = if (wet) RAIN.toColorInt() else scoreArgb(score)
         c.drawCircle(x, y, r, fill(if (selected) android.graphics.Color.WHITE else color))
         c.drawCircle(x, y, r - 3f * k, fill(if (selected) color else android.graphics.Color.WHITE))
         text(c, score?.toString() ?: "·", x, y, (if (selected) 16f else 12.5f) * k, if (selected) android.graphics.Color.WHITE else INK.toColorInt())
         if (wet) drop(c, x + r * 0.78f, y - r * 0.78f)
+    }
+
+    private fun dot(score: Int?, wet: Boolean): Bitmap = disc(11f, null) { c, x, y, r ->
+        c.drawCircle(x, y, r, fill(android.graphics.Color.WHITE))
+        c.drawCircle(x, y, r - 1.5f * k, fill(if (wet) RAIN.toColorInt() else scoreArgb(score)))
     }
 
     private fun filled(label: String, color: Int, selected: Boolean): Bitmap = disc(if (selected) 46f else 34f, null) { c, x, y, r ->

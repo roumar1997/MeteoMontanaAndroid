@@ -1,296 +1,191 @@
 package com.meteomontana.android.ui.screens.day
 
-
-import com.meteomontana.android.ui.components.SkeletonWeather
 import androidx.compose.foundation.background
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.meteomontana.android.domain.model.DayForecast
-import com.meteomontana.android.domain.model.HourForecast
-import com.meteomontana.android.ui.components.WmoWeatherIcon
-import com.meteomontana.android.ui.theme.Mono
-import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.ui.theme.scoreColor
-import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.model.DayForecast
+import com.meteomontana.android.domain.util.DayHours
+import com.meteomontana.android.domain.util.hourOfDay
+import com.meteomontana.android.ui.components.HelpIcon
+import com.meteomontana.android.ui.components.ScoreRing
+import com.meteomontana.android.ui.components.floating.FitText
+import com.meteomontana.android.ui.components.floating.FloatingPill
+import com.meteomontana.android.ui.components.floating.floatingCard
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.screens.FloatingPage
+import com.meteomontana.android.ui.screens.PageCard
+import com.meteomontana.android.ui.theme.NoFontPadding
+import com.meteomontana.android.ui.theme.Sans
+import com.meteomontana.android.ui.theme.Serif
+import com.meteomontana.android.ui.theme.scoreColor
+import com.meteomontana.android.util.CalendarLabels
+import com.meteomontana.android.util.CatalogLabels
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import kotlin.math.roundToInt
 
+/** Un día hora a hora, con los otros días arriba para saltar entre ellos. */
 @Composable
-fun DayDetailScreen(
-    onBack: () -> Unit,
-    viewModel: DayDetailViewModel = hiltViewModel()
-) {
+fun DayDetailScreen(onBack: () -> Unit, viewModel: DayDetailViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    val title = (state as? DayDetailUiState.Loaded)?.place ?: stringResource(if (state is DayDetailUiState.Loaded) R.string.rt_here else R.string.weather_title)
+    FloatingPage(title, onBack, actions = { HelpIcon("weather") }) {
         when (val s = state) {
-            DayDetailUiState.Loading -> SkeletonWeather()
-            is DayDetailUiState.Error -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text(s.message, color = MaterialTheme.colorScheme.error)
+            DayDetailUiState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), Alignment.Center) { CircularProgressIndicator() }
+            is DayDetailUiState.Error -> PageCard {
+                Text(s.message, color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontSize = 14.sp))
+                FloatingPill(stringResource(R.string.common_retry), viewModel::load, active = true)
             }
-            is DayDetailUiState.Loaded -> LoadedBody(s, onBack)
+            is DayDetailUiState.Loaded -> DayBody(s, viewModel::choose)
         }
     }
 }
 
 @Composable
-private fun LoadedBody(s: DayDetailUiState.Loaded, onBack: () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { Header(title = s.title, onBack = onBack) }
-        item { HorizontalDivider(color = MaterialTheme.colorScheme.outline) }
-        item { Spacer(Modifier.height(Spacing.lg)) }
-        item { DayScoreHero(day = s.day) }
-        item { Spacer(Modifier.height(Spacing.md)) }
-        item { ConditionsTable(day = s.day, hoursOfDay = s.hoursOfDay) }
-        item { Spacer(Modifier.height(Spacing.xl)) }
-        item { SectionTitle(stringResource(R.string.day_detail_screen_v3_proximas_24h)) }
-        if (s.hoursOfDay.isEmpty()) {
-            item {
-                Box(Modifier.fillMaxWidth().padding(Spacing.lg), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.day_detail_screen_sin_datos_horarios_para),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        } else {
-            items(s.hoursOfDay) { h -> HourRow(h) }
-        }
-        item { Spacer(Modifier.height(Spacing.xxl)) }
+private fun DayBody(s: DayDetailUiState.Loaded, onDay: (Int) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var flashed by remember(s.index) { mutableStateOf<Int?>(null) }
+    val rows = remember(s.index) { List(HOURS) { BringIntoViewRequester() } }
+    DayStrip(s.days, s.index, onDay)
+    DayCard(s) { hour ->
+        flashed = hour
+        rows.getOrNull(hour)?.let { row -> scope.launch { row.bringIntoView() } }
     }
+    if (s.view.hours.isNotEmpty()) HourTable(s.view, s.forecast.lat, s.forecast.lon, rows, flashed)
 }
 
-@Composable
-private fun Header(title: String, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            stringResource(R.string.day_detail_screen_v2_volver),
-            modifier = Modifier
-                .clip(RoundedCornerShape(4.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
-                .clickable(onClick = onBack)
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Text(
-            title,
-            style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 18.sp),
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Spacer(Modifier.size(64.dp))
-    }
-}
+private const val HOURS = 24
 
+/** Los días de la semana con su nota; el que se mira, en blanco. */
 @Composable
-private fun DayScoreHero(day: DayForecast) {
-    Column(Modifier.padding(horizontal = Spacing.lg)) {
-        Text(stringResource(R.string.day_detail_screen_indice_del_dia),
-            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(Spacing.sm))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
+private fun DayStrip(days: List<DayForecast>, index: Int, onDay: (Int) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val shape = RoundedCornerShape(14.dp)
+    days.forEachIndexed { i, day ->
+        val base = Modifier.weight(1f).then(if (i == index) Modifier.floatingCard(shape) else Modifier.clip(shape))
+        Column(
+            base.selectable(i == index, role = Role.Tab) { onDay(i) }.heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            ScoreBar(score = day.avgScore, modifier = Modifier.weight(1f))
-            Spacer(Modifier.size(Spacing.md))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    day.avgScore.toString(),
-                    style = TextStyle(
-                        fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 36.sp,
-                        letterSpacing = (-1).sp
-                    ),
-                    color = scoreColor(day.avgScore)
-                )
-                Text("/100",
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = Mono),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
-            }
+            FitText(shortDay(day.date, i), MaterialTheme.colorScheme.onSurfaceVariant, TextStyle(fontFamily = Sans, fontSize = 11.5.sp, platformStyle = NoFontPadding))
+            ScoreTag(day.avgScore, Modifier.size(width = 34.dp, height = 27.dp))
         }
-        Spacer(Modifier.height(Spacing.xs))
+    }
+}
+
+@Composable
+internal fun ScoreTag(score: Int, modifier: Modifier = Modifier) = Box(modifier.clip(RoundedCornerShape(8.dp)).background(scoreColor(score)), Alignment.Center) {
+    Text("$score", color = Color.White, maxLines = 1, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 13.sp, platformStyle = NoFontPadding))
+}
+
+@Composable
+private fun DayCard(s: DayDetailUiState.Loaded, onHour: (Int) -> Unit) = PageCard {
+    val day = s.view.day
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScoreRing(day.avgScore, diameter = 50.dp)
+        Column(Modifier.weight(1f)) {
+            Text(longDay(day.date, s.index), color = MaterialTheme.colorScheme.onBackground,
+                style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, platformStyle = NoFontPadding))
+            val word = CatalogLabels.scoreLabel(day.avgScore).lowercase().replaceFirstChar { it.uppercase() }
+            Text("$word · ${day.tempMax.roundToInt()}° / ${day.tempMin.roundToInt()}° · ${rainText(day.precipitationTotal)}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, platformStyle = NoFontPadding))
+        }
+    }
+    if (s.view.hours.isEmpty()) {
+        Text(stringResource(R.string.rt_no_hours), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.sp))
+        return@PageCard
+    }
+    HourBars(s.view, onHour)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Icon(CumbreIcons.Clock, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        val best = s.view.best
         Text(
-            stringResource(R.string.day_detail_screen_v2_1_s_para_escalar,
-                com.meteomontana.android.util.CatalogLabels.scoreLabel(day.avgScore)),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp
-            ),
-            color = scoreColor(day.avgScore)
+            if (best == null) stringResource(R.string.rt_no_good_hour) else stringResource(R.string.rt_best_hours, best.from, best.to + 1),
+            color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
         )
     }
 }
 
-@Composable
-private fun ScoreBar(score: Int, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        repeat(20) { i ->
-            val cellScore = (i + 1) * 5
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth().height(20.dp).background(
-                    if (cellScore <= score) scoreColor(cellScore)
-                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                )
-            )
-        }
-    }
-}
+private val BARS = 72.dp
 
+/** La nota de cada hora en barras: tocar una lleva a su fila. */
 @Composable
-private fun ConditionsTable(day: DayForecast, hoursOfDay: List<HourForecast>) {
-    val windMax = hoursOfDay.maxOfOrNull { it.windSpeed } ?: 0.0
-    val rainProbMax = hoursOfDay.maxOfOrNull { it.precipitationProbability } ?: 0
-    Column(Modifier.padding(horizontal = Spacing.lg)) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)),
-            horizontalArrangement = Arrangement.SpaceBetween
+private fun HourBars(view: DayView, onHour: (Int) -> Unit) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    view.hours.forEach { h ->
+        val label = stringResource(R.string.rt_hour_bar, h.hourOfDay, h.score)
+        Column(
+            Modifier.weight(1f).clickable(role = Role.Button) { onHour(h.hourOfDay) }.semantics { contentDescription = label }
+                .alpha(if (DayHours.isPast(h, view.now)) PAST else 1f),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Cell(stringResource(R.string.day_detail_screen_v3_max), "${day.tempMax.toInt()}°", Modifier.weight(1f))
-            Cell(stringResource(R.string.day_detail_screen_v3_min), "${day.tempMin.toInt()}°", Modifier.weight(1f))
-            Cell(stringResource(R.string.w_wind_caps), "${windMax.toInt()}", Modifier.weight(1f))
-            Cell("UV", "—", Modifier.weight(1f))
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Cell(stringResource(R.string.w_rain_caps), "%.1f mm".format(day.precipitationTotal), Modifier.weight(1f))
-            Cell("PROB.", "${rainProbMax}%", Modifier.weight(1f))
-            Cell(stringResource(R.string.w_sunrise_caps), "—", Modifier.weight(1f))
-            Cell(stringResource(R.string.w_daylight_caps), "—", Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun Cell(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.padding(Spacing.md)) {
-        Text(label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = Mono, letterSpacing = 0.6.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value,
-            style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp),
-            color = MaterialTheme.colorScheme.onBackground)
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
-        Text(text,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = Mono, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun HourRow(h: HourForecast) {
-    val hourLabel = h.time.substringAfter('T').take(5)
-    Column(Modifier.fillMaxWidth()
-        .padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.size(48.dp, 32.dp)) {
-                Text(hourLabel,
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = Mono),
-                    color = MaterialTheme.colorScheme.onBackground)
-                Text(h.score.toString(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = Mono, fontWeight = FontWeight.Bold
-                    ),
-                    color = scoreColor(h.score))
+            Box(Modifier.height(BARS), Alignment.BottomCenter) {
+                Box(Modifier.fillMaxWidth().height((BARS * (h.score / 100f)).coerceAtLeast(4.dp)).clip(RoundedCornerShape(4.dp)).background(scoreColor(h.score)))
             }
-            Spacer(Modifier.size(Spacing.md))
-            WmoWeatherIcon(code = h.weatherCode, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.size(Spacing.md))
-            Text("${h.temperature.toInt()}°",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(40.dp, 20.dp))
-            Text("${h.precipitationProbability}%",
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Mono),
-                color = if (h.precipitationProbability > 30)
-                            MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp, 20.dp))
             Text(
-                text = if (h.precipitation > 0.0) "%.1fmm".format(h.precipitation) else "–",
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Mono),
-                color = if (h.precipitation > 0.0)
-                            MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(64.dp, 20.dp)
+                if (h.hourOfDay % 3 == 0) "${h.hourOfDay}" else "", Modifier.padding(top = 3.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible,
+                style = TextStyle(fontFamily = Sans, fontSize = 9.5.sp, platformStyle = NoFontPadding)
             )
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.day_detail_screen_v2_1_s_km_h, h.windSpeed.toInt()),
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Mono),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (h.precipitation > 0.0 || h.precipitationProbability > 0) {
-            Spacer(Modifier.height(4.dp))
-            RainBar(mm = h.precipitation, prob = h.precipitationProbability)
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
 }
 
+internal const val PAST = 0.4f
+
+/** «Vie 25», o «Hoy». */
 @Composable
-private fun RainBar(mm: Double, prob: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        // Probabilidad: barra azul que ocupa prob% del ancho
-        Box(modifier = Modifier
-            .weight(prob.coerceIn(0, 100).toFloat() / 100f + 0.001f)
-            .height(4.dp)
-            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.55f)))
-        // Lluvia mm: barra más oscura (max 10mm = full)
-        val mmRatio = (mm / 10.0).coerceIn(0.0, 1.0).toFloat()
-        if (mmRatio > 0f) {
-            Box(modifier = Modifier
-                .weight(mmRatio + 0.001f)
-                .height(4.dp)
-                .background(MaterialTheme.colorScheme.error))
-        }
-        Spacer(Modifier.weight(1f - (prob / 100f).coerceAtMost(1f)))
-    }
+private fun shortDay(date: String, index: Int): String =
+    if (index == 0) stringResource(R.string.fl_today)
+    else LocalDate.parse(date.take(DATE)).let { "${CalendarLabels.daysShortMonFirst()[it.dayOfWeek.value - 1].capitalised()} ${it.dayOfMonth}" }
+
+/** «Hoy», «Mañana» o «Viernes 25». */
+@Composable
+private fun longDay(date: String, index: Int): String = when (index) {
+    0 -> stringResource(R.string.fl_today)
+    1 -> stringResource(R.string.w_tomorrow)
+    else -> LocalDate.parse(date.take(DATE)).let { "${CalendarLabels.daysLongMonFirst()[it.dayOfWeek.value - 1].capitalised()} ${it.dayOfMonth}" }
 }
+
+private const val DATE = 10
+
+private fun String.capitalised() = lowercase().replaceFirstChar { it.uppercase() }
+
+internal fun rainText(mm: Double): String = if (mm < 0.05) "0 mm" else "%.1f mm".format(mm)
 

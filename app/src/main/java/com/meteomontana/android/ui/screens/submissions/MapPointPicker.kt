@@ -33,7 +33,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.meteomontana.android.R
 import com.meteomontana.android.data.map.withMapLibre
-import com.meteomontana.android.ui.screens.schools.SATELLITE_RASTER_STYLE
+import com.meteomontana.android.data.map.MapStyles
 import com.meteomontana.android.ui.screens.schools.currentLocation
 import com.meteomontana.android.ui.components.DialogSystemBars
 import com.meteomontana.android.ui.components.FloatingSearchField
@@ -87,7 +87,7 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
             MapView(context.withMapLibre(), MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply {
                 onCreate(null); onStart(); onResume()
                 getMapAsync { m ->
-                    m.setStyle(Style.Builder().fromJson(SATELLITE_RASTER_STYLE))
+                    m.setStyle(Style.Builder().fromJson(MapStyles.satellitePaper))
                     m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(center.first, center.second), if (start != null) 16.0 else 5.0))
                     m.addOnCameraIdleListener {
                         zoom = m.cameraPosition.zoom

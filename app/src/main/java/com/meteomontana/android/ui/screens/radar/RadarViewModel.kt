@@ -1,187 +1,146 @@
 package com.meteomontana.android.ui.screens.radar
 
-import com.meteomontana.android.util.AppText
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.model.School
+import com.meteomontana.android.R
+import com.meteomontana.android.domain.model.RadarBounds
+import com.meteomontana.android.domain.usecase.radar.GetRadarFramesUseCase
+import com.meteomontana.android.ui.screens.weather.ScoredSchools
+import com.meteomontana.android.ui.screens.weather.ScoredSchoolsSource
+import com.meteomontana.android.util.AppText
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
-import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
-import androidx.compose.ui.res.stringResource
-import com.meteomontana.android.R
 
-/** Día que enseña la timeline del radar. */
-enum class RadarDay { HOY, AYER }
-
-/**
- * ¿Se conserva el frame [i] de una película de [size] frames? Un día son hasta
- * 144 ciclos: para no fundir la memoria con bitmaps, la película usa pasos de
- * ~30 min (1 de cada 3) SALVO la última hora ([keepLast] frames), que va
- * completa (es lo que más importa). Función pura → testable sin Bitmap/red.
- */
-internal fun radarKeepsFrame(i: Int, size: Int, keepLast: Int = 7): Boolean {
-    val cut = (size - keepLast).coerceAtLeast(0)
-    return i >= cut || i % 3 == 0
-}
-
-/**
- * Estado de la pestaña Radar: compuesto España del backend (PNG Cumbre),
- * timeline por día y escuelas para los pines.
- */
 data class RadarUiState(
+    val day: RadarDay = RadarDay.HOY,
+    /** Se está pidiendo la lista de imágenes y no hay nada que enseñar todavía. */
     val loading: Boolean = true,
-    /** true mientras quedan PNGs de frames por descargar (llegan de más
-     *  reciente a más antiguo → la lista "lista" crece por DELANTE; el player
-     *  no debe animar hasta que la secuencia esté completa o saltaría). */
+    /** Quedan imágenes por bajar: la película espera a tenerlas todas para no dar saltos. */
     val framesLoading: Boolean = false,
     val error: String? = null,
-    val radar: String = "",
-    val bounds: com.meteomontana.android.domain.model.RadarBounds? = null,
-    val day: RadarDay = RadarDay.HOY,
-    /** Frames en orden cronológico; el bitmap llega en cuanto se descarga. */
+    val bounds: RadarBounds? = null,
+    /** En orden; el tamaño no cambia mientras se descargan. */
     val frames: List<RadarFrameUi> = emptyList(),
-    val schools: List<School> = emptyList(),
-    val scoresById: Map<String, Int> = emptyMap()
-)
-
-data class RadarFrameUi(
-    val ts: String,
-    val capturedAt: String,   // "2026-07-03T18:40"
-    val bitmap: Bitmap? = null
+    /** La última imagen es de hace nada. */
+    val upToDate: Boolean = false,
+    val onMap: ScoredSchools = ScoredSchools()
 ) {
-    /** "18:40" para la UI. */
-    val timeLabel: String get() = capturedAt.substringAfter('T').take(5)
+    val ready: Boolean get() = !framesLoading && frames.isNotEmpty()
 }
 
+/**
+ * El radar de lluvia de AEMET: las imágenes de un día y las escuelas para situarse. Cada día se recuerda aparte, cambiar de
+ * día anula lo que se estuviera bajando y, al volver a la pestaña, se piden las imágenes nuevas.
+ */
 @HiltViewModel
 class RadarViewModel @Inject constructor(
-    private val getRadarFrames: com.meteomontana.android.domain.usecase.radar.GetRadarFramesUseCase,
-    private val getRadarFramePng: com.meteomontana.android.domain.usecase.radar.GetRadarFramePngUseCase,
-    private val getSchools: com.meteomontana.android.domain.usecase.schools.GetSchoolsUseCase,
-    private val getTodayScores: com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase,
-    @ApplicationContext private val appContext: Context
+    private val getRadarFrames: GetRadarFramesUseCase,
+    private val store: RadarFrameStore,
+    private val scoredSchools: ScoredSchoolsSource
 ) : ViewModel() {
-
     private val _state = MutableStateFlow(RadarUiState())
-    val state: StateFlow<RadarUiState> = _state
+    val state: StateFlow<RadarUiState> = _state.asStateFlow()
 
-    private var loadedForKey: String? = null
+    /** Lo ya bajado de cada fecha, para ir y volver entre hoy y ayer sin esperar. */
+    private val seen = mutableMapOf<LocalDate, List<RadarFrameUi>>()
+    private var loadedAt: Pair<LocalDate, LocalDateTime>? = null
+    private var job: Job? = null
+    private var schoolsJob: Job? = null
 
-    fun load(day: RadarDay = _state.value.day) {
-        val dateStr = (if (day == RadarDay.HOY) LocalDate.now() else LocalDate.now().minusDays(1))
-            .format(DateTimeFormatter.ofPattern("yyyyMMdd"))
-        if (loadedForKey == dateStr && _state.value.error == null) return
-        loadedForKey = dateStr
-        _state.value = _state.value.copy(loading = true, error = null, day = day)
-        viewModelScope.launch {
-            try {
-                val dto = getRadarFrames(date = dateStr)
-                // Adelgaza la película (ver radarKeepsFrame): pasos de ~30 min
-                // salvo la última hora completa.
-                val thinned = dto.frames.filterIndexed { i, _ -> radarKeepsFrame(i, dto.frames.size) }
-                _state.value = _state.value.copy(
-                    loading = false,
-                    framesLoading = true,
-                    radar = dto.radar,
-                    bounds = dto.bounds,
-                    frames = thinned.map { RadarFrameUi(it.ts, it.capturedAt) }
-                )
-                // Descarga de PNGs: de MÁS RECIENTE a más antiguo (lo primero que
-                // se ve es AHORA), 4 en paralelo, y con caché en disco — los
-                // frames son inmutables, así que reabrir el radar solo baja los
-                // nuevos y el play está listo en 1-2 segundos.
-                val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-                val gate = Semaphore(4)
-                // Los bitmaps se acumulan aquí; el estado se emite AGRUPADO cada
-                // ~120 ms (antes se emitía en CADA frame → con los frames cacheados
-                // llegando casi a la vez eran ~40 recomposiciones de golpe = tirón
-                // al abrir). Así el player arranca fluido.
-                val decoded = java.util.concurrent.ConcurrentHashMap<String, android.graphics.Bitmap>()
-                fun applyDecoded() {
-                    _state.value = _state.value.copy(
-                        frames = _state.value.frames.map { f ->
-                            decoded[f.ts]?.let { b -> if (f.bitmap == null) f.copy(bitmap = b) else f } ?: f
-                        })
-                }
-                val emitter = launch {
-                    while (isActive) { delay(120); if (decoded.isNotEmpty()) applyDecoded() }
-                }
-                thinned.reversed().map { ref ->
-                    async(Dispatchers.IO) {
-                        gate.withPermit {
-                            try {
-                                val png = cachedFramePng(dto.radar, ref.ts)
-                                decoded[ref.ts] = BitmapFactory.decodeByteArray(png, 0, png.size, opts)
-                            } catch (_: Exception) { /* frame perdido: la animación lo salta */ }
-                        }
-                    }
-                }.awaitAll()
-                emitter.cancel()
-                applyDecoded()   // emisión final con todos los frames
-                // Secuencia completa: el player ya puede animar sin saltos.
-                _state.value = _state.value.copy(framesLoading = false)
-                pruneFrameCache()
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    loading = false,
-                    framesLoading = false,
-                    error = AppText.get(R.string.radar_view_model_v4_no_se_pudo_cargar_el)
-                )
+    /** Al mirar el radar: si hace poco que se bajó, no se repite. */
+    fun refresh() {
+        if (schoolsJob?.isActive != true) schoolsJob = viewModelScope.launch {
+            scoredSchools.load().collect { fresh ->
+                _state.update { s -> s.copy(onMap = if (fresh.scores.isEmpty()) fresh.copy(scores = s.onMap.scores) else fresh) }
             }
         }
-        if (_state.value.schools.isEmpty()) {
-            loadSchools()
-        }
+        val fresh = loadedAt?.let { (date, at) -> date == dateOf(_state.value.day) && at.isAfter(now().minusMinutes(FRESH_MINUTES)) } == true
+        if (!fresh && job?.isActive != true) load(_state.value.day)
     }
 
-    /** PNG del frame, de la caché de disco si ya se descargó alguna vez. */
-    private suspend fun cachedFramePng(radar: String, ts: String): ByteArray =
-        withContext(Dispatchers.IO) {
-            val dir = File(appContext.cacheDir, "radar").apply { mkdirs() }
-            val f = File(dir, "${radar}_${ts.replace(Regex("[^A-Za-z0-9-]"), "_")}.png")
-            if (f.exists() && f.length() > 0) return@withContext f.readBytes()
-            val png = getRadarFramePng(radar, ts)
-            runCatching { f.writeBytes(png) }
-            png
-        }
-
-    /** Borra frames cacheados de hace más de 2 días (retención del backend). */
-    private fun pruneFrameCache() {
-        runCatching {
-            val cutoff = System.currentTimeMillis() - 2L * 24 * 60 * 60 * 1000
-            File(appContext.cacheDir, "radar").listFiles()
-                ?.filter { it.lastModified() < cutoff }
-                ?.forEach { it.delete() }
-        }
+    fun choose(day: RadarDay) {
+        if (day != _state.value.day) load(day)
     }
 
-    private fun loadSchools() {
-        viewModelScope.launch {
+    fun retry() = load(_state.value.day)
+
+    private fun load(day: RadarDay) {
+        job?.cancel()
+        val date = dateOf(day)
+        val known = seen[date].orEmpty()
+        _state.update { it.copy(day = day, frames = known, loading = known.isEmpty(), framesLoading = false, error = null, upToDate = day == RadarDay.HOY && known.isNow()) }
+        job = viewModelScope.launch {
             try {
-                val schools = getSchools()
-                _state.value = _state.value.copy(schools = schools)
-                // Scores del día para colorear los pines (cacheado en el back).
-                val scores = getTodayScores(schools.map { it.id })
-                    .associate { it.id to it.todayScore }
-                _state.value = _state.value.copy(scoresById = scores)
-            } catch (_: Exception) { /* sin pines; el radar sigue funcionando */ }
+                val film = getRadarFrames(date = date.format(FILE_DATE))
+                val kept = film.frames.filterIndexed { i, _ -> radarKeepsFrame(i, film.frames.size) }.map { RadarFrameUi(it.ts, it.capturedAt) }
+                val frames = mergeFrames(kept, known)
+                _state.update {
+                    it.copy(loading = false, framesLoading = frames.any { f -> f.bitmap == null }, bounds = film.bounds, frames = frames, upToDate = day == RadarDay.HOY && frames.isNow())
+                }
+                val complete = download(film.radar, frames)
+                // Las que no han llegado se quitan: la barra solo recorre lo que se puede ver.
+                seen.keys.retainAll(setOf(dateOf(RadarDay.HOY), dateOf(RadarDay.AYER)))
+                seen[date] = complete
+                loadedAt = date to now()
+                val failed = frames.isNotEmpty() && complete.isEmpty()
+                _state.update { it.copy(framesLoading = false, frames = complete, error = if (failed) AppText.get(R.string.rt_radar_failed) else null) }
+                store.prune()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(loading = false, framesLoading = false, error = AppText.get(R.string.rt_radar_failed).takeIf { _ -> known.isEmpty() }) }
+            }
         }
+    }
+
+    /** De la más nueva a la más vieja, que lo primero que se mira es ahora. Se enseñan por tandas: de una en una daba tirones. */
+    private suspend fun download(radar: String, frames: List<RadarFrameUi>): List<RadarFrameUi> = coroutineScope {
+        val done = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
+        fun merged() = frames.map { f -> if (f.bitmap == null) f.copy(bitmap = done[f.ts]) else f }
+        val painter = launch {
+            while (isActive) {
+                delay(PAINT_EVERY_MS)
+                if (done.isNotEmpty()) _state.update { it.copy(frames = merged()) }
+            }
+        }
+        val gate = Semaphore(DOWNLOADS)
+        frames.filter { it.bitmap == null }.reversed().map { f ->
+            async { gate.withPermit { store.load(radar, f.ts)?.let { done[f.ts] = it } } }
+        }.awaitAll()
+        painter.cancel()
+        merged().filter { it.bitmap != null }
+    }
+
+    private fun List<RadarFrameUi>.isNow() = lastOrNull()?.let { isRadarNow(it.capturedAt, now()) } == true
+
+    private fun dateOf(day: RadarDay): LocalDate = now().toLocalDate().let { if (day == RadarDay.HOY) it else it.minusDays(1) }
+
+    private fun now(): LocalDateTime = LocalDateTime.now(SPAIN)
+
+    private companion object {
+        val SPAIN: ZoneId = ZoneId.of("Europe/Madrid")
+        val FILE_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
+        const val FRESH_MINUTES = 5L
+        const val PAINT_EVERY_MS = 200L
+        const val DOWNLOADS = 4
     }
 }

@@ -489,4 +489,50 @@
     <string name="fd_ranking_empty_title">No contributions yet</string>
     <string name="fd_ranking_empty">Propose a boulder or a route and be the first on the list.</string>
     <plurals name="fd_contributions"><item quantity="one">%d contribution</item><item quantity="other">%d contributions</item></plurals>
+
+    <!-- Tiempo y radar -->
+    <string name="rt_here">Where you are</string>
+    <string name="rt_climb_yes">Good to climb</string>
+    <string name="rt_climb_no">Better not today</string>
+    <string name="rt_rock_dry">dry rock</string>
+    <string name="rt_rock_wet">wet rock</string>
+    <string name="rt_all_hours">Every hour and the next days</string>
+    <string name="rt_open_school">Open the school</string>
+    <string name="rt_loading">Loading the weather…</string>
+    <string name="rt_need_location">We need your location to show the weather where you are. You can also tap a school on the map.</string>
+    <string name="rt_no_fix">We can\'t tell where you are right now. Try again or tap a school on the map.</string>
+    <string name="rt_give_permission">Allow location</string>
+    <string name="rt_zoom_in">Zoom in</string>
+    <string name="rt_zoom_out">Zoom out</string>
+    <string name="rt_humidity">Humidity</string>
+    <string name="rt_wind">Wind</string>
+    <string name="rt_rain_24">Rain 24 h</string>
+    <string name="rt_clouds">Clouds</string>
+    <string name="rt_rain_72">Rain 72 h</string>
+    <string name="rt_dew">Dew point</string>
+    <string name="rt_rain_chance">Rain chance</string>
+    <string name="rt_rock">Rock</string>
+    <string name="rt_dry">Dry</string>
+    <string name="rt_wet">Wet</string>
+    <string name="rt_best_hours">Best from %1$d to %2$d h</string>
+    <string name="rt_no_good_hour">No good hours</string>
+    <string name="rt_hour">Hour</string>
+    <string name="rt_score">Score</string>
+    <string name="rt_temp">Temp.</string>
+    <string name="rt_rain">Rain</string>
+    <string name="rt_gust">Gust</string>
+    <string name="rt_hour_label">%1$s h</string>
+    <string name="rt_hour_bar">%1$d h: %2$d</string>
+    <string name="rt_no_hours">No hours for this day yet.</string>
+    <string name="rt_yesterday">Yesterday</string>
+    <string name="rt_now">Now</string>
+    <string name="rt_loading_radar">Loading the radar…</string>
+    <string name="rt_no_images_today">No images yet today</string>
+    <string name="rt_no_images_yesterday">No images from yesterday</string>
+    <string name="rt_radar_failed">The radar could not be loaded</string>
+    <string name="rt_rain_strength">Rain strength</string>
+    <string name="rt_show_schools">Show or hide the schools</string>
+    <string name="rt_moment">Time of day</string>
+    <string name="rt_player_less">Shrink the player</string>
+    <string name="rt_player_more">Show the whole player</string>
 </resources>

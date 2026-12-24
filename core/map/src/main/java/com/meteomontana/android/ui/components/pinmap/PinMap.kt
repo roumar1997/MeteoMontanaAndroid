@@ -51,6 +51,7 @@ private const val TOUCH_DP = 20f
  * Los puntos son una capa nativa: al mover o hacer zoom no se rehace nada, y cambiar de selección solo actualiza la fuente.
  * No sabe qué representa cada punto; quien lo usa le da los [pins], quien los dibuja y qué encuadrar.
  *
+ * @param raster imagen que va entre el mapa y los puntos (la lluvia del radar).
  * @param frame qué encuadrar; se repite solo cuando cambia [frameKey].
  */
 @Composable
@@ -66,6 +67,7 @@ fun PinMap(
     frameKey: String = "",
     padding: PinMapPadding = PinMapPadding(),
     clustered: Boolean = false,
+    raster: MapRaster? = null,
     onTapEmpty: () -> Unit = {}
 ) {
     val density = LocalDensity.current
@@ -120,6 +122,7 @@ fun PinMap(
         }
     }
     LaunchedEffect(style, pins) { style?.takeIf { it.isFullyLoaded }?.let { updatePins(it, pins) } }
+    RasterEffects(style, raster)
     LaunchedEffect(style, userLat, userLon) { style?.takeIf { it.isFullyLoaded }?.let { updateUser(it, userLat, userLon) } }
     LaunchedEffect(state.map, frameKey, frame != null) {
         if (state.map == null || frame == null || state.fittedKey == frameKey) return@LaunchedEffect

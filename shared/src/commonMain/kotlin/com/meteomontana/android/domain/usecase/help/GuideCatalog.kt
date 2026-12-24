@@ -110,9 +110,9 @@ object GuideCatalog {
         ),
         "weather" to listOf(
             GuideStep("weather.toggle", "Tiempo y radar",
-                "Aquí cambias entre la previsión (TIEMPO) y el radar de lluvia en directo (RADAR)."),
+                "Tiempo es la previsión para escalar; Radar, la lluvia de hoy y de ayer sobre el mapa."),
             GuideStep("weather.chips", "Tu sitio o tus favoritas",
-                "Cambia entre tu ubicación y cada una de tus escuelas favoritas."),
+                "Tu ubicación y tus escuelas favoritas. También puedes tocar cualquier escuela del mapa."),
             GuideStep("weather.compare", "Compáralas",
                 "La tabla compara el índice medio de cada favorita para los próximos días.")
         ),
@@ -211,9 +211,9 @@ object GuideCatalog {
         ),
         "weather" to listOf(
             GuideStep("weather.toggle", "Weather and radar",
-                "Switch here between the forecast (WEATHER) and the live rain radar (RADAR)."),
+                "Weather is the climbing forecast; Radar shows today's and yesterday's rain on the map."),
             GuideStep("weather.chips", "Your spot or your favourites",
-                "Switch between your location and each of your favourite crags."),
+                "Your location and your favourite schools. You can also tap any school on the map."),
             GuideStep("weather.compare", "Compare them",
                 "The table compares each favourite's average score for the coming days.")
         ),

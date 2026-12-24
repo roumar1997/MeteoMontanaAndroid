@@ -61,8 +61,8 @@
     <string name="feed_report_post">Denunciar publicación</string>
     <string name="feed_report_comment">Denunciar comentario</string>
     <string name="feed_report">Denunciar</string>
-    <string name="weather_toggle_weather">TIEMPO</string>
-    <string name="weather_toggle_radar">RADAR</string>
+    <string name="weather_toggle_weather">Tiempo</string>
+    <string name="weather_toggle_radar">Radar</string>
     <string name="feed_share">Compartir</string>
     <string name="feed_posts_section">Publicaciones</string>
     <string name="feed_posts_empty">Sin publicaciones todavía.</string>
@@ -445,7 +445,6 @@
     <!-- Extraccion exhaustiva de textos hardcodeados (Alvaro, 2026-09-17) -->
     <string name="community_vote_ui_sol_en_esta_pared">SOL EN ESTA PARED · HOY</string>
     <string name="favorites_grid_table_favoritos_7_dias">FAVORITOS · 7 DÍAS</string>
-    <string name="forecast_body_puedo_escalar_hoy">¿PUEDO ESCALAR HOY?</string>
     <string name="grade_filter_bar_esta_escuela_todavia_no">Esta escuela todavía no tiene ascensos con grado.</string>
     <string name="grade_filter_bar_1_via">1 ascenso</string>
     <string name="school_search_lines_cd">Buscar vías y bloques</string>
@@ -469,8 +468,6 @@
     <string name="school_map_view_topografico_satelite">Topográfico/Satélite</string>
     <string name="approach_follow_screen_verificada">✓ VERIFICADA</string>
     <string name="approach_follow_screen_sin_verificar">⚠ SIN VERIFICAR</string>
-    <string name="day_detail_screen_sin_datos_horarios_para">Sin datos horarios para este día.</string>
-    <string name="day_detail_screen_indice_del_dia">ÍNDICE DEL DÍA</string>
     <string name="add_line_row_descripcion_opcional">Descripción (opcional)</string>
     <string name="boulder_form_dialog_rellena_los_datos_de">Rellena los datos de la piedra. Podrás añadir fotos y dibujar las líneas de cada ascenso sobre ellas.</string>
     <string name="boulder_form_dialog_es_una_piedra_de">¿Es una piedra de boulder (sentadas, bloques cortos) o de vía (escalada deportiva, más larga)?</string>
@@ -532,9 +529,7 @@
     <string name="weekend_alert_screen_radio_desde_tu_ubicacion">RADIO DESDE TU UBICACIÓN</string>
     <string name="weekend_alert_screen_escuelas_a_comparar_max">ESCUELAS A COMPARAR (MÁX 3)</string>
     <string name="weekend_alert_screen_guardado">✓ Guardado</string>
-    <string name="radar_screen_topo_o_satelite">Topo o satélite</string>
-    <string name="radar_screen_mi_ubicacion">Mi ubicación</string>
-    <string name="radar_screen_debil">DÉBIL</string>
+    <string name="radar_screen_debil">Débil</string>
     <string name="school_list_screen_busca_escuelas_vias_y">Busca escuelas, vías y bloques…</string>
     <string name="school_list_screen_vias_y_bloques">VÍAS Y BLOQUES</string>
     <string name="school_list_screen_apoyanos">Apóyanos</string>
@@ -547,8 +542,6 @@
     <string name="submit_school_screen_cualquier_info_util">Cualquier info útil</string>
     <string name="follow_list_screen_vacio">Vacío</string>
     <string name="follow_requests_screen_quiere_seguirte_toca_para">quiere seguirte · toca para ver su perfil</string>
-    <string name="weather_screen_necesitamos_tu_ubicacion">Necesitamos tu ubicación</string>
-    <string name="weather_screen_para_mostrarte_el_tiempo">Para mostrarte el tiempo donde estás.</string>
     <string name="block_card_line_one">vía</string>
     <string name="block_card_line_other">vías</string>
     <string name="report_dialog_also_block">También bloquear a %1$s</string>
@@ -571,13 +564,9 @@
     <string name="blocks_section_v2_no_se_puede_usar_esa">No se puede usar esa foto</string>
     <string name="community_vote_ui_v2_estas_mirando_al">Estás mirando al %1$s · %2$s</string>
     <string name="day_row_v2_max_1_s_min_2">MÁX %1$s°  ·  MÍN %2$s°  ·  %3$s</string>
-    <string name="forecast_body_v2_en_1_sd_2_s">En %1$sd (%2$s)</string>
-    <string name="forecast_body_v2_viento_1_s_km_h">VIENTO %1$s km/h  ·  HUM %2$s%%</string>
-    <string name="forecast_body_v2_optimo_entre_1_s_2">Óptimo entre %1$s–%2$s</string>
     <string name="grade_filter_bar_v2_mostrando_1_s_vias_de">Mostrando %1$s ascensos de %2$s</string>
     <string name="grade_filter_bar_v2_quitar_todo">QUITAR TODO</string>
     <string name="grade_filter_bar_v2_filtrar_por_grado">FILTRAR POR GRADO</string>
-    <string name="hourly_heatmap_v2_ventana_optima">VENTANA ÓPTIMA</string>
     <string name="line_comments_section_v2_denunciar_comentario">Denunciar comentario</string>
     <string name="line_comments_section_v2_enviar">Enviar</string>
     <string name="line_comments_section_v2_denunciar">Denunciar</string>
@@ -640,9 +629,6 @@
     <string name="group_chat_screen_v2_anadir">+ Anadir</string>
     <string name="compare_screen_v2_hoy_mejor">HOY MEJOR</string>
     <string name="compare_screen_v2_error_1_s">Error: %1$s</string>
-    <string name="day_detail_screen_v2_1_s_km_h">%1$s km/h</string>
-    <string name="day_detail_screen_v2_1_s_para_escalar">● %1$s PARA ESCALAR</string>
-    <string name="day_detail_screen_v2_volver">‹ Volver</string>
     <string name="add_line_row_v2_tipo_de_inicio">Tipo de inicio</string>
     <string name="add_line_row_v2_grado">Grado</string>
     <string name="add_lines_flow_v2_cancelar">CANCELAR</string>
@@ -792,14 +778,9 @@
     <string name="weekend_alert_screen_v2_te_enviamos_una_notificacion_comparando">Te enviamos una notificación comparando hasta 3 escuelas para los días que elijas de la próxima semana: nota global, desglose por día y aviso de lluvia.</string>
     <string name="weekend_alert_screen_v2_alerta_de_tiempo">Alerta de tiempo</string>
     <string name="weekend_alert_screen_v2_volver">Volver</string>
-    <string name="radar_screen_v2_ver_detalle">VER DETALLE</string>
-    <string name="radar_screen_v2_ahora">AHORA</string>
-    <string name="radar_screen_v2_fuerte">FUERTE</string>
-    <string name="radar_screen_v2_media">MEDIA</string>
-    <string name="radar_screen_v2_lluvia_1_s">LLUVIA %1$s%%</string>
+    <string name="radar_screen_v2_fuerte">Fuerte</string>
+    <string name="radar_screen_v2_media">Media</string>
     <string name="radar_screen_v2_aemet">AEMET</string>
-    <string name="radar_screen_v2_lluvia_en_directo">Lluvia en directo</string>
-    <string name="radar_screen_v2_radar">RADAR</string>
     <string name="school_filters_bar_v2_todas">Todas</string>
     <string name="school_list_screen_v2_error_1_s">Error: %1$s</string>
     <string name="school_list_screen_v2_climbingteams_es_una_app_gratuita">ClimbingTeams es una app gratuita hecha con amor para la comunidad escaladora. Si te ayuda a elegir el mejor día en la roca, considera invitarme a un café para seguir mejorándola.</string>
@@ -837,8 +818,6 @@
     <string name="public_profile_screen_v2_opciones">Opciones</string>
     <string name="public_profile_screen_v2_compartir_perfil">Compartir perfil</string>
     <string name="public_profile_screen_v2_perfil">Perfil</string>
-    <string name="weather_screen_v2_dar_permiso">DAR PERMISO</string>
-    <string name="weather_screen_v2_error_1_s">Error: %1$s</string>
     <string name="favorites_widget_v2_toca_para_abrir">TOCA PARA ABRIR</string>
     <string name="favorites_widget_v2_favoritas_hoy">FAVORITAS HOY</string>
     <string name="favorites_widget_v2_1_s_mas_en_la">+ %1$s MÁS EN LA APP</string>
@@ -849,21 +828,17 @@
     <string name="meetup_alert_screen_v3_guardar_alerta">GUARDAR ALERTA</string>
     <string name="meetup_alert_screen_v3_desactivar_alerta">DESACTIVAR ALERTA</string>
     <string name="common_saving_caps">GUARDANDO…</string>
-    <string name="radar_screen_v3_intensidad_de_la_lluvia">Intensidad de la lluvia</string>
     <string name="follow_requests_screen_v3_aceptar_y_seguir">Aceptar y seguir</string>
     <string name="follow_requests_screen_v3_aceptar">Aceptar</string>
     <string name="follow_requests_screen_v3_rechazar">Rechazar</string>
     <string name="profile_screen_v3_pistas_reactivadas">Pistas reactivadas — entra en cada pantalla para verlas</string>
     <string name="topo_editor_screen_v3_sin_datos">(sin datos)</string>
-    <string name="forecast_body_v3_roca_seca">● ROCA SECA</string>
-    <string name="forecast_body_v3_roca_humeda">● ROCA HÚMEDA</string>
     <string name="boulder_form_dialog_v3_muro_de_puntos">Muro de %1$s puntos</string>
     <string name="boulder_form_dialog_v3_con_sector_suffix"> · con sector</string>
     <string name="boulder_form_dialog_v3_con_sector_asignado">Con sector asignado</string>
     <string name="boulder_form_dialog_v3_solo_si_pared_larga">Solo si es una pared larga o va en un sector</string>
     <string name="add_block_sheet_v3_catalogado">%1$s · catalogado</string>
     <string name="journal_entries_screen_v3_no_se_pudo_cambiar_estilo">No se pudo cambiar el estilo: %1$s</string>
-    <string name="radar_screen_v3_ver_u_ocultar_escuelas">Ver u ocultar escuelas</string>
 
     <!-- Tercera pasada (barrido por palabras espanolas, sin depender de tildes) -->
     <string name="approaches_section_v3_sin_verificar">⚠ SIN VERIFICAR</string>
@@ -871,9 +846,6 @@
     <string name="forecast_body_v3_hum">HÚM</string>
     <string name="forecast_body_v3_prob_lluvia">PROB LLUVIA</string>
     <string name="forecast_body_v3_rocio">ROCÍO</string>
-    <string name="forecast_body_v3_lluvia_72h">LLUVIA 72H</string>
-    <string name="forecast_body_v3_lluvia_24h">LLUVIA 24H</string>
-    <string name="forecast_body_v3_condiciones_ahora">CONDICIONES AHORA</string>
     <string name="forecast_body_v3_mejor_esperar_a_que_seque">Mejor esperar a que seque</string>
     <string name="forecast_body_v3_lista_para_escalar">Lista para escalar</string>
     <string name="grade_filter_bar_v3_vias">%1$s ascensos</string>
@@ -902,9 +874,6 @@
     <string name="compare_screen_v3_mejor_dia">MEJOR DÍA</string>
     <string name="compare_screen_v3_optimo">ÓPTIMO</string>
     <string name="compare_screen_v3_prob_lluvia">PROB. LLUVIA</string>
-    <string name="day_detail_screen_v3_min">MÍN</string>
-    <string name="day_detail_screen_v3_max">MÁX</string>
-    <string name="day_detail_screen_v3_proximas_24h">PRÓXIMAS 24H</string>
     <string name="contribution_topo_dialog_v3_guardar_lineas">GUARDAR\nLÍNEAS</string>
     <string name="edit_line_flow_v3_no_se_pudo_enviar_la">No se pudo enviar la propuesta. Inténtalo de nuevo.</string>
     <string name="edit_line_flow_v3_dibujar_linea_sobre_la_foto">✎ DIBUJAR LÍNEA SOBRE LA FOTO</string>
@@ -989,8 +958,6 @@
     <string name="block_detail_dialog_v4_toca_el_circulo_de_una">Toca el círculo de una vía para apuntarla como hecha en tu diario.</string>
     <string name="community_vote_view_model_v4_no_se_pudo_registrar_el">No se pudo registrar el voto</string>
     <string name="community_vote_view_model_v4_solo_puede_votar_el_grado">Solo puede votar el grado quien la tiene en su diario</string>
-    <string name="forecast_body_v4_mayormente_nublado">Mayormente nublado</string>
-    <string name="forecast_body_v4_parcialmente_nublado">Parcialmente nublado</string>
     <string name="marker_placer_v4_nueva_posicion">Nueva posición</string>
     <string name="monthly_stats_section_v4_muy_malo">Muy malo</string>
     <string name="mountain_bulletin_section_v4_no_se_esperan">No se esperan</string>
@@ -1052,7 +1019,6 @@
     <string name="weekend_alert_screen_v4_no_pudimos_obtener_tu_ubicacion">No pudimos obtener tu ubicación — concede el permiso e inténtalo de nuevo</string>
     <string name="weekend_alert_screen_v4_elige_al_menos_un_dia">Elige al menos un día a comparar</string>
     <string name="weekend_alert_screen_v4_elige_al_menos_una_escuela">Elige al menos una escuela</string>
-    <string name="radar_view_model_v4_no_se_pudo_cargar_el">No se pudo cargar el radar. Comprueba tu conexión.</string>
     <string name="submit_block_photo_flow_v4_esta_foto_no_trae_ubicacion">Esta foto no trae ubicación: coloca tú el punto en el mapa.</string>
     <string name="submit_school_screen_v4_pegar_coordenadas_google_maps">PEGAR COORDENADAS (GOOGLE MAPS)</string>
 
@@ -1067,9 +1033,6 @@
     <string name="w_yesterday">Ayer</string>
     <string name="w_humidity_caps">HUMEDAD</string>
     <string name="w_wind_caps">VIENTO</string>
-    <string name="w_clouds_caps">NUBES</string>
-    <string name="w_clear_sky">Despejado</string>
-    <string name="w_overcast">Cubierto</string>
     <string name="w_excellent">Excelente</string>
     <string name="w_good">Bueno</string>
     <string name="w_fair">Regular</string>
@@ -1086,16 +1049,6 @@
     <string name="w_compare">Comparar</string>
     <string name="w_rock_caps">ROCA</string>
     <string name="w_distance_caps">DISTANCIA</string>
-    <string name="w_rain_caps">LLUVIA</string>
-    <string name="w_sunrise_caps">AMANECER</string>
-    <string name="w_daylight_caps">LUZ</string>
-    <string name="w_sit_start">Sentado</string>
-    <string name="w_dyno">Lance</string>
-    <string name="w_name_caps">NOMBRE</string>
-    <string name="w_retry_caps">REINTENTAR</string>
-    <string name="w_send_caps">ENVIAR</string>
-    <string name="w_privacy_caps">PRIVACIDAD</string>
-    <string name="w_any">Cualquiera</string>
     <string name="w_discipline_caps">MODALIDAD</string>
     <string name="w_following">Siguiendo</string>
     <string name="w_date_caps">FECHA</string>
@@ -1104,10 +1057,8 @@
     <string name="w_all_caps2">TODO</string>
     <string name="w_streak_caps">RACHA</string>
     <string name="w_today_caps">HOY</string>
-    <string name="w_yesterday_caps">AYER</string>
     <string name="w_pause">Pausar</string>
     <string name="w_play">Reproducir</string>
-    <string name="w_style_caps">ESTILO</string>
     <string name="w_approved">Aprobada</string>
     <string name="w_rejected">Rechazada</string>
     <string name="w_pending">Pendiente</string>
@@ -1119,7 +1070,6 @@
     <string name="w_tomorrow">Mañana</string>
     <string name="day_title_format">%1$s, %2$s de %3$s</string>
     <string name="day_detail_no_data">Sin datos para este día</string>
-    <string name="day_detail_out_of_range">Día fuera de rango</string>
 
     <!-- Pestañas, orden de escuelas y tipos de roca -->
     <string name="tab_radar">Radar</string>
@@ -1145,11 +1095,8 @@
     <string name="explore_results_found">%d vías/bloques encontrados</string>
     <string name="explore_group_count_one">1 vía/bloque</string>
     <string name="explore_group_count_other">%d vías/bloques</string>
-    <string name="w_show_caps_tristate">MOSTRAR</string>
 
     <!-- Filtro MOSTRAR -->
-    <string name="w_favourites">Favoritos</string>
-    <string name="w_saved">Guardados</string>
 
     <!-- Autenticación y canal de notificaciones -->
     <string name="push_channel_name">Avisos</string>
@@ -1163,7 +1110,6 @@
     <string name="presence_error_mark">No se pudo marcar la presencia. Comprueba tu conexión.</string>
 
     <!-- Detalle de quedada -->
-    <string name="w_organizer">Organizador</string>
 
     <!-- Selector de idioma y orientaciones -->
     <string name="settings_language">Idioma</string>

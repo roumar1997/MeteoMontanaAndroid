@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.components.TodayStage
 import com.meteomontana.android.ui.presence.PlacePresenceViewModel
 import com.meteomontana.android.domain.model.presence.PresencePlace
 import androidx.compose.foundation.lazy.LazyListState

@@ -66,7 +66,7 @@ private fun HourCell(h: HourForecast, compact: Boolean, anyRain: Boolean) {
                 .clip(RoundedCornerShape(6.dp)).background(scoreColor(h.score)),
             contentAlignment = Alignment.Center
         ) { MonoText(h.score.toString(), 11.sp, Color.White, bold = true) }
-        MonoText("${h.temperature.toInt()}°", 11.sp, ink2)
+        MonoText("${h.temperature.roundToInt()}°", 11.sp, ink2)
         if (h.precipitation > 0) {
             MonoText(String.format(Locale.ROOT, "%.1f mm", h.precipitation), 9.sp, Rain, bold = true)
         } else if (anyRain || !compact) {
