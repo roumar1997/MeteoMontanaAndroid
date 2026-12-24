@@ -44,7 +44,7 @@ final class AssistantPresenterTests: XCTestCase {
             schoolId: "s", name: "Pedriza", rockType: nil, distanceKm: nil, lineCount: 10, combinedScore: KotlinInt(int: 70),
             days: [day("2026-10-09", 60), day("2026-10-10", 95, rainy: true), day("2026-10-11", 80)], rainDays: 1)
         let r = AssistantRecommendation(forecastAvailable: true,
-                                        dates: ["2026-10-09", "2026-10-10", "2026-10-11"], schools: [card])
+                                        dates: ["2026-10-09", "2026-10-10", "2026-10-11"], schools: [card], byCount: false, filtered: false)
         let text = AssistantPresenter.recommendationIntro(r)
         XCTAssertTrue(text.contains("Pedriza"))
         XCTAssertTrue(text.contains("80"))          // se salta el día de más nota porque llueve
@@ -163,7 +163,8 @@ final class AssistantPresenterTests: XCTestCase {
             schoolId: school, schoolName: "Escuela \(school)", blockId: "b-\(name)", blockName: "Piedra",
             lineId: "l-\(name)", lineName: name, grade: "6A", sectorName: nil, photoPath: nil, linePath: nil,
             startType: nil, lat: nil, lon: nil, orientation: nil, discipline: "BOULDER",
-            rating: nil, ratingCount: nil, repetitions: nil)
+            rating: nil, ratingCount: nil, repetitions: nil, repetitionsTall: nil, repetitionsShort: nil, betaVideos: [],
+            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil)
     }
 
     func testAgrupaPorEscuelaConservandoElOrden() {
@@ -188,7 +189,8 @@ final class AssistantPresenterTests: XCTestCase {
             schoolId: school, schoolName: "Escuela \(school)", blockId: "b-\(name)", blockName: "Piedra",
             lineId: "l-\(name)", lineName: name, grade: "6A", sectorName: sector, photoPath: nil, linePath: nil,
             startType: nil, lat: nil, lon: nil, orientation: nil, discipline: "BOULDER",
-            rating: nil, ratingCount: nil, repetitions: nil)
+            rating: nil, ratingCount: nil, repetitions: nil, repetitionsTall: nil, repetitionsShort: nil, betaVideos: [],
+            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil)
     }
 
     func testUnaSolaEscuelaSeReparteEnSectoresYEnseñaMas() {
@@ -259,7 +261,8 @@ final class AssistantPresenterTests: XCTestCase {
             schoolId: "s", schoolName: "Escuela", blockId: "b-\(name)", blockName: "Piedra",
             lineId: "l-\(name)", lineName: name, grade: "6A", sectorName: nil, photoPath: nil, linePath: nil,
             startType: nil, lat: nil, lon: nil, orientation: nil, discipline: "BOULDER",
-            rating: avg.map { KotlinDouble(double: $0) }, ratingCount: votes.map { KotlinInt(int: $0) }, repetitions: nil)
+            rating: avg.map { KotlinDouble(double: $0) }, ratingCount: votes.map { KotlinInt(int: $0) }, repetitions: nil, repetitionsTall: nil, repetitionsShort: nil, betaVideos: [],
+            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil)
     }
 
     func testLasMejorValoradasVanPrimeroYLasSinVotosSeQuedanFuera() {
