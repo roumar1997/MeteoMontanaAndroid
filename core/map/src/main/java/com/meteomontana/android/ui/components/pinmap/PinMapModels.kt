@@ -80,6 +80,12 @@ class PinMapState {
     /** Lo último que la pantalla ha pedido encuadrar, se haya movido o no el mapa después. */
     internal var asked: GeoFrame? = null
 
+    /** Lo que pide la pantalla. Si es lo que se está viendo y cambia (otro sitio libre), se encuadra ya lo nuevo. */
+    internal fun ask(frame: GeoFrame) {
+        if (holding != null && holding == asked) holding = frame
+        asked = frame
+    }
+
     val center: Pair<Double, Double>? get() = map?.cameraPosition?.target?.let { it.latitude to it.longitude }
 
     /** Lleva el punto al centro de la parte libre, sin alejar. */

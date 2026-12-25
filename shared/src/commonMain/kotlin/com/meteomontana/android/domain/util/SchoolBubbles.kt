@@ -3,6 +3,8 @@ package com.meteomontana.android.domain.util
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.usecase.journal.JournalStatsCalculator
 import kotlin.math.PI
+import kotlin.math.atan
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.sqrt
@@ -58,7 +60,41 @@ object SchoolBubbles {
     /**
      * Los círculos a [zoom]. [label] da el texto de cada uno («Zarzalejo y 3 más»): hace falta aquí para saber cuánto ocupa.
      */
-    fun group(schools: List<ClimbedSchool>, zoom: Double, label: (List<ClimbedSchool>) -> String): List<SchoolBubble> {
+    fun group(schools: List<ClimbedSchool>, zoom: Double, label: (List<ClimbedSchool>) -> String): List<SchoolBubble> =
+        layout(schools, zoom, label).map { it.first }
+
+    /**
+     * Qué trozo de mapa llena una franja libre de [width] × [height] puntos con TODOS los círculos enteros, nombre incluido: lo
+     * más cerca que se pueda. Encuadrar solo los puntos no basta: con muchos ascensos el círculo mide más que cualquier margen fijo
+     * y lo cortaban las tarjetas (Álvaro, 2026-12-25). Hay que encuadrarlo sin más márgenes. null sin escuelas o sin sitio.
+     */
+    fun frameIn(schools: List<ClimbedSchool>, width: Double, height: Double, label: (List<ClimbedSchool>) -> String): GeoFrame? {
+        if (schools.isEmpty() || width <= 0 || height <= 0) return null
+        var zoom = MAX_FIT_ZOOM
+        var box = drawn(schools, zoom, label)
+        while (zoom > MIN_FIT_ZOOM && (box.right - box.left > width || box.bottom - box.top > height)) {
+            zoom -= FIT_STEP
+            box = drawn(schools, zoom, label)
+        }
+        val world = WORLD * pow2(zoom)
+        val x = (box.left + box.right) / 2
+        val y = (box.top + box.bottom) / 2
+        return GeoFrame(
+            south = latitude((y + height / 2) / world), west = (x - width / 2) / world * 360 - 180,
+            north = latitude((y - height / 2) / world), east = (x + width / 2) / world * 360 - 180
+        )
+    }
+
+    /** Lo que ocupan juntos todos los círculos con su nombre. */
+    private fun drawn(schools: List<ClimbedSchool>, zoom: Double, label: (List<ClimbedSchool>) -> String): Box {
+        val boxes = layout(schools, zoom, label).map { it.second }
+        return Box(boxes.minOf { it.left }, boxes.minOf { it.top }, boxes.maxOf { it.right }, boxes.maxOf { it.bottom })
+    }
+
+    private fun latitude(y: Double) = (2 * atan(exp((1 - 2 * y) * PI)) - PI / 2) * 180 / PI
+
+    /** Cada círculo y lo que ocupa con su nombre, en puntos del mundo a ese zoom. */
+    private fun layout(schools: List<ClimbedSchool>, zoom: Double, label: (List<ClimbedSchool>) -> String): List<Pair<SchoolBubble, Box>> {
         class Spot(val x: Double, val y: Double, val size: Double, val members: MutableList<ClimbedSchool>)
         val world = WORLD * pow2(zoom)
         val spots = mutableListOf<Spot>()
@@ -82,7 +118,8 @@ object SchoolBubbles {
             )
             val free = options.firstOrNull { (_, box) -> taken.withIndex().none { (j, other) -> j != i && box.hits(other) } }
             free?.let { taken += it.second }
-            SchoolBubble(spot.members, spot.size, free?.first ?: BubbleLabelSide.NONE)
+            val circle = taken[i]
+            SchoolBubble(spot.members, spot.size, free?.first ?: BubbleLabelSide.NONE) to (free?.second?.with(circle) ?: circle)
         }
     }
 
@@ -99,6 +136,9 @@ object SchoolBubbles {
     }
 
     private const val MIN_SPAN = 0.02
+    private const val MAX_FIT_ZOOM = 12.0
+    private const val MIN_FIT_ZOOM = 1.0
+    private const val FIT_STEP = 0.1
 
     private fun GeoFrame.atLeast(span: Double): GeoFrame {
         val lat = ((span - (north - south)) / 2).coerceAtLeast(0.0)
@@ -106,9 +146,10 @@ object SchoolBubbles {
         return GeoFrame(south - lat, west - lon, north + lat, east + lon)
     }
 
-    private fun pow2(z: Double): Double = kotlin.math.exp(z * ln(2.0))
+    private fun pow2(z: Double): Double = exp(z * ln(2.0))
 
     private class Box(val left: Double, val top: Double, val right: Double, val bottom: Double) {
+        fun with(o: Box) = Box(minOf(left, o.left), minOf(top, o.top), maxOf(right, o.right), maxOf(bottom, o.bottom))
         fun hits(o: Box) = left < o.right && right > o.left && top < o.bottom && bottom > o.top
     }
 }

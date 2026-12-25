@@ -62,6 +62,12 @@ final class PinMapState: ObservableObject {
     /// un viaje sumaba error cada vez, y el mapa de Quedadas acababa en el mar (Álvaro, 2026-12-25).
     fileprivate var aim: (at: CLLocationCoordinate2D, zoom: Double)?
 
+    /// Lo que pide la pantalla. Si es lo que se está viendo y cambia (otro sitio libre), se encuadra ya lo nuevo.
+    fileprivate func ask(_ frame: GeoFrame) {
+        if let holding, let asked, holding == asked { self.holding = frame }
+        asked = frame
+    }
+
     var center: CLLocationCoordinate2D? { map?.centerCoordinate }
 
     /// Lleva el punto al centro de la parte libre, sin alejar.
@@ -109,21 +115,20 @@ final class PinMapState: ObservableObject {
     /// A qué zoom quedaría encuadrado `frame` en la parte libre; nil si el mapa aún no tiene tamaño.
     func zoomFor(_ frame: GeoFrame) -> Double? {
         guard let map, map.bounds.height > padding.top + padding.bottom + 40, map.bounds.width > 80 else { return nil }
-        let bounds = MLNCoordinateBounds(
-            sw: CLLocationCoordinate2D(latitude: frame.south, longitude: frame.west),
-            ne: CLLocationCoordinate2D(latitude: frame.north, longitude: frame.east))
-        let camera = map.cameraThatFitsCoordinateBounds(bounds, edgePadding: padding.edges)
-        return MLNZoomLevelForAltitude(camera.altitude, 0, camera.centerCoordinate.latitude, map.bounds.size)
+        return camera(for: frame, in: map)?.zoom
+    }
+
+    /// La cámara se calcula aquí: `setVisibleCoordinateBounds` no hace nada si solo ha cambiado lo que tapan los bordes.
+    private func camera(for frame: GeoFrame, in map: MLNMapView) -> GeoCamera? {
+        let room = MapFrameRoom(width: map.bounds.width, height: map.bounds.height, top: padding.edges.top, bottom: padding.edges.bottom, side: padding.sides)
+        return MapGeometry.shared.cameraToFit(bounds: GeoBounds(south: frame.south, west: frame.west, north: frame.north, east: frame.east), room: room)
     }
 
     /// Encuadra `frame` dentro de la parte libre. false = el mapa aún no tiene tamaño.
     @discardableResult
     func fit(_ frame: GeoFrame, animated: Bool = true) -> Bool {
         guard let map, map.bounds.height > padding.top + padding.bottom + 40, map.bounds.width > 80 else { return false }
-        // La cámara se calcula aquí: `setVisibleCoordinateBounds` no hace nada si solo ha cambiado lo que tapan los bordes.
-        let room = MapFrameRoom(width: map.bounds.width, height: map.bounds.height, top: padding.edges.top, bottom: padding.edges.bottom, side: padding.sides)
-        let bounds = GeoBounds(south: frame.south, west: frame.west, north: frame.north, east: frame.east)
-        if let camera = MapGeometry.shared.cameraToFit(bounds: bounds, room: room) {
+        if let camera = camera(for: frame, in: map) {
             map.setCenter(.init(latitude: camera.center.lat, longitude: camera.center.lon), zoomLevel: camera.zoom, animated: animated)
             aim = (.init(latitude: (frame.south + frame.north) / 2, longitude: camera.center.lon), camera.zoom)
         } else { flyTo(lat: frame.south, lon: frame.west, minZoom: 9) }
@@ -206,6 +211,7 @@ private struct PinMapCore: UIViewRepresentable {
         c.onTapEmpty = onTapEmpty
         c.show(style: style, clustered: clustered)
         c.show(pins: pins, user: user, raster: raster)
+        if let frame { state.ask(frame) }
         c.show(padding: padding)
         c.show(frame: frame, key: frameKey)
     }
@@ -272,9 +278,7 @@ final class PinMapCoordinator: NSObject, MLNMapViewDelegate {
     }
 
     func show(frame: GeoFrame?, key: String) {
-        guard let frame else { return }
-        state.asked = frame
-        guard state.fittedKey != key else { return }
+        guard let frame, state.fittedKey != key else { return }
         pending = (frame, key)
         fitPending()
     }

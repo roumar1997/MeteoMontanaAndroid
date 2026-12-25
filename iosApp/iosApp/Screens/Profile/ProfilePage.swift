@@ -49,7 +49,7 @@ struct ProfilePage<Bar: View>: View {
             let covered = cramped ? max(0, full - barHeight - headHeight - minMap) : bottom + cardsHeight
             ZStack(alignment: .top) {
                 // El mapa va suelto, como en las demás pantallas: dentro del lector de posición se quedaba sin la franja de abajo.
-                ProfileMap(schools: m.journal.climbed, state: map, top: barHeight + headHeight, bottom: covered, ready: summary && measured)
+                ProfileMap(schools: m.journal.climbed, state: map, size: CGSize(width: outer.size.width, height: full), top: barHeight + headHeight, bottom: covered, ready: summary && measured)
                     .ignoresSafeArea()
                 StatusBarShade(height: safeTop).ignoresSafeArea(edges: .top)
                 ScrollViewReader { scroller in

@@ -85,7 +85,7 @@ fun PinMap(
             )
         }
     }
-    SideEffect { if (frame != null) state.asked = frame }
+    SideEffect { if (frame != null) state.ask(frame) }
     MapViewLifecycleEffect(mapView) { state.map = null; style = null }
 
     Box(modifier) {

@@ -10,6 +10,8 @@ final class ProfileMapState: ObservableObject {
     static let zoomedIn = 0.6
 
     let pins = PinMapState()
+    /// Lo que queda libre entre las tarjetas.
+    fileprivate var room = CGSize.zero
     @Published fileprivate(set) var homeZoom: Double?
     @Published var picked: PickedSchools?
 
@@ -19,13 +21,13 @@ final class ProfileMapState: ObservableObject {
     }
 
     func showAll(_ schools: [ClimbedSchool]) {
-        guard let all = SchoolBubbles.shared.frame(schools: schools) else { return }
+        guard let all = ProfileMap.frame(schools, in: room) else { return }
         homeZoom = pins.zoomFor(all) ?? homeZoom
         pins.fit(all)
     }
 
     fileprivate func tap(_ schools: [ClimbedSchool]) {
-        guard let frame = SchoolBubbles.shared.frame(schools: schools) else { return }
+        guard let frame = ProfileMap.frame(schools, in: room) else { return }
         let gain = (pins.zoomFor(frame) ?? pins.zoom) - pins.zoom
         if schools.count == 1 || SchoolBubbles.shared.sameSpot(schools: schools) || gain < Self.usefulZoom {
             picked = PickedSchools(schools: schools)
@@ -38,30 +40,40 @@ struct ProfileMap: View {
     let schools: [ClimbedSchool]
     @ObservedObject var state: ProfileMapState
     @ObservedObject private var pins: PinMapState
+    /// Todo lo que mide el mapa, con lo que tapan las tarjetas.
+    let size: CGSize
     let top: CGFloat
     let bottom: CGFloat
     let ready: Bool
 
-    init(schools: [ClimbedSchool], state: ProfileMapState, top: CGFloat, bottom: CGFloat, ready: Bool) {
-        self.schools = schools; self.state = state; self.pins = state.pins; self.top = top; self.bottom = bottom; self.ready = ready
+    init(schools: [ClimbedSchool], state: ProfileMapState, size: CGSize, top: CGFloat, bottom: CGFloat, ready: Bool) {
+        self.schools = schools; self.state = state; self.pins = state.pins; self.size = size; self.top = top; self.bottom = bottom; self.ready = ready
     }
 
     var body: some View {
+        let room = CGSize(width: max(0, size.width - Self.side * 2), height: max(0, size.height - top - bottom - Self.breath * 2))
         let bubbles = SchoolBubbles.shared.group(schools: schools, zoom: pins.zoom) { Self.label($0) }
-        let frame = SchoolBubbles.shared.frame(schools: schools)
+        let frame = Self.frame(schools, in: room)
         let key = schools.map { $0.id }.joined(separator: ",")
         PinMap(
             pins: bubbles.map(Self.pin), paint: PinImages.paint, state: pins, frame: ready ? frame : nil, frameKey: key,
-            // Un círculo grande con su nombre, para que ninguno quede cortado al encuadrar.
-            padding: PinMapPadding(top: top, bottom: bottom, sides: 76, breath: 38),
+            padding: PinMapPadding(top: top, bottom: bottom, sides: Self.side, breath: Self.breath),
             onSelect: { id in if let b = bubbles.first(where: { $0.main.id == id }) { state.tap(b.schools) } }
         )
         // Otra persona u otras escuelas, o el sitio libre cambia: el encuadre general es otro.
-        .task(id: "\(key)|\(ready)|\(Int(top))|\(Int(bottom))") {
+        .task(id: "\(key)|\(ready)|\(Int(room.width))|\(Int(top))|\(Int(bottom))") {
+            state.room = room
             guard ready, let frame else { return }
             try? await Task.sleep(for: .milliseconds(400))
             if !Task.isCancelled, let zoom = pins.zoomFor(frame) { state.homeZoom = zoom }
         }
+    }
+
+    /// A los lados se libran los botones del mapa; arriba y abajo, un poco de aire con las tarjetas.
+    private static let side: CGFloat = 56, breath: CGFloat = 8
+
+    fileprivate static func frame(_ schools: [ClimbedSchool], in room: CGSize) -> GeoFrame? {
+        SchoolBubbles.shared.frameIn(schools: schools, width: room.width, height: room.height) { label($0) }
     }
 
     /// «Zarzalejo» o «Zarzalejo y 3 más».

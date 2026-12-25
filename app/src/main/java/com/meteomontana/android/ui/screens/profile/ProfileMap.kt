@@ -5,9 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
 import com.meteomontana.android.R
@@ -33,9 +36,9 @@ import com.meteomontana.android.util.AppText
 
 private const val SEP = "|"
 
-/** Un círculo grande con su nombre, para que ninguno quede cortado al encuadrar. */
-private val CIRCLE_SIDE = 76.dp
-private val CIRCLE_BREATH = 38.dp
+/** A los lados se libran los botones del mapa; arriba y abajo, un poco de aire con las tarjetas. */
+private val SIDE = 56.dp
+private val BREATH = 8.dp
 
 /** Acercarse menos de esto no separa nada: se enseña la lista. */
 private const val USEFUL_ZOOM = 0.4
@@ -45,6 +48,12 @@ private const val ZOOMED_IN = 0.6
 
 /** El mapa del perfil visto desde fuera: qué se ha tocado y si se está lejos del encuadre de todas las escuelas. */
 class ProfileMapState(val pins: PinMapState) {
+    /** Lo que queda libre entre las tarjetas, en puntos. */
+    internal var room = DpSize.Zero
+
+    internal fun frame(schools: List<ClimbedSchool>) =
+        SchoolBubbles.frameIn(schools, room.width.value.toDouble(), room.height.value.toDouble(), ::bubbleLabel)
+
     internal var homeZoom by mutableDoubleStateOf(Double.NaN)
 
     /** Escuelas del círculo tocado; vacío = nada. */
@@ -53,13 +62,13 @@ class ProfileMapState(val pins: PinMapState) {
     val zoomedIn: Boolean get() = !homeZoom.isNaN() && pins.zoom > homeZoom + ZOOMED_IN
 
     fun showAll(schools: List<ClimbedSchool>) {
-        val all = SchoolBubbles.frame(schools) ?: return
+        val all = frame(schools) ?: return
         homeZoom = pins.zoomFor(all) ?: homeZoom
         pins.fit(all)
     }
 
     internal fun tap(schools: List<ClimbedSchool>) {
-        val frame = SchoolBubbles.frame(schools) ?: return
+        val frame = frame(schools) ?: return
         val gain = (pins.zoomFor(frame) ?: pins.zoom) - pins.zoom
         if (schools.size == 1 || SchoolBubbles.sameSpot(schools) || gain < USEFUL_ZOOM) picked = schools else pins.fit(frame)
     }
@@ -67,16 +76,18 @@ class ProfileMapState(val pins: PinMapState) {
 
 /** Las escuelas donde ha escalado: círculos con cuántos ascensos y el color del grado más duro. */
 @Composable
-internal fun ProfileMap(schools: List<ClimbedSchool>, state: ProfileMapState, top: Dp, bottom: Dp, ready: Boolean, modifier: Modifier = Modifier) {
+internal fun ProfileMap(schools: List<ClimbedSchool>, state: ProfileMapState, top: Dp, bottom: Dp, ready: Boolean, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
     val context = LocalContext.current
     val painter = remember(context) { ProfilePinPainter(context) }
     val bubbles = remember(schools, state.pins.zoom) { SchoolBubbles.group(schools, state.pins.zoom, ::bubbleLabel) }
-    val frame = remember(schools) { SchoolBubbles.frame(schools) }
+    val room = DpSize((maxWidth - SIDE * 2).coerceAtLeast(0.dp), (maxHeight - top - bottom - BREATH * 2).coerceAtLeast(0.dp))
+    SideEffect { state.room = room }
+    val frame = remember(schools, room) { SchoolBubbles.frameIn(schools, room.width.value.toDouble(), room.height.value.toDouble(), ::bubbleLabel) }
     val key = remember(schools) { schools.joinToString { it.id } }
     PinMap(
         pins = remember(bubbles) { bubbles.map(::pinOf) }, painter = painter, state = state.pins,
         onSelect = { id -> bubbles.firstOrNull { it.main.id == id }?.let { state.tap(it.schools) } },
-        modifier = modifier.fillMaxSize(), frame = frame.takeIf { ready }, frameKey = key, padding = PinMapPadding(top, bottom, sides = CIRCLE_SIDE, breath = CIRCLE_BREATH)
+        modifier = Modifier.fillMaxSize(), frame = frame.takeIf { ready }, frameKey = key, padding = PinMapPadding(top, bottom, sides = SIDE, breath = BREATH)
     )
     // Otra persona u otras escuelas, o el sitio libre cambia: el encuadre general es otro.
     LaunchedEffect(key, ready, top, bottom, state.pins.fittedKey) {
