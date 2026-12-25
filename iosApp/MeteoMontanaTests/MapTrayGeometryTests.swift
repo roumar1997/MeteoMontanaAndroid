@@ -23,6 +23,13 @@ final class MapTrayGeometryTests: XCTestCase {
         XCTAssertEqual(g.touchTop(10_000), g.clipTop)
     }
 
+    func testPinCardRestsOnTheMapEdgeWithoutHidingThePin() {
+        XCTAssertEqual(g.cardTop(116, minMap: 96, limit: 700), 200 + g.window - 116)
+        XCTAssertEqual(g.cardTop(180, minMap: 96, limit: 700), 296)
+        XCTAssertEqual(g.cardTop(180, minMap: 96, limit: 430), 250)
+        XCTAssertEqual(g.cardTop(400, minMap: 96, limit: 430), 200)
+    }
+
     func testSharedTextsWinAndListsAreComplete() {
         XCTAssertNotEqual(L("fl_filters"), "fl_filters")
         XCTAssertNotEqual(L("tab_radar"), "tab_radar")

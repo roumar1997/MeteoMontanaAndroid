@@ -21,7 +21,7 @@ struct GymsRows: View {
         } else {
             ForEach(vm.items.prefix(tray.visibleRows), id: \.gym.id) { item in
                 GymCard(item: item, isFavorite: vm.favorites.contains(item.gym.id), onOpen: { onOpen(item.gym.id) }) { vm.toggleFavorite(item.gym.id) }
-                    .trayAnchor("\(item.gym.id)").trayCard()
+                    .trayCard()
             }
         }
         Button(action: onAddWall) {

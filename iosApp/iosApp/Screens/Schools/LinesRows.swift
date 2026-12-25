@@ -72,7 +72,6 @@ struct LinesRows: View {
             let id = r.group.schoolId
             LineSchoolCard(row: r, kind: kind(id), score: vm.score(id), dry: vm.scores[id]?.dryRock, range: vm.rangeMode ? vm.rangeScores[id] : nil,
                            distanceKm: catalog[id].flatMap { vm.distanceKm($0) }) { toggle(\.schools, id) }
-                .trayAnchor(id)
         case .sector(let r):
             LineSectorRow(row: r, kind: kind(r.schoolId)) { toggle(\.sectors, LineRows.shared.sectorKey(schoolId: r.schoolId, sector: r.bucket.name)) }
         case .line(let r):
@@ -147,7 +146,7 @@ private struct SliceClip: Shape {
 }
 
 /// «4 bloques», «12 vías» o, si hay de las dos, «16 líneas».
-private func linesText(_ hits: [LineSearchHit], _ kind: SchoolKind) -> String {
+func linesText(_ hits: [LineSearchHit], _ kind: SchoolKind) -> String {
     let style = kind.isSingle ? (kind.hasBoulders ? "BOULDER" : "ROUTE") : nil
     if ExploreSectors.shared.allBoulders(hits: hits, schoolStyle: style) { return LP("fl_boulders", hits.count) }
     if ExploreSectors.shared.allRoutes(hits: hits, schoolStyle: style) { return LP("fl_routes", hits.count) }

@@ -46,15 +46,13 @@ struct MeetupsView: View {
             shown.isEmpty ? L("fl_meetups_none") : LP("fl_meetups", shown.count)
         }
         let me = vm.me.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
-        return MapTrayScaffold(state: tray, onRefresh: { await Task { await vm.load() }.value }) { insets in
+        return MapTrayScaffold(state: tray, onRefresh: { await Task { await vm.load() }.value }, card: pinCard(places)) { insets in
             PinMap(pins: places.map(pin), paint: PinImages.paint, state: map, user: me,
                    frame: tray.measured ? trayFrame(places.map { GeoSpot(lat: $0.spot.lat, lon: $0.spot.lon) }, lat: vm.me?.lat, lon: vm.me?.lon) : nil,
-                   frameKey: "\(vm.me != nil)|\(places.map(\.id).sorted())", padding: PinMapPadding(top: insets.top, bottom: insets.bottom)) { id in
+                   frameKey: "\(vm.me != nil)|\(places.map(\.id).sorted())", padding: PinMapPadding(top: insets.top, bottom: insets.bottom), onSelect: { id in
                 selected = id
-                guard let i = shown.firstIndex(where: { listing.placeId(m: $0) == id }) else { return }
-                tray.ensureRow(i)
-                tray.reveal(shown[i].id)
-            }
+                if let p = places.first(where: { $0.id == id }) { map.flyTo(lat: p.spot.lat, lon: p.spot.lon) }
+            }, onTapEmpty: { selected = nil })
         } mapControls: { collapsed in
             TrayMapControls(tray: tray, map: map, lat: vm.me?.lat, lon: vm.me?.lon, collapsed: collapsed) { Task { await vm.refreshLocation() } }
         } header: {
@@ -89,6 +87,28 @@ struct MeetupsView: View {
         Binding(get: { sheet.flatMap { $0.isPage == pages ? $0 : nil } }, set: { next in if next != nil || sheet?.isPage == pages { sheet = next } })
     }
 
+    /// El sitio tocado en el mapa: cuántas quedadas hay y la próxima. Con una se abre; con varias se va a la primera de la lista.
+    private func pinCard(_ places: [MeetupPlace]) -> AnyView? {
+        guard let p = places.first(where: { $0.id == selected }), let first = p.meetups.min(by: { firstDay($0) < firstDay($1) }) else { return nil }
+        let only = p.meetups.count == 1 ? first : nil
+        let open = only.map { m in PinCardAction(label: L("tc_open_meetup")) { sheet = .detail(m.id) } }
+            ?? PinCardAction(label: L("tc_in_list")) { showInList(p) }
+        return AnyView(PinCard(title: first.placeName ?? first.schoolName ?? first.name,
+                               detail: "\(LP("fl_meetups", p.meetups.count)) · \(MeetupDays.label(firstDay(first)))",
+                               lat: p.spot.lat, lon: p.spot.lon, open: open, onClose: { selected = nil }) {
+            PinCardIcon(image: p.isGym ? Image("gym_ic_gym") : Image(systemName: "person.3.fill"), tint: p.isGym ? rainBlue : Cumbre.terra)
+        })
+    }
+
+    private func showInList(_ p: MeetupPlace) {
+        let shown = vm.shown, listing = vm.listing
+        guard let i = shown.firstIndex(where: { listing.placeId(m: $0) == p.id }) else { return }
+        tray.ensureRow(i)
+        tray.reveal(shown[i].id)
+    }
+
+    private func firstDay(_ m: Meetup) -> String { m.days.min() ?? m.lastDay }
+
     private func pin(_ p: MeetupPlace) -> MapPin {
         let on = p.id == selected
         return MapPin(id: p.id, lat: p.spot.lat, lon: p.spot.lon, image: PinKey.meetups(p.meetups.count, gym: p.isGym, selected: on), order: on ? 1 : 0)
@@ -96,9 +116,8 @@ struct MeetupsView: View {
 
     /// «La próxima: Zarzalejo, Jue 24».
     private func next(_ shown: [Meetup]) -> String {
-        let first = { (m: Meetup) in m.days.min() ?? m.lastDay }
-        guard let m = shown.min(by: { first($0) < first($1) }) else { return L("meetups_screen_v2_crea_una_para_quedar_a") }
-        return L("fl_meetups_next", m.placeName ?? m.schoolName ?? m.name, MeetupDays.label(first(m)))
+        guard let m = shown.min(by: { firstDay($0) < firstDay($1) }) else { return L("meetups_screen_v2_crea_una_para_quedar_a") }
+        return L("fl_meetups_next", m.placeName ?? m.schoolName ?? m.name, MeetupDays.label(firstDay(m)))
     }
 
     private func header(_ count: Int) -> some View {

@@ -4,7 +4,7 @@ import CoreLocation
 
 /// Hojas que se abren encima de Escuelas: como mucho una.
 enum SchoolsSheet: Identifiable, Hashable {
-    case filters(FilterFocus?), contribute, newWall, submitSchool, people, chats, notifications, help, compare
+    case filters(FilterFocus?), contribute, newWall, fixGym(Int64), submitSchool, people, chats, notifications, help, compare
     var id: String { "\(self)" }
     /// Páginas con su lista: se apilan, con la barra de pestañas a la vista. Lo demás sube desde abajo.
     var isPage: Bool { self == .people || self == .chats || self == .notifications }
@@ -101,9 +101,9 @@ struct SchoolListView: View {
     private var screen: some View {
         let content = tabContent
         let me = vm.userLat.flatMap { la in vm.userLon.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } }
-        return MapTrayScaffold(state: tray, onRefresh: refresh) { insets in
+        return MapTrayScaffold(state: tray, onRefresh: refresh, card: pinCard) { insets in
             PinMap(pins: content.pins, paint: PinImages.paint, state: map, user: me, frame: tray.measured ? content.frame : nil, frameKey: content.frameKey,
-                   padding: PinMapPadding(top: insets.top, bottom: insets.bottom), clustered: tab == .gyms, onSelect: onPin)
+                   padding: PinMapPadding(top: insets.top, bottom: insets.bottom), clustered: tab == .gyms, onSelect: onPin, onTapEmpty: closePin)
         } mapControls: { collapsed in
             TrayMapControls(tray: tray, map: map, lat: vm.userLat, lon: vm.userLon, collapsed: collapsed) { vm.requestLocation() }
                 .guideTarget("schools.map")
@@ -137,6 +137,26 @@ struct SchoolListView: View {
         }
     }
 
+    /// La tarjeta del punto tocado; nil si no hay ninguno o ya no está en la lista.
+    private var pinCard: AnyView? {
+        guard let selected else { return nil }
+        switch tab {
+        case .schools: return vm.filtered.first { $0.id == selected }.map { schoolCard($0, lines: nil) }
+        case .lines:
+            guard let group = explore.groups.first(where: { $0.schoolId == selected }), let school = catalog[selected] else { return nil }
+            return schoolCard(school, lines: linesText(group.hits, SchoolKind(style: school.style)))
+        case .gyms:
+            return gyms.items.first { "\($0.gym.id)" == selected }.map { item in
+                AnyView(GymPinCard(item: item, onOpen: openGym, pin: PinActions(close: closePin) { open(.fixGym(item.gym.id)) }))
+            }
+        }
+    }
+
+    private func schoolCard(_ school: School, lines: String?) -> AnyView {
+        AnyView(SchoolPinCard(school: school, score: vm.score(school.id), dry: vm.rangeMode ? nil : vm.scores[school.id]?.dryRock,
+                              distanceKm: vm.distanceKm(school), lines: lines, onOpen: openSchool, pin: PinActions(close: closePin) { open(.contribute) }))
+    }
+
     @ViewBuilder private func sheetView(_ s: SchoolsSheet) -> some View {
         switch s {
         case .filters(let focus):
@@ -150,6 +170,7 @@ struct SchoolListView: View {
         case .newWall:
             let at = map.center ?? vm.userLat.flatMap { la in vm.userLon.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } } ?? Self.madrid
             GymNewSheet(lat: at.latitude, lon: at.longitude)
+        case .fixGym(let id): if let gym = gyms.items.first(where: { $0.gym.id == id })?.gym { GymReportSheet(gym: gym) }
         case .submitSchool: SubmitSchoolView { next { showsProposals = true } }
         case .people: SearchUsersView()
         case .chats: ChatListView()
@@ -184,22 +205,14 @@ struct SchoolListView: View {
         tray.scrollToTop(animated: false)
     }
 
+    /// El punto se pone en medio y su tarjeta sale encima del mapa; la lista se queda donde estaba (Álvaro, 2026-12-25).
     private func onPin(_ id: String) {
+        searching = false
         selected = id
-        let index: Int?
-        switch tab {
-        case .schools: index = vm.filtered.firstIndex { $0.id == id }
-        case .lines:
-            linesOpen.schools.insert(id)
-            // Cada escuela de delante ocupa al menos una fila; las abiertas, además, las suyas.
-            index = explore.groups.firstIndex { $0.schoolId == id }.map { i in
-                explore.groups.prefix(i).reduce(0) { $0 + 1 + (linesOpen.schools.contains($1.schoolId) ? $1.hits.count : 0) }
-            }
-        case .gyms: index = gyms.items.firstIndex { "\($0.gym.id)" == id }
-        }
-        if let index { tray.ensureRow(index) }
-        tray.reveal(id)
+        if let pin = tabContent.pins.first(where: { $0.id == id }) { map.flyTo(lat: pin.lat, lon: pin.lon) }
     }
+
+    private func closePin() { selected = nil }
 
     private func openSchool(_ id: String) {
         guard let s = vm.schools.first(where: { $0.id == id }) ?? vm.filtered.first(where: { $0.id == id }) else { return }

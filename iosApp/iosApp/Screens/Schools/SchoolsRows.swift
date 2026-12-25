@@ -21,7 +21,11 @@ struct SchoolsRows: View {
         let schools = vm.filtered
         if vm.needsLocationPermission { LocationCard { vm.requestLocation() } }
         if vm.query.trimmingCharacters(in: .whitespaces).count >= 2 { SpotlightCard(schools: Array(schools.prefix(5)), lines: vm.lineHits, actions: actions) }
-        if vm.showMode == .favorites { FavoritesCompareCard(favorites: vm.favoriteIds, onOpen: actions.openSchool).trayCard() }
+        if vm.showMode == .favorites {
+            FavoritesCompareCard(favorites: vm.favoriteIds, onOpen: actions.openSchool).trayCard()
+        } else if !vm.favoriteIds.isEmpty, vm.query.trimmingCharacters(in: .whitespaces).isEmpty {
+            FavoritesFold(favorites: vm.favoriteIds, onOpen: actions.openSchool).trayCard()
+        }
         if let showGyms = actions.showGyms, !vm.rangeMode,
            WetRockAdvisor.shared.isMostlyWet(dryFlags: schools.map { s in vm.scores[s.id].map { KotlinBoolean(bool: $0.dryRock) } }) {
             WetRockBanner(action: showGyms).trayCard()
@@ -34,7 +38,7 @@ struct SchoolsRows: View {
             MessageCard(title: L("schools_empty"), action: L("fl_filters_clear"), onAction: vm.clearFilters).trayCard()
         } else {
             ForEach(Array(schools.prefix(tray.visibleRows).enumerated()), id: \.element.id) { i, school in
-                card(school).guideTarget("schools.score", when: i == 0).trayAnchor(school.id).trayCard()
+                card(school).guideTarget("schools.score", when: i == 0).trayCard()
             }
         }
     }
@@ -50,6 +54,29 @@ struct SchoolsRows: View {
             // Comparando, el toque también elige.
             open: { if vm.compareSelection.isEmpty { actions.openSchool(school.id) } else { vm.toggleCompare(school.id) } },
             compare: { vm.toggleCompare(school.id) }))
+    }
+}
+
+/// Tus favoritas día a día sin tener que quedarse solo con ellas: se despliega aquí y se queda como lo dejes.
+private struct FavoritesFold: View {
+    let favorites: Set<String>
+    let onOpen: (String) -> Void
+    @AppStorage("favoritesCompare") private var shown = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Button { shown.toggle() } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "star.fill").font(.system(size: 13)).foregroundStyle(Cumbre.terra)
+                    Text(L("tc_compare_favs")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.ink)
+                        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: shown ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 40).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).floatingBar(radius: 16)
+            if shown { FavoritesCompareCard(favorites: favorites, onOpen: onOpen) }
+        }
     }
 }
 

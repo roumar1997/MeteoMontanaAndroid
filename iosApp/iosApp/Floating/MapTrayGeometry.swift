@@ -28,4 +28,9 @@ struct MapTrayGeometry: Equatable {
     func touchTop(_ scrolled: CGFloat) -> CGFloat { max(clipTop, listTop - scrolled) }
     /// Cuánto se sube el mapa al plegar, para que lo centrado siga centrado en la ventana que queda.
     func mapShift(_ progress: CGFloat) -> CGFloat { -shrink / 2 * progress }
+    /// Dónde empieza la tarjeta del punto tocado, de alto `card`: apoyada en el borde de abajo de la ventana de mapa, pero dejando
+    /// siempre `minMap` de mapa encima para que se vea el punto; si no cabe, monta sobre la lista. Nunca por debajo de `limit`.
+    func cardTop(_ card: CGFloat, minMap: CGFloat, limit: CGFloat) -> CGFloat {
+        min(controls + max(window - card, minMap), max(controls, limit - card))
+    }
 }
