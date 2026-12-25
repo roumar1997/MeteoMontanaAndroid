@@ -19,6 +19,11 @@ on:
         description: "Máquina (macos-15 = Apple; macos-15-intel si GitHub no tiene Mac Apple libres)"
         required: false
         default: "macos-15"
+      staging:
+        description: "Apuntar al servidor de PRUEBAS (solo para probar en TestFlight; esa build no se publica)"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: ios-prod-ipa-${{ github.ref }}
@@ -152,6 +157,12 @@ jobs:
           # firma es MANUAL y no se crea ningún certificado nuevo por build.
           API_KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
             node .github/scripts/asc_make_profile.js
+
+      - name: Servidor de pruebas
+        if: ${{ inputs.staging }}
+        run: |
+          sed -i '' 's/static let ciStaging = false/static let ciStaging = true/' iosApp/iosApp/DI/AppDependencies.swift
+          grep -q "ciStaging = true" iosApp/iosApp/DI/AppDependencies.swift
 
       - name: Sello de compilacion
         run: |
