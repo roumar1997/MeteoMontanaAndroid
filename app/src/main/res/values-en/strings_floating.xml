@@ -368,6 +368,7 @@
     <string name="pr_draw_help">Drag a point to move it, or drag from the end to continue. Use two fingers to zoom.</string>
     <string name="pr_shape">On the map it’s…</string>
     <string name="pr_shape_stone">A boulder</string>
+    <string name="contribute_wall_hint">A gym or a street wall that is missing</string>
     <string name="pr_shape_wall">A wall</string>
     <string name="pr_shape_note">It shows as a point.</string>
     <string name="pr_wall_note">It shows as a line, and its lines are numbered this way.</string>

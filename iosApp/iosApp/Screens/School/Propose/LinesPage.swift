@@ -211,7 +211,10 @@ private struct DrawingPhoto: View {
         let joined = drawing.joined
         var out: [(at: CGPoint, joined: Bool)] = []
         var last: CGPoint?
+        let ends = drawing.current.count > 2 ? [0, drawing.current.count - 1] : []
         for (i, p) in drawing.current.enumerated() {
+            // El principio y el final ya llevan su marca, que se arrastra igual.
+            if ends.contains(i) { last = p; continue }
             if !joined.contains(i), let last, hypot((p.x - last.x) * size.width, (p.y - last.y) * size.height) < 18 { continue }
             last = p
             out.append((p, joined.contains(i)))

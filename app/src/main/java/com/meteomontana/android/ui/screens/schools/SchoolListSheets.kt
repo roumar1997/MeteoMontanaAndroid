@@ -15,17 +15,20 @@ import com.meteomontana.android.R
 
 // Hojas y avisos de Escuelas: «Aportar», banner y diálogo del café, y su botón con borde.
 
-/** Las dos formas de aportar al catalogo, cada una con su porque. */
+/** Las formas de aportar al catalogo, cada una con su porque. */
 @Composable
 internal fun AportarSheet(
     onDismiss: () -> Unit,
     onPiedra: () -> Unit,
-    onEscuela: () -> Unit
+    onEscuela: () -> Unit,
+    /** Un muro o rocódromo que falta; null con los rocódromos apagados. */
+    onMuro: (() -> Unit)?
 ) {
     FloatingSheet(stringResource(R.string.contribute_title), onDismiss) {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OptionCard(CumbreIcons.Camera, stringResource(R.string.contribute_block), stringResource(R.string.contribute_block_hint), onPiedra)
             OptionCard(Icons.Outlined.AddLocationAlt, stringResource(R.string.contribute_school), stringResource(R.string.contribute_school_hint), onEscuela)
+            onMuro?.let { OptionCard(CumbreIcons.Plus, stringResource(R.string.gym_new_title), stringResource(R.string.contribute_wall_hint), it) }
         }
     }
 }

@@ -141,7 +141,8 @@ struct SchoolListView: View {
             case .lines: LinesFilterSheet(vm: vm, explore: explore, focus: focus)
             case .gyms: GymsFilterSheet(vm: gyms)
             }
-        case .contribute: AportarSheet(onPiedra: { next { stonePhoto = true } }, onEscuela: { next { sheet = .submitSchool } })
+        case .contribute: AportarSheet(onPiedra: { next { stonePhoto = true } }, onEscuela: { next { sheet = .submitSchool } },
+                                         onMuro: gymsOn ? { next { sheet = .newWall } } : nil)
         case .newWall:
             let at = map.center ?? vm.userLat.flatMap { la in vm.userLon.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } } ?? Self.madrid
             GymNewSheet(lat: at.latitude, lon: at.longitude)

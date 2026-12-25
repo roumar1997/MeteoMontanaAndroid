@@ -165,7 +165,8 @@ fun SchoolListScreen(
             SchoolsTab.GYMS -> GymsFilterSheet(gyms) { sheet = null }
         }
         Sheet.Contribute -> AportarSheet(
-            onDismiss = { sheet = null }, onPiedra = { sheet = Sheet.StonePhoto }, onEscuela = { sheet = null; onSubmitSchool() }
+            onDismiss = { sheet = null }, onPiedra = { sheet = Sheet.StonePhoto }, onEscuela = { sheet = null; onSubmitSchool() },
+            onMuro = if (gymsOn) ({ sheet = Sheet.NewWall }) else null
         )
         Sheet.StonePhoto -> SubmitBlockPhotoFlow(
             // El catálogo entero: la escuela de la foto puede estar fuera del filtro.

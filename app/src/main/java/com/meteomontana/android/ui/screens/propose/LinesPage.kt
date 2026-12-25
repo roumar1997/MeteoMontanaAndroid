@@ -197,8 +197,11 @@ private fun DrawScope.drawPoints(drawing: TopoDrawing, zoom: Float) {
     val u = density * zoom
     val joined = drawing.joined
     var last: Offset? = null
-    drawing.points(drawing.selected).forEachIndexed { i, p ->
+    val points = drawing.points(drawing.selected)
+    points.forEachIndexed { i, p ->
         val at = Offset(p.x * size.width, p.y * size.height)
+        // El principio y el final ya llevan su marca, que se arrastra igual.
+        if (points.size > 2 && (i == 0 || i == points.lastIndex)) { last = at; return@forEachIndexed }
         // Las líneas antiguas traen cientos de puntos: pintados todos, tapan la línea.
         if (i !in joined && last?.let { (it - at).getDistance() < 18f * u } == true) return@forEachIndexed
         last = at

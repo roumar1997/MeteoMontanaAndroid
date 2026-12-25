@@ -322,6 +322,7 @@
 "contribute_school" = "A new school";
 "contribute_school_hint" = "If the place isn't in the catalog";
 "contribute_title" = "Contribute to the catalog";
+"contribute_wall_hint" = "A gym or a street wall that is missing";
 "create_meetup_place_gym" = "Gym";
 "create_meetup_place_school" = "School";
 "create_meetup_privacy_followers" = "Followed/Followers";

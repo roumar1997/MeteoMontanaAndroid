@@ -369,6 +369,7 @@
     <string name="pr_draw_help">Arrastra un punto para moverlo, o desde el final para seguirla. Con dos dedos, amplías.</string>
     <string name="pr_shape">En el mapa es…</string>
     <string name="pr_shape_stone">Una piedra</string>
+    <string name="contribute_wall_hint">Un rocódromo o un muro de calle que no está</string>
     <string name="pr_shape_wall">Un muro</string>
     <string name="pr_shape_note">Sale como un punto.</string>
     <string name="pr_wall_note">Sale como una línea y sus líneas se numeran en este sentido.</string>

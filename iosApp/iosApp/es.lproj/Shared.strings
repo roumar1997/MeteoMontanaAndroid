@@ -322,6 +322,7 @@
 "contribute_school" = "Una escuela nueva";
 "contribute_school_hint" = "Si el sitio no está en el catálogo";
 "contribute_title" = "Aportar al catálogo";
+"contribute_wall_hint" = "Un rocódromo o un muro de calle que no está";
 "create_meetup_place_gym" = "Rocódromo";
 "create_meetup_place_school" = "Escuela";
 "create_meetup_privacy_followers" = "Seguidos/Seguidores";
