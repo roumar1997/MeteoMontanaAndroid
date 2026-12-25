@@ -28,6 +28,7 @@ final class SchoolMapState: ObservableObject {
     private(set) weak var map: MLNMapView?
     private(set) var insets = MapInsets(top: 0, bottom: 0)
     private var framed = false
+    private var settling: Task<Void, Never>?
     private var framedStones: GeoBounds?
 
     private static let sectorZoom = 16.5
@@ -71,9 +72,15 @@ final class SchoolMapState: ObservableObject {
     func cover(_ next: MapInsets, blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D) {
         insets = next
         placeCompass()
-        NSLog("CUMBREFIT cover \(next) framed \(framed) handled \(handled) map \(map?.bounds.height ?? -1)")
         guard next.top > 0, !(framed && handled) else { return }
         frame(blocks, user: user, school: school, animated: false)
+        // Dos encuadres seguidos (llegan a la vez el tiempo y las piedras) dejaban puesto el primero: con todo quieto, se repite.
+        settling?.cancel()
+        settling = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            guard let self, !Task.isCancelled, !self.handled, self.litPlace == nil else { return }
+            self.frame(blocks, user: user, school: school, animated: false)
+        }
     }
 
     /// Las piedras llegan después que el mapa, y cambian con los filtros. Si no queda ninguna, no se mueve.
@@ -127,6 +134,10 @@ final class SchoolMapState: ObservableObject {
         let top = insets.top + 20, bottom = insets.bottom + 40
         let pad = room > 120 ? UIEdgeInsets(top: top, left: 40, bottom: bottom, right: 40) : UIEdgeInsets(top: 60, left: 40, bottom: 60, right: 40)
         map.setVisibleCoordinateBounds(MLNCoordinateBounds(sw: sw, ne: ne), edgePadding: pad, animated: animated, completionHandler: nil)
+        #if DEBUG
+        let low = map.convert(sw, toPointTo: map), high = map.convert(ne, toPointTo: map)
+        NSLog("CUMBREFIT \(blocks.count) pad \(pad) anim \(animated) zoom \(map.zoomLevel) inset \(map.contentInset) y \(high.y)-\(low.y) x \(low.x)-\(high.x)")
+        #endif
     }
 
     func flyTo(_ at: CLLocationCoordinate2D, zoom: Double) {
