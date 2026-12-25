@@ -131,6 +131,9 @@ upsertForecast:
 INSERT OR REPLACE INTO SavedForecast(schoolId, forecastJson, fetchedAt)
 VALUES (?, ?, ?);
 
+deleteForecast:
+DELETE FROM SavedForecast WHERE schoolId = ?;
+
 -- ─── CachedSchool: catálogo completo para arranque instantáneo ───────────────
 -- Copia local de GET /api/schools sin filtros. La lista se pinta desde aquí
 -- al abrir la app y se refresca desde red en segundo plano (stale-while-revalidate).
