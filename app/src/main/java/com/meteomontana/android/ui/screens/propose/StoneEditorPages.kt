@@ -21,7 +21,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import com.meteomontana.android.ui.components.floating.floatingCard
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.theme.onSoftTerraColor
+import com.meteomontana.android.ui.theme.softTerraColor
+import com.meteomontana.android.util.CatalogLabels
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,28 +60,33 @@ import com.meteomontana.android.ui.theme.Sans
 /** Una piedra nueva: foto a foto, sus líneas y su dibujo; al final, cómo quedará con todo lo demás. */
 @Composable
 internal fun NewStonePage(
-    state: ProposalState, step: ProposeStep.Stone, sectors: List<Block>, sending: Sending, onSend: () -> Unit, onSaveOffline: () -> Unit, onLeave: () -> Unit
+    state: ProposalState, step: ProposeStep.Stone, sectors: List<Block>, sending: Sending, onSend: () -> Unit, onKeep: () -> Unit, onLeave: () -> Unit
 ) {
     val stone = state.stone
     val editor = remember(stone) { NewStoneFaces(stone) }
     // El recorrido vive con la piedra: ir al mapa a cambiar el sitio y volver no lo empieza otra vez.
     val focus = remember(stone) { EditorFocus(stone.tour) { stone.tour = it }.also { it.askFirst(editor) } }
-    EditorWindows(editor, focus, stringResource(R.string.pr_the_lines), onLeave) {
-        EditorPage(stringResource(R.string.pr_review_new), onLeave, footer = { EditorFooter(editor, focus, sending, true, onSend, onSaveOffline) }) {
+    EditorWindows(editor, focus, stringResource(R.string.pr_the_lines), onKeep, onLeave) {
+        EditorPage(stringResource(R.string.pr_review_new), onLeave, onKeep.takeUnless { sending.busy }, footer = { EditorFooter(editor, focus, sending, true, onSend) }) {
             FacesCard(editor, focus)
             LinesCard(editor, focus)
             PageCard { PlaceRow(step.lat, step.lon, state::changePlace) }
-            StoneSectorCard(stone, sectors, state.sectorGuessed, state::pickSector)
-            StoneAspectPicker(stone, focus.face)
-            StoneKindCard(editor)
-            ShapeCard(editor, traced = true, onTrace = state::traceWall)
+            val facts = listOfNotNull(
+                kindLabel(editor), sectors.firstOrNull { it.id == stone.sectorBlockId }?.name?.trim(), stone.orientation?.let { CatalogLabels.aspect(it) }, shapeLabel(editor)
+            )
+            MoreCard(stringResource(R.string.pp_more), facts, mustOpen = editor.problem() == StoneProblem.WALL_NOT_TRACED) {
+                StoneKindCard(editor)
+                StoneSectorCard(stone, sectors, state.sectorGuessed, state::pickSector)
+                StoneAspectPicker(stone, focus.face)
+                ShapeCard(editor, traced = true, onTrace = state::traceWall)
+            }
         }
     }
 }
 
 /** Editar una piedra que ya existe: corregir sus líneas, añadir más y poner o cambiar fotos. Se entra por el repaso, salvo con fotos nuevas. */
 @Composable
-internal fun EditStonePage(edit: WallEditState, block: Block, sending: Sending, onSend: () -> Unit, onLeave: () -> Unit) {
+internal fun EditStonePage(edit: WallEditState, block: Block, sending: Sending, onSend: () -> Unit, onKeep: () -> Unit, onLeave: () -> Unit) {
     val editor = remember(block.id) { EditedStoneFaces(edit) }
     val focus = remember(block.id) {
         val face = edit.faces.indexOfFirst { f -> f.bloques.any { it.existingLineId == edit.openLineId } }.coerceAtLeast(0)
@@ -74,52 +94,64 @@ internal fun EditStonePage(edit: WallEditState, block: Block, sending: Sending, 
         EditorFocus(start).also { it.askFirst(editor) }
     }
     val name = stringResource(R.string.pr_edit_stone, stoneName(block.name))
-    EditorWindows(editor, focus, stoneName(block.name), onLeave) {
-        EditorPage(if (edit.changed) stringResource(R.string.pr_review_edit) else name, onLeave, footer = { EditorFooter(editor, focus, sending, edit.changed, onSend) }) {
+    val keep = onKeep.takeIf { edit.changed && !sending.busy }
+    EditorWindows(editor, focus, stoneName(block.name), keep, onLeave) {
+        EditorPage(if (edit.changed) stringResource(R.string.pr_review_edit) else name, onLeave, keep, footer = { EditorFooter(editor, focus, sending, edit.changed, onSend) }) {
             FacesCard(editor, focus)
             LinesCard(editor, focus)
-            StoneKindCard(editor)
-            ShapeCard(editor, traced = edit.tracedPath != null, onTrace = edit::startTracing)
+            MoreCard(stringResource(R.string.pp_more_edit), listOf(kindLabel(editor), shapeLabel(editor)), mustOpen = editor.problem() == StoneProblem.WALL_NOT_TRACED) {
+                StoneKindCard(editor)
+                ShapeCard(editor, traced = edit.tracedPath != null, onTrace = edit::startTracing)
+            }
         }
     }
 }
 
-/** Página del editor, dentro de la escuela: la barra de pestañas sigue a la vista, como en la ficha de la piedra. */
+/** Página del editor, dentro de la escuela: la barra de pestañas sigue a la vista. [onKeep] la deja a medias; null = no hay nada que guardar. */
 @Composable
-internal fun EditorPage(title: String, onLeave: () -> Unit, footer: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun EditorPage(title: String, onLeave: () -> Unit, onKeep: (() -> Unit)?, footer: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val bars = LocalSheetInsets.current
     BackHandler(onBack = onLeave)
     // El toque que no es de nadie no puede llegar al mapa de debajo.
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}.padding(top = bars.top, bottom = bars.bottom)) {
-        FloatingPage(title, onLeave, footer = footer, content = content)
+        FloatingPage(title, onLeave, actions = { onKeep?.let { KeepButton(it) } }, footer = footer, content = content)
     }
 }
 
+/** Suave, para no confundirlo con «Enviar». */
+@Composable
+private fun KeepButton(onClick: () -> Unit) = Text(
+    stringResource(R.string.pr_keep),
+    Modifier.clip(CircleShape).background(softTerraColor()).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+    color = onSoftTerraColor(), style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+)
+
 /** Lo que toca: las líneas de una foto, dibujarlas encima o el repaso. */
 @Composable
-private fun EditorWindows(editor: StoneFacesEditor, focus: EditorFocus, title: String, onLeave: () -> Unit, review: @Composable () -> Unit) {
+private fun EditorWindows(editor: StoneFacesEditor, focus: EditorFocus, title: String, onKeep: (() -> Unit)?, onLeave: () -> Unit, review: @Composable () -> Unit) {
     if (focus.stage == StoneStage.REVIEW) return review()
     val shown = if (editor.faces.size > 1) stringResource(R.string.pr_photo_of, focus.face + 1, editor.faces.size) else title
     // Cada foto empieza por arriba.
-    key(focus.face) { PhotoLinesPage(editor, focus, shown) { if (!focus.back(editor)) onLeave() } }
+    key(focus.face) { PhotoLinesPage(editor, focus, shown, onKeep) { if (!focus.back(editor)) onLeave() } }
     if (focus.stage == StoneStage.DRAW) LinesPage(editor, focus, shown)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EditorFooter(editor: StoneFacesEditor, focus: EditorFocus, sending: Sending, changed: Boolean, onSend: () -> Unit, onSaveOffline: (() -> Unit)? = null) {
+private fun EditorFooter(editor: StoneFacesEditor, focus: EditorFocus, sending: Sending, changed: Boolean, onSend: () -> Unit) {
     val problem = editor.problem()
     // Escribiendo, el teclado deja media pantalla: ahí la guía estorba.
     if (WindowInsets.isImeVisible) return
-    SendFooter(sending, enabled = changed && problem == null, onSend = onSend, onSaveOffline = onSaveOffline) {
+    SendFooter(sending, enabled = changed && problem == null, onSend = onSend) {
         val face = editor.faces.getOrNull(focus.face)
-        if (!changed) SheetNote(stringResource(R.string.pr_no_changes)) else if (problem != null && (problem == StoneProblem.WALL_NOT_TRACED || guideStep(face) == GuideStep.SEND)) SheetNote(stringResource(
+        if (!changed) SheetNote(stringResource(R.string.pr_no_changes)) else if (problem != null) SheetNote(stringResource(
             when (problem) {
                 StoneProblem.NO_LINES -> R.string.pr_problem_no_lines
                 StoneProblem.PHOTO_WITHOUT_LINES -> R.string.pr_problem_photo
                 StoneProblem.WALL_NOT_TRACED -> R.string.pr_problem_wall
             }
-        )) else Guide(guideStep(face))
+        // Con todo puesto, al repasar solo hace falta «Enviar»: la guía se comía media pantalla.
+        )) else guideStep(face).takeIf { it != GuideStep.SEND }?.let { Guide(it) }
     }
 }
 
@@ -149,6 +181,30 @@ private fun Guide(step: GuideStep) {
         Text(stringResource(step.title) + ". " + stringResource(step.body), color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Sans, fontSize = 13.5.sp, lineHeight = 18.sp)
     }
 }
+
+/** Lo que casi nunca se toca, recogido en una fila que dice cómo está. Se abre sola si ahí falta algo para poder enviar. */
+@Composable
+private fun MoreCard(title: String, facts: List<String>, mustOpen: Boolean, content: @Composable () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val shown = open || mustOpen
+    Row(
+        Modifier.fillMaxWidth().floatingCard().clickable(role = Role.Button) { open = !open }.padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp))
+            Text(facts.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 17.sp))
+        }
+        Icon(if (shown) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (shown) content()
+}
+
+@Composable
+private fun kindLabel(editor: StoneFacesEditor) = stringResource(if (editor.discipline == "ROUTE") R.string.pr_style_route else R.string.pr_style_boulder)
+
+@Composable
+private fun shapeLabel(editor: StoneFacesEditor) = stringResource(if (editor.isWall) R.string.pr_shape_wall else R.string.pr_shape_stone)
 
 /** Salir con cosas sin enviar: guardarlas en el móvil para seguir otro día, o tirarlas. */
 @Composable

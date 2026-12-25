@@ -1,14 +1,14 @@
 package com.meteomontana.android.data.outbox
 
-import com.meteomontana.android.data.api.dto.ContributionRequest
 import com.meteomontana.android.data.api.dto.CreateJournalRequest
+import com.meteomontana.android.domain.journal.JournalEntries
 import com.meteomontana.android.domain.journal.journalViaKey
 import com.meteomontana.android.domain.model.JournalSession
 import kotlinx.serialization.json.Json
 
 /**
  * Cola offline (outbox) — responsabilidad ÚNICA: encolar, consultar y drenar los
- * cambios hechos sin red (diario, contribuciones, favoritas). Antes vivía dentro
+ * cambios hechos sin red en el diario y las favoritas (las propuestas van en [ContributionQueue]). Antes vivía dentro
  * de `IosDependencyContainer` (god-object); extraído aquí para cumplir SRP y para
  * que la lógica sea reutilizable y testeable sin arrastrar toda la DI.
  *
@@ -21,7 +21,6 @@ import kotlinx.serialization.json.Json
  */
 class OutboxSyncService(
     private val outbox: OutboxRepository?,
-    private val submitContribution: suspend (String, ContributionRequest) -> Unit,
     private val getMyJournal: suspend () -> List<JournalSession>,
     private val createJournalEntry: suspend (CreateJournalRequest) -> Unit,
     private val deleteJournalEntry: suspend (String) -> Unit,
@@ -134,64 +133,6 @@ class OutboxSyncService(
             .map { it.payloadJson }.toSet()
     }
 
-    // ─── Contribuciones (parking/sector/piedra) ─────────────────────────────
-    // Espejo del OutboxFlusher de Android: las simples (sin fotos) se envían
-    // desde aquí (Kotlin); las de PIEDRA llevan fotos locales y las drena un
-    // flusher Swift (necesita StorageUploader nativo).
-
-    /** Encola una contribución simple (parking/sector). [requestJson] = el
-     *  ContributionRequest serializado (mismas claves que el DTO). */
-    suspend fun enqueueContribution(schoolId: String, requestJson: String) {
-        outbox?.enqueue(OutboxType.CONTRIBUTION, schoolId, requestJson)
-    }
-
-    /** Encola una propuesta de PIEDRA guardada sin red (payload con rutas
-     *  locales de fotos; lo drena ContributionOutboxFlusher.swift). */
-    suspend fun enqueueBoulderContribution(schoolId: String, payloadJson: String) {
-        outbox?.enqueue(OutboxType.CONTRIBUTION_BOULDER, schoolId, payloadJson)
-    }
-
-    /** Envía las contribuciones SIMPLES pendientes. Devuelve cuántas subió. */
-    suspend fun flushSimpleContributions(): Int {
-        val repo = outbox ?: return 0
-        var sent = 0
-        repo.all().filter { it.type == OutboxType.CONTRIBUTION }
-            .forEach { row ->
-                val ok = runCatching {
-                    val req = json.decodeFromString(ContributionRequest.serializer(), row.payloadJson)
-                    submitContribution(row.schoolId, req)
-                }.isSuccess
-                if (ok) { repo.delete(row.id); sent++ }
-                else repo.markRetry(row.id, null)
-            }
-        return sent
-    }
-
-    /** Filas de PIEDRA pendientes, para el flusher Swift. */
-    suspend fun pendingBoulderContributions(): List<PendingContributionRow> {
-        val repo = outbox ?: return emptyList()
-        return repo.all()
-            .filter { it.type == OutboxType.CONTRIBUTION_BOULDER }
-            .map { PendingContributionRow(it.id, it.schoolId, it.payloadJson) }
-    }
-
-    /** Encola la EDICIÓN de una piedra existente guardada sin red (lo usa iOS;
-     *  en Android lo hace SchoolContributionSender con el payload tipado). */
-    suspend fun enqueueBlockEditContribution(schoolId: String, payloadJson: String) {
-        outbox?.enqueue(OutboxType.CONTRIBUTION_EDIT_BLOCK, schoolId, payloadJson)
-    }
-
-    /** Filas de EDICIÓN de piedra pendientes, para el flusher Swift. */
-    suspend fun pendingBlockEditContributions(): List<PendingContributionRow> {
-        val repo = outbox ?: return emptyList()
-        return repo.all()
-            .filter { it.type == OutboxType.CONTRIBUTION_EDIT_BLOCK }
-            .map { PendingContributionRow(it.id, it.schoolId, it.payloadJson) }
-    }
-
-    /** Borra una fila del outbox (el flusher Swift la llama tras subir). */
-    suspend fun deleteOutboxRow(id: Long) { outbox?.delete(id) }
-
     // ─── Favoritas ──────────────────────────────────────────────────────────
 
     /** Encola marcar/desmarcar una favorita sin red (anula la opuesta pendiente). */
@@ -221,13 +162,12 @@ class OutboxSyncService(
                 OutboxType.JOURNAL -> {
                     val ok = runCatching {
                         val req = json.decodeFromString(CreateJournalRequest.serializer(), row.payloadJson)
-                        // Idempotente: no crear si esa vía ya está en el diario.
+                        // Idempotente: no crear si esa vía ya está en el diario ese día.
                         // Clave POR lineId (journalViaKey) para no confundir homónimas.
                         val key = journalViaKey(req.schoolId, req.lineId, req.blockName)
-                        val exists = getMyJournal().any { e ->
-                            journalViaKey(e.schoolId, e.lineId, e.blockName) == key
-                        }
-                        if (!exists) createJournalEntry(req)
+                        val journal = getMyJournal()
+                        if (!JournalEntries.isRepeated(journal, key, req.date, req.status)) createJournalEntry(req)
+                        JournalEntries.projectsLeftBehind(journal, key, req.status).forEach { deleteJournalEntry(it.id) }
                         true
                     }.isSuccess
                     if (ok) repo.delete(row.id)
@@ -238,10 +178,7 @@ class OutboxSyncService(
                     // (antes se comparaba por nombre → el borrado por id nunca casaba
                     // → se perdía al reconectar). Resolvemos el id real y borramos.
                     val ok = runCatching {
-                        val entry = getMyJournal().firstOrNull { e ->
-                            journalViaKey(e.schoolId, e.lineId, e.blockName) == row.payloadJson
-                        }
-                        if (entry != null) deleteJournalEntry(entry.id)
+                        JournalEntries.toDelete(getMyJournal(), row.payloadJson).forEach { deleteJournalEntry(it.id) }
                         true   // si no existe ya, también se considera hecho
                     }.isSuccess
                     if (ok) repo.delete(row.id)
@@ -269,11 +206,3 @@ class OutboxSyncService(
         runCatching { flushPendingHeight() }
     }
 }
-
-/** Fila del outbox pendiente de subir — expuesta a Swift para el flusher de
- *  piedras (SKIE no expone bien el tipo generado por SQLDelight). */
-class PendingContributionRow(
-    val id: Long,
-    val schoolId: String,
-    val payloadJson: String
-)

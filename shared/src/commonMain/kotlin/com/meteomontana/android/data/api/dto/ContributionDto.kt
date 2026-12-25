@@ -25,7 +25,9 @@ data class ContributionRequest(
     val direction: String? = null,   // "LTR"/"RTL"
     /** F: orientación del AUTOR al crear la piedra (opcional):
      *  {"block":"NE","faces":{"0":"N"}} → su primer voto al aprobarse. */
-    val orientationsJson: String? = null
+    val orientationsJson: String? = null,
+    /** Lo pone el móvil y no cambia entre reintentos: si la respuesta se pierde, el servidor sabe que es la misma y no la duplica. */
+    val clientKey: String? = null
 )
 
 @Serializable

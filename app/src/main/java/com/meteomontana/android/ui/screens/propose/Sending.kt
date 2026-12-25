@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.propose
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,16 +18,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.data.api.dto.ContributionRequest
-import com.meteomontana.android.data.outbox.QueuedEditFace
-import com.meteomontana.android.data.outbox.QueuedFace
-import com.meteomontana.android.data.outbox.copyPhotoToOutbox
-import com.meteomontana.android.data.outbox.toQueued
+import com.meteomontana.android.data.outbox.QueueFailure
+import com.meteomontana.android.data.outbox.QueuedStone
+import com.meteomontana.android.data.outbox.SendOutcome
+import com.meteomontana.android.data.outbox.SendState
 import com.meteomontana.android.domain.model.Block
-import com.meteomontana.android.domain.model.FileRef
 import com.meteomontana.android.ui.components.floating.WideButton
-import com.meteomontana.android.ui.components.floating.WideButtonLook
 import com.meteomontana.android.ui.screens.detail.BoulderDraft
-import com.meteomontana.android.ui.screens.detail.EditFace
+import com.meteomontana.android.ui.screens.detail.FaceToSend
 import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
 import com.meteomontana.android.ui.screens.detail.buildOrientationsJson
 import com.meteomontana.android.ui.screens.detail.toPathJson
@@ -66,15 +65,12 @@ internal class Sending(private val scope: CoroutineScope) {
     }
 }
 
-/** Enviar y, si ha fallado, por qué; con [onSaveOffline], la salida de guardarlo para cuando haya cobertura. */
+/** Enviar y, si ha fallado, por qué. */
 @Composable
-internal fun SendFooter(sending: Sending, enabled: Boolean, onSend: () -> Unit, onSaveOffline: (() -> Unit)? = null, above: (@Composable () -> Unit)? = null) {
+internal fun SendFooter(sending: Sending, enabled: Boolean, onSend: () -> Unit, above: (@Composable () -> Unit)? = null) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         above?.invoke()
         sending.error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontFamily = Sans, fontSize = 13.5.sp, lineHeight = 18.sp) }
-        if (sending.error != null && onSaveOffline != null) WideButton(
-            stringResource(R.string.pr_save_offline), onSaveOffline, Modifier.fillMaxWidth(), WideButtonLook.Soft, enabled = !sending.busy
-        )
         WideButton(
             stringResource(if (sending.busy) R.string.pr_sending else if (sending.error != null) R.string.pr_retry else R.string.pr_send),
             onSend, Modifier.fillMaxWidth(), enabled = enabled && !sending.busy
@@ -82,69 +78,49 @@ internal fun SendFooter(sending: Sending, enabled: Boolean, onSend: () -> Unit, 
     }
 }
 
-/** Manda propuestas de la escuela abierta, o las guarda si no hay cobertura. */
-internal class ProposalSender(private val viewModel: SchoolDetailViewModel, private val context: Context) {
+/** Manda propuestas de la escuela abierta. Sin cobertura, o si se corta a mitad, se quedan guardadas y salen solas. */
+internal class ProposalSender(private val viewModel: SchoolDetailViewModel) {
 
-    suspend fun send(request: ContributionRequest): SendResult {
-        // Sin cobertura, el envío lo guarda él solo: hay que decirlo, no dar por enviada una propuesta que sigue en el móvil.
-        val online = viewModel.isOnline()
-        return viewModel.submitContribution(request).fold({ if (online) SendResult.Sent else SendResult.Queued }, { SendResult.Failed() })
-    }
+    suspend fun send(request: ContributionRequest): SendResult = viewModel.submitContribution(request).toResult()
 
-    suspend fun saveForLater(request: ContributionRequest): SendResult { viewModel.queueContributionOffline(request); return SendResult.Queued }
-
-    suspend fun sendStone(stone: BoulderDraft, lat: Double, lon: Double): SendResult {
-        if (!viewModel.isOnline()) return saveStoneForLater(stone, lat, lon)
+    /** [id] la identifica: aunque se envíe dos veces, es una sola propuesta. */
+    suspend fun sendStone(id: String, stone: BoulderDraft, lat: Double, lon: Double): SendResult {
         val faces = stone.facesToSend()
-        return viewModel.submitBoulderFacesContribution(
-            lat = lat, lon = lon, name = stone.name, faces = faces, sectorBlockId = stone.sectorBlockId, discipline = stone.discipline,
-            geometry = stone.geometry, path = stone.wallJson(), direction = stone.direction, blockOrientation = stone.orientation
-        ).fold({ SendResult.Sent }, { SendResult.Failed() })
-    }
-
-    /** Si una foto no se puede preparar no se guarda nada a medias: se perdería sin saberlo. */
-    suspend fun saveStoneForLater(stone: BoulderDraft, lat: Double, lon: Double): SendResult {
-        val faces = stone.facesToSend()
-        val ready = faces.map { it to it.photoUri?.let { uri -> copyPhotoToOutbox(context, uri) } }
-        if (ready.any { (face, path) -> face.photoUri != null && path == null }) return SendResult.Failed(AppText.get(R.string.pr_photo_lost))
-        viewModel.queueBoulderOffline(
-            lat = lat, lon = lon, name = stone.name, sectorBlockId = stone.sectorBlockId, discipline = stone.discipline,
-            geometry = stone.geometry, pathJson = stone.wallJson(), direction = stone.direction,
-            faces = ready.map { (face, path) -> QueuedFace(path, face.bloques.map { it.toQueued() }) },
-            orientationsJson = buildOrientationsJson(stone.orientation, faces)
-        )
-        return SendResult.Queued
+        return viewModel.submitStone(
+            QueuedStone(
+                lat = lat, lon = lon, name = stone.name, sectorBlockId = stone.sectorBlockId, discipline = stone.discipline, geometry = stone.geometry,
+                pathJson = stone.wallJson(), direction = stone.direction, orientationsJson = buildOrientationsJson(stone.orientation, faces), clientKey = id
+            ),
+            faces.map { FaceToSend(it.photoUri, null, it.bloques) }
+        ).toResult()
     }
 
     /** Manda la piedra ENTERA, con todas sus líneas en orden: lo que falte, el servidor lo borra. */
-    suspend fun sendEdit(block: Block, edit: WallEditState): SendResult {
-        val faces = edit.faces.map { it.copy(bloques = it.bloques.filterNot { line -> line.isBlank }) }
-        if (!viewModel.isOnline()) return saveEditForLater(block, edit, faces)
-        val photos = faces.mapIndexed { i, face ->
-            val uri = face.newPhotoUri ?: return@mapIndexed face.existingPhotoPath
-            // Sin su foto, las líneas acabarían dibujadas sobre otra: mejor no mandar nada.
-            viewModel.uploadBoulderPhoto(FileRef(uri.toString())).getOrNull() ?: return SendResult.Failed(AppText.get(R.string.pr_photo_not_uploaded, i + 1))
-        }
-        return viewModel.submitBoulderCorrections(
-            targetBlockId = block.id, targetLat = block.lat, targetLon = block.lon, geometry = edit.geometry, path = edit.pathJson, direction = edit.direction, discipline = edit.discipline,
-            bloques = faces.flatMapIndexed { i, face -> face.bloques.map { it.copy(facePhoto = photos[i]) } }
-        ).fold({ SendResult.Sent }, { SendResult.Failed() })
-    }
-
-    private suspend fun saveEditForLater(block: Block, edit: WallEditState, faces: List<EditFace>): SendResult {
-        val copies = faces.map { it.newPhotoUri?.let { uri -> copyPhotoToOutbox(context, uri) } }
-        if (faces.indices.any { faces[it].newPhotoUri != null && copies[it] == null }) return SendResult.Failed(AppText.get(R.string.pr_photo_lost))
-        viewModel.queueBlockEditOffline(
-            targetBlockId = block.id, lat = block.lat, lon = block.lon, geometry = edit.geometry, pathJson = edit.pathJson, direction = edit.direction, discipline = edit.discipline,
-            faces = faces.mapIndexed { i, face -> QueuedEditFace(copies[i], face.existingPhotoPath, face.bloques.map { it.toQueued() }) }
-        )
-        return SendResult.Queued
-    }
+    suspend fun sendEdit(block: Block, edit: WallEditState): SendResult = viewModel.submitStone(
+        QueuedStone(
+            lat = block.lat, lon = block.lon, discipline = edit.discipline, geometry = edit.geometry, pathJson = edit.pathJson, direction = edit.direction,
+            targetBlockId = block.id, placeName = block.name
+        ),
+        edit.faces.map { face -> FaceToSend(face.newPhotoUri, face.existingPhotoPath, face.bloques.filterNot { it.isBlank }) }
+    ).toResult()
 
     /** Las líneas que se añadieron y se dejaron en blanco no van, salvo que sea la única de su foto: sin ella se perdería la foto. */
     private fun BoulderDraft.facesToSend() = faces.map { f -> f.copy(bloques = f.bloques.filterNot { it.isBlank }.ifEmpty { f.bloques.take(1) }) }
 
     private fun BoulderDraft.wallJson() = path.takeIf { geometry == "LINE" && it.isNotEmpty() }?.toPathJson()
+}
+
+private fun SendOutcome.toResult(): SendResult = when (state) {
+    SendState.SENT -> SendResult.Sent
+    SendState.QUEUED -> SendResult.Queued
+    SendState.FAILED -> SendResult.Failed(
+        when {
+            failure == QueueFailure.PHOTO_LOST -> AppText.get(R.string.pr_photo_lost)
+            photo > 0 -> AppText.get(R.string.pr_photo_not_uploaded, photo)
+            failure == QueueFailure.REJECTED -> AppText.get(R.string.pp_rejected)
+            else -> AppText.get(R.string.pr_send_error)
+        }
+    )
 }
 
 /** Propuesta sin fotos: solo lo que cambia respecto a una vacía. */
@@ -156,3 +132,10 @@ internal fun contribution(
     description = null, proposedLat = newLat, proposedLon = newLon, correctionReason = null, targetBlockId = targetId,
     photoUrl = null, bloquesJson = null, topoLinesJson = null, discipline = discipline
 )
+
+/** Dice si lo que se deja a medias ha quedado guardado. Si no se ha podido, no se cierra nada: lo escrito sigue delante. */
+internal fun tellSaved(context: Context, saved: Boolean, hasPhotos: Boolean, onSaved: () -> Unit) {
+    val text = if (saved) R.string.pp_saved else if (hasPhotos) R.string.pp_not_saved_photo else R.string.pp_not_saved
+    Toast.makeText(context, text, if (saved) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
+    if (saved) onSaved()
+}

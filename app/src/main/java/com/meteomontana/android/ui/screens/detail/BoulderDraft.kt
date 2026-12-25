@@ -30,7 +30,7 @@ class BoulderDraft {
     var tour by mutableStateOf(StoneTour())
 
     /** Sigue con un borrador guardado a medias. */
-    fun restore(d: BoulderDraftStore.Draft) {
+    fun restore(d: StoneDraftStore.Draft) {
         name = d.name; faces = d.faces; sectorBlockId = d.sectorBlockId; discipline = d.discipline
         geometry = d.geometry; direction = d.direction; orientation = d.orientation; path = d.path
         tour = StoneTour.resume(d.photo, d.faces.size)

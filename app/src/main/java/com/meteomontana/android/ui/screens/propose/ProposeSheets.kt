@@ -66,19 +66,23 @@ import com.meteomontana.android.ui.screens.PageLabel
 import com.meteomontana.android.ui.screens.meetups.Pills
 import com.meteomontana.android.ui.screens.schools.OptionCard
 import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.components.relativeTime
+import com.meteomontana.android.ui.screens.detail.StoneDraftStore
 import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Sans
 import java.util.Locale
 
-/** Las opciones de «Proponer». [onResume] solo si quedó una piedra a medias en este móvil. */
-internal class ProposeChoices(val onAdd: (PlaceKind) -> Unit, val onResume: (() -> Unit)?, val onCorrect: () -> Unit)
+/** Las opciones de «Proponer». [drafts] = las piedras de esta escuela que se dejaron a medias en este móvil. */
+internal class ProposeChoices(
+    val onAdd: (PlaceKind) -> Unit, val drafts: List<StoneDraftStore.Draft>, val onResume: (StoneDraftStore.Draft) -> Unit, val onCorrect: () -> Unit
+)
 
 /** Qué se quiere proponer: añadir una de tres cosas o corregir lo que esté mal, que se elige después en el mapa. */
 @Composable
 internal fun ProposeChooseSheet(choices: ProposeChoices, onDismiss: () -> Unit) {
     FloatingSheet(stringResource(R.string.pr_title), onDismiss, subtitle = stringResource(R.string.pr_subtitle)) {
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            choices.onResume?.let { OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_resume), stringResource(R.string.pr_resume_note), onClick = it) }
+            choices.drafts.forEach { d -> OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_resume), draftFacts(d)) { choices.onResume(d) } }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(CumbreIcons.Mountain, stringResource(R.string.pr_stone)) { choices.onAdd(PlaceKind.STONE) }
                 Tile(Icons.Outlined.LocalParking, stringResource(R.string.pr_parking)) { choices.onAdd(PlaceKind.PARKING) }
@@ -87,6 +91,17 @@ internal fun ProposeChooseSheet(choices: ProposeChoices, onDismiss: () -> Unit) 
             OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_correct), stringResource(R.string.pr_correct_note), onClick = choices.onCorrect)
         }
     }
+}
+
+/** Con qué se la reconoce entre varias: su primera línea con nombre, las fotos que tiene y cuándo se guardó. */
+@Composable
+internal fun draftFacts(draft: StoneDraftStore.Draft): String {
+    val name = draft.faces.flatMap { it.bloques }.firstOrNull { it.name.isNotBlank() }?.name?.trim()
+    val photos = draft.faces.count { it.photoUri != null }
+    return listOfNotNull(
+        name?.let { "«$it»" }, photos.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.pp_photos, it, it) },
+        stringResource(R.string.pp_saved_at, relativeTime(draft.savedAt))
+    ).joinToString(" · ")
 }
 
 @Composable
@@ -189,12 +204,12 @@ internal fun blockPlaceName(block: Block): String = when {
 
 /** Nombre y notas de un parking o de un sector, con el sitio a la vista. */
 @Composable
-internal fun PlaceDetailsSheet(state: ProposalState, step: ProposeStep.PlaceDetails, sending: Sending, onSend: () -> Unit, onSaveOffline: () -> Unit) {
+internal fun PlaceDetailsSheet(state: ProposalState, step: ProposeStep.PlaceDetails, sending: Sending, onSend: () -> Unit) {
     val parking = step.kind == PlaceKind.PARKING
     FloatingSheet(
         stringResource(if (parking) R.string.pr_new_parking else R.string.pr_new_sector), onDismiss = state::changePlace,
         subtitle = if (parking) null else stringResource(R.string.pr_sector_hint),
-        footer = { SendFooter(sending, enabled = parking || state.placeName.isNotBlank(), onSend = onSend, onSaveOffline = onSaveOffline) }
+        footer = { SendFooter(sending, enabled = parking || state.placeName.isNotBlank(), onSend = onSend) }
     ) {
         PlaceRow(step.lat, step.lon, state::changePlace)
         FieldLabel(stringResource(if (parking) R.string.pr_name_optional else R.string.pr_name))
@@ -271,7 +286,7 @@ internal fun styleLabel(style: String): String = when (style) {
 @Composable
 internal fun SentSheet(queued: Boolean, trusted: Boolean, onClose: () -> Unit, onAnother: (() -> Unit)? = null, onMyProposals: () -> Unit) {
     val (title, text) = when {
-        queued -> R.string.pr_queued to R.string.pr_queued_note
+        queued -> R.string.pr_queued to R.string.pp_queued_note
         trusted -> R.string.pr_published to R.string.pr_published_note
         else -> R.string.pr_sent to R.string.pr_sent_note
     }

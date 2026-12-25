@@ -6,7 +6,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import com.meteomontana.android.ui.components.floating.SheetField
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.meteomontana.android.ui.components.floating.CumbreTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,12 +52,15 @@ import com.meteomontana.android.ui.theme.Sans
 
 /**
  * Una línea en una fila: número, nombre, salida, si está dibujada y su grado. Tocarla la abre; en la lista que se despliega,
- * [expanded] dice si lo está y [onDelete] la borra desde aquí.
+ * [expanded] dice si lo está, [onDelete] la borra desde aquí y con [onName] el nombre se escribe en su sitio al desplegarla.
  */
 @Composable
 internal fun LineSummary(
-    number: Int, line: BoulderBloqueForm, hasPhoto: Boolean, change: LineChange?, expanded: Boolean? = null, onDelete: (() -> Unit)? = null, onOpen: () -> Unit
+    number: Int, line: BoulderBloqueForm, hasPhoto: Boolean, change: LineChange?, expanded: Boolean? = null, onDelete: (() -> Unit)? = null,
+    onName: ((String) -> Unit)? = null, onOpen: () -> Unit
 ) {
+    // Tocar el nombre plegado es querer escribirlo.
+    var naming by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.pr_edit_line), onClick = onOpen)
             .defaultMinSize(minHeight = 50.dp).padding(vertical = 5.dp),
@@ -57,8 +68,11 @@ internal fun LineSummary(
     ) {
         LineNumber(number, line.grade)
         Column(Modifier.weight(1f)) {
-            Text(
-                line.name.trim().ifEmpty { stringResource(R.string.fl_unnamed) }, color = MaterialTheme.colorScheme.onBackground,
+            if (expanded == true && onName != null) NameInPlace(line.name, onName, focus = naming) { naming = false }
+            else Text(
+                line.name.trim().ifEmpty { stringResource(R.string.fl_unnamed) },
+                if (onName == null) Modifier else Modifier.clickable(onClickLabel = stringResource(R.string.pp_line_name)) { naming = true; onOpen() },
+                color = MaterialTheme.colorScheme.onBackground,
                 style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 18.sp)
             )
             val start = startTypeLabel(line.startType)
@@ -79,6 +93,22 @@ internal fun LineSummary(
         onDelete?.let { FloatingHeaderIcon(CumbreIcons.Trash, stringResource(R.string.pr_delete_line), it, tint = MaterialTheme.colorScheme.error) }
         val arrow = when (expanded) { null -> CumbreIcons.ChevronRight; true -> CumbreIcons.ChevronUp; false -> CumbreIcons.ChevronDown }
         Icon(arrow, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** El nombre, escrito donde se lee; la raya dice que se puede tocar. */
+@Composable
+private fun NameInPlace(name: String, onChange: (String) -> Unit, focus: Boolean, onFocused: () -> Unit) {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(focus) { if (focus) { requester.requestFocus(); onFocused() } }
+    Column(Modifier.fillMaxWidth().padding(end = 4.dp)) {
+        CumbreTextField(
+            name, onChange, stringResource(R.string.pp_line_name),
+            TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground),
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 5.dp).focusRequester(requester),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done)
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -107,8 +137,6 @@ internal fun LineForm(line: BoulderBloqueForm, onChange: (BoulderBloqueForm) -> 
     GradeChipsGrid(line.grade) { onChange(line.copy(grade = it)) }
     FieldLabel(stringResource(R.string.pr_start))
     StartTypeChips(line.startType) { onChange(line.copy(startType = it)) }
-    FieldLabel(stringResource(R.string.pr_name_optional))
-    SheetField(line.name, { onChange(line.copy(name = it)) }, stringResource(R.string.pr_line_name))
     if (more) {
         FieldLabel(stringResource(R.string.pr_variant))
         SheetField(

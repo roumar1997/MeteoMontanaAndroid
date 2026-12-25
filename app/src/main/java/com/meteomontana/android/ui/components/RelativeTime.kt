@@ -25,3 +25,7 @@ internal fun relativeTime(createdAt: String): String {
         else -> (minutes / (60 * 24)).toInt().let { pluralStringResource(R.plurals.feed_time_days, it, it) }
     }
 }
+
+/** Lo mismo con una hora de este móvil, en milisegundos. */
+@Composable
+internal fun relativeTime(savedAt: Long): String = relativeTime(remember(savedAt) { java.time.Instant.ofEpochMilli(savedAt).toString() })

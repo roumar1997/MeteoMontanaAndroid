@@ -85,9 +85,11 @@ internal fun FacesCard(editor: StoneFacesEditor, focus: EditorFocus) {
             FloatingHeaderIcon(CumbreIcons.Trash, stringResource(R.string.pr_photo_remove), { removing = true }, tint = MaterialTheme.colorScheme.error)
         }
         if (face.photo == null) EmptyPhoto { asking = true } else {
-            Box(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = stringResource(R.string.pr_draw), onClick = onDraw)) {
+            // Entera y sin pasar de media pantalla: debajo tienen que verse las líneas.
+            Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = stringResource(R.string.pr_draw), onClick = onDraw)) {
                 TopoPhotoCanvas(
-                    face.photo, face.lines.map { it.toTopoLine() }, firstNumber = editor.number(selected, 0), numberStep = LineNumbering.step(editor.descending)
+                    face.photo, face.lines.map { it.toTopoLine() }, firstNumber = editor.number(selected, 0), numberStep = LineNumbering.step(editor.descending),
+                    maxHeight = 250.dp
                 )
             }
             if (face.replaced) SheetNote(stringResource(R.string.pr_photo_replaced))

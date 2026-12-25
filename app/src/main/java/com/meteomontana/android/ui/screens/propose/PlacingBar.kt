@@ -83,7 +83,6 @@ internal fun placingStep(state: ProposalState, blocks: List<Block>, sending: Sen
     is ProposeStep.Place -> PlacingStep(
         title = stringResource(
             when {
-                s.fromPhoto -> R.string.pr_place_photo
                 s.kind == PlaceKind.STONE -> R.string.pr_place_stone
                 s.kind == PlaceKind.PARKING -> R.string.pr_place_parking
                 else -> R.string.pr_place_sector
@@ -92,8 +91,7 @@ internal fun placingStep(state: ProposalState, blocks: List<Block>, sending: Sen
         note = stringResource(
             when {
                 !s.close -> R.string.pr_zoom_in
-                s.fromPhoto -> R.string.pr_place_photo_note
-                s.kind == PlaceKind.STONE && state.stone.faces.any { it.photoUri != null } -> R.string.pr_place_photo_unknown
+                s.kind == PlaceKind.STONE && state.photos.isNotEmpty() -> R.string.pp_place_photo_unknown
                 else -> R.string.pr_place_note
             }
         ),

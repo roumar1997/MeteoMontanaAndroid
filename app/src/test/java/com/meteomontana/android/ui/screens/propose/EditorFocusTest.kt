@@ -4,7 +4,7 @@ import com.meteomontana.android.domain.util.StoneStage
 import com.meteomontana.android.domain.util.StoneTour
 import com.meteomontana.android.domain.util.TourNext
 import com.meteomontana.android.ui.screens.detail.BoulderDraft
-import com.meteomontana.android.ui.screens.detail.BoulderDraftStore
+import com.meteomontana.android.ui.screens.detail.StoneDraftStore
 import com.meteomontana.android.ui.screens.detail.BoulderFaceForm
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -76,7 +76,7 @@ class EditorFocusTest {
     }
 
     @Test fun `un borrador a medias vuelve a su foto y uno de antes al repaso`() {
-        fun draft(photo: Int?) = BoulderDraftStore.Draft("s", 1.0, 2.0, "", "BOULDER", "POINT", "LTR", null, null, emptyList(), stone.faces, 0, photo)
+        fun draft(photo: Int?) = StoneDraftStore.Draft("d", "s", "Pedriza", 1.0, 2.0, "", "BOULDER", "POINT", "LTR", null, null, emptyList(), stone.faces, 0, photo)
         assertEquals(1, BoulderDraft().apply { restore(draft(1)) }.tour.photo)
         assertEquals(StoneStage.PHOTO, BoulderDraft().apply { restore(draft(1)) }.tour.stage)
         assertEquals(StoneStage.REVIEW, BoulderDraft().apply { restore(draft(null)) }.tour.stage)

@@ -8,6 +8,14 @@ import com.meteomontana.android.ui.navigation.Navigator
 
 /** Mis propuestas y «enviar escuela» dentro del overlay. */
 fun NavGraphBuilder.submissionRoutes(nav: Navigator) {
-    composable(Routes.MY_SUBMISSIONS) { MySubmissionsScreen(onBack = nav::back) }
+    composable(Routes.MY_SUBMISSIONS) {
+        MySubmissionsScreen(
+            onBack = nav::back,
+            ProposalExits(
+                onSchool = { school, block -> nav.navigate(Destination.SchoolDetail(school, blockId = block)) },
+                onDraft = { school, draft -> nav.navigate(Destination.SchoolDetail(school, draft = draft.route)) }
+            )
+        )
+    }
     composable(Routes.SUBMIT_SCHOOL) { SubmitSchoolScreen(onBack = nav::back, onMyProposals = { nav.replace(Destination.MySubmissions) }) }
 }

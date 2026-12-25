@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pp_saved">Saved in My proposals</string>
+    <string name="pp_not_saved_photo">Could not save the photos. Check that your phone has space left and that the photo is still in your gallery.</string>
+    <string name="pp_not_saved">Could not save it. Check that your phone has space left.</string>
+    <string name="pp_rejected">The server did not accept it. Check it and try again: nothing has been lost.</string>
+    <string name="pp_queued_note">It will be sent on its own as soon as you have signal. Until then it is in My proposals.</string>
+    <string name="pp_half">Unfinished</string>
+    <string name="pp_waiting">Waiting for connection</string>
+    <string name="pp_sent">Sent</string>
+    <string name="pp_changes_in">Changes to %1$s</string>
+    <string name="pp_saved_at">Saved %1$s</string>
+    <string name="pp_waiting_note">It will be sent on its own as soon as there is a connection.</string>
+    <string name="pp_failed_rejected">The server did not accept it.</string>
+    <string name="pp_failed_photo">One of its photos is missing on this phone.</string>
+    <string name="pp_failed_unreadable">What was saved can\'t be read.</string>
+    <string name="pp_discard_title">Discard what you had?</string>
+    <string name="pp_discard_note">It is deleted from this phone, with its photos.</string>
+    <string name="pp_delete">Delete</string>
+    <string name="pp_delete_title">Delete this proposal?</string>
+    <string name="pp_delete_note">It was never sent: it is deleted from this phone.</string>
+    <string name="pp_no_school">I can\'t find its crag. Open it from the map and tap “Propose”.</string>
+    <string name="pp_line_name">Give it a name</string>
+    <string name="pp_place_photo_unknown">The photo doesn\'t say where it was taken. Move the map until the tip is over the boulder.</string>
+    <string name="pp_aspect_none">Not set</string>
+    <string name="pp_more">Sector, aspect and shape</string>
+    <string name="pp_more_edit">What it is and its shape</string>
+    <string name="pp_camera_failed">Could not open the camera. Try again or pick the photo from your gallery.</string>
+    <string name="pp_open_failed">Could not open it. Try again.</string>
+    <string name="pp_new_name">New name: %1$s</string>
+    <string name="pp_moved">Moved %1$d m</string>
+    <plurals name="pp_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+</resources>

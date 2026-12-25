@@ -53,6 +53,16 @@ class OutboxRepository(
         )
     }
 
+    /** Como [enqueue], pero devuelve la fila: el envío directo la procesa a continuación. */
+    suspend fun add(type: String, schoolId: String, payloadJson: String): Outbox = db.transactionWithResult {
+        q.outboxInsert(type, schoolId, payloadJson, Clock.System.now().toEpochMilliseconds())
+        q.outboxById(requireNotNull(q.outboxLastId().executeAsOne().MAX)).executeAsOne()
+    }
+
+    suspend fun byId(id: Long): Outbox? = q.outboxById(id).executeAsOneOrNull()
+
+    suspend fun updatePayload(id: Long, payloadJson: String) { q.outboxUpdatePayload(payloadJson, id) }
+
     suspend fun delete(id: Long) { q.outboxDelete(id) }
 
     /**

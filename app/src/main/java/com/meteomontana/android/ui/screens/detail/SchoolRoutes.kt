@@ -17,7 +17,8 @@ fun NavGraphBuilder.schoolRoutes(nav: Navigator, bottomInset: Dp) {
             navArgument("schoolId") { type = NavType.StringType },
             navArgument("via") { type = NavType.StringType; nullable = true; defaultValue = null },
             navArgument("viaId") { type = NavType.StringType; nullable = true; defaultValue = null },
-            navArgument("blockId") { type = NavType.StringType; nullable = true; defaultValue = null }
+            navArgument("blockId") { type = NavType.StringType; nullable = true; defaultValue = null },
+            navArgument("draft") { type = NavType.StringType; nullable = true; defaultValue = null }
         )
     ) { entry ->
         val schoolId = entry.arguments?.getString("schoolId") ?: ""

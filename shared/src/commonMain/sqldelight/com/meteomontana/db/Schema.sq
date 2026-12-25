@@ -208,6 +208,15 @@ outboxInsert:
 INSERT INTO Outbox(type, schoolId, payloadJson, createdAt, retries, lastError)
 VALUES (?, ?, ?, ?, 0, NULL);
 
+outboxLastId:
+SELECT MAX(id) FROM Outbox;
+
+outboxById:
+SELECT * FROM Outbox WHERE id = ?;
+
+outboxUpdatePayload:
+UPDATE Outbox SET payloadJson = ? WHERE id = ?;
+
 outboxDelete:
 DELETE FROM Outbox WHERE id = ?;
 
@@ -301,3 +310,13 @@ INSERT OR REPLACE INTO CachedBlocksPage(schoolId, json, fetchedAt) VALUES (?, ?,
 
 blocksPagesDeleteAll:
 DELETE FROM CachedBlocksPage;
+
+-- De qué escuela es una piedra (borradores de versiones anteriores, que no lo decían).
+schoolOfCachedBlock:
+SELECT schoolId FROM CachedBlocksPage WHERE json LIKE ? LIMIT 1;
+
+schoolOfSavedBlock:
+SELECT schoolId FROM SavedBlock WHERE id = ?;
+
+selectSavedSchoolName:
+SELECT name FROM SavedSchool WHERE id = ?;

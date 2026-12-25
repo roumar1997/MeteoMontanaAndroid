@@ -58,6 +58,24 @@ object LocalModule {
         com.meteomontana.android.data.outbox.OutboxRepository =
         com.meteomontana.android.data.outbox.OutboxRepository(db)
 
+    /** Una sola para toda la app: es lo que impide mandar dos veces lo mismo. */
+    @Provides @Singleton
+    fun provideContributionQueue(
+        outbox: com.meteomontana.android.data.outbox.OutboxRepository,
+        photos: com.meteomontana.android.data.outbox.OutboxPhotos,
+        network: com.meteomontana.android.domain.port.NetworkMonitor,
+        submit: com.meteomontana.android.domain.usecase.contributions.SubmitContributionUseCase,
+        uploader: com.meteomontana.android.domain.port.PhotoUploader
+    ): com.meteomontana.android.data.outbox.ContributionQueue = com.meteomontana.android.data.outbox.ContributionQueue(
+        outbox, photos, online = { network.isOnline.value },
+        submit = { schoolId, request -> submit(schoolId, request) },
+        upload = { bytes, schoolId -> uploader.uploadBoulderPhoto(bytes, "image/jpeg", schoolId) }
+    )
+
+    @Provides @Singleton
+    fun provideProposalPlaces(db: MeteoMontanaDb, blocks: com.meteomontana.android.domain.repository.BlockRepository):
+        com.meteomontana.android.data.saved.ProposalPlaces = com.meteomontana.android.data.saved.ProposalPlaces(db, blocks)
+
     @Provides @Singleton
     fun provideJournalDoneStore(@ApplicationContext ctx: Context):
         com.meteomontana.android.data.local.JournalDoneStore =

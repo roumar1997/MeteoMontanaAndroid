@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Proponer sin perder nada: guardar a medias, esperar conexión y «Mis propuestas». -->
+<resources>
+    <string name="pp_saved">Guardada en Mis propuestas</string>
+    <string name="pp_not_saved_photo">No se han podido guardar las fotos. Mira si queda sitio en el móvil o si la foto sigue en la galería.</string>
+    <string name="pp_not_saved">No se ha podido guardar. Mira si queda sitio en el móvil.</string>
+    <string name="pp_rejected">El servidor no la ha aceptado. Repásala y vuelve a probar: no se ha perdido nada.</string>
+    <string name="pp_queued_note">Se enviará solo en cuanto tengas cobertura. Mientras, está en Mis propuestas.</string>
+    <string name="pp_half">A medias</string>
+    <string name="pp_waiting">Esperando conexión</string>
+    <string name="pp_sent">Enviadas</string>
+    <string name="pp_changes_in">Cambios en %1$s</string>
+    <string name="pp_saved_at">Guardada %1$s</string>
+    <string name="pp_waiting_note">Se enviará sola en cuanto haya conexión.</string>
+    <string name="pp_failed_rejected">El servidor no la ha aceptado.</string>
+    <string name="pp_failed_photo">Falta una de sus fotos en el móvil.</string>
+    <string name="pp_failed_unreadable">No se puede leer lo que se guardó.</string>
+    <string name="pp_discard_title">¿Descartar lo que llevabas?</string>
+    <string name="pp_discard_note">Se borra de este móvil, con sus fotos.</string>
+    <string name="pp_delete">Borrar</string>
+    <string name="pp_delete_title">¿Borrar esta propuesta?</string>
+    <string name="pp_delete_note">No ha llegado a enviarse: se borra de este móvil.</string>
+    <string name="pp_no_school">No encuentro su escuela. Ábrela desde el mapa y toca «Proponer».</string>
+    <string name="pp_line_name">Ponle nombre</string>
+    <string name="pp_place_photo_unknown">La foto no dice dónde se hizo. Mueve el mapa hasta dejar la punta encima de la piedra.</string>
+    <string name="pp_aspect_none">Sin poner</string>
+    <string name="pp_more">Sector, orientación y forma</string>
+    <string name="pp_more_edit">Qué es y su forma</string>
+    <string name="pp_camera_failed">No se ha podido abrir la cámara. Vuelve a probar o elige la foto de la galería.</string>
+    <string name="pp_open_failed">No se ha podido abrir. Vuelve a probar.</string>
+    <string name="pp_new_name">Nuevo nombre: %1$s</string>
+    <string name="pp_moved">Se mueve %1$d m</string>
+    <plurals name="pp_photos">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="other">%1$d fotos</item>
+    </plurals>
+</resources>

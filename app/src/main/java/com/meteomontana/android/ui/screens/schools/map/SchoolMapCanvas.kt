@@ -101,7 +101,8 @@ internal fun SchoolMapCanvas(
         map.uiSettings.setCompassMargins(with(density) { 12.dp.roundToPx() }, frame.top + with(density) { 8.dp.roundToPx() }, 0, 0)
         // El primer encuadre espera a que se sepa cuánto tapan los controles: si no, saldría descentrado.
         // Hasta que alguien toca algo se reajusta (el tiempo llega después y la tarjeta crece); luego, nunca más solo.
-        if (frame.top == 0 || (framed && state.handled)) return@LaunchedEffect
+        // Si se llega ya colocando (con la foto hecha fuera), el mapa es de la punta: se encuadra al acabar.
+        if (frame.top == 0 || state.placing || (framed && state.handled)) return@LaunchedEffect
         fitSchoolBoundsCameraUpdate(scene.value.markers, scene.value.user, frame)?.let { runCatching { map.moveCamera(it) } }
         framed = true
     }
@@ -221,6 +222,6 @@ private fun FrameWhenStonesArrive(state: SchoolMapState, blocks: List<Block>, re
         if (done || blocks.isEmpty() || !ready) return@LaunchedEffect
         done = true
         delay(50)
-        if (state.litPlace == null) state.map?.let { m -> fitSchoolBoundsCameraUpdate(blocks, null, state.frame)?.let { runCatching { m.moveCamera(it) } } }
+        if (state.litPlace == null && !state.placing) state.map?.let { m -> fitSchoolBoundsCameraUpdate(blocks, null, state.frame)?.let { runCatching { m.moveCamera(it) } } }
     }
 }

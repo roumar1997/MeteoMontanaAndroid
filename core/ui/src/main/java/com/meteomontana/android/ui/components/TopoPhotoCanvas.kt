@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,12 +79,14 @@ fun TopoPhotoCanvas(
     modifier: Modifier = Modifier,
     /** Número de la primera línea (piedras con varias fotos). */
     firstNumber: Int = 1,
-    numberStep: Int = 1
+    numberStep: Int = 1,
+    /** Con tope, la foto entera se encoge hasta caber en él. */
+    maxHeight: androidx.compose.ui.unit.Dp? = null
 ) {
     var ratio by remember(photoUrl) { mutableStateOf(4f / 3f) }
     var loaded by remember(photoUrl) { mutableStateOf(false) }
     Box(
-        modifier = modifier.fillMaxWidth()
+        modifier = (if (maxHeight == null) modifier.fillMaxWidth() else modifier.heightIn(max = maxHeight))
             .aspectRatio(ratio)
             .clip(RoundedCornerShape(2.dp))
             .background(Color.Black)

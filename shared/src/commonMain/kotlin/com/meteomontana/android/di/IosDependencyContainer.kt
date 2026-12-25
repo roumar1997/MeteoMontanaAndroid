@@ -357,6 +357,7 @@ class IosDependencyContainer(
     val publishFeedPost = com.meteomontana.android.domain.usecase.feed.PublishFeedPostUseCase(feedRepository)
     val uploadFeedPhoto = com.meteomontana.android.domain.usecase.feed.UploadFeedPhotoUseCase(feedRepository)
     val deleteFeedPost = com.meteomontana.android.domain.usecase.feed.DeleteFeedPostUseCase(feedRepository)
+    val removeAscentPosts = com.meteomontana.android.domain.usecase.feed.RemoveAscentPostsUseCase(feedRepository)
     val likeFeedPost = com.meteomontana.android.domain.usecase.feed.LikeFeedPostUseCase(feedRepository)
     val unlikeFeedPost = com.meteomontana.android.domain.usecase.feed.UnlikeFeedPostUseCase(feedRepository)
     val getFeedComments = com.meteomontana.android.domain.usecase.feed.GetFeedCommentsUseCase(feedRepository)
@@ -477,7 +478,6 @@ class IosDependencyContainer(
         database?.let { com.meteomontana.android.data.outbox.OutboxRepository(it) }
     private val outboxSync = com.meteomontana.android.data.outbox.OutboxSyncService(
         outbox = outbox,
-        submitContribution = { schoolId, req -> submitContribution.invoke(schoolId, req) },
         getMyJournal = { getMyJournal() },
         createJournalEntry = { createJournalEntry(it) },
         deleteJournalEntry = { deleteJournalEntry(it) },
@@ -486,6 +486,11 @@ class IosDependencyContainer(
         flushPendingHeight = {
             com.meteomontana.android.domain.usecase.profile.FlushPendingHeightUseCase(profileRepository, pendingHeight)()
         },
+    )
+
+    /** Propuestas que esperan conexión y aviso de que ha vuelto. */
+    val queues = QueuesModule(
+        outbox, networkMonitor, submitContribution, photoApi, com.meteomontana.android.data.saved.ProposalPlaces(database, blockRepository)
     )
 
     @Throws(Exception::class)
@@ -510,33 +515,6 @@ class IosDependencyContainer(
 
     @Throws(Exception::class)
     suspend fun pendingJournalDeleteKeys(): Set<String> = outboxSync.pendingJournalDeleteKeys()
-
-    @Throws(Exception::class)
-    suspend fun enqueueContribution(schoolId: String, requestJson: String) =
-        outboxSync.enqueueContribution(schoolId, requestJson)
-
-    @Throws(Exception::class)
-    suspend fun enqueueBoulderContribution(schoolId: String, payloadJson: String) =
-        outboxSync.enqueueBoulderContribution(schoolId, payloadJson)
-
-    @Throws(Exception::class)
-    suspend fun flushSimpleContributions(): Int = outboxSync.flushSimpleContributions()
-
-    @Throws(Exception::class)
-    suspend fun pendingBoulderContributions(): List<com.meteomontana.android.data.outbox.PendingContributionRow> =
-        outboxSync.pendingBoulderContributions()
-
-    /** Edición de una piedra existente guardada sin cobertura (iOS). */
-    @Throws(Exception::class)
-    suspend fun enqueueBlockEditContribution(schoolId: String, payloadJson: String) =
-        outboxSync.enqueueBlockEditContribution(schoolId, payloadJson)
-
-    @Throws(Exception::class)
-    suspend fun pendingBlockEditContributions(): List<com.meteomontana.android.data.outbox.PendingContributionRow> =
-        outboxSync.pendingBlockEditContributions()
-
-    @Throws(Exception::class)
-    suspend fun deleteOutboxRow(id: Long) = outboxSync.deleteOutboxRow(id)
 
     @Throws(Exception::class)
     suspend fun enqueueJournalDeleteById(id: String) = outboxSync.enqueueJournalDeleteById(id)

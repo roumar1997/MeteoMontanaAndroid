@@ -2,13 +2,15 @@ package com.meteomontana.android.navigation
 
 /** Rutas de la app (cadenas de los NavHost; deep links y avisos dependen de ellas: no cambiarlas). */
 object Routes {
-    const val SCHOOL_DETAIL = "schools/{schoolId}?via={via}&viaId={viaId}&blockId={blockId}"
-    fun schoolDetail(id: String, via: String? = null, viaId: String? = null, blockId: String? = null): String {
+    const val SCHOOL_DETAIL = "schools/{schoolId}?via={via}&viaId={viaId}&blockId={blockId}&draft={draft}"
+    fun schoolDetail(id: String, via: String? = null, viaId: String? = null, blockId: String? = null, draft: String? = null): String {
         val q = buildList {
             via?.takeIf { it.isNotBlank() }?.let { add("via=${android.net.Uri.encode(it)}") }
             viaId?.takeIf { it.isNotBlank() }?.let { add("viaId=${android.net.Uri.encode(it)}") }
             // Post de piedra nueva del feed: abre directamente esa piedra.
             blockId?.takeIf { it.isNotBlank() }?.let { add("blockId=${android.net.Uri.encode(it)}") }
+            // Una propuesta a medias que se quiere seguir (DraftRef).
+            draft?.takeIf { it.isNotBlank() }?.let { add("draft=${android.net.Uri.encode(it)}") }
         }
         return "schools/$id" + (if (q.isEmpty()) "" else "?" + q.joinToString("&"))
     }

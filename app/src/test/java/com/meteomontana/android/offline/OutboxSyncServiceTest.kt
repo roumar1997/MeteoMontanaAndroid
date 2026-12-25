@@ -39,7 +39,6 @@ class OutboxSyncServiceTest {
         outbox = OutboxRepository(MeteoMontanaDb(driver))
         service = OutboxSyncService(
             outbox = outbox,
-            submitContribution = { _, _ -> },
             getMyJournal = { journal },
             createJournalEntry = { createdReqs += it },
             deleteJournalEntry = { deletedIds += it },

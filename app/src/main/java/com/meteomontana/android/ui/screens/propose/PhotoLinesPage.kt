@@ -51,13 +51,13 @@ import com.meteomontana.android.ui.screens.detail.BoulderBloqueForm
  * Es la misma página al ir foto a foto que al volver a una desde el repaso.
  */
 @Composable
-internal fun PhotoLinesPage(editor: StoneFacesEditor, focus: EditorFocus, title: String, onBack: () -> Unit) {
+internal fun PhotoLinesPage(editor: StoneFacesEditor, focus: EditorFocus, title: String, onKeep: (() -> Unit)?, onBack: () -> Unit) {
     val face = focus.face
     val current = editor.faces.getOrNull(face) ?: return
     val lines = current.lines
     var deleting by remember { mutableStateOf<BoulderBloqueForm?>(null) }
     fun update(change: (MutableList<BoulderBloqueForm>) -> Unit) = editor.setLines(face, lines.toMutableList().also(change))
-    EditorPage(title, onBack, footer = { PhotoLinesFooter(editor, focus, current) }) {
+    EditorPage(title, onBack, onKeep, footer = { PhotoLinesFooter(editor, focus, current) }) {
         if (current.photo != null) PageCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AsyncImage(current.photo, null, Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
@@ -75,7 +75,8 @@ internal fun PhotoLinesPage(editor: StoneFacesEditor, focus: EditorFocus, title:
                         LineSummary(
                             editor.number(face, i), line, current.photo != null, change = if (editor.keepsBlankLines) null else lineChange(editor.before(line), line), expanded = open,
                             // Una línea que ya está publicada tiene detrás el diario de la gente: borrarla se confirma.
-                            onDelete = { if (line.isBlank) focus.delete(editor, line.id) else deleting = line }
+                            onDelete = { if (line.isBlank) focus.delete(editor, line.id) else deleting = line },
+                            onName = { name -> update { it[i] = line.copy(name = name) } }
                         ) { focus.toggle(line.id) }
                         if (open) Column(Modifier.padding(bottom = 12.dp)) {
                             LineForm(

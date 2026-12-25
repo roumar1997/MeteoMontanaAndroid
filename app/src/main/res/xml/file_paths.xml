@@ -5,7 +5,7 @@
     <!-- Fotos de celebración del feed (cámara → TakePicture) -->
     <cache-path name="feed" path="feed/" />
     <!-- Foto tomada en el momento al proponer una piedra (cámara → TakePicture) -->
-    <cache-path name="propuesta-piedra" path="propuesta-piedra/" />
+    <files-path name="propuesta-piedra" path="propuesta-piedra/" />
     <!-- Foto tomada en el momento al EDITAR la foto de una cara ya existente
          (AddLinesFlow.kt, cámara → TakePicture) -->
     <cache-path name="editar-piedra" path="editar-piedra/" />

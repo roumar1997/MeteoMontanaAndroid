@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import com.meteomontana.android.data.saved.ProposalPlaces
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,7 +44,7 @@ class MySubmissionsViewModelTest {
     @Test fun `carga ambas listas`() = runTest {
         coEvery { getSubs() } returns List(2) { mockk(relaxed = true) }
         coEvery { getContribs() } returns List(3) { mockk(relaxed = true) }
-        val vm = MySubmissionsViewModel(getSubs, getContribs); advanceUntilIdle()
+        val vm = MySubmissionsViewModel(getSubs, getContribs, ProposalPlaces(null, mockk(relaxed = true), d)); advanceUntilIdle()
         val s = vm.state.value as MySubmissionsUiState.Success
         assertEquals(2, s.submissions.size)
         assertEquals(3, s.contributions.size)
@@ -52,7 +53,7 @@ class MySubmissionsViewModelTest {
     @Test fun `si las contribuciones fallan, las propuestas siguen visibles`() = runTest {
         coEvery { getSubs() } returns List(2) { mockk(relaxed = true) }
         coEvery { getContribs() } throws RuntimeException("500")
-        val vm = MySubmissionsViewModel(getSubs, getContribs); advanceUntilIdle()
+        val vm = MySubmissionsViewModel(getSubs, getContribs, ProposalPlaces(null, mockk(relaxed = true), d)); advanceUntilIdle()
         val s = vm.state.value as MySubmissionsUiState.Success
         assertEquals(2, s.submissions.size)
         assertTrue(s.contributions.isEmpty())

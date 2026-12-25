@@ -1,6 +1,8 @@
 package com.meteomontana.android.domain.util
 
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.model.School
+import com.meteomontana.android.domain.model.UserLocation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -23,5 +25,15 @@ class StonePlaceTest {
 
     @Test fun sin_nada_cerca_no_se_adivina() {
         assertNull(StonePlace.sectorAt(40.0, -4.0, listOf(at("z", "ZONE", 400.0), at("suelta", "BLOCK", 5.0), at("rota", "BLOCK", 5.0, sector = "ya-no-existe"))))
+    }
+
+    @Test fun colocar_empieza_de_cerca_por_la_persona_por_lo_que_se_miraba_o_por_la_piedra_mas_cercana() {
+        val school = School(id = "s", name = "s", location = null, region = null, style = null, rockType = null, lat = 40.0, lon = -4.0, source = null)
+        val blocks = listOf(at("lejos", "BLOCK", 900.0), at("cerca", "BLOCK", 100.0), at("p", "PARKING", 1.0))
+        val far = CameraSpot(40.0, -4.0, zoom = 13.0, bearing = 0.0)
+        assertEquals(40.01, StonePlace.startingPoint(UserLocation(40.01, -4.0), school, far, blocks).lat)
+        assertEquals(blocks[1].lat, StonePlace.startingPoint(UserLocation(41.0, -4.0), school, far, blocks).lat)
+        assertEquals(40.0, StonePlace.startingPoint(null, school, far.copy(zoom = 17.0), blocks).lat)
+        assertEquals(40.0, StonePlace.startingPoint(null, school, far, emptyList()).lat)
     }
 }

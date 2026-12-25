@@ -1,9 +1,12 @@
 package com.meteomontana.android.ui.screens.detail
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.util.UUID
 
 /**
  * Texto de un campo que puede venir como JSON null, o null si no lo hay.
@@ -19,40 +22,19 @@ internal fun JSONObject.textoONull(clave: String): String? =
     if (isNull(clave)) null else optString(clave, "").takeIf { it.isNotBlank() && it != "null" }
 
 /**
- * Piedras a medias: lo que llevabas escrito cuando cerraste el formulario.
+ * Piedras nuevas a medias, cada una con su id: puede haber varias a la vez, también en la misma escuela. Se quedan en este móvil,
+ * con su copia de las fotos, y no las ve nadie hasta que se envían.
  *
- * Proponer una piedra es largo —nombre, modalidad, orientación, una foto por
- * cara y una línea dibujada por vía—, y hasta ahora cerrar por error, recibir
- * una llamada o quedarte sin batería significaba empezar de cero. Eso hace que
- * la gente no lo intente en el sitio, que es justo cuando tiene la roca
- * delante.
- *
- * Se guarda **solo en este móvil**, nunca en el servidor: es tuyo, está a
- * medias y no tiene por qué verlo un admin hasta que lo envíes.
- *
- * Un borrador por escuela: lo normal es abrir varias piedras en la misma
- * jornada y en el mismo sitio, y así el aviso de "tienes una a medias" aparece
- * donde tiene sentido.
- *
- * No se inyecta ni vive en el ViewModel: es estado de una pantalla que solo
- * necesita `Context`. Meterlo en el ViewModel obligaba a que sus tests
- * fabricaran uno —y los rompio— por algo que no tiene nada que ver con ellos.
- *
- * LÍMITE CONOCIDO: las fotos se guardan como `Uri`, que es un puntero a la
- * galería, no una copia. Si el usuario borra la foto del móvil, el borrador
- * conserva el texto y las líneas pero pierde la imagen. Copiarlas a la app
- * costaría espacio en disco por algo que casi siempre se termina el mismo día;
- * si algún día molesta, este es el sitio donde cambiarlo.
+ * Al leer, cualquier problema da el borrador por no guardado: uno roto no puede impedir proponer.
  */
-class BoulderDraftStore(private val context: Context) {
-
-    private val prefs by lazy {
-        context.getSharedPreferences("cumbre_borradores_piedra", Context.MODE_PRIVATE)
-    }
+class StoneDraftStore(private val context: Context) {
 
     /** Todo lo que hace falta para dejar el formulario como estaba. */
     data class Draft(
+        val id: String,
         val schoolId: String,
+        /** Para enseñarlo fuera de la escuela; null en los de versiones anteriores. */
+        val schoolName: String?,
         val lat: Double,
         val lon: Double,
         val name: String,
@@ -63,33 +45,55 @@ class BoulderDraftStore(private val context: Context) {
         val orientation: String?,
         val path: List<Pair<Double, Double>>,
         val faces: List<BoulderFaceForm>,
-        /** Cuándo se guardó, para poder decir "hace 2 días". */
         val savedAt: Long,
         /** La foto por la que se iba; null = ya se estaba repasando, o es de antes de guardarlo. */
         val photo: Int? = null
     )
 
-    fun save(draft: Draft) {
-        prefs.edit().putString(draft.schoolId, aJson(draft).toString()).apply()
+    private val folder: File get() = File(context.filesDir, "borradores-piedra").apply { mkdirs() }
+    private val photos get() = DraftPhotos(context, folder)
+
+    private fun file(id: String) = File(folder, "${safeName(id)}.json")
+
+    /** false si no se ha podido guardar entero: falta una foto o no se ha podido escribir. */
+    fun save(draft: Draft): Boolean = runCatching {
+        val prefix = safeName(draft.id)
+        val files = draft.faces.map { photos.keep(it.photoUri, prefix) }
+        writeSafely(file(draft.id), write(draft, files))
+        photos.deleteOthers(prefix, files.filterNotNull())
+        draft.faces.indices.all { draft.faces[it].photoUri == null || files[it] != null }
+    }.getOrDefault(false)
+
+    /** De la última a la primera. */
+    fun all(): List<Draft> {
+        migrate()
+        return folder.listFiles { f -> f.extension == "json" }.orEmpty().mapNotNull(::open).sortedByDescending { it.savedAt }
     }
 
-    fun load(schoolId: String): Draft? =
-        prefs.getString(schoolId, null)?.let {
-            runCatching { deJson(JSONObject(it)) }.getOrNull()
+    fun load(id: String): Draft? { migrate(); return open(file(id)) }
+
+    fun clear(id: String) {
+        file(id).delete()
+        photos.deleteOthers(safeName(id), emptyList())
+    }
+
+    private fun open(file: File): Draft? = runCatching { read(JSONObject(file.readText())) }.getOrNull()
+
+    /** Hasta la 7.4 había una por escuela, en las preferencias y con las fotos sin copiar. */
+    private fun migrate() {
+        val old = context.getSharedPreferences("cumbre_borradores_piedra", Context.MODE_PRIVATE)
+        old.all.forEach { (school, text) ->
+            val draft = runCatching { read(JSONObject(text as String)) }.getOrNull()
+            draft?.let(::save)
+            if (draft == null || file(draft.id).exists()) old.edit().remove(school).apply()
         }
-
-    fun clear(schoolId: String) {
-        prefs.edit().remove(schoolId).apply()
     }
 
-    // ── Serialización ───────────────────────────────────────────────────────
-    // A mano y no con una librería porque el formulario es estado de UI, no un
-    // DTO del servidor: si mañana cambia un campo, lo que NO puede pasar es que
-    // reviente al leer un borrador viejo. De ahí que `load` devuelva null ante
-    // cualquier problema en vez de propagar el error.
+    // ── Serialización: a mano, porque un campo nuevo no puede impedir leer un borrador viejo ──
 
-    private fun aJson(d: Draft) = JSONObject().apply {
-        put("schoolId", d.schoolId)
+    private fun write(d: Draft, files: List<String?>) = JSONObject().apply {
+        put("id", d.id)
+        put("schoolId", d.schoolId); put("schoolName", d.schoolName ?: JSONObject.NULL)
         put("lat", d.lat); put("lon", d.lon)
         put("name", d.name)
         put("discipline", d.discipline)
@@ -99,25 +103,21 @@ class BoulderDraftStore(private val context: Context) {
         put("orientation", d.orientation ?: JSONObject.NULL)
         put("savedAt", d.savedAt)
         put("photo", d.photo ?: JSONObject.NULL)
-        put("path", JSONArray().apply {
-            d.path.forEach { put(JSONArray().put(it.first).put(it.second)) }
-        })
+        put("path", JSONArray().apply { d.path.forEach { put(JSONArray().put(it.first).put(it.second)) } })
         put("faces", JSONArray().apply {
-            d.faces.forEach { cara ->
+            d.faces.forEachIndexed { i, face ->
                 put(JSONObject().apply {
-                    put("photoUri", cara.photoUri?.toString() ?: JSONObject.NULL)
-                    put("orientation", cara.orientation ?: JSONObject.NULL)
+                    put("photoFile", files[i] ?: JSONObject.NULL)
+                    put("orientation", face.orientation ?: JSONObject.NULL)
                     put("bloques", JSONArray().apply {
-                        cara.bloques.forEach { b ->
+                        face.bloques.forEach { b ->
                             put(JSONObject().apply {
                                 put("name", b.name)
                                 put("grade", b.grade ?: JSONObject.NULL)
                                 put("startType", b.startType ?: JSONObject.NULL)
                                 put("description", b.description ?: JSONObject.NULL)
                                 put("variant", b.variant ?: JSONObject.NULL)
-                                put("linePath", JSONArray().apply {
-                                    b.linePath.forEach { p -> put(JSONArray().put(p.x).put(p.y)) }
-                                })
+                                put("linePath", JSONArray().apply { b.linePath.forEach { p -> put(JSONArray().put(p.x).put(p.y)) } })
                             })
                         }
                     })
@@ -126,7 +126,7 @@ class BoulderDraftStore(private val context: Context) {
         })
     }
 
-    private fun deJson(o: JSONObject): Draft {
+    private fun read(o: JSONObject): Draft {
         val path = o.optJSONArray("path")?.let { arr ->
             (0 until arr.length()).map {
                 val p = arr.getJSONArray(it); p.getDouble(0) to p.getDouble(1)
@@ -137,7 +137,7 @@ class BoulderDraftStore(private val context: Context) {
             (0 until arr.length()).map { i ->
                 val c = arr.getJSONObject(i)
                 BoulderFaceForm(
-                    photoUri = c.textoONull("photoUri")?.let { android.net.Uri.parse(it) },
+                    photoUri = photos.uri(c.textoONull("photoFile")) ?: c.textoONull("photoUri")?.let(Uri::parse),
                     orientation = c.textoONull("orientation"),
                     bloques = c.optJSONArray("bloques")?.let { bs ->
                         (0 until bs.length()).map { j ->
@@ -162,7 +162,8 @@ class BoulderDraftStore(private val context: Context) {
         } ?: listOf(BoulderFaceForm())
 
         return Draft(
-            schoolId = o.getString("schoolId"),
+            id = o.textoONull("id") ?: UUID.randomUUID().toString(),
+            schoolId = o.getString("schoolId"), schoolName = o.textoONull("schoolName"),
             lat = o.getDouble("lat"), lon = o.getDouble("lon"),
             name = o.optString("name", ""),
             discipline = o.optString("discipline", "BOULDER"),
@@ -179,7 +180,7 @@ class BoulderDraftStore(private val context: Context) {
 }
 
 /** ¿Tiene el borrador algo que merezca la pena guardar? */
-fun BoulderDraftStore.Draft.tieneContenido(): Boolean =
+fun StoneDraftStore.Draft.tieneContenido(): Boolean =
     name.isNotBlank() || path.isNotEmpty() ||
         faces.any { cara ->
             cara.photoUri != null ||

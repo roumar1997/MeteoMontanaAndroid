@@ -2,10 +2,7 @@ package com.meteomontana.android.ui.screens.detail
 
 import android.net.Uri
 import androidx.compose.ui.geometry.Offset
-import com.meteomontana.android.ui.components.LineStroke
-import com.meteomontana.android.ui.components.toJson
 import org.json.JSONArray
-import org.json.JSONObject
 import java.util.UUID
 
 /** Representa un bloque/vía dentro de una propuesta de piedra (estado UI, no DTO). */
@@ -73,49 +70,3 @@ val BOULDER_GRADES = listOf(
     "8a", "8a+", "8b", "8b+", "8c", "8c+",
     "9a", "PROY"
 )
-
-/** Serializa la lista de bloques para enviar al backend. */
-fun List<BoulderBloqueForm>.toBloquesJson(): String {
-    val arr = JSONArray()
-    forEachIndexed { idx, b ->
-        // Cada vía conserva la foto (cara) a la que pertenece.
-        arr.put(bloqueJson(idx, b, b.facePhoto))
-    }
-    return arr.toString()
-}
-
-/**
- * Serializa varias CARAS (foto + sus vías) a un único `bloquesJson` donde cada vía
- * lleva el `photoUrl` de su cara. El backend agrupa por foto en caras según el
- * orden de aparición. `photoUrlByFace` = URL ya subida de cada cara (por id).
- */
-fun facesToBloquesJson(
-    faces: List<BoulderFaceForm>,
-    photoUrlByFace: Map<String, String?>
-): String {
-    val arr = JSONArray()
-    var idx = 0
-    faces.forEach { face ->
-        val facePhoto = photoUrlByFace[face.id]
-        face.bloques.forEach { b ->
-            arr.put(bloqueJson(idx++, b, facePhoto))
-        }
-    }
-    return arr.toString()
-}
-
-private fun bloqueJson(idx: Int, b: BoulderBloqueForm, photoUrl: String?): JSONObject =
-    JSONObject().apply {
-        put("idx", idx)
-        put("name", b.name)
-        if (b.grade != null) put("grade", b.grade) else put("grade", JSONObject.NULL)
-        if (b.startType != null) put("startType", b.startType) else put("startType", JSONObject.NULL)
-        put("linePath", LineStroke(b.linePath).toJson())
-        if (photoUrl != null) put("photoUrl", photoUrl) else put("photoUrl", JSONObject.NULL)
-        // Si la fila es una vía existente, el backend la CORRIGE (no añade).
-        if (b.existingLineId != null) put("targetLineId", b.existingLineId) else put("targetLineId", JSONObject.NULL)
-        val desc = b.description?.trim()
-        if (!desc.isNullOrBlank()) put("description", desc) else put("description", JSONObject.NULL)
-        val variant = b.variant?.trim()
-        if (!variant.isNullOrBlank()) put("variant", variant) else put("variant", JSONObject.NULL)
-    }

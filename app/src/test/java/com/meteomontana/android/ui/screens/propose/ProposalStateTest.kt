@@ -41,34 +41,74 @@ class ProposalStateTest {
         assertEquals("de camino no cuenta por donde pasa", 3.0, (state.step as ProposeStep.Place).lat)
     }
 
-    @Test fun `la foto lleva el mapa a donde se hizo y si no lo dice lo cuenta`() {
+    private fun photo(lat: Double? = null, lon: Double? = null, aspect: String? = null) = PhotoSeed(mockk(), lat, lon, aspect)
+
+    @Test fun `la foto que dice donde se hizo coloca la piedra sola`() {
         state.add(PlaceKind.STONE)
         assertEquals(ProposeStep.Photo, state.step)
-        state.addPhoto(PhotoSeed(mockk(), 40.0, -4.0, "N"))
-        assertEquals("antes pregunta si hay más fotos", ProposeStep.Photos, state.step)
-        state.withPhotos()
-        assertEquals(40.0, state.aim?.lat)
-        assertTrue((state.step as ProposeStep.Place).fromPhoto)
+        state.addPhoto(photo(40.0, -4.0, "N"), emptyList())
+        assertEquals("con el sitio puesto, pregunta si hay más fotos", ProposeStep.Photos, state.step)
+        state.withPhotos(emptyList())
+        assertEquals(ProposeStep.Stone(40.0, -4.0), state.step)
         assertEquals("N", state.stone.orientation)
-        state.startFromPhoto(PhotoSeed(mockk(), null, null, null)); state.withPhotos()
-        assertNull(state.aim)
-        assertFalse((state.step as ProposeStep.Place).fromPhoto)
     }
 
-    @Test fun `varias fotos el sitio sale de la primera que lo diga y se empieza por la primera`() {
+    @Test fun `si la foto no lo dice lo primero es ponerla en el mapa`() {
+        state.startFromPhoto(photo(), emptyList())
+        assertEquals(ProposeStep.Place(PlaceKind.STONE), state.step)
+        assertNull("por dónde empezar lo decide el mapa", state.aim)
+        point(41.0, -3.0); state.confirmPlace(emptyList())
+        assertEquals("y después, las fotos", ProposeStep.Photos, state.step)
+        state.withPhotos(emptyList())
+        assertEquals(ProposeStep.Stone(41.0, -3.0), state.step)
+        assertEquals(1, state.stone.faces.size)
+    }
+
+    @Test fun `las demas fotos no vuelven a preguntar el sitio`() {
         state.add(PlaceKind.STONE)
-        state.addPhoto(PhotoSeed(mockk(), null, null, null)); state.anotherPhoto()
+        state.addPhoto(photo(40.0, -4.0), emptyList()); state.anotherPhoto()
         assertEquals(ProposeStep.Photo, state.step)
-        state.addPhoto(PhotoSeed(mockk(), 40.0, -4.0, "S")); state.addPhoto(PhotoSeed(mockk(), 41.0, -5.0, null))
-        state.withPhotos()
-        assertEquals(40.0, state.aim?.lat)
+        state.addPhoto(photo(41.0, -5.0, "S"), emptyList()); state.addPhoto(photo(), emptyList())
+        assertEquals(ProposeStep.Photos, state.step)
+        state.withPhotos(emptyList())
+        assertEquals(ProposeStep.Stone(40.0, -4.0), state.step)
         assertEquals(3, state.stone.faces.size)
         assertEquals("S", state.stone.orientation)
         assertEquals(StoneTour.start(3), state.stone.tour)
     }
 
+    @Test fun `con una piedra donde se hizo la foto pregunta si es la misma y conserva las fotos`() {
+        state.startFromPhoto(photo(40.0, -4.0), listOf(marker("b1")))
+        assertTrue(state.step is ProposeStep.Same)
+        state.itIsAnother()
+        assertEquals(ProposeStep.Photos, state.step)
+        assertEquals(1, state.photos.size)
+    }
+
+    @Test fun `si las piedras aun no habian llegado se mira al empezar con las lineas`() {
+        state.startFromPhoto(photo(40.0, -4.0), emptyList())
+        state.withPhotos(listOf(marker("b1")))
+        assertTrue(state.step is ProposeStep.Same)
+        state.itIsAnother(); state.withPhotos(listOf(marker("b1")))
+        assertTrue("ya se ha contestado", state.step is ProposeStep.Stone)
+    }
+
+    @Test fun `dejar de colocar no tira las fotos`() {
+        state.startFromPhoto(photo(), emptyList()); state.cancelPlacing()
+        assertFalse(state.open)
+        state.add(PlaceKind.STONE)
+        assertEquals(1, state.photos.size)
+    }
+
+    @Test fun `cada piedra nueva es otra propuesta`() {
+        state.add(PlaceKind.STONE)
+        val first = state.draftId
+        state.close(); state.add(PlaceKind.STONE)
+        assertTrue(first != state.draftId)
+    }
+
     @Test fun `quitar la ultima foto vuelve a pedirla y dejar de elegir otra conserva las que hay`() {
-        state.startFromPhoto(PhotoSeed(mockk(), 40.0, -4.0, null)); state.anotherPhoto(); state.cancelPhoto()
+        state.startFromPhoto(photo(40.0, -4.0), emptyList()); state.anotherPhoto(); state.cancelPhoto()
         assertEquals(ProposeStep.Photos, state.step)
         state.removePhoto(0)
         assertEquals(ProposeStep.Photo, state.step)
@@ -158,7 +198,7 @@ class ProposalStateTest {
     @Test
     fun `cerrar la hoja de las fotos no las pierde`() {
         val state = ProposalState()
-        state.add(PlaceKind.STONE); state.addPhoto(PhotoSeed(mockk(), 40.0, -4.0, null)); state.closePhotos()
+        state.add(PlaceKind.STONE); state.addPhoto(photo(40.0, -4.0), emptyList()); state.closePhotos()
         assertEquals(null, state.step)
         state.add(PlaceKind.STONE)
         assertEquals(ProposeStep.Photos, state.step)

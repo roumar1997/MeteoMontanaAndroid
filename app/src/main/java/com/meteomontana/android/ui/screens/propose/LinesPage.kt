@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.floatingCardColor
 import com.meteomontana.android.ui.components.topoAspectRatio
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.screens.detail.BoulderBloqueForm
@@ -71,10 +73,10 @@ import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.ui.theme.Terra
 
-/** Sobre negro en los dos temas: lo que se mira es la foto. */
-private val Ink = Color(0xFFF5F3EE)
-private val Soft = Color(0xFFB8B3A5)
-private val Pill = Color(0xFF2B2921)
+/** Los colores del tema, como el resto de la app: la foto se ve igual sobre claro que sobre oscuro. */
+private val Ink: Color @Composable get() = MaterialTheme.colorScheme.onBackground
+private val Paper: Color @Composable get() = MaterialTheme.colorScheme.background
+private val Pill: Color @Composable get() = floatingCardColor()
 
 /**
  * Las líneas de una foto, sobre ella. Cada trazo se guarda al soltar, así que volver no
@@ -92,8 +94,8 @@ internal fun LinesPage(editor: StoneFacesEditor, focus: EditorFocus, title: Stri
     LaunchedEffect(focus.target) { focus.target?.let { drawing.selected = lines.toDraw(it) } }
     val keep = { editor.setLines(face, editor.faces[face].lines.zip(drawing.result()) { line, points -> line.copy(linePath = points) }) }
     Dialog(back, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        DialogSystemBars(onDark = true)
-        Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
+        DialogSystemBars()
+        Column(Modifier.fillMaxSize().background(Paper).systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 FloatingHeaderIcon(CumbreIcons.ChevronLeft, stringResource(R.string.pr_back), back, tint = Ink)
                 Box(Modifier.weight(1f).padding(start = 4.dp)) { FitText(title, Ink, TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp)) }
@@ -126,10 +128,10 @@ private fun LinePicker(lines: List<BoulderBloqueForm>, drawing: TopoDrawing, num
             ) {
                 LineNumber(number(i), line.grade)
                 Text(
-                    line.name.trim().ifEmpty { line.grade?.uppercase() ?: stringResource(R.string.fl_unnamed) }, color = if (on) Color.Black else Ink,
+                    line.name.trim().ifEmpty { line.grade?.uppercase() ?: stringResource(R.string.fl_unnamed) }, color = if (on) Paper else Ink,
                     style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 )
-                if (on) Icon(CumbreIcons.Pencil, stringResource(R.string.pr_edit_line), Modifier.size(16.dp), tint = Color.Black)
+                if (on) Icon(CumbreIcons.Pencil, stringResource(R.string.pr_edit_line), Modifier.size(16.dp), tint = Paper)
             }
         }
     }
@@ -204,7 +206,7 @@ private fun DrawingTools(drawing: TopoDrawing, lines: Int, number: (Int) -> Int,
         }
         Text(
             if (drawing.hasOthers && drawing.joins) stringResource(R.string.pr_draw_help_join)
-            else if (drawn) stringResource(R.string.pr_draw_help) else stringResource(R.string.pr_draw_now, number(drawing.selected)), color = Soft,
+            else if (drawn) stringResource(R.string.pr_draw_help) else stringResource(R.string.pr_draw_now, number(drawing.selected)), color = MaterialTheme.colorScheme.onSurfaceVariant,
             // Las ayudas no miden lo mismo: con el hueco fijo, la foto no se mueve al empezar a dibujar.
             minLines = 3,
             style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 17.sp)

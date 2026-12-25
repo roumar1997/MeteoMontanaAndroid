@@ -19,8 +19,9 @@ sealed interface Destination {
         val via: String? = null,
         val viaId: String? = null,
         val blockId: String? = null,
+        val draft: String? = null,
     ) : Destination {
-        override val route get() = Routes.schoolDetail(schoolId, via, viaId, blockId)
+        override val route get() = Routes.schoolDetail(schoolId, via, viaId, blockId, draft)
     }
     data class DayDetail(val schoolId: String, val dayIndex: Int) : Destination {
         override val route get() = Routes.dayDetail(schoolId, dayIndex)

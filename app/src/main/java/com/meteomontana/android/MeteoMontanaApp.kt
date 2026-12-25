@@ -30,7 +30,7 @@ class MeteoMontanaApp : Application(), ImageLoaderFactory {
         // Lo que no hace falta para pintar la primera pantalla espera a que el hilo principal quede libre.
         android.os.Looper.myQueue().addIdleHandler {
             com.meteomontana.android.data.map.MapLibreInit.ensure(this)
-            outboxFlusher.start()
+            outboxFlusher.start(this)
             savedSchoolsSync.start()
             false
         }
