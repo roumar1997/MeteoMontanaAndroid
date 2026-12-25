@@ -124,7 +124,7 @@ private fun MeetupsTray(
         if (ui.shown.isEmpty()) stringResource(R.string.fl_meetups_none) else pluralStringResource(R.plurals.fl_meetups, ui.shown.size, ui.shown.size)
     }
     BackHandler(enabled = visible && tray.mapOnly) { tray.mapOnly = false }
-    OnTabReselect { tray.mapOnly = false; tray.list.animateScrollToItem(0) }
+    OnTabReselect { tray.mapOnly = false; map.home(); tray.list.animateScrollToItem(0) }
 
     MapTrayScaffold(
         state = tray, isRefreshing = ui.state.isLoading && ui.state.meetups.isNotEmpty(), onRefresh = { viewModel.loadMeetups() },

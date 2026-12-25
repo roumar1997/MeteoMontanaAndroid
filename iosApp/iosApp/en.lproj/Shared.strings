@@ -1389,6 +1389,8 @@
 "pf_share_text_own" = "My climbing profile on Cumbre: %2$@";
 "pf_show_cards" = "Back to the cards";
 "pf_sign_out" = "Sign out";
+"pf_sign_out_ask" = "Sign out?";
+"pf_sign_out_note" = "You’ll need to sign in again. What you saved for offline use stays on this phone.";
 "pf_special_title" = "Special title";
 "pf_stats" = "Stats";
 "pf_stone" = "Boulder %1$@";

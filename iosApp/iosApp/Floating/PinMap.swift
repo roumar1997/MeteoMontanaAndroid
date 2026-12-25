@@ -56,6 +56,8 @@ final class PinMapState: ObservableObject {
     fileprivate var padding = PinMapPadding()
     /// Lo encuadrado, mientras nadie mueva el mapa con el dedo: si cambia la parte libre, se encuadra otra vez.
     fileprivate var holding: GeoFrame?
+    /// Lo último que la pantalla ha pedido encuadrar, se haya movido o no el mapa después.
+    fileprivate var asked: GeoFrame?
     /// Lo que hay en medio de la parte libre. Al cambiar esta se recoloca desde aquí y no desde la cámara: leerla a mitad de
     /// un viaje sumaba error cada vez, y el mapa de Quedadas acababa en el mar (Álvaro, 2026-12-25).
     fileprivate var aim: (at: CLLocationCoordinate2D, zoom: Double)?
@@ -67,6 +69,16 @@ final class PinMapState: ObservableObject {
         guard let map else { return }
         look(at: CLLocationCoordinate2D(latitude: lat, longitude: lon), zoom: max(map.zoomLevel, minZoom))
     }
+
+    /// Volver a tocar la pestaña: el mapa vuelve a lo que enseña la pantalla, por lejos que se haya ido (Álvaro, 2026-12-25).
+    func home() { if let asked { fit(asked) } }
+
+    /// Dónde estoy, con sitio alrededor: ni más cerca que ver los pueblos de al lado ni más lejos que la comarca.
+    func around(lat: Double, lon: Double) {
+        let usual = asked.flatMap { zoomFor($0) } ?? Self.aroundZoom.upperBound
+        look(at: .init(latitude: lat, longitude: lon), zoom: min(max(usual, Self.aroundZoom.lowerBound), Self.aroundZoom.upperBound))
+    }
+    private static let aroundZoom = 7.5...9.0
 
     func zoomIn(at: CLLocationCoordinate2D, by: Double = 2) { if let map { look(at: at, zoom: map.zoomLevel + by) } }
 
@@ -260,7 +272,9 @@ final class PinMapCoordinator: NSObject, MLNMapViewDelegate {
     }
 
     func show(frame: GeoFrame?, key: String) {
-        guard let frame, state.fittedKey != key else { return }
+        guard let frame else { return }
+        state.asked = frame
+        guard state.fittedKey != key else { return }
         pending = (frame, key)
         fitPending()
     }

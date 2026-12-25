@@ -32,7 +32,7 @@ struct MeetupsView: View {
             screen.toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(item: only(pages: true), destination: sheetView)
         }
-        .onTabReselect(.meetups) { if sheet?.isPage == true { sheet = nil } else { tray.scrollToTop() } }
+        .onTabReselect(.meetups) { if sheet?.isPage == true { sheet = nil } else { tray.scrollToTop(); map.home() } }
         .sheet(item: only(pages: false), content: sheetView)
         // Los avisos, crear y la ficha cambian lo que se ve aquí: al volver, la campana y la lista tienen que decir la verdad.
         .onChange(of: sheet) { _, s in if s == nil { Task { await vm.load(quiet: true); await vm.refreshAlert() } } }

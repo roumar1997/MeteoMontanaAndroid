@@ -94,7 +94,7 @@ struct SchoolListView: View {
         .onChange(of: navTarget) { _, now in if now == nil { assistant.contextSchoolId = nil } }
         .onChange(of: rowsKey) { _, _ in tray.resetRows() }
         .onTabReselect(.schools) {
-            if navTarget != nil || gymTarget != nil || showsProposals || sheet?.isPage == true { sheet = nil; navTarget = nil; gymTarget = nil; showsProposals = false } else { tray.scrollToTop() }
+            if navTarget != nil || gymTarget != nil || showsProposals || sheet?.isPage == true { sheet = nil; navTarget = nil; gymTarget = nil; showsProposals = false } else { tray.scrollToTop(); map.home() }
         }
     }
 

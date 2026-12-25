@@ -114,7 +114,7 @@ fun SchoolListScreen(
     val comparing by viewModel.compareSelection.collectAsStateWithLifecycle()
 
     LinkExploreToFilters(viewModel, explore)
-    LaunchedEffect(volverArribaSignal) { if (volverArribaSignal > 0) { tray.mapOnly = false; tray.list.animateScrollToItem(0) } }
+    LaunchedEffect(volverArribaSignal) { if (volverArribaSignal > 0) { tray.mapOnly = false; map.home(); tray.list.animateScrollToItem(0) } }
     BackHandler(enabled = tray.mapOnly) { tray.mapOnly = false }
 
     val setTab: (SchoolsTab) -> Unit = { next ->

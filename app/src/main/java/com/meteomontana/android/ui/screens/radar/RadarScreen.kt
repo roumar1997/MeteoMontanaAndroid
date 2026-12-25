@@ -51,6 +51,7 @@ import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.pinmap.MapRaster
 import com.meteomontana.android.ui.components.pinmap.PinMap
 import com.meteomontana.android.ui.components.pinmap.PinMapPadding
+import com.meteomontana.android.ui.components.OnTabReselect
 import com.meteomontana.android.ui.components.pinmap.PinMapState
 import com.meteomontana.android.ui.components.pinmap.rememberPinMapState
 import com.meteomontana.android.ui.components.SlimSlider
@@ -82,6 +83,7 @@ fun RadarScreen(visible: Boolean, header: @Composable () -> Unit, onSchool: (Str
     LaunchedEffect(visible) { if (visible) viewModel.refresh() }
     val playback = rememberRadarPlayback(state, visible)
     val map = rememberPinMapState()
+    OnTabReselect { map.home() }
     val me = rememberUserLocation()
     val look = remember { RadarLook() }
     var expanded by rememberSaveable { mutableStateOf(true) }

@@ -47,6 +47,7 @@ struct RadarScreen<Header: View>: View {
             }
         }
         .modifier(BubbleRoom(on: visible, lift: card))
+        .onTabReselect(.weather) { map.home() }
         .onChange(of: visible, initial: true) { _, now in
             if now { vm.refresh(); Task { await locate() } } else { vm.stop() }
         }

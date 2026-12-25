@@ -1389,6 +1389,8 @@
 "pf_share_text_own" = "Mi perfil de escalada en Cumbre: %2$@";
 "pf_show_cards" = "Volver a las tarjetas";
 "pf_sign_out" = "Cerrar sesión";
+"pf_sign_out_ask" = "¿Cerrar sesión?";
+"pf_sign_out_note" = "Tendrás que volver a entrar. Lo que has guardado para ver sin conexión se queda en este móvil.";
 "pf_special_title" = "Título especial";
 "pf_stats" = "Estadísticas";
 "pf_stone" = "Piedra %1$@";

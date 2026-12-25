@@ -46,7 +46,7 @@ struct WeatherScreen<Header: View>: View {
         .onChange(of: visible, initial: true) { _, now in if now { vm.refresh() } }
         // Al volver de Ajustes o de contestar al permiso, se mira otra vez.
         .onChange(of: phase) { _, now in if now == .active, visible { vm.refresh() } }
-        .onTabReselect(.weather) { withAnimation(.easeInOut(duration: 0.22)) { stage = .hours } }
+        .onTabReselect(.weather) { withAnimation(.easeInOut(duration: 0.22)) { stage = .hours }; map.home() }
     }
 
     private func pick(_ index: Int) {

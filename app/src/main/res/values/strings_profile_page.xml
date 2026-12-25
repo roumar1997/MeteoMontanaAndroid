@@ -132,6 +132,8 @@
     <string name="pf_section_activity">Tu actividad</string>
     <string name="pf_section_prefs">Preferencias</string>
     <string name="pf_sign_out">Cerrar sesión</string>
+    <string name="pf_sign_out_ask">¿Cerrar sesión?</string>
+    <string name="pf_sign_out_note">Tendrás que volver a entrar. Lo que has guardado para ver sin conexión se queda en este móvil.</string>
     <string name="pf_delete_account">Eliminar cuenta</string>
     <string name="pf_deleting">Eliminando…</string>
     <string name="pf_delete_failed">No se ha eliminado la cuenta</string>

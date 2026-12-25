@@ -26,7 +26,7 @@ internal fun TrayMapControls(tray: MapTrayState, map: PinMapState, lat: Double?,
         else add(MapControl(CumbreIcons.Expand, stringResource(R.string.fl_only_map), { tray.mapOnly = true }))
         if (!collapsed) add(MapControl(CumbreIcons.Layers, stringResource(R.string.fl_map_layers), { map.satellite = !map.satellite }))
         add(MapControl(CumbreIcons.Location, stringResource(R.string.explore_location_button), {
-            if (lat != null && lon != null) map.flyTo(lat, lon, minZoom = 9.0) else onRequestLocation()
+            if (lat != null && lon != null) map.around(lat, lon) else onRequestLocation()
         }))
     })
 

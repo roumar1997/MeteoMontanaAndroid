@@ -54,6 +54,7 @@ import com.meteomontana.android.util.AppText
 internal fun ProfileSettingsScreen(onBack: () -> Unit, go: (Destination) -> Unit, vm: AccountViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
     FloatingPage(stringResource(R.string.pf_settings), onBack) {
         MeCard(state) { go(Destination.EditProfile) }
         MenuTitle(stringResource(R.string.pf_section_activity))
@@ -75,13 +76,15 @@ internal fun ProfileSettingsScreen(onBack: () -> Unit, go: (Destination) -> Unit
             MenuLine()
             SupportRow()
         }
-        WideButton(stringResource(R.string.pf_sign_out), vm::signOut, Modifier.fillMaxWidth(), look = WideButtonLook.Soft, enabled = !state.deleting)
+        WideButton(stringResource(R.string.pf_sign_out), { leaving = true }, Modifier.fillMaxWidth(), look = WideButtonLook.Soft, enabled = !state.deleting)
         WideButton(
             stringResource(if (state.deleting) R.string.pf_deleting else R.string.pf_delete_account), { deleting = true }, Modifier.fillMaxWidth(),
             look = WideButtonLook.Danger, enabled = !state.deleting
         )
         About()
     }
+    // Un toque sin querer no debe echar a nadie (Álvaro, 2026-12-25).
+    if (leaving) ConfirmSheet(stringResource(R.string.pf_sign_out_ask), stringResource(R.string.pf_sign_out_note), stringResource(R.string.pf_sign_out), vm::signOut) { leaving = false }
     if (deleting) ConfirmSheet(
         stringResource(R.string.profile_screen_eliminar_tu_cuenta), stringResource(R.string.profile_screen_se_borraran_tu_perfil), stringResource(R.string.pf_delete_account),
         vm::deleteAccount

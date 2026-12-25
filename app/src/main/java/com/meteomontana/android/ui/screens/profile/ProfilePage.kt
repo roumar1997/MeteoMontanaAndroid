@@ -92,6 +92,7 @@ internal fun ProfilePage(m: ProfilePageModel, host: ProfilePageHost, startInStat
     BackHandler(onlyMap) { onlyMap = false }
     OnTabReselect {
         onlyMap = false
+        pins.home()
         if (tab == Tab.STATS) statsList.animateScrollToItem(0) else summaryScroll.animateScrollTo(0)
     }
 

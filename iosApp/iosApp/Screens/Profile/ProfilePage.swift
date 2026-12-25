@@ -61,6 +61,7 @@ struct ProfilePage<Bar: View>: View {
                     .frame(height: full, alignment: .top)
                     .onTabReselect(.profile) {
                         withAnimation(.easeInOut(duration: 0.3)) { onlyMap = false; scroller.scrollTo(topId, anchor: .top) }
+                        map.pins.home()
                     }
                 }
                 .ignoresSafeArea()

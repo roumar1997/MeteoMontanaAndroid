@@ -132,6 +132,8 @@
     <string name="pf_section_activity">Your activity</string>
     <string name="pf_section_prefs">Preferences</string>
     <string name="pf_sign_out">Sign out</string>
+    <string name="pf_sign_out_ask">Sign out?</string>
+    <string name="pf_sign_out_note">You’ll need to sign in again. What you saved for offline use stays on this phone.</string>
     <string name="pf_delete_account">Delete account</string>
     <string name="pf_deleting">Deleting…</string>
     <string name="pf_delete_failed">Your account wasn’t deleted</string>

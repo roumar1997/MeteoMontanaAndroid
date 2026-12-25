@@ -50,6 +50,7 @@ const val CLUSTER_PREFIX = "cluster:"
 data class PinMapPadding(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val sides: Dp = 28.dp, val breath: Dp = 6.dp)
 
 internal const val START_ZOOM = 5.0
+private val AROUND_ZOOM = 7.5..9.0
 
 /** Estado que sobrevive a que el mapa se vuelva a crear, y mandos para moverlo desde fuera. */
 @Stable
@@ -76,13 +77,24 @@ class PinMapState {
     /** Lo encuadrado, mientras nadie mueva el mapa: si cambia la parte libre, se vuelve a encuadrar en ella. */
     internal var holding: GeoFrame? = null
 
+    /** Lo último que la pantalla ha pedido encuadrar, se haya movido o no el mapa después. */
+    internal var asked: GeoFrame? = null
+
     val center: Pair<Double, Double>? get() = map?.cameraPosition?.target?.let { it.latitude to it.longitude }
 
     /** Lleva el punto al centro de la parte libre, sin alejar. */
-    fun flyTo(lat: Double, lon: Double, minZoom: Double = 0.0) {
+    fun flyTo(lat: Double, lon: Double, minZoom: Double = 0.0) { map?.let { look(lat, lon, max(it.cameraPosition.zoom, minZoom)) } }
+
+    /** Volver a tocar la pestaña: el mapa vuelve a lo que enseña la pantalla, por lejos que se haya ido (Álvaro, 2026-12-25). */
+    fun home() { asked?.let { fit(it) } }
+
+    /** Dónde estoy, con sitio alrededor: ni más cerca que ver los pueblos de al lado ni más lejos que la comarca. */
+    fun around(lat: Double, lon: Double) = look(lat, lon, (asked?.let(::zoomFor) ?: AROUND_ZOOM.endInclusive).coerceIn(AROUND_ZOOM))
+
+    private fun look(lat: Double, lon: Double, zoom: Double) {
         val m = map ?: return
         holding = null
-        val target = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(max(m.cameraPosition.zoom, minZoom))
+        val target = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom)
             .padding(paddingPx.map { it.toDouble() }.toDoubleArray()).build()
         runCatching { m.animateCamera(CameraUpdateFactory.newCameraPosition(target), 400) }
     }

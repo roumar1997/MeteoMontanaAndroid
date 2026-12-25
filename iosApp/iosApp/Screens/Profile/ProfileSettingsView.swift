@@ -27,7 +27,7 @@ final class AccountExitModel: ObservableObject {
 /// Ajustes: yo, mi actividad, cómo se comporta la app y la sesión. Gemela de `ProfileSettingsScreen.kt`.
 struct ProfileSettingsView: View {
     private enum Page: Hashable { case edit, saved, contributions, requests, weather, homeGym }
-    private enum Ask: Identifiable { case delete, language, suggest; var id: Self { self } }
+    private enum Ask: Identifiable { case signOut, delete, language, suggest; var id: Self { self } }
 
     @StateObject private var me = ProfileModel()
     @StateObject private var exit = AccountExitModel()
@@ -59,7 +59,7 @@ struct ProfileSettingsView: View {
             MenuCard { preferences }
             PageCard { SwitchRow(L("guides_toggle_title"), L("guides_toggle_hint"), guides) { guides = $0 } }
             MenuCard { MenuRow(icon: "exclamationmark.bubble", label: L("help_sheet_v2_sugerir_algo_reportar_un_fallo")) { ask = .suggest } }
-            WideButton(L("pf_sign_out"), look: .soft, enabled: !exit.deleting) { exit.signOut(); dismiss() }.padding(.top, 6)
+            WideButton(L("pf_sign_out"), look: .soft, enabled: !exit.deleting) { ask = .signOut }.padding(.top, 6)
             WideButton(L(exit.deleting ? "pf_deleting" : "pf_delete_account"), look: .danger, enabled: !exit.deleting) { ask = .delete }
             about
         }
@@ -110,6 +110,12 @@ struct ProfileSettingsView: View {
 
     @ViewBuilder private func sheet(_ a: Ask) -> some View {
         switch a {
+        case .signOut:
+            // Un toque sin querer no debe echar a nadie (Álvaro, 2026-12-25).
+            ConfirmSheet(title: L("pf_sign_out_ask"), text: L("pf_sign_out_note"), confirm: L("pf_sign_out")) {
+                // Al salir se quita toda la pantalla: antes se tiene que ir la hoja.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { exit.signOut(); dismiss() }
+            }
         case .delete:
             ConfirmSheet(title: L("profile_screen_eliminar_tu_cuenta"), text: L("profile_screen_se_borraran_tu_perfil"), confirm: L("pf_delete_account")) {
                 Task { await exit.deleteAccount() }

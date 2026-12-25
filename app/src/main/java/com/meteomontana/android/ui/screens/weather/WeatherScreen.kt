@@ -69,8 +69,8 @@ fun WeatherScreen(visible: Boolean, exits: WeatherExits, header: @Composable () 
 
     var stage by rememberSaveable { mutableStateOf(TodayStage.HOURS) }
     BackHandler(visible && stage == TodayStage.FULL) { stage = TodayStage.HOURS }
-    OnTabReselect { stage = TodayStage.HOURS }
     val map = rememberPinMapState()
+    OnTabReselect { stage = TodayStage.HOURS; map.home() }
     val density = LocalDensity.current
     val bottomInset = LocalTabBarInset.current
     var topHeight by remember { mutableStateOf(0.dp) }

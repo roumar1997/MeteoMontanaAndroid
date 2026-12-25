@@ -20,7 +20,7 @@ struct TrayMapControls: View {
             : MapControl(icon: "arrow.up.left.and.arrow.down.right", label: L("fl_only_map")) { tray.mapOnly = true }]
         if !collapsed { out.append(MapControl(icon: "square.3.layers.3d", label: L("fl_map_layers")) { map.satellite.toggle() }) }
         out.append(MapControl(icon: "location", label: L("explore_location_button")) {
-            if let lat, let lon { map.flyTo(lat: lat, lon: lon, minZoom: 9) } else { onRequestLocation() }
+            if let lat, let lon { map.around(lat: lat, lon: lon) } else { onRequestLocation() }
         })
         return out
     }
