@@ -376,7 +376,8 @@ fun MainScreen(
                         onChats = { openSheet(Routes.CHAT_LIST) },
                         onCompare = { ids -> openSheet(Routes.compare(ids)) },
                         onGymClick = { id -> openSheet(com.meteomontana.android.ui.navigation.GymNav.detail(id)) },
-                        onOnboardingActive = { onboardingActive = it }
+                        onOnboardingActive = { onboardingActive = it },
+                        visible = selectedTab == Tab.Schools.route && !sheetVisible
                     )
                     }
                 }
