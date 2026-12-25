@@ -131,8 +131,8 @@ private val PIN_HEIGHT = 48.dp
 @DrawableRes
 internal fun placePinArt(pin: PlacePin): Int = when (pin) {
     PlacePin.STONE -> R.drawable.ic_map_pin
-    PlacePin.PARKING -> R.drawable.ic_map_parking
-    PlacePin.SECTOR -> R.drawable.ic_map_sector
+    PlacePin.PARKING -> R.drawable.ic_map_place_parking
+    PlacePin.SECTOR -> R.drawable.ic_map_place_sector
     PlacePin.SCHOOL -> R.drawable.ic_map_school
 }
 

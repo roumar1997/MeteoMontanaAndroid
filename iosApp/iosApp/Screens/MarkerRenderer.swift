@@ -108,8 +108,8 @@ enum MarkerRenderer {
     static func placePinArt(_ pin: PlacePin) -> String {
         switch pin {
         case .stone: return "ic_map_pin"
-        case .parking: return "ic_map_parking"
-        case .sector: return "ic_map_sector"
+        case .parking: return "ic_map_place_parking"
+        case .sector: return "ic_map_place_sector"
         case .school: return "ic_map_school"
         }
     }
