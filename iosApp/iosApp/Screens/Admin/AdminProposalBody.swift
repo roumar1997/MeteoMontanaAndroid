@@ -127,7 +127,7 @@ private struct AdminResultRow: View {
     var body: some View {
         let style = GradeColor.chipStyle(line.line.grade)
         HStack(spacing: 10) {
-            Text("\(number)").font(.system(size: 12.5, weight: .bold)).foregroundStyle(style.text).frame(width: 26, height: 26).background(style.stroke, in: Circle())
+            Text("\(number)").font(.system(size: 12.5, weight: .bold)).foregroundStyle(style.dark ? Color(hex: 0x1C1B18) : .white).frame(width: 26, height: 26).background(style.stroke, in: Circle())
             TwoLines(line.line.name?.nilIfBlank ?? "Sin nombre", adminJoin(line.line.variant, startTypeLabel(line.line.startType)))
             if line.mark == .new { AdminTag("Nuevo", .ok) }
             if line.mark == .changed { AdminTag("Cambia", .warn) }
