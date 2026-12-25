@@ -235,7 +235,7 @@ extension SchoolDetailView {
             }
         case .stonePhoto:
             StonePhotoSheet(onCamera: { sheet = nil; after { shooter.camera() } }, onGallery: { sheet = nil; after { shooter.gallery() } },
-                            onWithout: stone.shots.isEmpty ? { go(stone.withoutPhoto(blocks: data.blocks)) } : nil)
+                            onWithout: stone.shots.isEmpty ? { go(stone.withoutPhoto()) } : nil)
         case .stonePhotos:
             StonePhotosSheet(photos: stone.shots.map(\.image), onRemove: { i in
                 stone.remove(i)
@@ -266,17 +266,18 @@ extension SchoolDetailView {
         case .resume(let id):
             guard let draft = StoneDraftStore.load(.new(id: id)) else { return }
             go(stone.resume(draft, id: id))
-        case .stone: go(stone.start(blocks: data.blocks))
+        case .stone: go(stone.start())
         case .parking: sheet = nil; placing.start(.parking)
         case .sector: sheet = nil; placing.start(.sector)
         case .correct: sheet = nil; placing.correct()
+        case .mine: sheet = nil; after { showsProposals = true }
         }
     }
 
     /// Lo que toca ahora con la piedra nueva.
     func go(_ next: StoneProposal.Next) {
         switch next {
-        case .placeByHand(let at): sheet = nil; placing.start(.stone, at: at, photo: !stone.shots.isEmpty)
+        case .placeByHand(let at, let photo): sheet = nil; placing.start(.stone, at: at, photo: photo)
         case .photo: show(.stonePhoto)
         case .photos: show(.stonePhotos)
         case .same(let at, let stones): show(.same(at, stones))
@@ -307,15 +308,10 @@ extension SchoolDetailView {
         }
     }
 
-    /// Otra foto de la piedra; tras cada una se pregunta si empezar ya o añadir más. Una hecha en otro sitio acabaría a kilómetros de
-    /// esta escuela.
+    /// Otra foto de la piedra; tras cada una se pregunta si empezar ya o añadir más. Una hecha lejos de aquí vale, pero su sitio no.
     func use(_ taken: StoneShot) {
-        if let at = taken.at {
-            let km = Geo.shared.haversineKm(lat1: at.latitude, lon1: at.longitude, lat2: school.lat, lon2: school.lon)
-            if km > PhotoPlacement.shared.RADIO_ESCUELA_KM { photoProblem = L("blocks_section_photo_far", String(Int(km)), school.name); return }
-        }
         tab = .map
-        go(stone.add(taken, blocks: data.blocks))
+        go(stone.add(taken.seen(from: school)))
     }
 
     /// Volver al mapa a cambiar el sitio, sin perder nada de lo escrito.

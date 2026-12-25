@@ -26,7 +26,7 @@ internal class TopoDrawing(initial: List<List<Offset>>, first: Int = 0) {
     val drawing: Boolean get() = read { it.drawing }
     val canUndo: Boolean get() = read { it.canUndo }
     val hasOthers: Boolean get() = read { it.hasOthers }
-    val joined: Set<Int> get() = read { it.joined }
+    val joints: Set<Int> get() = read { it.joints }
     /** La elegida ya tiene línea. */
     val drawn: Boolean get() = read { it.isDrawn(it.selected) }
     val next: Int? get() = read { it.nextUndrawn() }

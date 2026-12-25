@@ -40,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.domain.model.Approach
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.model.SectorHours
 import com.meteomontana.android.domain.util.isStone
 import com.meteomontana.android.ui.components.LocalSheetChrome
@@ -140,7 +141,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
             GuidePage(models.blocks, s.school.name, hours, ui.guideList, guideActions) { ui.sheet = DetailSheet.GRADE }
         }
         if (map.placing) {
-            PlacingOnMap(map, s.blocks, viewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = bars.bottom + Floating.Gap)
+            PlacingOnMap(map, s, user, viewModel, Modifier.align(Alignment.BottomCenter).padding(bottom = bars.bottom + Floating.Gap)
                 .onSizeChanged { cardHeight = with(density) { it.height.toDp() } + Floating.Gap })
         } else {
             Column(
@@ -177,9 +178,9 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
 
 /** Señalando algo en el mapa: la tarjeta que dice qué tocar. «Atrás» cancela. */
 @Composable
-private fun PlacingOnMap(map: SchoolMapState, blocks: List<Block>, viewModel: SchoolDetailViewModel, modifier: Modifier) {
+private fun PlacingOnMap(map: SchoolMapState, s: SchoolDetailUiState.Success, user: UserLocation?, viewModel: SchoolDetailViewModel, modifier: Modifier) {
     val (sending, sendMove) = rememberMoveSender(map.proposal, viewModel)
-    val step = (if (map.edit.tracing) wallEditStep(map.edit) else placingStep(map.proposal, blocks, sending, sendMove)) ?: return
+    val step = (if (map.edit.tracing) wallEditStep(map.edit) else placingStep(map.proposal, s.blocks, s.school, user, sending, sendMove)) ?: return
     BackHandler(onBack = step.onCancel)
     PlacingBar(step, modifier)
 }

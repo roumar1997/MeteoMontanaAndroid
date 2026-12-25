@@ -31,8 +31,8 @@ class LineSketch(initial: List<List<Pair<Float, Float>>>, first: Int = 0) {
     /** Mientras a la elegida le quede algo que quitar o que recuperar. */
     val canUndo: Boolean get() = current.isNotEmpty() || history.any { it.first == selected }
     val current: List<Pair<Float, Float>> get() = lines.getOrNull(selected).orEmpty()
-    /** Los puntos de la elegida que van por otra línea. */
-    val joined: Set<Int> get() = if (drawing) emptySet() else joinedIndices(current, others())
+    /** Los puntos en los que la elegida se une a otra línea o la deja. */
+    val joints: Set<Int> get() = if (drawing) emptySet() else jointIndices(current, others())
     /** Hay otra línea dibujada a la que unirse. */
     val hasOthers: Boolean get() = others().isNotEmpty()
 

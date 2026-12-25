@@ -74,7 +74,9 @@ import java.util.Locale
 
 /** Las opciones de «Proponer». [drafts] = las piedras de esta escuela que se dejaron a medias en este móvil. */
 internal class ProposeChoices(
-    val onAdd: (PlaceKind) -> Unit, val drafts: List<StoneDraftStore.Draft>, val onResume: (StoneDraftStore.Draft) -> Unit, val onCorrect: () -> Unit
+    val onAdd: (PlaceKind) -> Unit, val drafts: List<StoneDraftStore.Draft>, val onResume: (StoneDraftStore.Draft) -> Unit, val onCorrect: () -> Unit,
+    /** Lo enviado y lo que se dejó a medias. */
+    val onMine: () -> Unit
 )
 
 /** Qué se quiere proponer: añadir una de tres cosas o corregir lo que esté mal, que se elige después en el mapa. */
@@ -89,6 +91,7 @@ internal fun ProposeChooseSheet(choices: ProposeChoices, onDismiss: () -> Unit) 
                 Tile(Icons.Outlined.Signpost, stringResource(R.string.pr_sector)) { choices.onAdd(PlaceKind.SECTOR) }
             }
             OptionCard(CumbreIcons.Pencil, stringResource(R.string.pr_correct), stringResource(R.string.pr_correct_note), onClick = choices.onCorrect)
+            OptionCard(CumbreIcons.List, stringResource(R.string.sb_my_proposals), stringResource(R.string.pp_mine_note), onClick = choices.onMine)
         }
     }
 }

@@ -2,7 +2,7 @@ package com.meteomontana.android.topo
 
 import com.meteomontana.android.domain.util.TopoJoin
 import com.meteomontana.android.domain.util.TopoLineData
-import com.meteomontana.android.domain.util.joinedIndices
+import com.meteomontana.android.domain.util.jointIndices
 import com.meteomontana.android.domain.util.sharedSegmentLines
 import com.meteomontana.android.domain.util.withSharedVertices
 import kotlin.math.PI
@@ -104,9 +104,21 @@ class TopoJoinTest {
         assertEquals(listOf(0.8f to 0.1f, 0.2f to 0.44f, 0.8f to 0.9f), out)
     }
 
-    @Test fun `llevan aro los puntos que van por otra linea aunque no sean vertices suyos`() {
+    @Test fun `se marca donde deja la otra linea aunque no sea vertice suyo y no donde empiezan juntas`() {
         val wall = listOf(0.5f to 0.9f, 0.5f to 0.1f)
-        assertEquals(setOf(0, 1), joinedIndices(listOf(0.5f to 0.9f, 0.5f to 0.4f, 0.52f to 0.3f), listOf(wall)))
-        assertTrue(joinedIndices(listOf(0.5f to 0.9f), emptyList()).isEmpty())
+        assertEquals(setOf(1), jointIndices(listOf(0.5f to 0.9f, 0.5f to 0.4f, 0.52f to 0.3f), listOf(wall)))
+        assertTrue(jointIndices(listOf(0.5f to 0.9f), emptyList()).isEmpty())
+    }
+
+    @Test fun `una tercera que se une a dos ya juntas se marca al entrar y al salir y no por en medio`() {
+        val a = listOf(0.5f to 0.9f, 0.5f to 0.7f, 0.5f to 0.5f, 0.5f to 0.1f)
+        val b = listOf(0.5f to 0.9f, 0.5f to 0.5f, 0.8f to 0.1f)
+        val third = listOf(0.2f to 0.9f, 0.5f to 0.8f, 0.5f to 0.7f, 0.5f to 0.5f, 0.5f to 0.3f, 0.2f to 0.1f)
+        assertEquals(setOf(1, 4), jointIndices(third, listOf(a, b)))
+    }
+
+    @Test fun `acabar a mitad de otra se marca en la punta`() {
+        val wall = listOf(0.5f to 0.9f, 0.5f to 0.1f)
+        assertEquals(setOf(1), jointIndices(listOf(0.2f to 0.9f, 0.5f to 0.4f), listOf(wall)))
     }
 }

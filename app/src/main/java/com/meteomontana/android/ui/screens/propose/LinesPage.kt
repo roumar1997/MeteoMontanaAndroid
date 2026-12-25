@@ -167,23 +167,38 @@ private fun DrawingPhoto(photo: String, lines: List<BoulderBloqueForm>, drawing:
     }
 }
 
-/** Los puntos de la línea elegida: si no se ven, nadie adivina que se pueden arrastrar. Los unidos a otra llevan un aro. */
+/** Los puntos de la línea elegida: si no se ven, nadie adivina que se pueden arrastrar. Donde se une a otra, uno grande. */
 private fun DrawScope.drawPoints(drawing: TopoDrawing, zoom: Float) {
     val u = density * zoom
-    val joined = drawing.joined
+    val joints = drawing.joints
     var last: Offset? = null
     val points = drawing.points(drawing.selected)
     points.forEachIndexed { i, p ->
         val at = Offset(p.x * size.width, p.y * size.height)
-        // El principio y el final ya llevan su marca, que se arrastra igual.
-        if (points.size > 1 && (i == 0 || i == points.lastIndex)) { last = at; return@forEachIndexed }
+        // El principio y el final ya llevan su marca, que se arrastra igual: si se unen ahí, el aro va por fuera de ella.
+        if (points.size > 1 && (i == 0 || i == points.lastIndex)) {
+            if (i in joints) ring(at, 17f * u, u)
+            last = at
+            return@forEachIndexed
+        }
+        if (i in joints) {
+            last = at
+            drawCircle(Terra, 5f * u, at)
+            ring(at, 7f * u, u)
+            return@forEachIndexed
+        }
         // Las líneas antiguas traen cientos de puntos: pintados todos, tapan la línea.
-        if (i !in joined && last?.let { (it - at).getDistance() < 18f * u } == true) return@forEachIndexed
+        if (last?.let { (it - at).getDistance() < 18f * u } == true) return@forEachIndexed
         last = at
         drawCircle(Color.White, 3.5f * u, at)
         drawCircle(Color.Black, 3.5f * u, at, style = Stroke(u))
-        if (i in joined) drawCircle(Color.White, 7f * u, at, style = Stroke(1.8f * u))
     }
+}
+
+/** Blanco con el borde negro: se distingue sobre la roca y sobre líneas de cualquier color. */
+private fun DrawScope.ring(at: Offset, radius: Float, u: Float) {
+    drawCircle(Color.Black, radius, at, style = Stroke(5f * u))
+    drawCircle(Color.White, radius, at, style = Stroke(3f * u))
 }
 
 @Composable

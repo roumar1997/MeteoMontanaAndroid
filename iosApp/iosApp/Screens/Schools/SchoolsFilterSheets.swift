@@ -17,7 +17,7 @@ struct SchoolsFilterSheet: View {
     @ObservedObject var vm: SchoolListViewModel
 
     var body: some View {
-        FloatingFilterSheet(resultLabel: L("fl_see", LP("fl_schools", vm.filtered.count)), canClear: vm.activeFilterCount > 0, onClear: vm.clearFilters) {
+        FloatingFilterSheet(resultLabel: L("fl_see", LP("fl_schools", vm.filtered.count)), canClear: vm.activeFilterCount > 0, onClear: vm.resetFilters) {
             WhatSection(style: $vm.style)
             RockSection(vm: vm)
             DistanceSection(km: $vm.maxDistanceKm)
@@ -42,7 +42,7 @@ struct LinesFilterSheet: View {
         FloatingFilterSheet(
             resultLabel: explore.loading ? L("fl_searching") : L("fl_see", LP("fl_lines", explore.hits.count)),
             canClear: vm.commonFilterCount + explore.activeFilterCount > 0,
-            onClear: { vm.clearFilters(); explore.clearAll() }, focus: focus?.rawValue
+            onClear: { vm.resetFilters(); explore.clearAll() }, focus: focus?.rawValue
         ) {
             GradeSpanSection(id: FilterFocus.grade.rawValue, ladder: EXPLORE_GRADE_LADDER, span: explore.grades, onTap: explore.tapGrade)
             FilterSection("video", L("fl_video")) {

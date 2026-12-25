@@ -181,8 +181,6 @@ struct SkeletonCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Cumbre.rule, lineWidth: 1))
-        .padding(.horizontal, 16).padding(.vertical, 6)
     }
 }
 

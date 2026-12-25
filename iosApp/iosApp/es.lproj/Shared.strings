@@ -158,7 +158,6 @@
 "blocks_no_sector" = "Sin sector";
 "blocks_none_drawn" = "Esta escuela aún no tiene ascensos dibujados.";
 "blocks_none_match" = "Ningún ascenso cumple esos filtros.";
-"blocks_section_photo_far" = "Esa foto se hizo a %1$@ km de %2$@. Elige una foto tomada en esta escuela.";
 "cal_days_letter_mon_0" = "L";
 "cal_days_letter_mon_1" = "M";
 "cal_days_letter_mon_2" = "X";
@@ -1455,6 +1454,7 @@
 "pp_failed_unreadable" = "No se puede leer lo que se guardó.";
 "pp_half" = "A medias";
 "pp_line_name" = "Ponle nombre";
+"pp_mine_note" = "Lo que has enviado y lo que dejaste a medias.";
 "pp_more" = "Sector, orientación y forma";
 "pp_more_edit" = "Qué es y su forma";
 "pp_moved" = "Se mueve %1$@ m";
@@ -1466,6 +1466,8 @@
 "pp_open_failed" = "No se ha podido abrir. Vuelve a probar.";
 "pp_photos_one" = "%1$@ foto";
 "pp_photos_other" = "%1$@ fotos";
+"pp_place_photo_far" = "La foto se hizo a %1$@ km de %2$@. Mueve el mapa hasta dejar la punta encima de la piedra.";
+"pp_place_photo_here" = "La foto se hizo aquí. Si la piedra no está justo debajo de la punta, mueve el mapa.";
 "pp_place_photo_unknown" = "La foto no dice dónde se hizo. Mueve el mapa hasta dejar la punta encima de la piedra.";
 "pp_queued_note" = "Se enviará solo en cuanto tengas cobertura. Mientras, está en Mis propuestas.";
 "pp_rejected" = "El servidor no la ha aceptado. Repásala y vuelve a probar: no se ha perdido nada.";
@@ -1658,7 +1660,6 @@
 "processionary_info_sheet_v2_son_las_orugas_del_pino" = "Son las orugas del pino, activas sobre todo en invierno y primavera. Sus pelillos son urticantes: para personas dan picor y alergia, pero para los perros pueden ser muy graves — si un perro las toca o las lame se le puede hinchar e incluso necrosar la lengua, y a veces hace falta amputarla para salvarlo. Mantén a tu perro alejado de los procesionarios (bolsas blancas en las ramas) y de las orugas en el suelo.";
 "profile_edit" = "Editar perfil";
 "profile_follow_requests" = "Solicitudes";
-"profile_my_contributions" = "Mis contribuciones";
 "profile_photo_change" = "Cambiar foto";
 "profile_photo_error_body" = "Comprueba la conexión e inténtalo de nuevo.";
 "profile_photo_error_title" = "No se pudo cambiar la foto";

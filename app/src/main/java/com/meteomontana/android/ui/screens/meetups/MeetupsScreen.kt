@@ -131,6 +131,7 @@ private fun MeetupsTray(
     }
     BackHandler(enabled = visible && tray.mapOnly) { tray.mapOnly = false }
     BackHandler(enabled = visible && ui.selected != null) { onSelect(null) }
+    LaunchedEffect(ui.selected == null) { if (ui.selected == null) map.leave() }
     OnTabReselect { tray.mapOnly = false; map.home(); tray.list.animateScrollToItem(0) }
 
     MapTrayScaffold(
@@ -138,7 +139,7 @@ private fun MeetupsTray(
         map = { insets ->
             PinMap(
                 pins, painter, map, modifier = Modifier.fillMaxSize(), userLat = ui.me?.lat, userLon = ui.me?.lon,
-                onSelect = { id -> onSelect(id); pins.find { it.id == id }?.let { map.flyTo(it.lat, it.lon) } }, onTapEmpty = { onSelect(null) },
+                onSelect = { id -> onSelect(id); pins.find { it.id == id }?.let { map.visit(it.lat, it.lon) } }, onTapEmpty = { onSelect(null) },
                 frame = frame.takeIf { tray.measured }, frameKey = "${ui.me != null}|${places.map { it.id }.sorted()}",
                 padding = PinMapPadding(insets.top, insets.bottom)
             )

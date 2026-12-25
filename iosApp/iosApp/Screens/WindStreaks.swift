@@ -1,19 +1,22 @@
+import MapLibre
 import Shared
 import SwiftUI
 
-/// El viento sobre el mapa: estelas blancas que serpentean HACIA donde sopla y giran con el mapa. No capturan toques. Las
-/// partículas son las de `WindField` (shared), las mismas que en Android. Gemelo de `MapWind.kt`.
+/// El viento sobre el mapa: estelas blancas que serpentean HACIA donde sopla, pegadas al suelo: se mueven, se acercan y
+/// giran con el mapa. No capturan toques. Las partículas son las de `WindField` (shared), las mismas que en Android. Gemelo de `MapWind.kt`.
 struct WindStreaks: UIViewRepresentable {
     let fromDegrees: Int
     let speedKmh: Double
-    let mapBearing: Double
+    /// El mapa de debajo; se pregunta en cada fotograma.
+    let map: () -> MLNMapView?
     /// Con algo abierto encima no se mueven: seguir pintando frenaba lo que se abre (Álvaro, 2026-12-20).
     var paused = false
 
     func makeUIView(context: Context) -> WindStreaksView { WindStreaksView() }
 
     func updateUIView(_ view: WindStreaksView, context: Context) {
-        view.apply(from: Double(fromDegrees) - mapBearing, speedKmh: speedKmh, paused: paused)
+        view.map = map
+        view.apply(from: Double(fromDegrees), speedKmh: speedKmh, paused: paused)
     }
 
     static func dismantleUIView(_ view: WindStreaksView, coordinator: ()) { view.stop() }
@@ -32,7 +35,10 @@ final class WindStreaksView: UIView {
         l.actions = ["path": NSNull(), "bounds": NSNull(), "position": NSNull()]
         return l
     }
+    var map: () -> MLNMapView? = { nil }
     private var field: WindField?
+    /// Dos sitios del suelo bajo dos puntos fijos de la pantalla: por dónde los pinta ahora el mapa se sabe cómo se ha movido.
+    private var ground: (near: CLLocationCoordinate2D, far: CLLocationCoordinate2D)?
     private var made: (size: CGSize, speed: Double)?
     private var from: Double = 0
     private var speed: Double = 0
@@ -77,6 +83,7 @@ final class WindStreaksView: UIView {
         guard bounds.width > 1, bounds.height > 1, made?.size != bounds.size || made?.speed != speed else { return }
         made = (bounds.size, speed)
         field = WindField(width: Float(bounds.width), height: Float(bounds.height), speedKmh: speed, seed: 7)
+        ground = nil
     }
 
     private func run() {
@@ -84,8 +91,8 @@ final class WindStreaksView: UIView {
         guard link == nil else { return }
         last = 0
         let link = CADisplayLink(target: WeakTick(self), selector: #selector(WeakTick.tick(_:)))
-        // El mismo ritmo que Android: las estelas van suaves y el mapa conserva los fotogramas.
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 36, preferred: 30)
+        // Se mira en cada fotograma si el mapa se ha movido; con él quieto, las estelas avanzan a la mitad, como en Android.
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
         link.add(to: .main, forMode: .common)
         self.link = link
     }
@@ -93,11 +100,32 @@ final class WindStreaksView: UIView {
     fileprivate func tick(_ link: CADisplayLink) {
         guard let field else { return }
         let now = link.timestamp * 1000
+        let view = map()
+        let moved = view.map { follow($0, field) } ?? false
         let dt = last == 0 ? 33 : min(80, now - last)
+        guard dt >= Self.stepMs else {
+            if moved { draw(field.segments(shades: Int32(Self.shades))) }
+            return
+        }
         last = now
         // Todo el paso en una llamada y de vuelta un solo paquete: pedir cada punto a Kotlin eran miles de saltos por paso.
-        let data = field.frame(dtMs: Float(dt), fromDegrees: from, timeMs: now, shades: Int32(Self.shades))
+        let data = field.frame(dtMs: Float(dt), fromDegrees: from - (view?.direction ?? 0), timeMs: now, shades: Int32(Self.shades))
         draw(data)
+    }
+
+    private static let stepMs = 28.0
+
+    /// true = el mapa se ha movido y las estelas con él.
+    private func follow(_ map: MLNMapView, _ field: WindField) -> Bool {
+        guard map.bounds.height > 1 else { return false }
+        if let ground {
+            let a = map.convert(ground.near, toPointTo: self), b = map.convert(ground.far, toPointTo: self)
+            guard field.follow(toNearX: Float(a.x), toNearY: Float(a.y), toFarX: Float(b.x), toFarY: Float(b.y)) else { return false }
+        }
+        let first = ground == nil
+        ground = (map.convert(CGPoint(x: CGFloat(field.nearX), y: CGFloat(field.nearY)), toCoordinateFrom: self),
+                  map.convert(CGPoint(x: CGFloat(field.farX), y: CGFloat(field.farY)), toCoordinateFrom: self))
+        return !first
     }
 
     /// `data`: cuántos tramos hay de cada intensidad y, detrás, los tramos en ese mismo orden (x0, y0, x1, y1).

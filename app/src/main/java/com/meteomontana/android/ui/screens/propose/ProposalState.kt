@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.util.Geo
 import com.meteomontana.android.domain.util.PlacePin
 import com.meteomontana.android.domain.util.PlacePins
@@ -19,7 +20,20 @@ import com.meteomontana.android.ui.screens.detail.StoneDraftStore
 internal enum class PlaceKind(val type: String) { STONE("BLOCK"), PARKING("PARKING"), SECTOR("ZONE") }
 
 /** Foto con la que se propone una piedra: dónde se hizo (si lo dice) y, si la cámara lo apuntó, hacia dónde mira la pared. */
-internal data class PhotoSeed(val photoUri: Uri, val lat: Double?, val lon: Double?, val aspect: String?)
+internal data class PhotoSeed(val photoUri: Uri, val lat: Double?, val lon: Double?, val aspect: String?, val farKm: Int? = null) {
+    /** Hecha lejos de [school]: vale la foto, pero no su sitio. */
+    fun seenFrom(school: School): PhotoSeed {
+        val far = if (lat != null && lon != null) StonePlace.farKm(lat, lon, school) else null
+        return if (far == null) this else copy(lat = null, lon = null, farKm = far)
+    }
+}
+
+/** Qué dicen las fotos elegidas de dónde está la piedra. */
+internal sealed interface PhotoPlace {
+    data object Unknown : PhotoPlace
+    data object Here : PhotoPlace
+    data class Far(val km: Int) : PhotoPlace
+}
 
 /** Lo que se está moviendo: el original se ve apagado. [originalId] null = la escuela. */
 internal data class CorrectionGhost(val originalId: String?)
@@ -33,7 +47,7 @@ internal data class MoveTarget(val id: String?, val name: String, val lat: Doubl
 /** Por dónde va una propuesta. */
 internal sealed interface ProposeStep {
     data object Choose : ProposeStep
-    /** La foto de la piedra, lo primero: si dice dónde se hizo, la coloca sola. */
+    /** La foto de la piedra, lo primero: si dice dónde se hizo, el mapa empieza ahí. */
     data object Photo : ProposeStep
     /** Las fotos elegidas hasta ahora: empezar con las líneas o añadir otra. */
     data object Photos : ProposeStep
@@ -128,21 +142,20 @@ internal class ProposalState {
     /** La última piedra enviada: la siguiente estará al lado. */
     private var lastStone: Pair<Double, Double>? = null
 
-    fun add(kind: PlaceKind, blocks: List<Block> = emptyList()) {
+    fun add(kind: PlaceKind) {
         stone = BoulderDraft(); draftId = newId()
-        photos = emptyList(); place = null; placedByPhoto = false; asked = false
+        photos = emptyList(); place = null; asked = false
         placeName = ""; placeNotes = ""
         sectorByHand = false
         filling = null; aim = null; lastStone = null; travelling = false
         step = if (kind == PlaceKind.STONE) ProposeStep.Photo else ProposeStep.Place(kind)
         val chosen = kept
         kept = emptyList()
-        if (kind == PlaceKind.STONE && chosen.isNotEmpty()) { photos = chosen; placeThenPhotos(blocks) }
+        if (kind == PlaceKind.STONE && chosen.isNotEmpty()) { photos = chosen; placeThenPhotos() }
     }
 
-    /** Dónde va la piedra nueva: lo dice una foto o se señala en el mapa, siempre antes que las líneas. */
+    /** Dónde va la piedra nueva: se confirma siempre en el mapa, aunque lo diga una foto, y antes que las líneas. */
     private var place: Pair<Double, Double>? = null
-    private var placedByPhoto = false
     /** Ya se ha mirado si hay otra piedra ahí mismo. */
     private var asked = false
 
@@ -160,24 +173,26 @@ internal class ProposalState {
     }
 
     /** Se llega con la foto ya hecha. */
-    fun startFromPhoto(photo: PhotoSeed, blocks: List<Block>) { kept = emptyList(); add(PlaceKind.STONE); addPhoto(photo, blocks) }
+    fun startFromPhoto(photo: PhotoSeed) { kept = emptyList(); add(PlaceKind.STONE); addPhoto(photo) }
 
     /** Una foto más. Con el sitio ya sabido, se pregunta si empezar con las líneas o añadir otra. */
-    fun addPhoto(photo: PhotoSeed, blocks: List<Block>) { photos = photos + photo; placeThenPhotos(blocks) }
+    fun addPhoto(photo: PhotoSeed) { photos = photos + photo; placeThenPhotos() }
 
-    private fun placeThenPhotos(blocks: List<Block>) {
-        if (place != null) { step = ProposeStep.Photos; return }
-        val taken = photos.firstNotNullOfOrNull { p -> p.lat?.let { lat -> p.lon?.let { lat to it } } } ?: return placeByHand()
-        placedByPhoto = true
-        settle(taken.first, taken.second, blocks)
-    }
+    private fun placeThenPhotos() { if (place != null) step = ProposeStep.Photos else placeByHand() }
+
+    private val takenAt: Pair<Double, Double>? get() = photos.firstNotNullOfOrNull { p -> p.lat?.let { lat -> p.lon?.let { lat to it } } }
+
+    /** Lo que se cuenta al colocarla; null = no hay fotos o solo se está cambiando el sitio. */
+    val photoPlace: PhotoPlace?
+        get() = when {
+            photos.isEmpty() || filling != null -> null
+            takenAt != null -> PhotoPlace.Here
+            else -> photos.firstNotNullOfOrNull { it.farKm }?.let(PhotoPlace::Far) ?: PhotoPlace.Unknown
+        }
 
     fun removePhoto(index: Int) {
         photos = photos.filterIndexed { i, _ -> i != index }
-        if (photos.isNotEmpty()) return
-        // El sitio lo había dicho una foto que ya no está.
-        if (placedByPhoto) { place = null; placedByPhoto = false; asked = false }
-        step = ProposeStep.Photo
+        if (photos.isEmpty()) step = ProposeStep.Photo
     }
 
     fun anotherPhoto() { step = ProposeStep.Photo }
@@ -189,7 +204,7 @@ internal class ProposalState {
 
     private fun placeByHand() {
         aim = null; travelling = false
-        lastStone?.let { (lat, lon) -> aimAt(lat, lon) }
+        (takenAt ?: lastStone)?.let { (lat, lon) -> aimAt(lat, lon) }
         step = ProposeStep.Place(PlaceKind.STONE)
     }
 
@@ -261,6 +276,9 @@ internal class ProposalState {
         aimAt(at.first, at.second)
     }
 
+    /** Lleva la punta a un sitio, de cerca. */
+    fun goTo(lat: Double, lon: Double) { if (pinned) aimAt(lat, lon) }
+
     /** Tocar un sitio lo lleva bajo la punta. */
     fun tapMap(lat: Double, lon: Double) {
         if (pinned) { pointAt(lat, lon, StonePlace.PRECISE_ZOOM); aimAt(lat, lon, zoom = null) } else if (step is ProposeStep.TraceWall) stone.path = stone.path + (lat to lon)
@@ -302,7 +320,6 @@ internal class ProposalState {
         val back = filling != null
         filling = null
         if (s.kind != PlaceKind.STONE) { step = ProposeStep.PlaceDetails(s.kind, lat, lon); return }
-        placedByPhoto = false
         if (!back) return settle(lat, lon, blocks)
         // Con la piedra a medio escribir ya se ha contestado que es otra.
         if (!sectorByHand) stone.sectorBlockId = StonePlace.sectorAt(lat, lon, blocks)?.id
@@ -350,7 +367,7 @@ internal class ProposalState {
         step = null
         filling = null; aim = null; lastStone = null
         stone = BoulderDraft()
-        photos = emptyList(); place = null; placedByPhoto = false; asked = false
+        photos = emptyList(); place = null; asked = false
         placeName = ""; placeNotes = ""
     }
 

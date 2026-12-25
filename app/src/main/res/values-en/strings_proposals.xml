@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="pp_place_photo_here">The photo was taken here. If the boulder isn’t right under the tip, move the map.</string>
+    <string name="pp_place_photo_far">The photo was taken %1$s km from %2$s. Move the map until the tip is on the boulder.</string>
+    <string name="pp_mine_note">What you’ve sent and what you left unfinished.</string>
     <string name="pp_saved">Saved in My proposals</string>
     <string name="pp_not_saved_photo">Could not save the photos. Check that your phone has space left and that the photo is still in your gallery.</string>
     <string name="pp_not_saved">Could not save it. Check that your phone has space left.</string>

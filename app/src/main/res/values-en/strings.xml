@@ -42,7 +42,6 @@
     <string name="feed_photo_failed">The photo was not saved. Try again or pick it from the gallery.</string>
     <string name="feed_celebration_photo">Celebration photo</string>
     <string name="feed_photo_upload_failed">The photo could not be uploaded; posted without it</string>
-    <string name="profile_my_contributions">My contributions</string>
     <string name="submissions_empty_proposals">No proposals yet</string>
     <string name="submissions_empty_message">What you propose shows up here with its status: stones, parkings, sectors, corrections or new schools.</string>
     <!-- Tipo de inicio (mismas claves que el editor de topos) -->
@@ -273,7 +272,6 @@
     <string name="weekend_alert_screen_v4_elige_al_menos_una_escuela">Pick at least one school</string>
 
     <!-- undefined -->
-    <string name="blocks_section_photo_far">That photo was taken %1$s km from %2$s. Pick a photo taken at this school.</string>
 
     <!-- Quinta pasada: etiquetas de una sola palabra -->
     <string name="w_sun">Sun</string>

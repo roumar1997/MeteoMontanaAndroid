@@ -234,9 +234,25 @@ private fun along(p: Pair<Float, Float>, a: Pair<Float, Float>, b: Pair<Float, F
     return if (hypot(p.first - a.first - dx * t, p.second - a.second - dy * t) <= ON_LINE) t else null
 }
 
-/** Los puntos de [line] que están sobre otra línea: en el editor llevan un aro, para ver que han enganchado. */
-fun joinedIndices(line: List<Pair<Float, Float>>, others: List<List<Pair<Float, Float>>>): Set<Int> =
-    line.indices.filter { i -> others.any { o -> o.zipWithNext().any { (a, b) -> along(line[i], a, b) != null } } }.toSet()
+/**
+ * Los puntos en los que [line] engancha con otra o la deja, que son los que se marcan en el editor. Los de en medio de un camino
+ * compartido no: con varias líneas juntas, marcarlos todos tapa justo lo que hay que ver.
+ */
+fun jointIndices(line: List<Pair<Float, Float>>, others: List<List<Pair<Float, Float>>>): Set<Int> {
+    val rails = others.filter { it.size >= 2 }
+    fun carries(rail: List<Pair<Float, Float>>, p: Pair<Float, Float>) = rail.zipWithNext().any { (a, b) -> along(p, a, b) != null }
+    /** Qué líneas van por el tramo que sale del punto [i]. */
+    fun together(i: Int): Set<Int> {
+        val a = line[i]; val b = line[i + 1]
+        val middle = (a.first + b.first) / 2 to (a.second + b.second) / 2
+        return rails.indices.filter { r -> carries(rails[r], a) && carries(rails[r], middle) && carries(rails[r], b) }.toSet()
+    }
+    return line.indices.filter { i ->
+        // Donde dos empiezan o acaban juntas ya se ven sus dos marcas, una al lado de la otra.
+        if (i == 0 || i == line.lastIndex) rails.any { r -> carries(r, line[i]) && !near(r.first(), line[i]) && !near(r.last(), line[i]) }
+        else rails.any { carries(it, line[i]) } && (together(i - 1) intersect together(i)).isEmpty()
+    }.toSet()
+}
 
 /**
  * A cada línea se le añaden los vértices de las demás que caen sobre ella. No cambia cómo se ve; hace que un camino compartido

@@ -23,7 +23,6 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.usecase.contributions.ContributionOutcome
-import com.meteomontana.android.domain.util.Geo
 import com.meteomontana.android.domain.util.PhotoPlacement
 import com.meteomontana.android.ui.components.PhotoLocation
 import com.meteomontana.android.ui.components.floating.FloatingSheet
@@ -65,18 +64,19 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
     var leaving by remember { mutableStateOf(false) }
     // Con foto desde «Aportar» o siguiendo una a medias, se empieza solo: al elegirla ya se dijo lo que se quería.
     LaunchedEffect(school.id) {
-        viewModel.takePhotoSeed()?.let { state.startFromPhoto(PhotoSeed(Uri.parse(it.photoUri), it.lat, it.lon, it.aspect), blocks) }
+        viewModel.takePhotoSeed()?.let { state.startFromPhoto(PhotoSeed(Uri.parse(it.photoUri), it.lat, it.lon, it.aspect).seenFrom(school)) }
         viewModel.draftToOpen?.takeUnless { it.edit }?.let { ref -> viewModel.draftOpened(); drafts.load(ref.id)?.let(state::resume) }
     }
     LaunchedEffect((state.step as? ProposeStep.Sent)?.queued) { if ((state.step as? ProposeStep.Sent)?.queued == false) viewModel.showIfPublished() }
     // El fallo de un paso no puede salir en el siguiente.
     LaunchedEffect(state.step) { sending.error = null }
-    val photo = rememberStonePhoto(school, onCancel = { if (state.photos.isNotEmpty()) state.cancelPhoto() }) { state.addPhoto(it, blocks) }
+    val photo = rememberStonePhoto(school, onCancel = { if (state.photos.isNotEmpty()) state.cancelPhoto() }, onPhoto = state::addPhoto)
 
     when (val step = state.step) {
         ProposeStep.Choose -> ProposeChooseSheet(
             ProposeChoices(
-                onAdd = { state.add(it, blocks) }, drafts = remember(state.step) { drafts.all().filter { it.schoolId == school.id } }, onResume = state::resume, onCorrect = state::correct
+                onAdd = state::add, drafts = remember(state.step) { drafts.all().filter { it.schoolId == school.id } }, onResume = state::resume, onCorrect = state::correct,
+                onMine = { state.close(); onMyProposals() }
             ), state::close
         )
         ProposeStep.Photo -> StonePhotoSheet(photo.camera, photo.gallery, (state::withoutPhoto).takeIf { state.photos.isEmpty() }, state::cancelPhoto)
@@ -159,16 +159,13 @@ internal fun rememberMoveSender(state: ProposalState, viewModel: SchoolDetailVie
 
 private class StonePhoto(val camera: () -> Unit, val gallery: () -> Unit)
 
-/** Una foto hecha en esta escuela. Si no dice dónde se hizo, vale igual: el punto se pone a mano. */
+/** Una foto hecha en esta escuela. Si no dice dónde se hizo, o fue lejos, vale igual: el punto se pone a mano. */
 @Composable
 private fun rememberStonePhoto(school: School, onCancel: () -> Unit, onPhoto: (PhotoSeed) -> Unit): StonePhoto {
     val context = LocalContext.current
     var problem by remember { mutableStateOf<String?>(null) }
     fun use(uri: Uri, where: PhotoLocation?) {
-        val km = where?.let { Geo.haversineKm(it.lat, it.lon, school.lat, school.lon) }
-        // La piedra se coloca donde se hizo la foto: una de otro sitio acabaría a kilómetros de aquí.
-        if (km != null && km > PhotoPlacement.RADIO_ESCUELA_KM) problem = context.getString(R.string.blocks_section_photo_far, km.toInt().toString(), school.name)
-        else onPhoto(PhotoSeed(uri, where?.lat, where?.lon, PhotoPlacement.aspectFromCameraDirection(where?.cameraDegrees)))
+        onPhoto(PhotoSeed(uri, where?.lat, where?.lon, PhotoPlacement.aspectFromCameraDirection(where?.cameraDegrees)).seenFrom(school))
     }
     val pick = rememberSelectorDeFoto(onError = { problem = context.getString(R.string.pr_photo_unreadable) }) { uri -> if (uri != null) use(uri, readPhotoLocation(context, uri)) }
     val shoot = rememberLocatedCamera(onPhoto = ::use, onCancel = onCancel, onFailed = {})

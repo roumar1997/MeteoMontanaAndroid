@@ -39,6 +39,13 @@ object StonePlace {
     }
 
     /**
+     * A cuántos km de [school] se hizo una foto, si fue demasiado lejos para que la piedra esté ahí; null = fue en la escuela. La foto
+     * vale igual, pero su sitio no: se pone a mano (Álvaro, 2026-12-25).
+     */
+    fun farKm(lat: Double, lon: Double, school: School): Int? =
+        Geo.haversineKm(lat, lon, school.lat, school.lon).takeIf { it > PhotoPlacement.RADIO_ESCUELA_KM }?.roundToInt()
+
+    /**
      * Dónde se empieza a colocar, ya de cerca: donde está la persona si está en la escuela; si no, lo que se estaba mirando. Desde lejos
      * el centro del mapa puede ser un campo cualquiera, así que se empieza por la piedra más cercana a él.
      */

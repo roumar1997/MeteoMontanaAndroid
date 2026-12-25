@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.stoneName
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.model.School
+import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.util.StonePlace
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingRoundButton
@@ -33,7 +35,9 @@ import com.meteomontana.android.ui.theme.Serif
 /** Lo que dice la barra de colocar y lo que se puede hacer desde ella. */
 internal class PlacingStep(
     val title: String, val note: String, val next: String?, val canGoOn: Boolean, val onNext: () -> Unit, val onCancel: () -> Unit,
-    val onUndo: (() -> Unit)? = null, val other: Pair<String, () -> Unit>? = null, val busy: Boolean = false, val error: String? = null
+    val onUndo: (() -> Unit)? = null, val other: Pair<String, () -> Unit>? = null, val busy: Boolean = false, val error: String? = null,
+    /** Llevar la punta a donde está la persona. */
+    val onLocate: (() -> Unit)? = null
 )
 
 /** La tarjeta de abajo mientras se señala algo en el mapa: qué tocar, cancelar y seguir. El mapa se ve entero. */
@@ -53,6 +57,7 @@ internal fun PlacingBar(step: PlacingStep, modifier: Modifier = Modifier) {
                     style = TextStyle(fontFamily = Sans, fontSize = 13.5.sp, lineHeight = 18.sp)
                 )
             }
+            step.onLocate?.let { FloatingRoundButton(CumbreIcons.Location, stringResource(R.string.fl_my_location), it) }
             step.onUndo?.let { FloatingRoundButton(CumbreIcons.Undo, stringResource(R.string.pr_undo), it) }
         }
         step.other?.let { (label, go) -> WideButton(label, go, Modifier.fillMaxWidth(), WideButtonLook.Soft, icon = CumbreIcons.Pencil) }
@@ -79,7 +84,7 @@ private fun tracedPoints(count: Int) =
 
 /** Lo que toca hacer en el mapa en este paso de la propuesta; null si el paso no es del mapa. */
 @Composable
-internal fun placingStep(state: ProposalState, blocks: List<Block>, sending: Sending, onSendMove: () -> Unit): PlacingStep? = when (val s = state.step) {
+internal fun placingStep(state: ProposalState, blocks: List<Block>, school: School, user: UserLocation?, sending: Sending, onSendMove: () -> Unit): PlacingStep? = when (val s = state.step) {
     is ProposeStep.Place -> PlacingStep(
         title = stringResource(
             when {
@@ -88,16 +93,15 @@ internal fun placingStep(state: ProposalState, blocks: List<Block>, sending: Sen
                 else -> R.string.pr_place_sector
             }
         ),
-        note = stringResource(
-            when {
-                !s.close -> R.string.pr_zoom_in
-                s.kind == PlaceKind.STONE && state.photos.isNotEmpty() -> R.string.pp_place_photo_unknown
-                else -> R.string.pr_place_note
-            }
-        ),
+        note = if (!s.close) stringResource(R.string.pr_zoom_in) else when (val at = state.photoPlace.takeIf { s.kind == PlaceKind.STONE }) {
+            null -> stringResource(R.string.pr_place_note)
+            PhotoPlace.Here -> stringResource(R.string.pp_place_photo_here)
+            PhotoPlace.Unknown -> stringResource(R.string.pp_place_photo_unknown)
+            is PhotoPlace.Far -> stringResource(R.string.pp_place_photo_far, at.km.toString(), school.name)
+        },
         // Desde lejos la punta tapa medio valle: el mismo botón acerca, en vez de quedarse apagado.
         next = stringResource(if (s.close) R.string.pr_go_on else R.string.pr_closer), canGoOn = s.lat != null,
-        onNext = { if (s.close) state.confirmPlace(blocks) else state.comeCloser() }, onCancel = state::cancelPlacing
+        onNext = { if (s.close) state.confirmPlace(blocks) else state.comeCloser() }, onCancel = state::cancelPlacing, onLocate = user?.let { { state.goTo(it.lat, it.lon) } }
     )
     ProposeStep.PickTarget -> PlacingStep(
         stringResource(R.string.pr_pick_title), stringResource(R.string.pr_pick_note), next = null, canGoOn = false, onNext = {}, onCancel = state::close,
@@ -110,7 +114,7 @@ internal fun placingStep(state: ProposalState, blocks: List<Block>, sending: Sen
             title = stringResource(R.string.pr_move_title, name),
             note = meters?.let { stringResource(R.string.pr_moved, it) } ?: stringResource(R.string.pr_move_note),
             next = stringResource(R.string.pr_send), canGoOn = meters != null, onNext = onSendMove, onCancel = state::close,
-            busy = sending.busy, error = sending.error
+            busy = sending.busy, error = sending.error, onLocate = user?.let { { state.goTo(it.lat, it.lon) } }
         )
     }
     is ProposeStep.TraceWall -> PlacingStep(

@@ -46,6 +46,43 @@ class WindField(private val width: Float, private val height: Float, speedKmh: D
         }
     }
 
+    /** Dos puntos fijos de la pantalla: por dónde acaban al mover el mapa se sabe cuánto se ha movido, acercado y girado. */
+    val nearX: Float = width * 0.25f
+    val nearY: Float = height * 0.25f
+    val farX: Float = width * 0.75f
+    val farY: Float = height * 0.75f
+
+    /**
+     * El mapa se ha movido: lo que estaba en ([nearX], [nearY]) y ([farX], [farY]) está ahora en [toNearX]… Las estelas van pegadas al
+     * suelo, así que se mueven, se separan y giran con él. false = no se ha movido nada que se note.
+     */
+    fun follow(toNearX: Float, toNearY: Float, toFarX: Float, toFarY: Float): Boolean {
+        val moved = max(hypot(toNearX - nearX, toNearY - nearY), hypot(toFarX - farX, toFarY - farY))
+        if (!(moved >= STILL)) return false
+        val w = farX - nearX; val h = farY - nearY
+        val toW = toFarX - toNearX; val toH = toFarY - toNearY
+        val size = w * w + h * h
+        val re = (toW * w + toH * h) / size
+        val im = (toH * w - toW * h) / size
+        val scale = hypot(re, im)
+        // Un salto a otro sitio: no hay nada que seguir.
+        if (!(scale in 0.2f..5f) || moved > 3 * max(width, height)) { for (i in 0 until count) spawn(i, anywhereInLife = true); return true }
+        for (i in 0 until count) {
+            // Al alejar, las de antes se juntan en el centro: las que sobran nacen en otro sitio.
+            if (scale < 1f && random.nextFloat() > scale * scale) { spawn(i, anywhereInLife = false); continue }
+            val px = x[i] - nearX; val py = y[i] - nearY
+            x[i] = toNearX + re * px - im * py
+            y[i] = toNearY + im * px + re * py
+            for (k in 0 until points[i]) {
+                val at = (i * TRAIL + k) * 2
+                val tx = trail[at] - nearX; val ty = trail[at + 1] - nearY
+                trail[at] = toNearX + re * tx - im * ty
+                trail[at + 1] = toNearY + im * tx + re * ty
+            }
+        }
+        return true
+    }
+
     /** Cuánto se ve la partícula: aparece y se apaga en medio segundo. */
     fun strength(i: Int): Float = max(0f, min(1f, min(life[i] / FADE, (span[i] - life[i]) / FADE)))
 
@@ -118,5 +155,6 @@ class WindField(private val width: Float, private val height: Float, speedKmh: D
         private const val SPACING = 4.5f
         private const val MARGIN = 120f
         private const val FADE = 500f
+        private const val STILL = 0.4f
     }
 }

@@ -86,7 +86,6 @@
     <string name="profile_edit">Editar perfil</string>
     <string name="profile_saved_schools">Escuelas guardadas</string>
     <string name="profile_weather_alert">Alerta de tiempo</string>
-    <string name="profile_my_contributions">Mis contribuciones</string>
     <string name="profile_follow_requests">Solicitudes</string>
 
     <!-- Chat -->
@@ -332,7 +331,6 @@
     <string name="weekend_alert_screen_v4_elige_al_menos_una_escuela">Elige al menos una escuela</string>
 
     <!-- undefined -->
-    <string name="blocks_section_photo_far">Esa foto se hizo a %1$s km de %2$s. Elige una foto tomada en esta escuela.</string>
 
     <!-- Quinta pasada: etiquetas de una sola palabra -->
     <string name="w_sun">Sol</string>

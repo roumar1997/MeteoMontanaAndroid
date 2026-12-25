@@ -94,6 +94,25 @@ class PinMapState {
     /** Lleva el punto al centro de la parte libre, sin alejar. */
     fun flyTo(lat: Double, lon: Double, minZoom: Double = 0.0) { map?.let { look(lat, lon, max(it.cameraPosition.zoom, minZoom)) } }
 
+    /** Lo que se veía antes de tocar un punto; null = no se ha ido a ninguno, o ya lo ha movido alguien. */
+    private var before: CameraPosition? = null
+    private var beforeHeld: GeoFrame? = null
+
+    /** Se ha tocado un punto: se va a él, y al cerrar su ficha se vuelve ([leave]). */
+    fun visit(lat: Double, lon: Double) {
+        if (before == null) { before = map?.cameraPosition; beforeHeld = holding }
+        flyTo(lat, lon)
+    }
+
+    /** Se ha cerrado la ficha: el mapa vuelve a donde estaba, para que no queden puntos debajo de la lista. */
+    fun leave() {
+        val back = before ?: return
+        val held = beforeHeld
+        before = null
+        val target = back.target
+        if (held != null) fit(held) else if (target != null) look(target.latitude, target.longitude, back.zoom)
+    }
+
     /** Volver a tocar la pestaña: el mapa vuelve a lo que enseña la pantalla, por lejos que se haya ido (Álvaro, 2026-12-25). */
     fun home() { asked?.let { fit(it) } }
 
@@ -127,7 +146,7 @@ class PinMapState {
     }
 
     /** El mapa ya no enseña lo que se le pidió: lo ha movido alguien. */
-    internal fun letGo() { holding = null; aim = null }
+    internal fun letGo() { holding = null; aim = null; before = null }
 
     /** A qué zoom quedaría [frame] encuadrado; null si el mapa aún no está. */
     fun zoomFor(frame: GeoFrame): Double? = map?.let { m ->
@@ -141,6 +160,7 @@ class PinMapState {
         val m = map ?: return
         holding = frame
         aim = null
+        before = null
         runCatching {
             val (l, t, r, b) = paddingPx
             val update = CameraUpdateFactory.newLatLngBounds(bounds(frame), l, t, r, b)

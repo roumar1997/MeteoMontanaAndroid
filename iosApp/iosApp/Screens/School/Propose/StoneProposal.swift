@@ -2,14 +2,14 @@ import CoreLocation
 import Foundation
 import Shared
 
-/// Una piedra nueva, por orden: la foto, dónde está (lo dice la foto o se señala en el mapa), si no será una de las que ya hay y, por
+/// Una piedra nueva, por orden: la foto, dónde está (se confirma siempre en el mapa, aunque lo diga la foto), si no será una de las que ya hay y, por
 /// último, rellenarla. No abre nada: dice qué toca. Gemelo de la parte de piedras de `ProposalState.kt`.
 @MainActor
 final class StoneProposal: ObservableObject {
     enum Next {
         case photo, photos, form
         /// Señalar el sitio en el mapa; `at` = por dónde empezar.
-        case placeByHand(at: CLLocationCoordinate2D?)
+        case placeByHand(at: CLLocationCoordinate2D?, photo: SchoolPlacing.PhotoPlace?)
         case same(CLLocationCoordinate2D, [Block])
     }
 
@@ -22,7 +22,6 @@ final class StoneProposal: ObservableObject {
     /// Fotos elegidas en una hoja que se cerró: todavía no caben en un borrador.
     private var kept: [StoneShot] = []
     private var place: CLLocationCoordinate2D?
-    private var placedByPhoto = false
     /// Ya se ha mirado si hay otra piedra ahí mismo.
     private var asked = false
     private var sectorId: String?
@@ -35,17 +34,17 @@ final class StoneProposal: ObservableObject {
     }
 
     /// «Piedra»: con las fotos de una hoja que se cerró, si las hay.
-    func start(blocks: [Block]) -> Next {
+    func start() -> Next {
         let chosen = kept
         restart()
         shots = chosen
-        return chosen.isEmpty ? .photo : placeThenPhotos(blocks)
+        return chosen.isEmpty ? .photo : placeThenPhotos
     }
 
     /// Se llega con la foto ya hecha.
-    func start(with shot: StoneShot, blocks: [Block]) -> Next {
+    func start(with shot: StoneShot) -> Next {
         restart()
-        return add(shot, blocks: blocks)
+        return add(shot)
     }
 
     /// «Otra piedra aquí al lado».
@@ -57,23 +56,19 @@ final class StoneProposal: ObservableObject {
     }
 
     /// Una foto más. Con el sitio ya sabido, se pregunta si empezar con las líneas o añadir otra.
-    func add(_ shot: StoneShot, blocks: [Block]) -> Next {
+    func add(_ shot: StoneShot) -> Next {
         shots.append(shot)
-        return placeThenPhotos(blocks)
+        return placeThenPhotos
     }
 
     func remove(_ index: Int) {
-        guard shots.indices.contains(index) else { return }
-        shots.remove(at: index)
-        // El sitio lo había dicho una foto que ya no está.
-        if shots.isEmpty, placedByPhoto { place = nil; placedByPhoto = false; asked = false }
+        if shots.indices.contains(index) { shots.remove(at: index) }
     }
 
-    func withoutPhoto(blocks: [Block]) -> Next { place == nil ? byHand : fill() }
+    func withoutPhoto() -> Next { place == nil ? byHand : fill() }
 
     /// El sitio, señalado en el mapa. Con la piedra a medio escribir ya se ha contestado que es otra: solo se mueve.
     func placed(_ at: CLLocationCoordinate2D, blocks: [Block]) -> Next {
-        placedByPhoto = false
         guard let editor else { return settle(at, blocks) }
         place = at
         editor.place = at
@@ -110,7 +105,7 @@ final class StoneProposal: ObservableObject {
     func close(keepingPhotos: Bool = false) {
         if keepingPhotos { kept = shots }
         shots = []
-        place = nil; placedByPhoto = false; asked = false; sectorId = nil
+        place = nil; asked = false; sectorId = nil
     }
 
     func drop(_ gone: StoneEditor?) { if editor === gone { editor = nil } }
@@ -120,14 +115,13 @@ final class StoneProposal: ObservableObject {
         kept = []; editor = nil; lastStone = nil
     }
 
-    private var byHand: Next { .placeByHand(at: lastStone) }
-
-    private func placeThenPhotos(_ blocks: [Block]) -> Next {
-        if place != nil { return .photos }
-        guard let taken = shots.lazy.compactMap(\.at).first else { return byHand }
-        placedByPhoto = true
-        return settle(taken, blocks)
+    private var byHand: Next {
+        let taken = shots.lazy.compactMap(\.at).first
+        let photo: SchoolPlacing.PhotoPlace? = shots.isEmpty ? nil : taken != nil ? .here : shots.lazy.compactMap(\.farKm).first.map { .far(km: $0) } ?? .unknown
+        return .placeByHand(at: taken ?? lastStone, photo: photo)
     }
+
+    private var placeThenPhotos: Next { place == nil ? byHand : .photos }
 
     /// Ya se sabe dónde está: su sector, si es una de las que hay y, si no, a las fotos.
     private func settle(_ at: CLLocationCoordinate2D, _ blocks: [Block]) -> Next {

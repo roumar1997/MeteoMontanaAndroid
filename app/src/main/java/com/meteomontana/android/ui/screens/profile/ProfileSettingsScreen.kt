@@ -61,7 +61,7 @@ internal fun ProfileSettingsScreen(onBack: () -> Unit, go: (Destination) -> Unit
         MenuCard {
             MenuRow(CumbreIcons.Download, stringResource(R.string.profile_saved_schools), { go(Destination.SavedSchools) })
             MenuLine()
-            MenuRow(CumbreIcons.Pin, stringResource(R.string.profile_my_contributions), { go(Destination.MySubmissions) })
+            MenuRow(CumbreIcons.Pin, stringResource(R.string.sb_my_proposals), { go(Destination.MySubmissions) })
             if (state.isPrivate) {
                 MenuLine()
                 MenuRow(CumbreIcons.PersonAdd, stringResource(R.string.profile_follow_requests), { go(Destination.FollowRequests) })

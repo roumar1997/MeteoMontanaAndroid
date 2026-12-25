@@ -211,10 +211,10 @@ struct SchoolListView: View {
     private func onPin(_ id: String) {
         searching = false
         selected = id
-        if let pin = tabContent.pins.first(where: { $0.id == id }) { map.flyTo(lat: pin.lat, lon: pin.lon) }
+        if let pin = tabContent.pins.first(where: { $0.id == id }) { map.visit(lat: pin.lat, lon: pin.lon) }
     }
 
-    private func closePin() { selected = nil }
+    private func closePin() { selected = nil; map.leave() }
 
     private func openSchool(_ id: String, start: SchoolStart? = nil) {
         guard let s = vm.schools.first(where: { $0.id == id }) ?? vm.filtered.first(where: { $0.id == id }) else { return }

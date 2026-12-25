@@ -18,6 +18,9 @@ final class SchoolPlacing: ObservableObject {
         var direct = false
     }
 
+    /// Qué dice la foto de dónde está la piedra.
+    enum PhotoPlace: Equatable { case unknown, here, far(km: Int) }
+
     enum Step {
         case none
         case place(Kind)
@@ -41,8 +44,8 @@ final class SchoolPlacing: ObservableObject {
     @Published private(set) var pin: CLLocationCoordinate2D?
     /// Se ve lo bastante cerca como para afinar.
     @Published private(set) var close = true
-    /// Hay foto, pero no dice dónde se hizo.
-    @Published private(set) var unknownPlace = false
+    /// nil = no hay foto o solo se está cambiando el sitio.
+    @Published private(set) var photo: PhotoPlace?
     @Published private(set) var aim: Aim?
     @Published var busy = false
     @Published var error: String?
@@ -72,12 +75,12 @@ final class SchoolPlacing: ObservableObject {
         return nil
     }
 
-    /// `at` = por dónde empezar a buscar. `photo` = hay foto, pero no dice el sitio.
-    func start(_ kind: Kind, at: CLLocationCoordinate2D? = nil, photo: Bool = false) {
+    /// `at` = por dónde empezar a buscar. `photo` = lo que dice la foto, si la hay.
+    func start(_ kind: Kind, at: CLLocationCoordinate2D? = nil, photo: PhotoPlace? = nil) {
         reset()
         open = true
         step = .place(kind)
-        unknownPlace = photo
+        self.photo = photo
         if let at { pin = at; aim(at) }
     }
 
@@ -120,6 +123,9 @@ final class SchoolPlacing: ObservableObject {
         aim(at)
     }
 
+    /// Lleva la punta a un sitio, de cerca.
+    func goTo(_ at: CLLocationCoordinate2D) { if pinned, !busy { aim(at) } }
+
     /// Tocar un sitio lo lleva bajo la punta.
     func tapMap(_ at: CLLocationCoordinate2D) {
         guard pinned, !busy else { return }
@@ -150,7 +156,7 @@ final class SchoolPlacing: ObservableObject {
     }
 
     private func reset() {
-        step = .none; pin = nil; close = true; unknownPlace = false; aim = nil; travelling = false; busy = false; error = nil
+        step = .none; pin = nil; close = true; photo = nil; aim = nil; travelling = false; busy = false; error = nil
     }
 }
 
@@ -169,14 +175,23 @@ extension Block {
 /// Lo que ocupa el sitio de las barras mientras se señala algo: qué hay que hacer, y seguir o dejarlo.
 struct PlacingBar: View {
     @ObservedObject var placing: SchoolPlacing
+    let school: School
+    /// Dónde está la persona, para llevar la punta ahí.
+    let user: CLLocationCoordinate2D?
     let onCancel: () -> Void
     let onNext: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(Cumbre.serif(17, .bold)).foregroundStyle(Cumbre.ink).fixedSize(horizontal: false, vertical: true)
-            Text(placing.error ?? note).font(.system(size: 13.5)).foregroundStyle(placing.error == nil ? Cumbre.ink2 : Cumbre.bad)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(Cumbre.serif(17, .bold)).foregroundStyle(Cumbre.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(placing.error ?? note).font(.system(size: 13.5)).foregroundStyle(placing.error == nil ? Cumbre.ink2 : Cumbre.bad)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if placing.pinned, let user { FloatingHeaderIcon(icon: "location", label: L("fl_my_location")) { placing.goTo(user) }.frame(width: 44) }
+            }
             if case .pickTarget = placing.step {
                 WideButton(L("pr_pick_school"), look: .soft, icon: "pencil") { placing.onPick?(nil) }
             }
@@ -211,7 +226,12 @@ struct PlacingBar: View {
         case .none: return ""
         case .place:
             if !placing.close { return L("pr_zoom_in") }
-            return L(placing.unknownPlace ? "pp_place_photo_unknown" : "pr_place_note")
+            switch placing.photo {
+            case nil: return L("pr_place_note")
+            case .here: return L("pp_place_photo_here")
+            case .unknown: return L("pp_place_photo_unknown")
+            case .far(let km): return L("pp_place_photo_far", String(km), school.name)
+            }
         case .pickTarget: return L("pr_pick_note")
         case .move(let t):
             guard let to = placing.pin else { return L("pr_move_note") }

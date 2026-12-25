@@ -36,6 +36,7 @@ struct ProposeChooseSheet: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 OptionCard(icon: "pencil", title: L("pr_correct"), detail: L("pr_correct_note")) { onPick(.correct) }
+                OptionCard(icon: "list.bullet", title: L("sb_my_proposals"), detail: L("pp_mine_note")) { onPick(.mine) }
             }
             .padding(.top, 10)
         }
@@ -61,7 +62,7 @@ extension StoneDraftStore.Summary {
     }
 }
 
-enum ProposeChoice { case resume(id: String), stone, parking, sector, correct }
+enum ProposeChoice { case resume(id: String), stone, parking, sector, correct, mine }
 
 /// La foto, lo primero: coloca la piedra y encima se dibujan sus líneas. También se puede sin ella.
 struct StonePhotoSheet: View {

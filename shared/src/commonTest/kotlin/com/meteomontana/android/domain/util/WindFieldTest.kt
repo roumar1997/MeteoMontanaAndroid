@@ -38,6 +38,38 @@ class WindFieldTest {
         assertTrue(WindField(1f, 1f, 50.0).count > WindField(1f, 1f, 10.0).count)
     }
 
+    private fun grown() = WindField(400f, 800f, 20.0).also { f -> repeat(40) { n -> f.step(33f, 0.0, n * 33.0) } }
+    private fun WindField.trails() = (0 until count).map { i -> (0 until size(i)).map { trailX(i, it) to trailY(i, it) } }
+
+    @Test fun moving_the_map_moves_every_trail_with_the_ground() {
+        val f = grown()
+        val before = f.trails()
+        assertTrue(f.follow(f.nearX + 30f, f.nearY - 12f, f.farX + 30f, f.farY - 12f))
+        before.flatten().zip(f.trails().flatten()).forEach { (old, now) ->
+            assertEquals(old.first + 30f, now.first, 0.01f)
+            assertEquals(old.second - 12f, now.second, 0.01f)
+        }
+    }
+
+    @Test fun zooming_in_spreads_them_from_the_middle_of_the_screen() {
+        val f = grown()
+        val before = f.trails()
+        // Al doble y sin mover el centro (200, 400).
+        assertTrue(f.follow(0f, 0f, 400f, 800f))
+        before.flatten().zip(f.trails().flatten()).forEach { (old, now) ->
+            assertEquals((old.first - 200f) * 2 + 200f, now.first, 0.05f)
+            assertEquals((old.second - 400f) * 2 + 400f, now.second, 0.05f)
+        }
+    }
+
+    @Test fun a_still_map_and_a_broken_projection_change_nothing() {
+        val f = grown()
+        val before = f.trails()
+        assertTrue(!f.follow(f.nearX + 0.1f, f.nearY, f.farX + 0.1f, f.farY))
+        assertTrue(!f.follow(Float.NaN, 0f, Float.NaN, 0f))
+        assertEquals(before, f.trails())
+    }
+
     @Test
     fun segments_come_grouped_by_shade_and_fill_exactly_what_they_say() {
         val field = WindField(390f, 800f, 25.0)

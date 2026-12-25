@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Proponer sin perder nada: guardar a medias, esperar conexión y «Mis propuestas». -->
 <resources>
+    <string name="pp_place_photo_here">La foto se hizo aquí. Si la piedra no está justo debajo de la punta, mueve el mapa.</string>
+    <string name="pp_place_photo_far">La foto se hizo a %1$s km de %2$s. Mueve el mapa hasta dejar la punta encima de la piedra.</string>
+    <string name="pp_mine_note">Lo que has enviado y lo que dejaste a medias.</string>
     <string name="pp_saved">Guardada en Mis propuestas</string>
     <string name="pp_not_saved_photo">No se han podido guardar las fotos. Mira si queda sitio en el móvil o si la foto sigue en la galería.</string>
     <string name="pp_not_saved">No se ha podido guardar. Mira si queda sitio en el móvil.</string>

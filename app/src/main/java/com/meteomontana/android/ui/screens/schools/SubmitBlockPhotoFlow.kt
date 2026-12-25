@@ -22,7 +22,7 @@ import com.meteomontana.android.ui.components.rememberSelectorDeFoto
 import com.meteomontana.android.ui.screens.meetups.SchoolPickerSheet
 
 /** Una foto que no dice dónde se hizo (WhatsApp borra ese dato), o que cae lejos de todas las escuelas. */
-private class PhotoWithoutSchool(val uri: Uri, val aspect: String?)
+private class PhotoWithoutSchool(val uri: Uri, val where: PhotoLocation?, val aspect: String?)
 
 /**
  * «Piedra desde una foto»: la cámara guarda dónde se hizo, y con eso se sabe la escuela sin buscarla. Si la foto no lo dice,
@@ -43,7 +43,7 @@ fun SubmitBlockPhotoFlow(schools: List<School>, near: UserLocation?, seedStore: 
     fun use(uri: Uri, where: PhotoLocation?) {
         val aspect = PhotoPlacement.aspectFromCameraDirection(where?.cameraDegrees)
         val found = where?.let { PhotoPlacement.schoolFor(it.lat, it.lon, schools) } as? PhotoPlacement.Result.Found
-        if (found != null) open(found.school.id, uri, where, aspect) else lost = PhotoWithoutSchool(uri, aspect)
+        if (found != null) open(found.school.id, uri, where, aspect) else lost = PhotoWithoutSchool(uri, where, aspect)
     }
 
     val pick = rememberSelectorDeFoto(onError = { unreadable = true }) { uri -> if (uri == null) onDismiss() else use(uri, readPhotoLocation(context, uri)) }
@@ -59,7 +59,7 @@ fun SubmitBlockPhotoFlow(schools: List<School>, near: UserLocation?, seedStore: 
         }
         SchoolPickerSheet(
             results = remember(query, sorted) { SchoolFilterEngine.filterByQuery(sorted, query) }, onQuery = { query = it },
-            onPick = { open(it.id, photo.uri, null, photo.aspect) }, onDismiss = onDismiss,
+            onPick = { open(it.id, photo.uri, photo.where, photo.aspect) }, onDismiss = onDismiss,
             title = stringResource(R.string.pr_which_school), note = stringResource(R.string.pr_which_school_note)
         )
     }

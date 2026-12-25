@@ -121,7 +121,7 @@ struct SchoolDetailView: View {
         ZStack {
             SchoolMapCanvas(school: school, blocks: shown, state: map, placing: placing, user: user, heading: compass.heading, allBlocks: data.blocks)
             if windOn, tab == .map, !placing.onMap, let now = vm.forecast?.current, let from = now.windDirection?.intValue {
-                WindStreaks(fromDegrees: from, speedKmh: now.windSpeed, mapBearing: map.bearing, paused: sheet != nil).allowsHitTesting(false)
+                WindStreaks(fromDegrees: from, speedKmh: now.windSpeed, map: { [weak map] in map?.map }, paused: sheet != nil).allowsHitTesting(false)
             }
             if !map.painted, !waitedForMap {
                 Rectangle().fill(Cumbre.paper).shimmer().allowsHitTesting(false).transition(.opacity)
@@ -182,7 +182,7 @@ struct SchoolDetailView: View {
         VStack(spacing: Floating.gap) {
             Spacer(minLength: 0)
             if placing.onMap {
-                PlacingBar(placing: placing, onCancel: cancelPlacing, onNext: placingNext)
+                PlacingBar(placing: placing, school: school, user: user, onCancel: cancelPlacing, onNext: placingNext)
             } else {
                 VStack(spacing: Floating.gap) {
                     if let stone = map.pointed {
@@ -351,7 +351,7 @@ struct SchoolDetailView: View {
         switch start {
         case .photo(let shot):
             pendingStart = nil
-            whenArrived { select(.map); go(stone.start(with: shot, blocks: data.blocks)) }
+            whenArrived { select(.map); go(stone.start(with: shot.seen(from: school))) }
         case .draft(let key) where key.isEdit:
             guard let block = data.blocks.first(where: { $0.id == key.id }), !waiting || !block.lines.isEmpty else {
                 if !waiting { pendingStart = nil; ErrorPresenter.shared.show(L("esc_stone_gone")) }

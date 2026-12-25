@@ -150,11 +150,11 @@ class LineSketchTest {
         val off = sketch(emptyList(), line).apply { joins = false }
         off.drag(*beside.toTypedArray())
         assertEquals(beside, off.current)
-        assertTrue(off.joined.isEmpty())
+        assertTrue(off.joints.isEmpty())
         val on = sketch(emptyList(), line)
         on.drag(*beside.toTypedArray())
         assertEquals(line, on.current)
-        assertEquals(setOf(0, 1, 2), on.joined)
+        assertTrue(on.joints.isEmpty(), "van juntas de punta a punta: no hay donde marcar")
     }
 
     @Test fun `a mitad de un trazo nada cambia de sitio`() {

@@ -200,23 +200,24 @@ private struct DrawingPhoto: View {
             let width: CGFloat = i == drawing.selected ? 8 : 5
             return TopoVia(number: number(i), grade: line.grade, startType: line.startType, points: drawing.lines[i], lineWidth: width)
         }
-        let points = handles(on: size)
-        return TopoScene(vias: vias, dots: points.map(\.at), joined: Set(points.indices.filter { points[$0].joined }),
+        let line = drawing.current
+        let joints = drawing.joints.filter(line.indices.contains).map { i in TopoJoint(at: line[i], end: line.count > 1 && (i == 0 || i == line.count - 1)) }
+        return TopoScene(vias: vias, dots: dots(on: size), joints: joints,
                          liveIndex: shown.firstIndex(of: drawing.selected), style: { z in TopoStyle.editor(lineWidth: 5 * z) })
     }
 
     /// Los puntos que se pueden agarrar. Las líneas antiguas traen cientos: pintados todos, tapan la línea.
-    private func handles(on size: CGSize) -> [(at: CGPoint, joined: Bool)] {
-        let joined = drawing.joined
-        var out: [(at: CGPoint, joined: Bool)] = []
+    private func dots(on size: CGSize) -> [CGPoint] {
+        let joints = drawing.joints
+        var out: [CGPoint] = []
         var last: CGPoint?
         let ends = drawing.current.count > 1 ? [0, drawing.current.count - 1] : []
         for (i, p) in drawing.current.enumerated() {
-            // El principio y el final ya llevan su marca, que se arrastra igual.
-            if ends.contains(i) { last = p; continue }
-            if !joined.contains(i), let last, hypot((p.x - last.x) * size.width, (p.y - last.y) * size.height) < 18 { continue }
+            // El principio y el final ya llevan su marca, que se arrastra igual; donde se une a otra, uno grande.
+            if ends.contains(i) || joints.contains(i) { last = p; continue }
+            if let last, hypot((p.x - last.x) * size.width, (p.y - last.y) * size.height) < 18 { continue }
             last = p
-            out.append((p, joined.contains(i)))
+            out.append(p)
         }
         return out
     }

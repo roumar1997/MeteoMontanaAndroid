@@ -158,7 +158,6 @@
 "blocks_no_sector" = "No sector";
 "blocks_none_drawn" = "This school has no drawn climbs yet.";
 "blocks_none_match" = "No climb matches those filters.";
-"blocks_section_photo_far" = "That photo was taken %1$@ km from %2$@. Pick a photo taken at this school.";
 "cal_days_letter_mon_0" = "M";
 "cal_days_letter_mon_1" = "T";
 "cal_days_letter_mon_2" = "W";
@@ -1455,6 +1454,7 @@
 "pp_failed_unreadable" = "What was saved can't be read.";
 "pp_half" = "Unfinished";
 "pp_line_name" = "Give it a name";
+"pp_mine_note" = "What you’ve sent and what you left unfinished.";
 "pp_more" = "Sector, aspect and shape";
 "pp_more_edit" = "What it is and its shape";
 "pp_moved" = "Moved %1$@ m";
@@ -1466,6 +1466,8 @@
 "pp_open_failed" = "Could not open it. Try again.";
 "pp_photos_one" = "%1$@ photo";
 "pp_photos_other" = "%1$@ photos";
+"pp_place_photo_far" = "The photo was taken %1$@ km from %2$@. Move the map until the tip is on the boulder.";
+"pp_place_photo_here" = "The photo was taken here. If the boulder isn’t right under the tip, move the map.";
 "pp_place_photo_unknown" = "The photo doesn't say where it was taken. Move the map until the tip is over the boulder.";
 "pp_queued_note" = "It will be sent on its own as soon as you have signal. Until then it is in My proposals.";
 "pp_rejected" = "The server did not accept it. Check it and try again: nothing has been lost.";
@@ -1658,7 +1660,6 @@
 "processionary_info_sheet_v2_son_las_orugas_del_pino" = "These are pine processionary caterpillars, active mostly in winter and spring. Their hairs are urticant: they cause itching and allergy in people, but can be very serious for dogs — if a dog touches or licks them, its tongue can swell and even necrotize, sometimes requiring amputation to save it. Keep your dog away from the nests (white bags on branches) and from caterpillars on the ground.";
 "profile_edit" = "Edit profile";
 "profile_follow_requests" = "Requests";
-"profile_my_contributions" = "My contributions";
 "profile_photo_change" = "Change photo";
 "profile_photo_error_body" = "Check your connection and try again.";
 "profile_photo_error_title" = "Couldn't change the photo";

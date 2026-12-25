@@ -43,7 +43,7 @@ struct LinesRows: View {
         let query = explore.query.trimmingCharacters(in: .whitespaces)
         return MessageCard(title: query.isEmpty ? L("fl_lines_none") : L("fl_lines_none_query", query), action: L("fl_filters_clear")) {
             explore.query = ""
-            vm.clearFilters()
+            vm.resetFilters()
             explore.clearAll()
         }
     }

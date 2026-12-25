@@ -23,28 +23,37 @@ final class StoneProposalTests: XCTestCase {
         }
     }
 
-    func testAPhotoThatKnowsItsPlaceGoesStraightToTheLines() {
+    func testAPhotoThatKnowsItsPlaceIsConfirmedOnTheMap() {
         let p = proposal()
-        XCTAssertEqual(name(p.start(blocks: [])), "photo")
-        XCTAssertEqual(name(p.add(StoneShot(image: photo(), at: here), blocks: [])), "photos")
+        XCTAssertEqual(name(p.start()), "photo")
+        guard case .placeByHand(let at, let place) = p.add(StoneShot(image: photo(), at: here)) else { return XCTFail("tenía que ir al mapa") }
+        XCTAssertEqual(at?.latitude, here.latitude)
+        XCTAssertEqual(place, .here)
+        XCTAssertEqual(name(p.placed(here, blocks: [])), "photos")
         XCTAssertEqual(name(p.withPhotos(blocks: [])), "form")
         XCTAssertEqual(p.editor?.place.latitude, here.latitude)
         XCTAssertEqual(p.editor?.faces.count, 1)
     }
 
+    func testAPhotoFromFarAwayIsPlacedByHand() {
+        guard case .placeByHand(let at, let place) = proposal().start(with: StoneShot(image: photo(), farKm: 25)) else { return XCTFail("tenía que ir al mapa") }
+        XCTAssertNil(at)
+        XCTAssertEqual(place, .far(km: 25))
+    }
+
     func testWithoutPlaceTheMapComesFirstAndOnlyOnce() {
         let p = proposal()
-        XCTAssertEqual(name(p.start(with: StoneShot(image: photo()), blocks: [])), "place")
+        XCTAssertEqual(name(p.start(with: StoneShot(image: photo()))), "place")
         XCTAssertEqual(name(p.placed(here, blocks: [])), "photos")
-        XCTAssertEqual(name(p.add(StoneShot(image: photo()), blocks: [])), "photos")
+        XCTAssertEqual(name(p.add(StoneShot(image: photo()))), "photos")
         XCTAssertEqual(name(p.withPhotos(blocks: [])), "form")
         XCTAssertEqual(p.editor?.faces.count, 2)
     }
 
     func testChangingThePlaceKeepsWhatIsWritten() {
         let p = proposal()
-        _ = p.start(blocks: [])
-        XCTAssertEqual(name(p.withoutPhoto(blocks: [])), "place")
+        _ = p.start()
+        XCTAssertEqual(name(p.withoutPhoto()), "place")
         XCTAssertEqual(name(p.placed(here, blocks: [])), "form")
         let stone = p.editor
         stone?.faces[0].blocks[0].name = "Escrita"
@@ -55,21 +64,21 @@ final class StoneProposalTests: XCTestCase {
 
     func testClosingThePhotosKeepsThemForNextTime() {
         let p = proposal()
-        _ = p.start(with: StoneShot(image: photo(), at: here), blocks: [])
+        _ = p.start(with: StoneShot(image: photo(), at: here))
         p.close(keepingPhotos: true)
         XCTAssertTrue(p.shots.isEmpty)
-        XCTAssertEqual(name(p.start(blocks: [])), "photos")
+        XCTAssertEqual(name(p.start()), "place")
         p.remove(0)
-        XCTAssertEqual(name(p.withoutPhoto(blocks: [])), "place", "el sitio lo había dicho la foto que ya no está")
+        XCTAssertEqual(name(p.withoutPhoto()), "place")
     }
 
     func testTheNextStoneStartsBesideTheLastOne() {
         let p = proposal()
-        _ = p.start(blocks: [])
+        _ = p.start()
         _ = p.placed(here, blocks: [])
         p.sent()
         XCTAssertEqual(name(p.another()), "photo")
-        guard case .placeByHand(let at) = p.withoutPhoto(blocks: []) else { return XCTFail("tenía que ir al mapa") }
+        guard case .placeByHand(let at, _) = p.withoutPhoto() else { return XCTFail("tenía que ir al mapa") }
         XCTAssertEqual(at?.latitude, here.latitude)
     }
 }

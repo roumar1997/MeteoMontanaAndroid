@@ -76,6 +76,22 @@ final class PinMapState: ObservableObject {
         look(at: CLLocationCoordinate2D(latitude: lat, longitude: lon), zoom: max(map.zoomLevel, minZoom))
     }
 
+    /// Lo que se veía antes de tocar un punto; nil = no se ha ido a ninguno, o ya lo ha movido alguien.
+    fileprivate var before: (held: GeoFrame?, at: CLLocationCoordinate2D, zoom: Double)?
+
+    /// Se ha tocado un punto: se va a él, y al cerrar su ficha se vuelve (`leave`).
+    func visit(lat: Double, lon: Double) {
+        if before == nil, let now = aim ?? middle() { before = (holding, now.at, now.zoom) }
+        flyTo(lat: lat, lon: lon)
+    }
+
+    /// Se ha cerrado la ficha: el mapa vuelve a donde estaba, para que no queden puntos debajo de la lista.
+    func leave() {
+        guard let back = before else { return }
+        before = nil
+        if let held = back.held { fit(held) } else { look(at: back.at, zoom: back.zoom) }
+    }
+
     /// Volver a tocar la pestaña: el mapa vuelve a lo que enseña la pantalla, por lejos que se haya ido (Álvaro, 2026-12-25).
     func home() { if let asked { fit(asked) } }
 
@@ -133,6 +149,7 @@ final class PinMapState: ObservableObject {
             aim = (.init(latitude: (frame.south + frame.north) / 2, longitude: camera.center.lon), camera.zoom)
         } else { flyTo(lat: frame.south, lon: frame.west, minZoom: 9) }
         holding = frame
+        before = nil
         return true
     }
 }
@@ -385,6 +402,7 @@ final class PinMapCoordinator: NSObject, MLNMapViewDelegate {
         if !reason.isDisjoint(with: [.gesturePan, .gesturePinch, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom]) {
             state.holding = nil
             state.aim = nil
+            state.before = nil
             byHand = true
         }
     }

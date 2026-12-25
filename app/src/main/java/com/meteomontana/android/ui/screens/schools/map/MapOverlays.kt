@@ -36,5 +36,5 @@ internal fun MapOverlays(state: SchoolMapState, wind: Current?) {
         return
     }
     val from = wind?.windDirection ?: return
-    MapWindStreaks(from, wind.windSpeed) { state.map?.cameraPosition?.bearing?.toFloat() ?: 0f }
+    MapWindStreaks(from, wind.windSpeed) { state.map }
 }

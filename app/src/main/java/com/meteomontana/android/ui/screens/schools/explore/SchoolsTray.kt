@@ -78,6 +78,7 @@ internal fun SchoolsTray(
 ) {
     val context = LocalContext.current
     val painter = remember(context) { SchoolsPinPainter(context) }
+    LaunchedEffect(content.pinCard == null) { if (content.pinCard == null) map.leave() }
     // Al escribir, el mapa se pliega: si no, el teclado tapa lo que se encuentra.
     LaunchedEffect(search.query.isNotBlank()) { if (search.query.isNotBlank()) tray.collapse() }
     MapTrayScaffold(
@@ -86,7 +87,7 @@ internal fun SchoolsTray(
         map = { insets ->
             PinMap(
                 content.pins, painter, map, modifier = Modifier.fillMaxSize(),
-                onSelect = { id -> onPin(id); content.pins.find { it.id == id }?.let { map.flyTo(it.lat, it.lon) } }, onTapEmpty = { onPin(null) },
+                onSelect = { id -> onPin(id); content.pins.find { it.id == id }?.let { map.visit(it.lat, it.lon) } }, onTapEmpty = { onPin(null) },
                 userLat = location?.lat, userLon = location?.lon,
                 frame = content.frame.takeIf { tray.measured }, frameKey = content.frameKey,
                 padding = PinMapPadding(insets.top, insets.bottom), clustered = content.clustered

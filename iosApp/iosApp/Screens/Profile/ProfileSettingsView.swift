@@ -49,7 +49,7 @@ struct ProfileSettingsView: View {
             MenuCard {
                 MenuRow(icon: "arrow.down.circle", label: L("profile_saved_schools")) { page = .saved }
                 RowRule()
-                MenuRow(icon: "mappin.and.ellipse", label: L("profile_my_contributions")) { page = .contributions }
+                MenuRow(icon: "mappin.and.ellipse", label: L("sb_my_proposals")) { page = .contributions }
                 if me.profile?.isPublic == false {
                     RowRule()
                     MenuRow(icon: "person.badge.plus", label: L("profile_follow_requests")) { page = .requests }

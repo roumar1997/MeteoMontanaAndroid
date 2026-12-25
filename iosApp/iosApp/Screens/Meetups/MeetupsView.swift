@@ -51,8 +51,8 @@ struct MeetupsView: View {
                    frame: tray.measured ? trayFrame(places.map { GeoSpot(lat: $0.spot.lat, lon: $0.spot.lon) }, lat: vm.me?.lat, lon: vm.me?.lon) : nil,
                    frameKey: "\(vm.me != nil)|\(places.map(\.id).sorted())", padding: PinMapPadding(top: insets.top, bottom: insets.bottom), onSelect: { id in
                 selected = id
-                if let p = places.first(where: { $0.id == id }) { map.flyTo(lat: p.spot.lat, lon: p.spot.lon) }
-            }, onTapEmpty: { selected = nil })
+                if let p = places.first(where: { $0.id == id }) { map.visit(lat: p.spot.lat, lon: p.spot.lon) }
+            }, onTapEmpty: { selected = nil; map.leave() })
         } mapControls: { collapsed in
             TrayMapControls(tray: tray, map: map, lat: vm.me?.lat, lon: vm.me?.lon, collapsed: collapsed) { Task { await vm.refreshLocation() } }
         } header: {
@@ -95,7 +95,7 @@ struct MeetupsView: View {
             ?? PinCardAction(label: L("tc_in_list")) { showInList(p) }
         return AnyView(PinCard(title: first.placeName ?? first.schoolName ?? first.name,
                                detail: "\(LP("fl_meetups", p.meetups.count)) · \(MeetupDays.label(firstDay(first)))",
-                               lat: p.spot.lat, lon: p.spot.lon, open: open, onClose: { selected = nil }) {
+                               lat: p.spot.lat, lon: p.spot.lon, open: open, onClose: { selected = nil; map.leave() }) {
             PinCardIcon(image: p.isGym ? Image("gym_ic_gym") : Image(systemName: "person.3.fill"), tint: p.isGym ? rainBlue : Cumbre.terra)
         })
     }

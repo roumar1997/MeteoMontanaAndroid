@@ -26,6 +26,12 @@ import Shared
 /// dueño de los datos sigue siendo quien llama: le pregunta, en cada punto,
 /// "¿cómo queda la vía ahora?" y pinta lo que le responda.
 
+/// Donde la línea que se edita se une a otra o la deja. `end` = en una punta, que ya lleva su marca.
+struct TopoJoint {
+    let at: CGPoint
+    let end: Bool
+}
+
 /// Lo que hay que pintar. Sin SwiftUI: son datos, no vistas.
 struct TopoScene {
     /// Vías difuminadas al fondo (la versión vieja de la que se corrige).
@@ -33,8 +39,7 @@ struct TopoScene {
     var vias: [TopoVia] = []
     /// Vértices agarrables de la vía en edición.
     var dots: [CGPoint] = []
-    /// Cuáles de esos vértices han quedado UNIDOS a otra vía (anillo blanco).
-    var joined: Set<Int> = []
+    var joints: [TopoJoint] = []
     /// Índice, dentro de `vias`, de la que se está trazando ahora. Es la que se
     /// repinta desde el trazo vivo del lienzo.
     var liveIndex: Int? = nil
@@ -297,19 +302,26 @@ final class TopoCanvasUIView: UIView, UIGestureRecognizerDelegate {
         // arrastre son cientos y lo único que se vería es una fila de puntitos
         // blancos encima de la línea.
         if !dibujando {
-            for (i, p) in scene.dots.enumerated() {
-                let c = CGPoint(x: p.x * bounds.width, y: p.y * bounds.height)
-                target.fillCircle(c, radius: 5 * z, color: .white)
-                if scene.joined.contains(i) {
-                    // Unido a otra vía: anillo blanco alrededor.
-                    ctx.setStrokeColor(UIColor.white.cgColor)
-                    ctx.setLineWidth(2.5 * z)
-                    ctx.strokeEllipse(in: CGRect(x: c.x - 10 * z, y: c.y - 10 * z,
-                                                 width: 20 * z, height: 20 * z))
-                }
+            func place(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * bounds.width, y: p.y * bounds.height) }
+            for p in scene.dots {
+                target.fillCircle(place(p), radius: 4 * z, color: .black)
+                target.fillCircle(place(p), radius: 3 * z, color: .white)
+            }
+            for j in scene.joints {
+                if !j.end { target.fillCircle(place(j.at), radius: 5 * z, color: UIColor(Cumbre.terra)) }
+                ring(ctx, place(j.at), radius: (j.end ? 17 : 7) * z, z)
             }
         }
         ctx.restoreGState()
+    }
+
+    /// Blanco con el borde negro: se distingue sobre la roca y sobre líneas de cualquier color.
+    private func ring(_ ctx: CGContext, _ c: CGPoint, radius: CGFloat, _ z: CGFloat) {
+        for (color, width) in [(UIColor.black, 5.0), (UIColor.white, 3.0)] {
+            ctx.setStrokeColor(color.cgColor)
+            ctx.setLineWidth(width * z)
+            ctx.strokeEllipse(in: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2))
+        }
     }
 
     /// Rectángulo para que la foto LLENE el marco conservando su proporción

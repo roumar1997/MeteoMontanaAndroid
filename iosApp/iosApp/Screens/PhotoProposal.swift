@@ -12,6 +12,13 @@ struct StoneShot {
     let image: UIImage
     var at: CLLocationCoordinate2D?
     var aspect: String?
+    /// Hecha lejos de la escuela, a tantos km: vale la foto, pero no su sitio.
+    var farKm: Int?
+
+    func seen(from school: School) -> StoneShot {
+        guard let at, let km = StonePlace.shared.farKm(lat: at.latitude, lon: at.longitude, school: school) else { return self }
+        return StoneShot(image: image, aspect: aspect, farKm: km.intValue)
+    }
 }
 
 /// Cámara o galería. Es un objeto, y no estado de la pantalla, porque la cámara y la galería son UIKit y contestan tarde: escribir
@@ -191,7 +198,7 @@ struct SubmitBlockPhotoFlow: View {
 
     private func chosenSchool() {
         guard let picked, let lost else { return onDismiss() }
-        onOpenSchool(picked, StoneShot(image: lost.image, aspect: lost.aspect))
+        onOpenSchool(picked, lost)
     }
 }
 
