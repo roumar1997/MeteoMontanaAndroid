@@ -61,7 +61,7 @@ jobs:
 
       # Dummy estructural: los tests son de LÓGICA (no llaman a Firebase), pero la
       # app anfitriona llama a FirebaseApp.configure() al lanzar en el simulador,
-      # y necesita un plist con forma válida.
+      # y necesita un plist con forma válida (Firebase exige una clave de 39 letras: si no, la app se cierra al arrancar).
       - name: Write GoogleService-Info.plist (dummy)
         run: |
           sed 's/^[[:space:]]*//' > iosApp/iosApp/GoogleService-Info.plist <<'EOF'
@@ -69,7 +69,7 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
-          <key>API_KEY</key><string>AIzaSyDUMMY-DUMMY-DUMMY-DUMMY-DUMMY-DUMMY</string>
+          <key>API_KEY</key><string>A-DUMMY-KEY-FOR-CI-ONLY-NOT-A-REAL-ONE-</string>
           <key>GCM_SENDER_ID</key><string>000000000000</string>
           <key>PLIST_VERSION</key><string>1</string>
           <key>BUNDLE_ID</key><string>com.meteomontana.ios</string>

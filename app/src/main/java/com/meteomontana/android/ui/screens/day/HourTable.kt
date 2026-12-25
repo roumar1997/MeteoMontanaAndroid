@@ -46,7 +46,6 @@ import kotlin.math.roundToInt
 
 private val SUN = Color(0xFFD79A10)
 
-
 /** Anchos relativos de las columnas: así caben en un móvil estrecho y con letra grande. */
 private object Col {
     const val HOUR = 1.1f
