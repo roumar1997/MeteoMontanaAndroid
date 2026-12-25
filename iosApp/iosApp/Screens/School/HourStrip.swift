@@ -28,11 +28,11 @@ enum ForecastHours {
 
 /// Por hora: hora, icono, nota, temperatura, lluvia si la hay, viento y rachas. `compact` es la de la ficha.
 struct HourStrip: View {
-    let hours: [HourForecast]
+    let forecast: Forecast
     var compact = false
 
     var body: some View {
-        let shown = ForecastHours.ahead(hours, 16)
+        let shown = ForecastHours.ahead(forecast.hours, 16)
         // Si alguna hora trae lluvia, todas le guardan el hueco: así flechas y viento quedan a la misma altura.
         let anyRain = shown.contains { $0.precipitation > 0 }
         ScrollView(.horizontal, showsIndicators: false) {
@@ -46,7 +46,7 @@ struct HourStrip: View {
     private func cell(_ h: HourForecast, _ anyRain: Bool) -> some View {
         VStack(spacing: compact ? 2 : 6) {
             Text(String(ForecastHours.clock(h.time).prefix(2))).font(Cumbre.mono(compact ? 10 : 11)).foregroundStyle(Cumbre.ink2)
-            WmoIcon(code: Int(h.weatherCode), size: compact ? 16 : 22, tint: Cumbre.ink2)
+            SkyIcon(code: Int(h.weatherCode), night: Daylight.shared.isNightInSpain(time: h.time, lat: forecast.lat, lon: forecast.lon), size: compact ? 16 : 22)
             Text("\(h.score)").font(Cumbre.mono(11, .bold)).foregroundStyle(.white)
                 .frame(width: compact ? 28 : 30, height: compact ? 20 : 30)
                 .background(Cumbre.score(Int(h.score)), in: RoundedRectangle(cornerRadius: 6))

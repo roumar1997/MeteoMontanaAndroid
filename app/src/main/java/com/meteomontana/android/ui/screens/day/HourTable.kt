@@ -13,10 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,8 +34,8 @@ import com.meteomontana.android.domain.util.DayHours
 import com.meteomontana.android.domain.util.Daylight
 import com.meteomontana.android.domain.util.WindGuide
 import com.meteomontana.android.domain.util.hourOfDay
+import com.meteomontana.android.ui.components.SkyIcon
 import com.meteomontana.android.ui.components.WindArrow
-import com.meteomontana.android.ui.components.WmoWeatherIcon
 import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.okColor
@@ -49,8 +46,6 @@ import kotlin.math.roundToInt
 
 private val SUN = Color(0xFFD79A10)
 
-/** Hasta aquí el cielo se ve: de noche se pinta la luna. */
-private const val CLEAR_SKY_CODES = 3
 
 /** Anchos relativos de las columnas: así caben en un móvil estrecho y con letra grande. */
 private object Col {
@@ -105,7 +100,7 @@ private fun HourRow(h: HourForecast, night: Boolean, best: Boolean, flashed: Boo
     TableRow(modifier.background(back)) {
         Cell(stringResource(R.string.rt_hour_label, h.time.drop(11).take(2)), Col.HOUR, ink, weightOfText = FontWeight.SemiBold, align = TextAlign.Start)
         Box(Modifier.weight(Col.SCORE), Alignment.Center) { ScoreTag(h.score, Modifier.size(width = 34.dp, height = 27.dp)) }
-        Box(Modifier.weight(Col.SKY), Alignment.Center) { Sky(h.weatherCode, night) }
+        Box(Modifier.weight(Col.SKY), Alignment.Center) { SkyIcon(h.weatherCode, night, 20.dp, SUN) }
         Cell("${h.temperature.roundToInt()}°", Col.TEMP, ink)
         Cell(rainText(h.precipitation), Col.RAIN, if (h.precipitation >= 0.05) rainBlue() else MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.weight(Col.WIND), Arrangement.spacedBy(3.dp, Alignment.End), Alignment.CenterVertically) {
@@ -116,12 +111,6 @@ private fun HourRow(h: HourForecast, night: Boolean, best: Boolean, flashed: Boo
         val strong = gust != null && WindGuide.isStrongGust(gust)
         Cell(gust?.toString() ?: "—", Col.GUST, if (strong) MaterialTheme.colorScheme.primary else ink, weightOfText = if (strong) FontWeight.Bold else FontWeight.Normal)
     }
-}
-
-@Composable
-private fun Sky(code: Int, night: Boolean) {
-    if (night && code <= CLEAR_SKY_CODES) Icon(Icons.Outlined.DarkMode, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
-    else WmoWeatherIcon(code, size = 20.dp, tint = if (code <= CLEAR_SKY_CODES) SUN else MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

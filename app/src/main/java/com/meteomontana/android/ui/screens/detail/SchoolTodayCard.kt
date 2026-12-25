@@ -64,7 +64,7 @@ internal fun SchoolTodayCard(
             val limit = (LocalConfiguration.current.screenHeightDp * 0.46f).dp
             Column(Modifier.heightIn(max = if (stage == TodayStage.FULL) limit else limit * 1.2f).verticalScroll(rememberScrollState())) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                Box(Modifier.padding(vertical = 6.dp)) { HourlyScoreGrid(hours = forecast.hours, compact = true) }
+                Box(Modifier.padding(vertical = 6.dp)) { HourlyScoreGrid(forecast, compact = true) }
                 if (onStage != null) SectorHoursFold(sectors, current.dryRock, current.drying?.message, todayRainHours(forecast.hours))
                 AnimatedVisibility(stage == TodayStage.FULL) {
                     Column {

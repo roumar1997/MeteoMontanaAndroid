@@ -130,7 +130,7 @@ private fun Verdict(title: String, current: Current, stage: TodayStage, onStage:
 @Composable
 private fun Hours(forecast: Forecast, actions: WeatherCardActions) = Column {
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-    Box(Modifier.padding(vertical = 8.dp)) { HourlyScoreGrid(hours = forecast.hours, compact = true) }
+    Box(Modifier.padding(vertical = 8.dp)) { HourlyScoreGrid(forecast, compact = true) }
     Row(
         Modifier.padding(horizontal = SIDE).padding(bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface)
             .clickable(role = Role.Button) { actions.onDay(0) }.heightIn(min = 42.dp).padding(horizontal = 12.dp, vertical = 8.dp),

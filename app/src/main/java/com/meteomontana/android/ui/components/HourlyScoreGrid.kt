@@ -23,7 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.meteomontana.android.domain.model.Forecast
 import com.meteomontana.android.domain.model.HourForecast
+import com.meteomontana.android.domain.util.Daylight
 import com.meteomontana.android.domain.util.fromNow
 import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Rain
@@ -36,12 +38,12 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun HourlyScoreGrid(
-    hours: List<HourForecast>,
+    forecast: Forecast,
     modifier: Modifier = Modifier,
     hoursAhead: Int = 16,
     compact: Boolean = false
 ) {
-    val take = hours.fromNow(hoursAhead)
+    val take = forecast.hours.fromNow(hoursAhead)
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -49,19 +51,19 @@ fun HourlyScoreGrid(
     ) {
         // Si alguna hora trae lluvia, todas le guardan el hueco: así flechas y viento quedan a la misma altura.
         val anyRain = take.any { it.precipitation > 0 }
-        items(take) { h -> HourCell(h, compact, anyRain) }
+        items(take) { h -> HourCell(h, compact, anyRain, night = Daylight.isNight(h.time, forecast.lat, forecast.lon)) }
     }
 }
 
 @Composable
-private fun HourCell(h: HourForecast, compact: Boolean, anyRain: Boolean) {
+private fun HourCell(h: HourForecast, compact: Boolean, anyRain: Boolean, night: Boolean) {
     val ink2 = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 6.dp)
     ) {
         MonoText(h.time.substring(11, 13), if (compact) 10.sp else 11.sp, ink2)
-        WmoWeatherIcon(code = h.weatherCode, size = if (compact) 16.dp else 22.dp, tint = ink2)
+        SkyIcon(h.weatherCode, night, if (compact) 16.dp else 22.dp)
         Box(
             Modifier.size(width = if (compact) 28.dp else 30.dp, height = if (compact) 20.dp else 30.dp)
                 .clip(RoundedCornerShape(6.dp)).background(scoreColor(h.score)),

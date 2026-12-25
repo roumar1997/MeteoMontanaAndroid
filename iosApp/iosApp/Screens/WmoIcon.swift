@@ -25,6 +25,24 @@ struct WmoIcon: View {
     }
 }
 
+/// El cielo de una hora: de noche y despejado, la luna. Gemelo de `SkyIcon.kt`.
+struct SkyIcon: View {
+    /// Hasta aquí el código dice «despejado o casi».
+    private static let clearSky = 3
+    let code: Int
+    let night: Bool
+    let size: CGFloat
+    var clearTint: Color = Cumbre.ink2
+
+    var body: some View {
+        if night && code <= Self.clearSky {
+            Image(systemName: "moon").font(.system(size: size * 0.8)).foregroundStyle(Cumbre.ink2).frame(width: size, height: size)
+        } else {
+            WmoIcon(code: code, size: size, tint: code <= Self.clearSky ? clearTint : Cumbre.ink2)
+        }
+    }
+}
+
 /// Path strings por categoría WMO — copia literal de wmoSvgPaths() de Android.
 private func wmoPaths(_ code: Int) -> [String] {
     switch code {

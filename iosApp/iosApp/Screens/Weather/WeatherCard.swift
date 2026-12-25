@@ -78,7 +78,7 @@ struct WeatherCard: View {
     private func hours(_ f: Forecast) -> some View {
         VStack(spacing: 0) {
             line
-            HourStrip(hours: f.hours, compact: true).padding(.vertical, 8)
+            HourStrip(forecast: f, compact: true).padding(.vertical, 8)
             Button { onDay(0) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "clock").font(.system(size: 17)).foregroundStyle(Cumbre.terra)

@@ -30,7 +30,7 @@ struct SchoolTodayCard: View {
                 Rectangle().fill(Cumbre.rule).frame(height: 1)
                 ScrollView {
                     VStack(spacing: 0) {
-                        HourStrip(hours: forecast.hours, compact: true).padding(.vertical, 6)
+                        HourStrip(forecast: forecast, compact: true).padding(.vertical, 6)
                         SectorHoursFold(sectors: sectors, dryRock: forecast.current.dryRock, dryingMessage: forecast.current.drying?.message,
                                         rainHours: ForecastHours.rainHours(forecast.hours))
                         if stage == .full {
