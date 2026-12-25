@@ -18,7 +18,7 @@ final class AppShots: XCTestCase {
         try await shoot("app-stone", wait: 15) { Loaded { StonePage(block: $0.block, school: $0.school.name, rock: $0.school.rockType) } }
         try await shoot("app-stone-dark", wait: 15, dark: true) { Loaded { StonePage(block: $0.block, school: $0.school.name, rock: $0.school.rockType) } }
         try await shoot("app-edit", wait: 15) { Loaded { EditStonePage(block: $0.block, line: nil, onClose: {}, onSent: { _ in }) } }
-        try await shoot("app-propose", wait: 3) { ProposeChooseSheet(hasDraft: true) { _ in } }
+        try await shoot("app-propose", wait: 3) { ProposeChooseSheet(schoolId: "prueba") { _ in } }
         try await shoot("app-fix", wait: 12) { Loaded { FixSheet(block: $0.block, onMove: {}, onLines: {}, onName: {}) } }
     }
 

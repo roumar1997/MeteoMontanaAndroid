@@ -15,8 +15,21 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
         guard viewControllers.count > 1, transitionCoordinator == nil else { return false }
         guard let ask = BackGesture.asking.last?.action else { return true }
         // La pantalla de arriba tiene algo a medias: decide ella, como con su flecha.
+        letGoOfTouch(gesture)
         DispatchQueue.main.async(execute: ask)
         return false
+    }
+
+    /// Sin volver, el mismo dedo seguiría contando como un toque en lo que tenía debajo: abría el dibujo por detrás de la pregunta.
+    private func letGoOfTouch(_ gesture: UIGestureRecognizer) {
+        var under = view.hitTest(gesture.location(in: view), with: nil)
+        while let touched = under {
+            for other in touched.gestureRecognizers ?? [] where other !== gesture && other.isEnabled {
+                other.isEnabled = false
+                other.isEnabled = true
+            }
+            under = touched === view ? nil : touched.superview
+        }
     }
 
     /// Mapas, listas y filas de chips esperan a saber si el dedo ha salido del borde.

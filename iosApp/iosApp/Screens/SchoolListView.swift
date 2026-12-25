@@ -46,6 +46,8 @@ struct SchoolListView: View {
     struct SchoolNavTarget: Identifiable, Hashable {
         let school: School
         let via: String?
+        /// La foto de «Aportar», para ponerse con ella nada más llegar.
+        var start: SchoolStart?
         var id: String { school.id + "|" + (via ?? "") }
         static func == (a: SchoolNavTarget, b: SchoolNavTarget) -> Bool { a.id == b.id }
         func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -59,7 +61,7 @@ struct SchoolListView: View {
                 .guideHost("schools")
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(item: $navTarget) { target in
-                    SchoolDetailView(school: target.school, openVia: target.via)
+                    SchoolDetailView(school: target.school, openVia: target.via, start: target.start)
                         // Dentro de una escuela, «¿qué sector tiene más sombra?» ya sabe de cuál hablas.
                         .onAppear { assistant.contextSchoolId = target.school.id }
                 }
@@ -76,7 +78,7 @@ struct SchoolListView: View {
             if stonePhoto {
                 SubmitBlockPhotoFlow(
                     schools: vm.schools,
-                    onOpenSchool: { id in stonePhoto = false; openSchool(id) },
+                    onOpenSchool: { id, shot in stonePhoto = false; openSchool(id, start: .photo(shot)) },
                     onDismiss: { stonePhoto = false })
             }
         }
@@ -129,7 +131,7 @@ struct SchoolListView: View {
     }
 
     @ViewBuilder private var rows: some View {
-        let actions = SchoolsActions(openSchool: openSchool, openLine: openLine, openGym: openGym, showGyms: gymsOn ? { setTab(.gyms) } : nil)
+        let actions = SchoolsActions(openSchool: { openSchool($0) }, openLine: openLine, openGym: openGym, showGyms: gymsOn ? { setTab(.gyms) } : nil)
         switch tab {
         case .schools: SchoolsRows(vm: vm, tray: tray, actions: actions)
         case .lines: LinesRows(vm: vm, explore: explore, tray: tray, catalog: catalog, open: $linesOpen, actions: actions) { open(.filters($0)) }
@@ -154,7 +156,7 @@ struct SchoolListView: View {
 
     private func schoolCard(_ school: School, lines: String?) -> AnyView {
         AnyView(SchoolPinCard(school: school, score: vm.score(school.id), dry: vm.rangeMode ? nil : vm.scores[school.id]?.dryRock,
-                              distanceKm: vm.distanceKm(school), lines: lines, onOpen: openSchool, pin: PinActions(close: closePin) { open(.contribute) }))
+                              distanceKm: vm.distanceKm(school), lines: lines, onOpen: { openSchool($0) }, pin: PinActions(close: closePin) { open(.contribute) }))
     }
 
     @ViewBuilder private func sheetView(_ s: SchoolsSheet) -> some View {
@@ -214,10 +216,10 @@ struct SchoolListView: View {
 
     private func closePin() { selected = nil }
 
-    private func openSchool(_ id: String) {
+    private func openSchool(_ id: String, start: SchoolStart? = nil) {
         guard let s = vm.schools.first(where: { $0.id == id }) ?? vm.filtered.first(where: { $0.id == id }) else { return }
         searching = false
-        navTarget = SchoolNavTarget(school: s, via: nil)
+        navTarget = SchoolNavTarget(school: s, via: nil, start: start)
     }
 
     private func openLine(_ h: LineSearchHit) {

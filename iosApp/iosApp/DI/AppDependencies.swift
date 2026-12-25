@@ -62,6 +62,8 @@ final class AppDependencies {
     /// que `chatBridge` pero con su propio servicio Kotlin (no comparten
     /// puerto: uno exige participantes, el otro no).
     let schoolChatBridge = SchoolChatBridge()
+    /// Las propuestas: todas se mandan por aquí. Una sola en la app, o lo mismo saldría dos veces.
+    let contributions: ContributionQueue
 
     private init() {
         // locationProvider: bridge iOS → tab Tiempo en tu ubicación real.
@@ -83,5 +85,6 @@ final class AppDependencies {
             networkMonitor: IosNetworkMonitor(),
             keyValueStore: UserDefaultsKeyValueStore(defaults: .standard)
         )
+        contributions = container.queues.contributions(photos: OutboxPhotos())
     }
 }

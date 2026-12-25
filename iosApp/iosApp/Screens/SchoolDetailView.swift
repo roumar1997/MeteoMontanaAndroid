@@ -17,9 +17,10 @@ struct SchoolDetailView: View {
     @StateObject var approaches = ApproachesLoader()
     @StateObject var sectorHours = SectorHoursModel()
     @StateObject var moving = ProposalSending()
+    /// La piedra nueva: sus fotos, su sitio y lo que se está rellenando.
+    @StateObject var stone: StoneProposal
     @StateObject private var ascents = AscentFlow()
     @StateObject private var compass = HeadingProvider()
-    @ObservedObject private var seeds = PhotoProposalSeedStore.shared
 
     @State var tab: SchoolTab = .map
     /// Páginas ya abiertas: siguen vivas para conservar por dónde se iba leyendo.
@@ -33,21 +34,14 @@ struct SchoolDetailView: View {
     @State var showsChat = false
     @State var chatWith: PersonTarget?
     @State var following: Approach?
-    /// Las fotos con las que empieza una piedra nueva, y por qué no vale la última elegida.
+    /// Lo que se viene a proponer, hasta que se pueda abrir.
+    @State private var pendingStart: SchoolStart?
     @StateObject var shooter = StoneShooter()
-    @State var shots: [StoneShot] = []
-    /// Fotos elegidas en una hoja que se cerró antes de señalar el sitio.
-    @State var keptShots: [StoneShot] = []
+    /// Por qué no vale la última foto elegida.
     @State var photoProblem: String?
     /// Se acaba de enviar lo editado: el aviso sale sobre la ficha de la piedra. `true` = se queda en el móvil hasta que haya cobertura.
     @State var editSent: Bool?
-    /// La última piedra enviada: la siguiente estará al lado.
-    @State var lastStone: CLLocationCoordinate2D?
     @State var showsProposals = false
-    /// Piedra a medias guardada en este móvil.
-    @State var draft: StoneDraftStore.Draft?
-    /// La piedra nueva que se está rellenando: sigue viva mientras se vuelve al mapa a cambiar su sitio.
-    @State var newStone: StoneEditor?
     /// Lo que estaba abierto al ir a cambiar el sitio, y el sitio que tenía.
     @State var changingPlace: (sheet: SchoolSheet, from: CLLocationCoordinate2D)?
     @State var placeName = ""
@@ -59,8 +53,10 @@ struct SchoolDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.tabBarInset) private var tabBar
 
-    init(school: School, openVia: String? = nil) {
+    init(school: School, openVia: String? = nil, start: SchoolStart? = nil) {
         self.school = school
+        _pendingStart = State(initialValue: start)
+        _stone = StateObject(wrappedValue: StoneProposal(schoolId: school.id, schoolName: school.name))
         _pendingVia = State(initialValue: openVia)
         _presence = StateObject(wrappedValue: PlacePresenceModel(place: PresencePlaceSchool(id: school.id), name: school.name))
     }
@@ -102,16 +98,14 @@ struct SchoolDetailView: View {
         .modifier(SchoolDetailLoading(screen: self))
         .modifier(AscentHost(flow: ascents))
         .task { await ascents.loadJournal() }
-        .onChange(of: linesLoaded, initial: true) { _, _ in openPending() }
+        .onChange(of: linesLoaded, initial: true) { _, _ in openPending(); startProposing() }
         .onChange(of: stage) { _, _ in map.handled = true }
-        .onChange(of: seeds.pendingSchoolId, initial: true) { _, id in if id == school.id { takeSeed() } }
         .onChange(of: moving.busy) { _, busy in placing.busy = busy }
         .onChange(of: moving.error) { _, error in placing.error = error }
         .onAppear {
             map.onOpen = { open($0) }
             placing.onPick = { b in sheet = b.map { .fix($0) } ?? .fixSchool }
             ascents.onChanged = { guide.refreshJournal(schoolId: school.id) }
-            draft = StoneDraftStore.load(.new(schoolId: school.id))
             compass.start()
             followUser()
         }
@@ -323,6 +317,7 @@ struct SchoolDetailView: View {
     /// Han llegado las piedras y la que se buscaba no está: se dice, en vez de dejar esperando a quien venía a verla.
     func giveUpPending() {
         openPending()
+        startProposing(waiting: false)
         guard pendingVia != nil else { return }
         pendingVia = nil
         ErrorPresenter.shared.show(L("esc_stone_gone"))
@@ -349,14 +344,32 @@ struct SchoolDetailView: View {
 
     // MARK: - Proponer
 
-    /// Llega de «Aportar» con la foto ya hecha.
-    private func takeSeed() {
-        guard let taken = seeds.take(schoolId: school.id) else { return }
-        lastStone = nil
-        select(.map)
-        shots = [taken]
-        keptShots = []
-        after { sheet = .stonePhotos }
+    /// Llega con la foto de «Aportar» o a seguir con algo a medias: se empieza solo. Los cambios de una piedra esperan a que lleguen
+    /// ella y sus líneas; `waiting` false = ya no van a llegar más.
+    private func startProposing(waiting: Bool = true) {
+        guard let start = pendingStart else { return }
+        switch start {
+        case .photo(let shot):
+            pendingStart = nil
+            whenArrived { select(.map); go(stone.start(with: shot, blocks: data.blocks)) }
+        case .draft(let key) where key.isEdit:
+            guard let block = data.blocks.first(where: { $0.id == key.id }), !waiting || !block.lines.isEmpty else {
+                if !waiting { pendingStart = nil; ErrorPresenter.shared.show(L("esc_stone_gone")) }
+                return
+            }
+            pendingStart = nil
+            map.goTo(block, blocks: data.blocks)
+            whenArrived { sheet = .editLines(block, line: nil, resuming: true) }
+        case .draft(let key):
+            pendingStart = nil
+            guard let draft = StoneDraftStore.load(key) else { return }
+            whenArrived { select(.map); go(stone.resume(draft, id: key.id)) }
+        }
+    }
+
+    /// La escuela puede estar entrando todavía: apilar dos cosas a la vez pierde la segunda.
+    private func whenArrived(_ what: @escaping () -> Void) {
+        after { Presenting.whenFree(show: { _ in what() }, giveUp: what) }
     }
 }
 
@@ -393,6 +406,8 @@ struct SchoolDetailLoaderView: View {
     let schoolId: String
     /// La línea (id o nombre) que se abre al llegar.
     var openVia: String?
+    /// Lo que se viene a proponer.
+    var start: SchoolStart?
     @State private var school: School?
     @State private var error: String?
     @State private var attempt = 0
@@ -402,7 +417,7 @@ struct SchoolDetailLoaderView: View {
 
     var body: some View {
         if let school {
-            SchoolDetailView(school: school, openVia: openVia)
+            SchoolDetailView(school: school, openVia: openVia, start: start)
         } else {
             VStack(spacing: Floating.gap) {
                 FloatingHeader {

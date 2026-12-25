@@ -30,7 +30,7 @@ func lineChange(_ before: BoulderBlockForm?, _ now: BoulderBlockForm) -> String?
 }
 
 /// Una línea en una fila: número, nombre, salida, si está dibujada y su grado. Tocarla la abre; en la lista que se despliega,
-/// `expanded` dice si lo está y `onDelete` la borra desde aquí.
+/// `expanded` dice si lo está, `onDelete` la borra desde aquí y con `name` el nombre se escribe en su sitio al desplegarla.
 struct StoneLineSummary: View {
     let number: Int
     let line: BoulderBlockForm
@@ -38,29 +38,27 @@ struct StoneLineSummary: View {
     var change: String?
     var expanded: Bool?
     var onDelete: (() -> Void)?
+    var name: Binding<String>?
     let onOpen: () -> Void
+    @FocusState private var naming: Bool
 
     var body: some View {
-        let drawn = line.line.count >= 2
-        let facts = [line.variant.trimmingCharacters(in: .whitespaces), startTypeLabel(line.startType) ?? "", hasPhoto ? L(drawn ? "pr_drawn" : "pr_not_drawn") : ""]
-            .filter { !$0.isEmpty }
-        let name = line.name.trimmingCharacters(in: .whitespaces)
         HStack(spacing: 0) {
-            Button(action: onOpen) {
-                HStack(spacing: 10) {
-                    LineNumber(number: number, grade: line.grade)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(name.isEmpty ? L("fl_unnamed") : name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
-                        if !facts.isEmpty { Text(facts.joined(separator: " · ")).font(.system(size: 12.5)).foregroundStyle(drawn ? Cumbre.ok : Cumbre.ink2) }
-                        if let change { Text(change).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.onSoftTerra) }
-                    }
-                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                    if let grade = line.grade { GradePill(grade: grade) }
-                    if onDelete == nil { arrow }
+            HStack(spacing: 10) {
+                LineNumber(number: number, grade: line.grade)
+                VStack(alignment: .leading, spacing: 2) {
+                    title
+                    facts
                 }
-                .frame(minHeight: 50).contentShape(Rectangle())
+                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                if let grade = line.grade { GradePill(grade: grade) }
+                if onDelete == nil { arrow }
             }
-            .buttonStyle(.plain).accessibilityHint(L("pr_edit_line"))
+            .frame(minHeight: 50).contentShape(Rectangle())
+            // Escribiendo el nombre, tocar la fila la plegaría a mitad: se pliega con la flecha.
+            .gesture(TapGesture().onEnded { onOpen() }, including: writing ? .subviews : .all)
+            .accessibilityElement(children: writing ? .contain : .combine).accessibilityAddTraits(writing ? [] : .isButton)
+            .accessibilityHint(L("pr_edit_line")).accessibilityAction { onOpen() }
             if let onDelete {
                 FloatingHeaderIcon(icon: "trash", label: L("pr_delete_line"), tint: Cumbre.bad, action: onDelete).frame(width: 44)
                 Button(action: onOpen) { arrow.frame(minWidth: 20, minHeight: 50).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityHidden(true)
@@ -68,22 +66,55 @@ struct StoneLineSummary: View {
         }
     }
 
+    private var writing: Bool { expanded == true && name != nil }
+
+    /// El nombre se escribe donde se lee; la raya dice que se puede tocar. Tocarlo plegado es querer escribirlo.
+    @ViewBuilder private var title: some View {
+        let shown = line.name.trimmingCharacters(in: .whitespaces)
+        if writing, let name {
+            TextField("", text: name, prompt: Text(L("pp_line_name")).foregroundStyle(Cumbre.ink3))
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).textInputAutocapitalization(.sentences).submitLabel(.done)
+                .focused($naming).padding(.top, 8).padding(.bottom, 5).padding(.trailing, 4)
+                .overlay(alignment: .bottom) { Rectangle().fill(Cumbre.terra).frame(height: 1) }
+        } else {
+            let text = Text(shown.isEmpty ? L("fl_unnamed") : shown).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
+            if name == nil { text } else {
+                text.contentShape(Rectangle()).onTapGesture {
+                    onOpen()
+                    // Un instante: el campo todavía no está puesto.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { naming = true }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var facts: some View {
+        let drawn = line.line.count >= 2
+        let known = [line.variant.trimmingCharacters(in: .whitespaces), startTypeLabel(line.startType) ?? "", hasPhoto ? L(drawn ? "pr_drawn" : "pr_not_drawn") : ""]
+            .filter { !$0.isEmpty }
+        if !known.isEmpty { Text(known.joined(separator: " · ")).font(.system(size: 12.5)).foregroundStyle(drawn ? Cumbre.ok : Cumbre.ink2) }
+        if let change { Text(change).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.onSoftTerra) }
+    }
+
     private var arrow: some View {
         Image(systemName: expanded.map { $0 ? "chevron.up" : "chevron.down" } ?? "chevron.right").font(.system(size: 13, weight: .medium)).foregroundStyle(Cumbre.ink2)
     }
 }
 
-/// Los datos de una línea: lo que hace falta delante y lo demás, plegado.
+/// Los datos de una línea: lo que hace falta delante y lo demás, plegado. El nombre se escribe arriba, en la propia fila, salvo que
+/// no la haya (`withName`, en el panel de administración).
 struct StoneLineForm: View {
     @Binding var line: BoulderBlockForm
     /// nil = no se puede borrar.
     let onDelete: (() -> Void)?
+    var withName = false
     var onUp: (() -> Void)?
     var onDown: (() -> Void)?
     @State private var more: Bool
 
-    init(line: Binding<BoulderBlockForm>, onDelete: (() -> Void)?, onUp: (() -> Void)? = nil, onDown: (() -> Void)? = nil) {
+    init(line: Binding<BoulderBlockForm>, onDelete: (() -> Void)?, withName: Bool = false, onUp: (() -> Void)? = nil, onDown: (() -> Void)? = nil) {
         _line = line
+        self.withName = withName
         self.onDelete = onDelete
         self.onUp = onUp
         self.onDown = onDown
@@ -100,8 +131,10 @@ struct StoneLineForm: View {
                     ChoicePill(startTypeLabel(code) ?? code, line.startType == code) { line.startType = line.startType == code ? nil : code }
                 }
             }
-            FieldLabel(L("pr_name_optional"))
-            SheetField(L("pr_line_name"), text: $line.name)
+            if withName {
+                FieldLabel(L("pr_name_optional"))
+                SheetField(L("pp_line_name"), text: $line.name)
+            }
             if more {
                 FieldLabel(L("pr_variant"))
                 SheetField(L("pr_variant_hint"), text: Binding(get: { line.variant }, set: { line.variant = String($0.prefix(60)) }))

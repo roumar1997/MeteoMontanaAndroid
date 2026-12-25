@@ -10,6 +10,7 @@ struct StoneFacesCard: View {
     @State private var adding = false
     @State private var removing = false
     @State private var unreadable = false
+    @State private var cameraDenied = false
 
     var body: some View {
         let face = editor.faces[editor.face]
@@ -27,6 +28,7 @@ struct StoneFacesCard: View {
             if editor.faces.count > 1 { order }
             if face.hasPhoto {
                 Button { editor.draw(nil) } label: { FacePhoto(face: face) { editor.number($0) } }.buttonStyle(.plain).accessibilityLabel(L("pr_draw"))
+                    .frame(maxWidth: .infinity)
                 if face.replaced { SheetNote(L("pr_photo_replaced")) }
                 WeightedRow(spacing: 8) {
                     WideButton(L("pr_change_photo"), look: .soft) { asking = true }.rowWeight(1)
@@ -45,13 +47,14 @@ struct StoneFacesCard: View {
             }
             if unreadable { Text(L("pr_photo_unreadable")).font(.system(size: 13.5)).foregroundStyle(Cumbre.bad) }
         }
-        .stonePhoto(isPresented: $asking, unreadable: $unreadable) { image, aspect in
+        .stonePhoto(isPresented: $asking, unreadable: $unreadable, denied: $cameraDenied) { image, aspect in
             let first = !face.hasPhoto
             editor.setPhoto(image, aspect: aspect, on: face.id)
             // La primera foto de una piedra que no tenía: a sus líneas.
             if first { editor.showFirst() }
         }
-        .stonePhoto(isPresented: $adding, unreadable: $unreadable) { editor.addPhoto($0, aspect: $1) }
+        .stonePhoto(isPresented: $adding, unreadable: $unreadable, denied: $cameraDenied) { editor.addPhoto($0, aspect: $1) }
+        .cameraDeniedSheet($cameraDenied)
         .sheet(isPresented: $removing) {
             ConfirmSheet(title: L("pr_photo_remove"), text: L("pr_photo_remove_note"), confirm: L("pr_photo_remove")) { editor.removeFace() }
         }
@@ -76,11 +79,11 @@ struct StoneFacesCard: View {
 extension View {
     /// Cámara o galería para una foto de la piedra. Quien la recibe escribe en el editor, que es un objeto: la cámara y la galería
     /// son UIKit, y desde ahí un `@State` a veces no repinta.
-    func stonePhoto(isPresented: Binding<Bool>, unreadable: Binding<Bool>, onPhoto: @escaping (UIImage, String?) -> Void) -> some View {
+    func stonePhoto(isPresented: Binding<Bool>, unreadable: Binding<Bool>, denied: Binding<Bool>, onPhoto: @escaping (UIImage, String?) -> Void) -> some View {
         photoSourceSheet(isPresented: isPresented, onCamera: {
             unreadable.wrappedValue = false
             CameraAccess.request { granted in
-                guard granted else { return }
+                guard granted else { denied.wrappedValue = true; return }
                 presentSystemCamera(context: "piedra") { image in onPhoto(image, nil) }
             }
         }, onGallery: {
@@ -124,7 +127,7 @@ struct FaceThumb: View {
     }
 }
 
-/// La foto entera con sus líneas, sin gestos: tocarla lleva a dibujar.
+/// La foto entera con sus líneas, sin gestos y sin pasar de media pantalla: debajo tienen que verse las líneas. Tocarla lleva a dibujar.
 private struct FacePhoto: View {
     let face: BoulderFaceForm
     let number: (Int) -> Int
@@ -136,7 +139,7 @@ private struct FacePhoto: View {
         TopoCanvas(image: image, scene: TopoScene(vias: face.blocks.enumerated().map { i, l in
             TopoVia(number: number(i), grade: l.grade, startType: l.startType, points: l.line)
         }))
-        .allowsHitTesting(false).aspectRatio(size.width / max(size.height, 1), contentMode: .fit)
+        .allowsHitTesting(false).aspectRatio(size.width / max(size.height, 1), contentMode: .fit).frame(maxWidth: 250 * size.width / max(size.height, 1))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
         .overlay { if image == nil { ProgressView().tint(.white) } }
         .task(id: face.existingPhoto) {

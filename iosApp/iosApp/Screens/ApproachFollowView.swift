@@ -133,6 +133,7 @@ private struct NewApproachPinSheet: View {
     @State private var image: UIImage?
     @State private var saving = false
     @State private var failure: String?
+    @State private var cameraDenied = false
 
     var body: some View {
         FloatingSheet(title: L("Nueva chincheta"), subtitle: L("Añade una foto o una nota.")) {
@@ -140,7 +141,10 @@ private struct NewApproachPinSheet: View {
                 FlowLayoutView(spacing: 8) { ForEach(PinLook.allCases, id: \.self) { k in ChoicePill(k.label, kind == k) { kind = k } } }
                 if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 220).clipShape(RoundedRectangle(cornerRadius: 14)) }
                 HStack(spacing: 8) {
-                    WideButton(L("photo_source_camera"), look: .soft, icon: "camera") { presentSystemCamera(context: "approach-pin") { image = $0 } }
+                    WideButton(L("photo_source_camera"), look: .soft, icon: "camera") {
+                        CameraAccess.request { ok in if ok { presentSystemCamera(context: "approach-pin") { image = $0 } } else { cameraDenied = true } }
+                    }
+                    .cameraDeniedSheet($cameraDenied)
                     WideButton(L("photo_source_gallery"), look: .soft, icon: "photo") { presentSystemPhotoPicker(context: "approach-pin") { image = $0 } }
                 }
                 SheetField(L("p. ej. En la bifurcación, a la derecha"), text: $message, maxLines: 6)

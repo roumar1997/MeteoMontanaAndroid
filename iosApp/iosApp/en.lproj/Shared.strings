@@ -1443,7 +1443,6 @@
 "photo_source_camera" = "Take photo now";
 "photo_source_gallery" = "Pick from gallery";
 "photo_source_title" = "How do you want the photo?";
-"pp_aspect_none" = "Not set";
 "pp_camera_failed" = "Could not open the camera. Try again or pick the photo from your gallery.";
 "pp_changes_in" = "Changes to %1$@";
 "pp_delete" = "Delete";
@@ -1523,7 +1522,6 @@
 "pr_keep_note" = "It stays on this phone, photos included, and you can carry on whenever you like.";
 "pr_keep_title" = "Save it for later?";
 "pr_kind" = "What it is";
-"pr_line_name" = "Name";
 "pr_line_new" = "New line";
 "pr_lines" = "Lines";
 "pr_lines_count_one" = "%@ line";
@@ -1593,7 +1591,6 @@
 "pr_put_photo" = "Add a photo";
 "pr_queued" = "Saved on your phone";
 "pr_resume" = "Carry on with your boulder";
-"pr_resume_note" = "You left it half done on this phone.";
 "pr_retrace" = "Trace it again";
 "pr_retry" = "Try again";
 "pr_review" = "Continue";

@@ -4,7 +4,7 @@ import SwiftUI
 /// En qué sector está la piedra: tocar uno lo manda a revisar.
 struct AssignSectorSheet: View {
     let block: Block
-    let schoolId: String
+    let school: School
     let sectors: [Block]
     /// `true` = guardado en el móvil hasta que haya cobertura.
     let onSent: (Bool) -> Void
@@ -28,7 +28,7 @@ struct AssignSectorSheet: View {
         let request = ContributionRequest(
             type: "ASSIGN_SECTOR", name: nil, lat: block.lat, lon: block.lon, notes: nil, description: nil, proposedLat: nil, proposedLon: nil,
             correctionReason: nil, targetBlockId: block.id, targetLineId: nil, sectorBlockId: sectorId, photoUrl: nil, bloquesJson: nil,
-            topoLinesJson: nil, discipline: nil, geometry: nil, path: nil, direction: nil, orientationsJson: nil)
-        sending.send(request, schoolId: schoolId, done: onSent)
+            topoLinesJson: nil, discipline: nil, geometry: nil, path: nil, direction: nil, orientationsJson: nil, clientKey: nil)
+        sending.send(request, schoolId: school.id, schoolName: school.name, done: onSent)
     }
 }

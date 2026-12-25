@@ -8,13 +8,15 @@ struct PhotoLinesPage: View {
     let title: String
     /// El teclado deja media pantalla: el pie se queda en una fila.
     let typing: Bool
+    /// Dejarla a medias; nil = no hay nada que guardar.
+    let onKeep: (() -> Void)?
     let onBack: () -> Void
     @State private var deleting: BoulderBlockForm?
 
     var body: some View {
         ScrollViewReader { proxy in
             FullPage(title: title, onClose: onBack) {
-                EmptyView()
+                if let onKeep { KeepButton(action: onKeep) }
             } content: {
                 if editor.faces[editor.face].hasPhoto { photo }
                 list
@@ -66,7 +68,8 @@ struct PhotoLinesPage: View {
             StoneLineSummary(number: editor.number(i), line: line, hasPhoto: face.hasPhoto,
                              change: editor.block == nil ? nil : lineChange(editor.before(line), line), expanded: open,
                              // Una línea que ya está publicada tiene detrás el diario de la gente: borrarla se confirma.
-                             onDelete: { if line.isBlank { editor.delete(line) } else { deleting = line } }) { editor.toggle(line.id) }
+                             onDelete: { if line.isBlank { editor.delete(line) } else { deleting = line } },
+                             name: binding(line).name) { editor.toggle(line.id) }
             if open {
                 StoneLineForm(line: binding(line), onDelete: nil, onUp: i > 0 ? { move(i, -1) } : nil, onDown: last ? nil : { move(i, 1) })
                     .padding(.bottom, 12)

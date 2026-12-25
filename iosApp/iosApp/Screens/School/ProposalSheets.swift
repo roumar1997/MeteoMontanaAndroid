@@ -16,13 +16,19 @@ struct FieldLabel: View {
 
 /// Qué se quiere proponer: añadir una de tres cosas o corregir lo que esté mal, que se elige después en el mapa.
 struct ProposeChooseSheet: View {
-    /// Quedó una piedra a medias en este móvil.
-    let hasDraft: Bool
-    let onPick: (ProposeChoice) -> Void
+    /// Las piedras nuevas de esta escuela que se dejaron a medias en este móvil.
+    private let drafts: [StoneDraftStore.Summary]
+    private let onPick: (ProposeChoice) -> Void
+
+    init(schoolId: String, onPick: @escaping (ProposeChoice) -> Void) {
+        drafts = StoneDraftStore.all().filter { !$0.key.isEdit && $0.schoolId == schoolId }
+        self.onPick = onPick
+    }
+
     var body: some View {
         FloatingSheet(title: L("pr_title"), subtitle: L("pr_subtitle")) {
             VStack(spacing: 8) {
-                if hasDraft { OptionCard(icon: "pencil", title: L("pr_resume"), detail: L("pr_resume_note")) { onPick(.resume) } }
+                ForEach(drafts) { d in OptionCard(icon: "pencil", title: L("pr_resume"), detail: d.facts) { onPick(.resume(id: d.key.id)) } }
                 HStack(spacing: 8) {
                     tile("mountain.2", "pr_stone") { onPick(.stone) }
                     tile("parkingsign", "pr_parking") { onPick(.parking) }
@@ -48,7 +54,14 @@ struct ProposeChooseSheet: View {
     }
 }
 
-enum ProposeChoice { case resume, stone, parking, sector, correct }
+extension StoneDraftStore.Summary {
+    /// Con qué se la reconoce entre varias: su primera línea con nombre, las fotos que tiene y cuándo se guardó.
+    var facts: String {
+        [firstLine.map { "«\($0)»" }, photos > 0 ? LP("pp_photos", photos) : nil, L("pp_saved_at", feedRelativeTime(savedAt))].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+enum ProposeChoice { case resume(id: String), stone, parking, sector, correct }
 
 /// La foto, lo primero: coloca la piedra y encima se dibujan sus líneas. También se puede sin ella.
 struct StonePhotoSheet: View {
@@ -164,7 +177,6 @@ final class ProposalSending: ObservableObject {
     @Published private(set) var busy = false
     /// Por qué ha fallado el último.
     @Published private(set) var error: String?
-    private let container = AppDependencies.shared.container
 
     /// Mientras dura no se repite, y si falla se dice y no se pierde nada de lo escrito. `done(true)` = guardada hasta que haya cobertura.
     func run(_ work: @escaping () async -> SendResult, done: @escaping (Bool) -> Void) {
@@ -182,30 +194,12 @@ final class ProposalSending: ObservableObject {
         }
     }
 
-    func send(_ request: ContributionRequest, schoolId: String, done: @escaping (Bool) -> Void) {
-        let online = container.networkMonitor.map { $0.isOnlineNow() } ?? true
-        guard online else { return saveForLater(request, schoolId: schoolId, done: done) }
-        run({ [container] in
-            do { _ = try await container.submitContribution.invoke(schoolId: schoolId, req: request); return .sent } catch { return .failed(L("pr_send_error")) }
+    /// Sin cobertura, o si se corta, se queda guardada y sale sola.
+    func send(_ request: ContributionRequest, schoolId: String, schoolName: String, done: @escaping (Bool) -> Void) {
+        run({
+            do { return SendResult(try await AppDependencies.shared.contributions.send(schoolId: schoolId, schoolName: schoolName, request: request)) }
+            catch { return .failed(L("pr_send_error")) }
         }, done: done)
-    }
-
-    func saveForLater(_ request: ContributionRequest, schoolId: String, done: @escaping (Bool) -> Void) {
-        run({ do { try await self.store(request, schoolId: schoolId); return .queued } catch { return .failed(L("pr_send_error")) } }, done: done)
-    }
-
-    /// Las mismas claves que `ContributionRequest`: al volver la cobertura lo lee el envío pendiente.
-    private func store(_ r: ContributionRequest, schoolId: String) async throws {
-        var body: [String: Any] = ["type": r.type, "lat": r.lat, "lon": r.lon]
-        body["name"] = r.name
-        body["notes"] = r.notes
-        body["discipline"] = r.discipline
-        body["targetBlockId"] = r.targetBlockId
-        body["sectorBlockId"] = r.sectorBlockId
-        body["proposedLat"] = r.proposedLat?.doubleValue
-        body["proposedLon"] = r.proposedLon?.doubleValue
-        let data = try JSONSerialization.data(withJSONObject: body)
-        try await container.enqueueContribution(schoolId: schoolId, requestJson: String(decoding: data, as: UTF8.self))
     }
 }
 
@@ -220,14 +214,13 @@ func proposal(_ type: String, at: CLLocationCoordinate2D, name: String? = nil, n
         type: type, name: clean(name), lat: at.latitude, lon: at.longitude, notes: clean(notes), description: nil,
         proposedLat: newPlace.map { KotlinDouble(double: $0.latitude) }, proposedLon: newPlace.map { KotlinDouble(double: $0.longitude) },
         correctionReason: nil, targetBlockId: targetId, targetLineId: nil, sectorBlockId: nil, photoUrl: nil, bloquesJson: nil,
-        topoLinesJson: nil, discipline: discipline, geometry: nil, path: nil, direction: nil, orientationsJson: nil)
+        topoLinesJson: nil, discipline: discipline, geometry: nil, path: nil, direction: nil, orientationsJson: nil, clientKey: nil)
 }
 
-/// Enviar y, si ha fallado, por qué; con `onSaveOffline`, la salida de guardarlo para cuando haya cobertura.
+/// Enviar y, si ha fallado, por qué.
 struct SendFooter<Above: View>: View {
     @ObservedObject var sending: ProposalSending
     let enabled: Bool
-    var onSaveOffline: (() -> Void)?
     let onSend: () -> Void
     @ViewBuilder var above: () -> Above
 
@@ -237,7 +230,6 @@ struct SendFooter<Above: View>: View {
             if let error = sending.error {
                 Text(error).font(.system(size: 13.5)).foregroundStyle(Cumbre.bad)
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
-                if let onSaveOffline { WideButton(L("pr_save_offline"), look: .soft, enabled: !sending.busy, action: onSaveOffline) }
             }
             WideButton(L(sending.busy ? "pr_sending" : sending.error != nil ? "pr_retry" : "pr_send"), enabled: enabled && !sending.busy, action: onSend)
         }
@@ -245,8 +237,8 @@ struct SendFooter<Above: View>: View {
 }
 
 extension SendFooter where Above == EmptyView {
-    init(sending: ProposalSending, enabled: Bool, onSaveOffline: (() -> Void)? = nil, onSend: @escaping () -> Void) {
-        self.init(sending: sending, enabled: enabled, onSaveOffline: onSaveOffline, onSend: onSend, above: { EmptyView() })
+    init(sending: ProposalSending, enabled: Bool, onSend: @escaping () -> Void) {
+        self.init(sending: sending, enabled: enabled, onSend: onSend, above: { EmptyView() })
     }
 }
 
@@ -269,7 +261,7 @@ struct PlaceRow: View {
 struct PlaceDetailsSheet: View {
     let kind: SchoolPlacing.Kind
     let at: CLLocationCoordinate2D
-    let schoolId: String
+    let school: School
     @Binding var name: String
     @Binding var notes: String
     let onChangePlace: () -> Void
@@ -285,9 +277,8 @@ struct PlaceDetailsSheet: View {
             FieldLabel(L("pr_notes"))
             SheetField(L(parking ? "pr_parking_notes_example" : "pr_sector_notes_example"), text: $notes, maxLines: 5)
         } footer: {
-            SendFooter(sending: sending, enabled: parking || !name.trimmingCharacters(in: .whitespaces).isEmpty,
-                       onSaveOffline: { sending.saveForLater(request, schoolId: schoolId, done: onSent) }) {
-                sending.send(request, schoolId: schoolId, done: onSent)
+            SendFooter(sending: sending, enabled: parking || !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+                sending.send(request, schoolId: school.id, schoolName: school.name, done: onSent)
             }
         }
     }
@@ -322,7 +313,7 @@ struct NameSheet: View {
             SendFooter(sending: sending, enabled: !clean.isEmpty && clean != current) {
                 let request = block.map { proposal("BLOCK_NAME_CORRECTION", at: .init(latitude: $0.lat, longitude: $0.lon), name: name, targetId: $0.id) }
                     ?? proposal("SCHOOL_NAME_CORRECTION", at: school.coordinate, name: name)
-                sending.send(request, schoolId: school.id, done: onSent)
+                sending.send(request, schoolId: school.id, schoolName: school.name, done: onSent)
             }
         }
     }
@@ -357,7 +348,7 @@ struct SchoolStyleSheet: View {
             }
         } footer: {
             SendFooter(sending: sending, enabled: !chosen.isEmpty && chosen != before) {
-                sending.send(proposal("SCHOOL_STYLE_CORRECTION", at: school.coordinate, discipline: chosen.sorted().joined(separator: ",")), schoolId: school.id, done: onSent)
+                sending.send(proposal("SCHOOL_STYLE_CORRECTION", at: school.coordinate, discipline: chosen.sorted().joined(separator: ",")), schoolId: school.id, schoolName: school.name, done: onSent)
             }
         }
     }
@@ -389,7 +380,7 @@ struct ProposalSentSheet: View {
     let onClose: () -> Void
     var body: some View {
         let key = queued ? "pr_queued" : direct ? "pr_published" : "pr_sent"
-        FloatingSheet(title: L(key)) { SheetNote(L(key + "_note")) } footer: {
+        FloatingSheet(title: L(key)) { SheetNote(L(queued ? "pp_queued_note" : key + "_note")) } footer: {
             VStack(spacing: 8) {
                 if let onAnother { WideButton(L("pr_another"), icon: "plus", action: onAnother) }
                 WeightedRow(spacing: 8) {

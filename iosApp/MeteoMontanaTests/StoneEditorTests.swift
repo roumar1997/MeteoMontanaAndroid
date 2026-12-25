@@ -138,7 +138,7 @@ final class StoneEditorTests: XCTestCase {
         e.wall = [place, place]
         StoneDraftStore.save(e.draft, e.draftKey)
         let back = fresh()
-        back.resume(try XCTUnwrap(StoneDraftStore.load(back.draftKey)))
+        back.resume(try XCTUnwrap(StoneDraftStore.load(e.draftKey)))
         let line = back.faces[0].blocks[0]
         XCTAssertEqual([line.name, line.grade, line.startType, line.descriptionText, line.variant], ["Línea", "7a", "SEMI", "regleta", "directa"])
         XCTAssertEqual(line.line.count, 2)

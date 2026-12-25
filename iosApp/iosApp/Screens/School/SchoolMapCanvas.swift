@@ -28,14 +28,14 @@ struct SchoolMapCanvas: View {
             onUserMove: { state.handled = true })
             .onChange(of: state.stoneKey(blocks), initial: true) { _, _ in state.stonesChanged(blocks, user: user, school: school.coordinate) }
             // Colocando algo, el mapa no se mueve solo: se perdería el sitio que se estaba mirando.
-            .onChange(of: placing.onMap) { _, on in
-                if on { state.handled = true }
-                state.followPlacing(on: on, sent: !on && placing.sent)
+            .onChange(of: [placing.onMap, placing.open]) { _, now in
+                if now[0] { state.handled = true }
+                state.followPlacing(onMap: now[0], open: now[1], sent: !now[1] && placing.sent)
             }
-            .onChange(of: placing.pinned, initial: true) { _, on in if on, placing.aim == nil { findStart() } }
+            .onChange(of: placing.pinned, initial: true) { _, on in if on { findStart() } }
             .onChange(of: placing.aim, initial: true) { _, aim in
                 // Lo de antes se apunta antes de moverlo.
-                if aim != nil { state.followPlacing(on: true, sent: false) }
+                if aim != nil { state.followPlacing(onMap: true, open: true, sent: false) }
                 if let aim { state.centerOn(aim) { placing.arrived(); report() } }
             }
             .overlay { if placing.pinned { pin } }
@@ -49,13 +49,14 @@ struct SchoolMapCanvas: View {
 
     private func report() { if let at = state.centerOfScreen, let zoom = state.map?.zoomLevel { placing.pointAt(at, zoom: zoom) } }
 
-    /// Sin nada que diga el sitio, donde está la persona si anda por la escuela; si no, lo que se estaba mirando.
+    /// Sin nada que diga el sitio, donde está la persona si anda por la escuela; si no, lo que se estaba mirando. Siempre de cerca.
     private func findStart() {
-        if let user, Geo.shared.haversineKm(lat1: user.latitude, lon1: user.longitude, lat2: school.lat, lon2: school.lon) <= Self.hereKm {
-            placing.startAt(user)
-        } else { report() }
+        guard placing.pinned, placing.aim == nil else { return }
+        // Recién abierta la escuela, el mapa todavía no sabe a dónde mira.
+        guard let look = state.look else { return DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { findStart() } }
+        let from = StonePlace.shared.startingPoint(user: user.map { UserLocation(lat: $0.latitude, lon: $0.longitude) }, school: school, look: look, blocks: allBlocks)
+        placing.startAt(CLLocationCoordinate2D(latitude: from.lat, longitude: from.lon))
     }
-    private static let hereKm = 3.0
 
     private func tapped(_ id: String) {
         // Señalando algo, tocar una piedra es señalar ahí: abrir su ficha taparía lo que se está haciendo.

@@ -1443,7 +1443,6 @@
 "photo_source_camera" = "Hacer foto ahora";
 "photo_source_gallery" = "Elegir de galería";
 "photo_source_title" = "¿Cómo quieres la foto?";
-"pp_aspect_none" = "Sin poner";
 "pp_camera_failed" = "No se ha podido abrir la cámara. Vuelve a probar o elige la foto de la galería.";
 "pp_changes_in" = "Cambios en %1$@";
 "pp_delete" = "Borrar";
@@ -1523,7 +1522,6 @@
 "pr_keep_note" = "Se queda en este móvil, con sus fotos, y sigues cuando quieras.";
 "pr_keep_title" = "¿Lo guardas para luego?";
 "pr_kind" = "Qué es";
-"pr_line_name" = "Nombre";
 "pr_line_new" = "Línea nueva";
 "pr_lines" = "Líneas";
 "pr_lines_count_one" = "%@ línea";
@@ -1593,7 +1591,6 @@
 "pr_put_photo" = "Poner una foto";
 "pr_queued" = "Guardado en el móvil";
 "pr_resume" = "Seguir con tu piedra";
-"pr_resume_note" = "La dejaste a medias en este móvil.";
 "pr_retrace" = "Volver a trazarlo";
 "pr_retry" = "Reintentar";
 "pr_review" = "Seguir";

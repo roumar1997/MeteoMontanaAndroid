@@ -288,7 +288,6 @@
     <string name="pr_title">Suggest</string>
     <string name="pr_subtitle">What is missing from the guide, or what is wrong.</string>
     <string name="pr_resume">Carry on with your boulder</string>
-    <string name="pr_resume_note">You left it half done on this phone.</string>
     <string name="pr_stone">Boulder</string>
     <string name="pr_parking">Parking</string>
     <string name="pr_sector">Sector</string>
@@ -329,7 +328,6 @@
     <string name="pr_delete_line">Delete the line</string>
     <string name="pr_delete_existing_note">It will disappear from the boulder once approved, with its stars, videos and comments.</string>
     <string name="pr_delete_new_note">What you’ve written and drawn for it will be deleted.</string>
-    <string name="pr_line_name">Name</string>
     <string name="pr_grade">Grade (tap two if it’s in between)</string>
     <string name="pr_start">How it starts</string>
     <string name="pr_variant">Variant</string>

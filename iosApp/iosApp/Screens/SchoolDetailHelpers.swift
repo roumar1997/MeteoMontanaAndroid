@@ -23,13 +23,12 @@ func openDirections(lat: Double, lon: Double) {
 /// La hoja de compartir del sistema, encima de lo que haya abierto.
 @MainActor
 func shareItems(_ items: [Any]) {
-    let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
-    guard var top = scene?.windows.first(where: \.isKeyWindow)?.rootViewController else { return }
-    while let presented = top.presentedViewController { top = presented }
-    let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
-    if let pop = vc.popoverPresentationController {
-        pop.sourceView = top.view
-        pop.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
-    }
-    top.present(vc, animated: true)
+    Presenting.whenFree(show: { top in
+        let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if let pop = vc.popoverPresentationController {
+            pop.sourceView = top.view
+            pop.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+        }
+        top.present(vc, animated: true)
+    })
 }

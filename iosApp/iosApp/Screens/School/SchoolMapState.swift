@@ -28,6 +28,10 @@ final class SchoolMapState: ObservableObject {
     private(set) weak var map: MLNMapView?
     private let placingCamera = PlacingCamera()
     private(set) var insets = MapInsets(top: 0, bottom: 0)
+    /// Con una propuesta en marcha, el mapa no se encuadra solo: se perdería el sitio que se está señalando.
+    private var proposing = false
+    /// El último sitio pedido mientras el mapa no estaba listo.
+    private var waitingAim: SchoolPlacing.Aim?
     private var framed = false
     private var framedStones: GeoBounds?
 
@@ -82,7 +86,7 @@ final class SchoolMapState: ObservableObject {
         guard now != framedStones else { return }
         let first = framedStones == nil
         framedStones = now
-        guard framed, now != nil else { return }
+        guard framed, now != nil, !proposing else { return }
         if first { if litPlace == nil { frame(blocks, user: user, school: school, animated: false) } }
         else { frame(blocks, user: nil, school: school, animated: true) }
     }
@@ -143,16 +147,28 @@ final class SchoolMapState: ObservableObject {
     func centerOn(_ aim: SchoolPlacing.Aim, done: @escaping () -> Void) {
         handled = true
         framed = true
-        guard let map, map.bounds.height > 1 else { return done() }
+        waitingAim = aim
+        guard let map, map.bounds.height > 1 else {
+            // Recién abierta la escuela: se va en cuanto se pueda, salvo que ya se haya pedido otro sitio.
+            return DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                if let self, self.waitingAim == aim { self.centerOn(aim, done: done) }
+            }
+        }
         map.setCenter(aim.at, zoomLevel: aim.zoom ?? map.zoomLevel, direction: map.direction, animated: true) { DispatchQueue.main.async(execute: done) }
     }
 
     /// Al dejar de colocar sin enviar, el mapa vuelve a donde estaba: donde se buscaba sitio puede no haber nada (`PlacingCamera.kt`).
-    func followPlacing(on: Bool, sent: Bool) {
-        guard let map, map.bounds.height > 1 else { return }
-        let now = CameraSpot(lat: map.centerCoordinate.latitude, lon: map.centerCoordinate.longitude, zoom: map.zoomLevel, bearing: map.direction)
-        guard let back = placingCamera.update(onMap: on, open: on, sent: sent, now: now) else { return }
+    func followPlacing(onMap: Bool, open: Bool, sent: Bool) {
+        proposing = open
+        if !open { waitingAim = nil }
+        guard let map, let now = look, let back = placingCamera.update(onMap: onMap, open: open, sent: sent, now: now) else { return }
         map.setCenter(CLLocationCoordinate2D(latitude: back.lat, longitude: back.lon), zoomLevel: back.zoom, direction: back.bearing, animated: true)
+    }
+
+    /// Dónde mira el mapa; nil mientras no tenga tamaño.
+    var look: CameraSpot? {
+        guard let map, map.bounds.height > 1 else { return nil }
+        return CameraSpot(lat: map.centerCoordinate.latitude, lon: map.centerCoordinate.longitude, zoom: map.zoomLevel, bearing: map.direction)
     }
 
     var centerOfScreen: CLLocationCoordinate2D? {

@@ -1,132 +1,76 @@
 import Foundation
-import UIKit
 import Shared
+import UIKit
 
-/// Drena las contribuciones guardadas sin red (espejo de OutboxFlusher.kt):
-/// - Las SIMPLES (parking/sector) las envía el contenedor Kotlin.
-/// - Las de PIEDRA llevan fotos en rutas locales → aquí se suben con
-///   StorageUploader (nativo), se monta el request y se envía.
-/// Se llama al arrancar y al volver a primer plano (junto al flush del diario).
+/// Lo apuntado sin conexión sale solo: al abrir la app, al volver a ella y cuando regresa la red con la app abierta. Qué se manda y
+/// cómo lo sabe la parte común (`ContributionQueue`); aquí solo se decide cuándo.
+@MainActor
 enum ContributionOutboxFlusher {
+    private static var running = false
+    private static var again = false
+    private static var listening = false
 
-    static func flush() async {
+    /// Avisa también al empezar, si hay conexión. Una vez por arranque, aunque la pantalla de inicio se rehaga.
+    static func start() {
+        guard !listening else { return }
+        listening = true
+        AppDependencies.shared.container.queues.whenOnline { @Sendable in Task { @MainActor in flush() } }
+    }
+
+    /// Nunca dos vaciados a la vez: el segundo espera a que acabe el primero.
+    static func flush() {
+        guard !running else { again = true; return }
+        running = true
+        Task {
+            repeat {
+                again = false
+                await sendAll()
+            } while again
+            running = false
+        }
+    }
+
+    private static func sendAll() async {
         let c = AppDependencies.shared.container
-        _ = try? await c.flushSimpleContributions()
-        // Entrenos de rocódromo apuntados sin red (hoy y otros días): la cola vive en shared.
+        try? await c.flushJournalOutbox()
+        try? await AppDependencies.shared.contributions.flush()
+        // Entrenos de rocódromo apuntados sin red (hoy y otros días).
         try? await c.gyms.recordGymSession.syncPending()
-        // Chats silenciados sin red (o en versiones que solo los guardaban en el móvil).
+        // Chats silenciados sin red, o en versiones que solo los guardaban en el móvil.
         await MutedChats.sync()
+    }
+}
 
-        if let rows = try? await c.pendingBoulderContributions() {
-            for row in rows { await flushBoulder(row, container: c) }
-        }
+/// Las fotos de las propuestas que esperan conexión.
+///
+/// iOS cambia la carpeta de la app en cada actualización: de lo guardado solo vale el nombre del fichero, y la ruta se vuelve a
+/// montar. Las versiones anteriores guardaban la ruta entera, y se leen igual.
+final class OutboxPhotos: NSObject, QueuedPhotos {
+    static let folder = "outbox-photos"
 
-        // Ediciones de piedras que YA existen (añadir vías, foto nueva de una
-        // cara). Hasta 2026-08-17 iOS no las encolaba: sin cobertura solo decía
-        // "no se pudo enviar" y había que repetirlo entero con red.
-        if let edits = try? await c.pendingBlockEditContributions() {
-            for row in edits { await flushBlockEdit(row, container: c) }
-        }
+    static func url(_ stored: String) -> URL { directory.appendingPathComponent((stored as NSString).lastPathComponent) }
+
+    /// Es una foto de este móvil, no una del servidor.
+    static func isLocal(_ path: String) -> Bool { path.contains(folder + "/") }
+
+    /// Ya reducida, como se va a subir. Devuelve lo que se guarda en la cola, o nil si no se ha podido escribir.
+    static func keep(_ photo: UIImage) -> String? {
+        let name = UUID().uuidString + ".jpg"
+        guard let data = StorageUploader.jpeg(photo), (try? data.write(to: directory.appendingPathComponent(name), options: .atomic)) != nil else { return nil }
+        return folder + "/" + name
     }
 
-    /// Edición de una piedra existente: sube las fotos NUEVAS (las caras que no
-    /// se tocaron conservan la suya) y manda el estado COMPLETO de las vías,
-    /// para que el backend reconcilie por lineId y los enganches del diario
-    /// sobrevivan.
-    private static func flushBlockEdit(_ row: PendingContributionRow, container c: IosDependencyContainer) async {
-        guard let data = row.payloadJson.data(using: .utf8),
-              let q = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let targetBlockId = q["targetBlockId"] as? String,
-              let lat = q["lat"] as? Double, let lon = q["lon"] as? Double,
-              let facesArr = q["faces"] as? [[String: Any]] else { return }
-
-        var bloques: [BoulderBlockForm] = []
-        var localPaths: [String] = []
-
-        for face in facesArr {
-            var fotoDeLaCara = face["existingPhotoPath"] as? String
-            if let local = face["localPhotoPath"] as? String {
-                // Si la foto encolada ya no está, se ABANDONA y la fila se
-                // conserva para reintentar: mandar la cara sin foto colapsaría
-                // sus vías en la portada, mezclándolas con las de otra cara.
-                guard FileManager.default.fileExists(atPath: local),
-                      let img = UIImage(contentsOfFile: local),
-                      let url = try? await StorageUploader.uploadBoulderPhoto(img, schoolId: row.schoolId)
-                else { return }
-                fotoDeLaCara = url
-                localPaths.append(local)
-            }
-            for via in (face["vias"] as? [[String: Any]] ?? []) {
-                var line = BoulderBlockForm(stored: via)
-                line.facePhoto = fotoDeLaCara
-                bloques.append(line)
-            }
-        }
-        let req = ContributionRequest(
-            type: "BOULDER",
-            name: nil,
-            lat: lat, lon: lon,
-            notes: nil, description: nil, proposedLat: nil, proposedLon: nil, correctionReason: nil,
-            targetBlockId: targetBlockId, targetLineId: nil,
-            sectorBlockId: nil,
-            photoUrl: nil,
-            bloquesJson: buildBloquesJson(bloques), topoLinesJson: nil,
-            discipline: q["discipline"] as? String,
-            geometry: q["geometry"] as? String,
-            path: q["pathJson"] as? String,
-            direction: q["direction"] as? String,
-            orientationsJson: nil)
-
-        if (try? await c.submitContribution.invoke(schoolId: row.schoolId, req: req)) != nil {
-            try? await c.deleteOutboxRow(id: row.id)
-            for p in localPaths { try? FileManager.default.removeItem(atPath: p) }
-        }
+    func read(path: String) -> KotlinByteArray? {
+        // Las de versiones anteriores están a tamaño completo.
+        guard let image = UIImage(contentsOfFile: Self.url(path).path), let data = StorageUploader.jpeg(image) else { return nil }
+        return data.toKotlinByteArray()
     }
 
-    private static func flushBoulder(_ row: PendingContributionRow, container c: IosDependencyContainer) async {
-        guard let data = row.payloadJson.data(using: .utf8),
-              let q = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let lat = q["lat"] as? Double, let lon = q["lon"] as? Double,
-              let facesArr = q["faces"] as? [[String: Any]] else { return }
+    func delete(path: String) { try? FileManager.default.removeItem(at: Self.url(path)) }
 
-        var bloques: [BoulderBlockForm] = []
-        var cover: String? = nil
-        var localPaths: [String] = []
-
-        for (i, f) in facesArr.enumerated() {
-            var faceUrl: String? = nil
-            if let p = f["localPhotoPath"] as? String {
-                localPaths.append(p)
-                guard let img = UIImage(contentsOfFile: p),
-                      let url = try? await StorageUploader.uploadBoulderPhoto(img, schoolId: row.schoolId, index: i)
-                else { return } // sin foto no se envía a medias; se reintentará
-                faceUrl = url
-            }
-            if cover == nil { cover = faceUrl }
-            for v in (f["vias"] as? [[String: Any]] ?? []) {
-                var line = BoulderBlockForm(stored: v)
-                line.facePhoto = faceUrl
-                bloques.append(line)
-            }
-        }
-        let req = ContributionRequest(
-            type: "BOULDER",
-            name: q["name"] as? String,
-            lat: lat, lon: lon,
-            notes: nil, description: nil, proposedLat: nil, proposedLon: nil, correctionReason: nil,
-            targetBlockId: nil, targetLineId: nil,
-            sectorBlockId: q["sectorBlockId"] as? String,
-            photoUrl: cover,
-            bloquesJson: buildBloquesJson(bloques), topoLinesJson: nil,
-            discipline: q["discipline"] as? String,
-            geometry: q["geometry"] as? String,
-            path: q["pathJson"] as? String,
-            direction: q["direction"] as? String,
-            orientationsJson: q["orientationsJson"] as? String)
-
-        if (try? await c.submitContribution.invoke(schoolId: row.schoolId, req: req)) != nil {
-            try? await c.deleteOutboxRow(id: row.id)
-            for p in localPaths { try? FileManager.default.removeItem(atPath: p) }
-        }
+    private static var directory: URL {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(folder, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
     }
 }

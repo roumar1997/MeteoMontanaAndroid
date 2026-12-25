@@ -30,13 +30,14 @@ enum StorageUploader {
         return renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: newSize)) }
     }
 
+    /// Reducida y comprimida, lista para subir. nil si la imagen no tiene nada dentro.
+    static func jpeg(_ image: UIImage, quality: CGFloat = 0.8) -> Data? { downscaled(image).jpegData(compressionQuality: quality) }
+
     /// Sube un JPEG comprimido al backend (R2) y devuelve la URL `.../api/photo/{key}`.
     private static func uploadJPEG(_ image: UIImage, category: String,
                                   schoolId: String? = nil, meetupId: String? = nil,
                                   quality: CGFloat = 0.8) async throws -> String {
-        guard let data = downscaled(image).jpegData(compressionQuality: quality) else {
-            throw UploadError.encode
-        }
+        guard let data = jpeg(image, quality: quality) else { throw UploadError.encode }
         _ = try requireUid()   // exige sesión (el backend saca el uid del token)
         return try await AppDependencies.shared.container.photoApi.upload(
             category: category,
@@ -53,13 +54,6 @@ enum StorageUploader {
             throw UploadError.notAuthenticated
         }
         return uid
-    }
-
-    /// Foto de una CARA de piedra (propuesta BOULDER). Misma ruta que Android:
-    /// `piedra-photos-pending/{uid}_{schoolId}_{ts}[_n].jpg`. `index` distingue
-    /// las fotos de varias caras subidas en el mismo segundo.
-    static func uploadBoulderPhoto(_ image: UIImage, schoolId: String, index: Int = 0) async throws -> String {
-        try await uploadJPEG(image, category: "boulder", schoolId: schoolId)
     }
 
     /// Foto adjunta a una nota comunitaria.

@@ -103,7 +103,7 @@ private final class CameraCoordinator: NSObject, UIImagePickerControllerDelegate
         // @Published cambia mientras la cámara todavía cubre la hoja y la
         // miniatura no se refresca hasta el siguiente redibujado (bug: la foto
         // no aparecía hasta escribir en la descripción).
-        let cb = onCapture
+        let cb = onCapture, cancel = onCancel
         picker.dismiss(animated: true) {
             if let captured {
                 cb(captured)
@@ -111,7 +111,7 @@ private final class CameraCoordinator: NSObject, UIImagePickerControllerDelegate
                 // NUNCA en silencio: iOS no entregó la imagen (presión de
                 // memoria u otro fallo del picker) → decirlo al momento para
                 // repetir la foto YA, no descubrirlo con la gente ya dispersa.
-                showPhotoCaptureFailedAlert()
+                showPhotoCaptureFailedAlert(then: cancel)
             }
         }
     }
@@ -144,15 +144,17 @@ func topPresentedViewController() -> UIViewController? {
 @MainActor
 func presentSystemCamera(context: String, onCancel: @escaping () -> Void = {},
                          onCapture: @escaping (UIImage) -> Void) {
-    guard UIImagePickerController.isSourceTypeAvailable(.camera),
-          let presenter = topPresentedViewController() else { return }
-    let picker = UIImagePickerController()
-    picker.sourceType = .camera
-    let coord = CameraCoordinator(context: context, onCapture: onCapture)
-    coord.onCancel = onCancel
-    picker.delegate = coord
-    objc_setAssociatedObject(picker, &cameraCoordinatorKey, coord, .OBJC_ASSOCIATION_RETAIN)
-    presenter.present(picker, animated: true)
+    let failed = { Presenting.failed("pp_camera_failed"); onCancel() }
+    guard UIImagePickerController.isSourceTypeAvailable(.camera) else { return failed() }
+    Presenting.whenFree(show: { presenter in
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        let coord = CameraCoordinator(context: context, onCapture: onCapture)
+        coord.onCancel = onCancel
+        picker.delegate = coord
+        objc_setAssociatedObject(picker, &cameraCoordinatorKey, coord, .OBJC_ASSOCIATION_RETAIN)
+        presenter.present(picker, animated: true)
+    }, giveUp: failed)
 }
 
 // MARK: - Galería del sistema (PHPicker, sin permiso — el picker corre fuera
@@ -202,28 +204,30 @@ private var galleryCoordinatorKey: UInt8 = 0
 /// `presentSystemCamera`: sin parpadeo del fullScreenCover dentro de la hoja).
 @MainActor
 func presentSystemPhotoPicker(context: String, onPick: @escaping (UIImage) -> Void) {
-    guard let presenter = topPresentedViewController() else { return }
-    var config = PHPickerConfiguration(photoLibrary: .shared())
-    config.filter = .images
-    config.selectionLimit = 1
-    let picker = PHPickerViewController(configuration: config)
-    let coord = GalleryCoordinator(context: context, onPick: onPick)
-    picker.delegate = coord
-    objc_setAssociatedObject(picker, &galleryCoordinatorKey, coord, .OBJC_ASSOCIATION_RETAIN)
-    presenter.present(picker, animated: true)
+    Presenting.whenFree(show: { presenter in
+        var config = PHPickerConfiguration(photoLibrary: .shared())
+        config.filter = .images
+        config.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: config)
+        let coord = GalleryCoordinator(context: context, onPick: onPick)
+        picker.delegate = coord
+        objc_setAssociatedObject(picker, &galleryCoordinatorKey, coord, .OBJC_ASSOCIATION_RETAIN)
+        presenter.present(picker, animated: true)
+    })
 }
 
 /// Aviso inmediato de que la foto NO se capturó/cargó (nunca fallar en
 /// silencio: mejor repetirla con la gente aún reunida).
 @MainActor
-func showPhotoCaptureFailedAlert() {
-    guard let top = topPresentedViewController() else { return }
-    let alert = UIAlertController(
-        title: L("La foto no se ha guardado"),
-        message: L("Inténtalo de nuevo o elígela de la galería."),
-        preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "OK", style: .default))
-    top.present(alert, animated: true)
+func showPhotoCaptureFailedAlert(then: @escaping () -> Void = {}) {
+    Presenting.whenFree(show: { top in
+        let alert = UIAlertController(
+            title: L("La foto no se ha guardado"),
+            message: L("Inténtalo de nuevo o elígela de la galería."),
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in then() })
+        top.present(alert, animated: true)
+    }, giveUp: { ErrorPresenter.shared.show(L("La foto no se ha guardado")); then() })
 }
 
 extension UIImage {
@@ -249,9 +253,9 @@ extension UIImage {
 enum CameraAccess {
     /// Comprueba/pide el permiso de cámara y llama al callback en main:
     /// granted=true → abrir la cámara; false → enseñar la alerta de AJUSTES.
-    /// En dispositivos sin cámara (simulador) no hace nada.
+    /// Sin cámara (simulador) sigue adelante: `presentSystemCamera` lo dice.
     static func request(_ completion: @escaping (Bool) -> Void) {
-        guard UIImagePickerController.isSourceTypeAvailable(.camera) else { return }
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else { return completion(true) }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             completion(true)
@@ -304,18 +308,14 @@ extension Data {
 /// queda publicado sin ella. Paridad con el Toast de Android.
 @MainActor
 func showFeedPhotoUploadFailedAlert() {
-    guard let scene = UIApplication.shared.connectedScenes
-            .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
-          let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
-    else { return }
-    var top = root
-    while let presented = top.presentedViewController { top = presented }
-    let alert = UIAlertController(
-        title: nil,
-        message: L("No se pudo subir la foto; publicado sin ella"),
-        preferredStyle: .alert)
-    alert.addAction(UIAlertAction(title: "OK", style: .default))
-    top.present(alert, animated: true)
+    Presenting.whenFree(show: { top in
+        let alert = UIAlertController(
+            title: nil,
+            message: L("No se pudo subir la foto; publicado sin ella"),
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        top.present(alert, animated: true)
+    }, giveUp: { ErrorPresenter.shared.show(L("No se pudo subir la foto; publicado sin ella")) })
 }
 
 // MARK: - Visor a pantalla completa

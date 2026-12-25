@@ -13,6 +13,9 @@ enum StoneGuideStep: Int, CaseIterable { case photo, data, draw, send }
 @MainActor
 final class StoneEditor: ObservableObject {
     let schoolId: String
+    let schoolName: String?
+    /// El borrador de una piedra nueva, que también la identifica al enviarla: dos envíos de lo mismo son una sola propuesta.
+    let draftId: String
     /// La piedra que se edita; nil = una nueva.
     let block: Block?
     @Published var place: CLLocationCoordinate2D
@@ -37,9 +40,14 @@ final class StoneEditor: ObservableObject {
     /// El sector lo ha puesto la app por lo que hay cerca.
     @Published private(set) var sectorGuessed = false
     private var original: [BoulderFaceForm] = []
+    /// Cambios de esta piedra que se dejaron a medias otro día. Se miran una vez, al abrirla: mirarlo más tarde encontraría lo que se
+    /// acaba de guardar ahora. Mientras no se conteste no se guarda nada encima.
+    @Published private(set) var unsent: StoneDraftStore.Draft?
 
-    init(schoolId: String, at place: CLLocationCoordinate2D, photos: [StoneShot] = []) {
+    init(schoolId: String, schoolName: String? = nil, at place: CLLocationCoordinate2D, photos: [StoneShot] = [], draftId: String = UUID().uuidString.lowercased()) {
         self.schoolId = schoolId
+        self.schoolName = schoolName
+        self.draftId = draftId
         self.place = place
         block = nil
         faces = photos.isEmpty ? [BoulderFaceForm()] : photos.map { BoulderFaceForm(photo: $0.image, orientation: $0.aspect) }
@@ -49,9 +57,12 @@ final class StoneEditor: ObservableObject {
     }
 
     /// Se entra por el repaso, con la foto de `line` elegida; con fotos nuevas, por la primera de ellas.
-    init(editing block: Block, line: String?, photos: [StoneShot] = []) {
+    /// `resuming` = se ha pedido seguir con lo que quedó a medias: no hace falta preguntarlo.
+    init(editing block: Block, schoolName: String? = nil, line: String?, photos: [StoneShot] = [], resuming: Bool = false) {
         self.block = block
+        self.schoolName = schoolName
         schoolId = block.schoolId
+        draftId = ""
         place = block.coordinate
         faces = Self.faces(of: block)
         original = faces
@@ -61,7 +72,26 @@ final class StoneEditor: ObservableObject {
         if let id = block.lineId(matching: line) { open(face: faces.firstIndex { $0.blocks.contains { $0.existingLineId == id } } ?? 0) }
         extraPhotos = photos
         addExtraPhotos()
+        let kept = StoneDraftStore.load(draftKey)
+        if resuming, let kept { resume(kept) } else { unsent = kept }
     }
+
+    /// Qué hacer con lo que quedó a medias otro día.
+    func answer(keepUnsent: Bool) {
+        guard let kept = unsent else { return }
+        if keepUnsent { resume(kept) } else { StoneDraftStore.clear(draftKey) }
+        unsent = nil
+    }
+
+    /// Deja lo escrito guardado en el móvil. false = no ha quedado entero.
+    @discardableResult
+    func keep() -> Bool { StoneDraftStore.save(draft, draftKey) }
+
+    /// Lo mismo sin que nadie lo pida: al ir a segundo plano o salir sin pasar por la flecha.
+    func autosave() { if unsent == nil, worthKeeping { keep() } }
+
+    /// Las fotos que se perderían si el móvil no tuviera sitio.
+    var hasNewPhotos: Bool { faces.contains { $0.photo != nil } }
 
     private func addExtraPhotos() {
         let added = extraPhotos.map { put($0.image, aspect: $0.aspect) }
@@ -256,12 +286,12 @@ final class StoneEditor: ObservableObject {
 
     // MARK: - A medias
 
-    var draftKey: StoneDraftStore.Key { block.map { .edit(blockId: $0.id) } ?? .new(schoolId: schoolId) }
+    var draftKey: StoneDraftStore.Key { block.map { .edit(blockId: $0.id) } ?? .new(id: draftId) }
 
     var draft: StoneDraftStore.Draft {
         StoneDraftStore.Draft(lat: place.latitude, lon: place.longitude, discipline: discipline, geometry: geometry, direction: direction,
                               sectorId: sectorId, orientation: orientation, path: wall.map { [$0.latitude, $0.longitude] }, faces: faces,
-                              photo: tour.resumeAt?.intValue)
+                              photo: tour.resumeAt?.intValue, schoolId: schoolId, schoolName: schoolName, blockName: block?.name)
     }
 
     /// Recupera lo que se dejó a medias. Las fotos ya subidas se cogen de la piedra: las direcciones guardadas caducan.

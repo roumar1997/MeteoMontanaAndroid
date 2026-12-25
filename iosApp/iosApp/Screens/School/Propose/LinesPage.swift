@@ -1,8 +1,8 @@
 import SwiftUI
 
-private let ink = Color(hex: 0xF5F3EE)
-private let soft = Color(hex: 0xB8B3A5)
-private let pill = Color(hex: 0x2B2921)
+// Los colores del tema, como el resto de la app: la foto se ve igual sobre claro que sobre oscuro.
+private let ink = Cumbre.ink
+private let pill = Cumbre.cardBg
 
 /// Las líneas de una foto, sobre ella. Gemela de `LinesPage.kt`.
 struct LinesPage: View {
@@ -24,7 +24,7 @@ extension BoulderFaceForm {
     func lineToDraw(_ id: UUID?) -> Int { blocks.firstIndex { $0.id == id } ?? blocks.firstIndex { $0.line.count < 2 } ?? 0 }
 }
 
-/// La foto entera sobre negro, en los dos temas: lo que se mira es ella. Cada trazo se guarda al soltar, así que volver no pierde
+/// La foto entera, con lo de dibujar debajo. Cada trazo se guarda al soltar, así que volver no pierde
 /// nada; para arrepentirse están «Deshacer» y «Borrar línea». `number` = número de la línea en la ficha.
 struct LinesBoard<Strip: View>: View {
     let face: BoulderFaceForm
@@ -79,7 +79,7 @@ struct LinesBoard<Strip: View>: View {
             if onAdd != nil || face.blocks.count > 1 { picker }
             if face.hasPhoto, !face.blocks.isEmpty { tools }
         }
-        .background(Color.black.ignoresSafeArea())
+        .background(Cumbre.bg.ignoresSafeArea())
     }
 
     /// Qué línea se dibuja. Tocar la que ya está elegida abre sus datos.
@@ -100,8 +100,8 @@ struct LinesBoard<Strip: View>: View {
                         HStack(spacing: 8) {
                             LineNumber(number: number(i), grade: line.grade)
                             Text(name.isEmpty ? line.grade?.uppercased() ?? L("fl_unnamed") : name).font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(on ? .black : ink)
-                            if on, onData != nil { Image(systemName: "pencil").font(.system(size: 13, weight: .semibold)).foregroundStyle(.black).accessibilityLabel(L("pr_edit_line")) }
+                                .foregroundStyle(on ? Cumbre.bg : ink)
+                            if on, onData != nil { Image(systemName: "pencil").font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.bg).accessibilityLabel(L("pr_edit_line")) }
                         }
                         .padding(.leading, 8).padding(.trailing, 14).frame(minHeight: 40).background(on ? ink : pill, in: Capsule())
                     }
@@ -138,7 +138,7 @@ struct LinesBoard<Strip: View>: View {
             // Las ayudas no miden lo mismo: se reserva el hueco de la más larga para que la foto no se mueva al empezar a dibujar.
             ZStack(alignment: .topLeading) {
                 ForEach(["pr_draw_help_join", "pr_draw_help"], id: \.self) { Text(L($0)).hidden().accessibilityHidden(true) }
-                Text(help).foregroundStyle(soft)
+                Text(help).foregroundStyle(Cumbre.ink2)
             }
             .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
         }

@@ -37,7 +37,7 @@ struct AscentFeedCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(14).floatingCard()
         .guideTarget("ascent.share")
-        .sheet(isPresented: $cameraDenied) { cameraSheet }
+        .cameraDeniedSheet($cameraDenied)
     }
 
     private var photoRow: some View {
@@ -67,18 +67,6 @@ struct AscentFeedCard: View {
         CameraAccess.request { granted in
             guard granted else { cameraDenied = true; return }
             presentSystemCamera(context: photoKey) { _ in }
-        }
-    }
-
-    /// iOS no vuelve a preguntar: hay que ir a Ajustes.
-    private var cameraSheet: some View {
-        FloatingSheet(title: L("Cumbre necesita acceso a la cámara")) {
-            SheetNote(L("Activa el permiso de cámara en Ajustes para añadir la foto de celebración."))
-        } footer: {
-            WideButton(L("pf_settings")) {
-                cameraDenied = false
-                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-            }
         }
     }
 }

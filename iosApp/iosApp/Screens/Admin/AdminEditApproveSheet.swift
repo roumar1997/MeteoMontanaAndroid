@@ -77,7 +77,7 @@ struct AdminEditApproveSheet: View {
                 WideButton("Editar las líneas sobre la foto", look: .soft, icon: "scribble") { drawing = true }
             }
             ForEach(blocks.indices, id: \.self) { i in
-                StoneLineForm(line: $blocks[i], onDelete: blocks.count > 1 ? { blocks.remove(at: i) } : nil)
+                StoneLineForm(line: $blocks[i], onDelete: blocks.count > 1 ? { blocks.remove(at: i) } : nil, withName: true)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -89,7 +89,6 @@ struct AdminEditApproveSheet: View {
             let lines = faceBlocksBinding
             LinesBoard(face: BoulderFaceForm(existingPhoto: facePhoto, blocks: lines.wrappedValue), first: 0, number: { $0 + 1 }, title: L("pr_draw"), done: L("pr_done"),
                        onBack: { drawing = false }, onChange: { lines.wrappedValue = $0 }) { EmptyView() }
-                .preferredColorScheme(.dark)
         }
     }
 }

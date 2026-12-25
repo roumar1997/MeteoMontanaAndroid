@@ -137,11 +137,8 @@ struct MeteoMontanaApp: App {
                     }
                     .onAppear { assistant.contextSchoolId = t.school?.id }
                 }
-                // Al arrancar, sube las vías marcadas sin red que quedaron en cola.
-                .task {
-                    try? await AppDependencies.shared.container.flushJournalOutbox()
-                    await ContributionOutboxFlusher.flush()
-                }
+                // Lo apuntado sin red sale al arrancar y cada vez que vuelve la conexión.
+                .onAppear { ContributionOutboxFlusher.start() }
                 // Refresca las escuelas guardadas offline (datos al día, sin
                 // tener que pulsar "descargar" de nuevo).
                 .task { try? await AppDependencies.shared.container.syncSavedSchools() }
@@ -153,14 +150,10 @@ struct MeteoMontanaApp: App {
                 }
         }
         .onChange(of: scenePhase) { phase in
-            // Al volver a primer plano (recuperada la conexión normalmente),
-            // reintenta subir la cola offline de vías hechas.
+            // Al volver a primer plano suele haber vuelto también la conexión.
             if phase == .active {
                 assistant.refreshAccess()
-                Task {
-                    try? await AppDependencies.shared.container.flushJournalOutbox()
-                    await ContributionOutboxFlusher.flush()
-                }
+                ContributionOutboxFlusher.flush()
                 Task { try? await AppDependencies.shared.container.syncSavedSchools() }
                 ThemeManager.shared.applyToWindows()
             }

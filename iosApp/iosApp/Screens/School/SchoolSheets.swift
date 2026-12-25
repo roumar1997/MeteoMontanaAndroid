@@ -5,7 +5,7 @@ import Shared
 /// La hoja abierta en la ficha de una escuela. Una sola a la vez: pasar de una a otra es cambiar este valor.
 enum SchoolSheet: Identifiable {
     case offline, grade, layers, aspect, people, approaches, search, help, processionary, restrictions, propose, share
-    case place(Block), stone(Block, line: String?), editLines(Block, line: String?, photos: [StoneShot] = []), assignSector(Block), manage(Block), delete(Block)
+    case place(Block), stone(Block, line: String?), editLines(Block, line: String?, photos: [StoneShot] = [], resuming: Bool = false), assignSector(Block), manage(Block), delete(Block)
     case placeDetails(SchoolPlacing.Kind, CLLocationCoordinate2D), stonePhoto, stonePhotos, stoneForm, schoolName, schoolStyle, sent(queued: Bool, stone: Bool)
     case same(CLLocationCoordinate2D, [Block]), fix(Block), fixSchool, placeName(Block)
     case day(DayForecast), offlinePhotos(OfertaFotosOffline)
@@ -26,7 +26,7 @@ enum SchoolSheet: Identifiable {
         case .share: return "share"
         case .place(let b): return "place-\(b.id)"
         case .stone(let b, _): return "stone-\(b.id)"
-        case .editLines(let b, _, _): return "lines-\(b.id)"
+        case .editLines(let b, _, _, _): return "lines-\(b.id)"
         case .assignSector(let b): return "sector-\(b.id)"
         case .manage(let b): return "manage-\(b.id)"
         case .delete(let b): return "delete-\(b.id)"

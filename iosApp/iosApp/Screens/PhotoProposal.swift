@@ -22,10 +22,12 @@ final class StoneShooter: ObservableObject {
     @Published var unreadable = false
     /// Se ha dejado sin elegir ninguna.
     @Published private(set) var cancelled = 0
+    /// Sin permiso de cámara: se dice cómo darlo.
+    @Published var denied = false
 
     func camera() {
         CameraAccess.request { granted in
-            guard granted else { return self.cancelled += 1 }
+            guard granted else { self.denied = true; return }
             presentSystemCamera(context: "proponer-piedra", onCancel: { self.cancelled += 1 }) { image in
                 // La foto recién hecha no trae dónde: es donde está la persona ahora mismo.
                 Task { @MainActor in self.shot = StoneShot(image: image, at: await OneShotPosition.current()) }
@@ -51,24 +53,13 @@ final class StoneShooter: ObservableObject {
     func take() -> StoneShot? { defer { shot = nil }; return shot }
 }
 
-/// La foto, desde que se elige en «Aportar» hasta que se abre su escuela. Se consume una vez: si se quedara puesta, volver a entrar
-/// reabriría la propuesta sin pedirlo nadie.
-@MainActor
-final class PhotoProposalSeedStore: ObservableObject {
-    static let shared = PhotoProposalSeedStore()
-    private var pending: StoneShot?
-    @Published private(set) var pendingSchoolId: String?
-
-    func put(_ shot: StoneShot, schoolId: String) {
-        pending = shot
-        pendingSchoolId = schoolId
-    }
-
-    func take(schoolId: String) -> StoneShot? {
-        guard pendingSchoolId == schoolId else { return nil }
-        defer { pending = nil; pendingSchoolId = nil }
-        return pending
-    }
+/// Con qué se abre una escuela para ponerse directamente a proponer. Va con la pantalla que se abre: guardado aparte, se lo podía
+/// quedar una escuela que ya no estaba a la vista y la foto se perdía.
+enum SchoolStart {
+    /// Una piedra nueva con la foto de «Aportar».
+    case photo(StoneShot)
+    /// Lo que se dejó a medias: una piedra nueva o los cambios de una publicada.
+    case draft(StoneDraftStore.Key)
 }
 
 /// Dónde se hizo una foto, leído de la fototeca y de su EXIF.
@@ -169,36 +160,38 @@ enum PhotoExifReader {
 /// «Piedra» desde «Aportar»: con la foto se sabe la escuela sin buscarla; si la foto no lo dice, se elige a mano.
 struct SubmitBlockPhotoFlow: View {
     let schools: [School]
-    let onOpenSchool: (String) -> Void
+    let onOpenSchool: (String, StoneShot) -> Void
     let onDismiss: () -> Void
     @StateObject private var shooter = StoneShooter()
     @State private var asking = true
     @State private var lost: StoneShot?
     @State private var choosing = false
+    /// La escuela elegida a mano: se abre cuando la hoja ya se ha ido, o la página se perdería por debajo.
+    @State private var picked: String?
 
     var body: some View {
         Color.clear
             .photoSourceSheet(isPresented: $asking, onCamera: { shooter.camera() }, onGallery: { shooter.gallery() }, onCancel: onDismiss)
-            .onReceive(shooter.$shot.compactMap { $0 }) { use($0) }
+            // `@Published` avisa antes de guardarla: un paso después ya se puede coger, y solo una vez.
+            .onReceive(shooter.$shot.compactMap { $0 }) { _ in DispatchQueue.main.async { if let taken = shooter.take() { use(taken) } } }
             .onChange(of: shooter.cancelled) { _, _ in onDismiss() }
+            .cameraDeniedSheet($shooter.denied, onClose: onDismiss)
             .sheet(isPresented: $shooter.unreadable, onDismiss: onDismiss) { FloatingSheet(title: L("pr_photo_bad")) { SheetNote(L("pr_photo_unreadable")) } }
-            .sheet(isPresented: $choosing, onDismiss: onDismiss) {
-                SchoolPickerSheet(title: L("pr_which_school"), note: L("pr_which_school_note")) { school in
-                    if let lost { open(school.id, StoneShot(image: lost.image, aspect: lost.aspect)) }
-                }
+            .sheet(isPresented: $choosing, onDismiss: chosenSchool) {
+                SchoolPickerSheet(title: L("pr_which_school"), note: L("pr_which_school_note")) { picked = $0.id; choosing = false }
             }
     }
 
     private func use(_ shot: StoneShot) {
         let radius = PhotoPlacement.shared.RADIO_ESCUELA_KM
         if let at = shot.at, let school = PhotoPlacement.shared.nearestSchoolWithin(lat: at.latitude, lon: at.longitude, schools: schools, radiusKm: radius) {
-            open(school.id, shot)
+            onOpenSchool(school.id, shot)
         } else { lost = shot; choosing = true }
     }
 
-    private func open(_ id: String, _ shot: StoneShot) {
-        PhotoProposalSeedStore.shared.put(shot, schoolId: id)
-        onOpenSchool(id)
+    private func chosenSchool() {
+        guard let picked, let lost else { return onDismiss() }
+        onOpenSchool(picked, StoneShot(image: lost.image, aspect: lost.aspect))
     }
 }
 
@@ -206,30 +199,19 @@ private var pickerResultCoordKey: UInt8 = 0
 
 /// Selector de fotos que devuelve el RESULTADO, no solo la imagen: hace falta
 /// su identificador para poder preguntarle a la fototeca dónde se hizo.
-/// - Parameter intentos: reintentos mientras UIKit no pueda presentar.
-///
-/// Hace falta porque a esto se llega justo despues de CERRAR la hoja de
-/// "Aportar": mientras la hoja se esta cerrando, presentar encima no hace nada
-/// -- silenciosamente. Se espera a que la animacion termine.
+/// Si no se puede abrir, se dice y contesta `nil`, como si se hubiera cancelado.
 @MainActor
-func presentPhotoPickerResult(intentos: Int = 15,
-                              onPick: @escaping (PHPickerResult?) -> Void) {
-    let libre = topPresentedViewController().map { !$0.isBeingDismissed && $0.presentedViewController == nil } ?? false
-    guard let presenter = topPresentedViewController(), libre else {
-        guard intentos > 0 else { onPick(nil); return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
-            presentPhotoPickerResult(intentos: intentos - 1, onPick: onPick)
-        }
-        return
-    }
-    var config = PHPickerConfiguration(photoLibrary: .shared())
-    config.filter = .images
-    config.selectionLimit = 1
-    let picker = PHPickerViewController(configuration: config)
-    let coord = PickerResultCoordinator(onPick: onPick)
-    picker.delegate = coord
-    objc_setAssociatedObject(picker, &pickerResultCoordKey, coord, .OBJC_ASSOCIATION_RETAIN)
-    presenter.present(picker, animated: true)
+func presentPhotoPickerResult(onPick: @escaping (PHPickerResult?) -> Void) {
+    Presenting.whenFree(show: { presenter in
+        var config = PHPickerConfiguration(photoLibrary: .shared())
+        config.filter = .images
+        config.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: config)
+        let coord = PickerResultCoordinator(onPick: onPick)
+        picker.delegate = coord
+        objc_setAssociatedObject(picker, &pickerResultCoordKey, coord, .OBJC_ASSOCIATION_RETAIN)
+        presenter.present(picker, animated: true)
+    }, giveUp: { Presenting.failed("pp_open_failed"); onPick(nil) })
 }
 
 private final class PickerResultCoordinator: NSObject, PHPickerViewControllerDelegate {

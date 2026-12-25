@@ -14,7 +14,10 @@ private let feedTimeFormatter: DateFormatter = {
 
 /// «hace 2 h» a partir de un «yyyy-MM-ddTHH:mm:ss» del servidor.
 func feedRelativeTime(_ createdAt: String) -> String {
-    guard let date = feedTimeFormatter.date(from: String(createdAt.prefix(19))) else { return "" }
+    feedTimeFormatter.date(from: String(createdAt.prefix(19))).map { feedRelativeTime($0) } ?? ""
+}
+
+func feedRelativeTime(_ date: Date) -> String {
     let minutes = max(Int(Date().timeIntervalSince(date) / 60), 0)
     if minutes < 1 { return L("feed_time_now") }
     if minutes < 60 { return L("feed_time_min", minutes) }

@@ -373,6 +373,7 @@ private struct NewPinDraftSheet: View {
     @State private var kind = "LANDMARK"
     @State private var message = ""
     @State private var image: UIImage?
+    @State private var cameraDenied = false
 
     private let kinds: [(String, String)] = [
         ("FORK", L("◆ Bifurcación")), ("LANDMARK", L("● Referencia")),
@@ -405,12 +406,13 @@ private struct NewPinDraftSheet: View {
                     }
                     HStack(spacing: 8) {
                         Button {
-                            presentSystemCamera(context: "approach-pin") { image = $0 }
+                            CameraAccess.request { ok in if ok { presentSystemCamera(context: "approach-pin") { image = $0 } } else { cameraDenied = true } }
                         } label: {
                             Text("📷 Hacer foto").font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink).frame(maxWidth: .infinity).padding(.vertical, 10)
                                 .background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                         }
+                        .cameraDeniedSheet($cameraDenied)
                         Button {
                             presentSystemPhotoPicker(context: "approach-pin") { image = $0 }
                         } label: {

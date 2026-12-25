@@ -289,7 +289,6 @@
     <string name="pr_title">Proponer</string>
     <string name="pr_subtitle">Lo que falta en la guía o lo que está mal.</string>
     <string name="pr_resume">Seguir con tu piedra</string>
-    <string name="pr_resume_note">La dejaste a medias en este móvil.</string>
     <string name="pr_stone">Piedra</string>
     <string name="pr_parking">Parking</string>
     <string name="pr_sector">Sector</string>
@@ -330,7 +329,6 @@
     <string name="pr_delete_line">Borrar la línea</string>
     <string name="pr_delete_existing_note">Desaparecerá de la piedra cuando se apruebe, con sus estrellas, vídeos y comentarios.</string>
     <string name="pr_delete_new_note">Se borra lo que has escrito y dibujado de ella.</string>
-    <string name="pr_line_name">Nombre</string>
     <string name="pr_grade">Grado (toca dos si está entre medias)</string>
     <string name="pr_start">Cómo se sale</string>
     <string name="pr_variant">Variante</string>

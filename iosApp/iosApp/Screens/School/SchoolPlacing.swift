@@ -35,13 +35,13 @@ final class SchoolPlacing: ObservableObject {
     }
 
     @Published private(set) var step: Step = .none
+    /// La propuesta sigue, aunque ahora la tape una hoja: el mapa no vuelve a donde estaba hasta que se deja o se envía.
+    @Published private(set) var open = false
     /// El sitio: el centro del mapa, bajo la punta. nil = aún no se sabe o, moviendo algo, sigue donde estaba.
     @Published private(set) var pin: CLLocationCoordinate2D?
     /// Se ve lo bastante cerca como para afinar.
     @Published private(set) var close = true
-    /// El sitio lo ha dicho la foto.
-    @Published private(set) var fromPhoto = false
-    /// Hay foto, pero no decía dónde se hizo.
+    /// Hay foto, pero no dice dónde se hizo.
     @Published private(set) var unknownPlace = false
     @Published private(set) var aim: Aim?
     @Published var busy = false
@@ -52,11 +52,6 @@ final class SchoolPlacing: ObservableObject {
     private var travelling = false
     /// Se ha terminado enviando: el mapa se queda en lo que se acaba de poner.
     private(set) var sent = false
-
-    /// Se distinguen piedras de al lado.
-    private static let closeLook = 18.0
-    /// Desde más lejos, la punta tapa medio valle y el sitio no diría nada.
-    private static let preciseZoom = 15.5
 
     var onMap: Bool { if case .none = step { return false }; return true }
     /// El sitio es el centro del mapa.
@@ -77,16 +72,16 @@ final class SchoolPlacing: ObservableObject {
         return nil
     }
 
-    /// `at` = por dónde empezar a buscar. `taken` = lo dice la foto; false = hay foto, pero no lo dice.
-    func start(_ kind: Kind, at: CLLocationCoordinate2D? = nil, taken: Bool? = nil) {
+    /// `at` = por dónde empezar a buscar. `photo` = hay foto, pero no dice el sitio.
+    func start(_ kind: Kind, at: CLLocationCoordinate2D? = nil, photo: Bool = false) {
         reset()
+        open = true
         step = .place(kind)
-        fromPhoto = taken == true
-        unknownPlace = taken == false
+        unknownPlace = photo
         if let at { pin = at; aim(at) }
     }
 
-    func correct() { reset(); step = .pickTarget }
+    func correct() { reset(); open = true; step = .pickTarget }
 
     /// `direct` = lo mueve quien administra, sin pasar por revisión.
     func move(_ block: Block, direct: Bool = false) { move(Target(block: block, name: block.placeName, from: block.coordinate, direct: direct)) }
@@ -95,6 +90,7 @@ final class SchoolPlacing: ObservableObject {
 
     private func move(_ target: Target) {
         reset()
+        open = true
         step = .move(target)
         aim(target.from)
     }
@@ -103,7 +99,7 @@ final class SchoolPlacing: ObservableObject {
     func pointAt(_ at: CLLocationCoordinate2D, zoom: Double) {
         guard !travelling, !busy else { return }
         switch step {
-        case .place: pin = at; close = zoom >= Self.preciseZoom
+        case .place: pin = at; close = zoom >= StonePlace.shared.PRECISE_ZOOM
         case .move(let t):
             let m = Geo.shared.haversineKm(lat1: t.from.latitude, lon1: t.from.longitude, lat2: at.latitude, lon2: at.longitude) * 1000
             pin = m >= StonePlace.shared.MOVED_M ? at : nil
@@ -127,7 +123,7 @@ final class SchoolPlacing: ObservableObject {
     /// Tocar un sitio lo lleva bajo la punta.
     func tapMap(_ at: CLLocationCoordinate2D) {
         guard pinned, !busy else { return }
-        pointAt(at, zoom: Self.preciseZoom)
+        pointAt(at, zoom: StonePlace.shared.PRECISE_ZOOM)
         aim(at, zoom: nil)
     }
 
@@ -139,18 +135,22 @@ final class SchoolPlacing: ObservableObject {
         if block != nil || school != nil { onPick?(block) }
     }
 
+    /// El sitio ya está puesto y se sigue en una hoja o una página.
+    func leaveMap() { reset() }
+
     func stop(sent: Bool = false) {
-        if onMap { self.sent = sent }
+        if open { self.sent = sent }
         reset()
+        open = false
     }
 
-    private func aim(_ at: CLLocationCoordinate2D, zoom: Double? = closeLook) {
+    private func aim(_ at: CLLocationCoordinate2D, zoom: Double? = StonePlace.shared.CLOSE_LOOK) {
         travelling = true
         aim = Aim(lat: at.latitude, lon: at.longitude, zoom: zoom, turn: (aim?.turn ?? 0) + 1)
     }
 
     private func reset() {
-        step = .none; pin = nil; close = true; fromPhoto = false; unknownPlace = false; aim = nil; travelling = false; busy = false; error = nil
+        step = .none; pin = nil; close = true; unknownPlace = false; aim = nil; travelling = false; busy = false; error = nil
     }
 }
 
@@ -196,7 +196,6 @@ struct PlacingBar: View {
         switch placing.step {
         case .none: return ""
         case .place(let kind):
-            if placing.fromPhoto { return L("pr_place_photo") }
             switch kind {
             case .stone: return L("pr_place_stone")
             case .parking: return L("pr_place_parking")
@@ -212,7 +211,7 @@ struct PlacingBar: View {
         case .none: return ""
         case .place:
             if !placing.close { return L("pr_zoom_in") }
-            return L(placing.unknownPlace ? "pr_place_photo_unknown" : placing.fromPhoto ? "pr_place_photo_note" : "pr_place_note")
+            return L(placing.unknownPlace ? "pp_place_photo_unknown" : "pr_place_note")
         case .pickTarget: return L("pr_pick_note")
         case .move(let t):
             guard let to = placing.pin else { return L("pr_move_note") }
