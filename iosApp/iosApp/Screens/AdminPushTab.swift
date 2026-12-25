@@ -22,15 +22,15 @@ struct AdminPushTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    AdminSectionLabel(text: "PARA QUIÉN")
+                    AdminSectionLabel(text: "Para quién")
                     if recipients.isEmpty {
-                        AdminChip(text: "TODOS LOS USUARIOS", color: Cumbre.terra, filled: true)
+                        AdminChip(text: "Todos los usuarios", color: Cumbre.terra, filled: true)
                     } else {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 6)], alignment: .leading, spacing: 6) {
                             ForEach(recipients, id: \.uid) { u in
                                 Button { recipients.removeAll { $0.uid == u.uid } } label: {
                                     HStack(spacing: 4) {
-                                        Text(name(u)).font(Cumbre.mono(10.5, .bold))
+                                        Text(name(u)).font(.system(size: 12.5, weight: .semibold))
                                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
                                     }
                                     .foregroundStyle(.white).padding(.horizontal, 10).padding(.vertical, 6)
@@ -62,8 +62,8 @@ struct AdminPushTab: View {
                                 Image(systemName: "plus.circle.fill").foregroundStyle(Cumbre.terra)
                             }
                             .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Cumbre.rule, lineWidth: 1))
+                            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                         }.buttonStyle(.plain)
                     }
                     Text(recipients.isEmpty ? "Sin nadie elegido, el aviso llega a TODOS." : "Solo recibirán el aviso estas \(recipients.count) personas.")
@@ -72,7 +72,7 @@ struct AdminPushTab: View {
                 .adminCard()
 
                 VStack(alignment: .leading, spacing: 8) {
-                    AdminSectionLabel(text: "EL AVISO")
+                    AdminSectionLabel(text: "El aviso")
                     AdminField(placeholder: "Título", text: $title)
                     AdminField(placeholder: "Mensaje", text: $body_, axis: .vertical, lines: 3...8)
                 }
@@ -80,10 +80,10 @@ struct AdminPushTab: View {
 
                 if !title.isEmpty || !body_.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        AdminSectionLabel(text: "ASÍ SE VERÁ")
+                        AdminSectionLabel(text: "Así se verá")
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "mountain.2.fill").foregroundStyle(.white)
-                                .frame(width: 34, height: 34).background(Cumbre.terraFill, in: RoundedRectangle(cornerRadius: 8))
+                                .frame(width: 34, height: 34).background(Cumbre.terraFill, in: RoundedRectangle(cornerRadius: 14))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(title.isEmpty ? "Título" : title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.ink)
                                 Text(body_.isEmpty ? "Mensaje" : body_).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
@@ -127,7 +127,7 @@ func adminNoteRow(_ n: AdminNoteRow) -> some View {
         Text([n.author, n.schoolId, (n.createdAt ?? "").isEmpty ? nil : String((n.createdAt ?? "").prefix(10))]
                 .compactMap { $0 }.joined(separator: " - "))
             .font(.system(size: 11)).foregroundStyle(Cumbre.ink3)
-        Text("Ver escuela ›").font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.terra)
+        Text("Ver escuela ›").font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.terra)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .contentShape(Rectangle())
@@ -142,7 +142,7 @@ struct AdminNoteDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("NOTA").font(Cumbre.mono(10, .bold)).tracking(1.5)
+                Text("Nota").font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Cumbre.terra)
                 Text(note.text).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
                 Text([note.author, note.schoolId,
@@ -151,7 +151,7 @@ struct AdminNoteDetailView: View {
                     .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
                 if let sid = note.schoolId, !sid.isEmpty {
                     NavigationLink(destination: SchoolDetailLoaderView(schoolId: sid)) {
-                        Text("VER ESCUELA ▸").font(Cumbre.mono(10, .bold)).tracking(1)
+                        Text("Ver escuela ▸").font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(Cumbre.terra)
                             .padding(.vertical, 8)
                     }

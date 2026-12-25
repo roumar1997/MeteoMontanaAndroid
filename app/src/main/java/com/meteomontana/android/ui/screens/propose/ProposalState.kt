@@ -168,6 +168,14 @@ internal class ProposalState {
         }
     }
 
+    /** Acerca el mapa a lo que hay ahora bajo la punta. */
+    fun comeCloser() {
+        val s = step as? ProposeStep.Place ?: return
+        val at = (s.lat ?: return) to (s.lon ?: return)
+        pointAt(at.first, at.second, PRECISE_ZOOM)
+        aimAt(at.first, at.second)
+    }
+
     /** Tocar un sitio lo lleva bajo la punta. */
     fun tapMap(lat: Double, lon: Double) {
         if (pinned) { pointAt(lat, lon, PRECISE_ZOOM); aimAt(lat, lon, zoom = null) } else if (step is ProposeStep.TraceWall) stone.path = stone.path + (lat to lon)

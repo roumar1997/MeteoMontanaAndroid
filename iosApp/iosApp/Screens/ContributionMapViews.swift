@@ -184,7 +184,7 @@ struct ContributionMiniMap: View {
             fitToCoordinatesOnLoad: contributionFitCoords(contribution, proposed),
             polylines: contributionPolylines(contribution, blocks: blocks))
         .frame(height: 200)
-        .clipShape(RoundedRectangle(cornerRadius: 2))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
         .allowsHitTesting(false)
     }
 }
@@ -241,12 +241,12 @@ struct ReviewButtons: View {
                 ProgressView().frame(maxWidth: .infinity)
             } else {
                 Button(action: onReject) {
-                    Text(NSLocalizedString("admin_reject", comment: "")).font(Cumbre.mono(11, .bold)).tracking(0.8).foregroundStyle(Cumbre.bad)
+                    Text(NSLocalizedString("admin_reject", comment: "")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.bad)
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
                         .overlay(Rectangle().stroke(Cumbre.bad, lineWidth: 1))
                 }.buttonStyle(.plain)
                 Button(action: onApprove) {
-                    Text(NSLocalizedString("admin_approve", comment: "")).font(Cumbre.mono(11, .bold)).tracking(0.8).foregroundStyle(.white)
+                    Text(NSLocalizedString("admin_approve", comment: "")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
                         .background(Cumbre.ok)
                 }.buttonStyle(.plain)
@@ -264,15 +264,15 @@ struct RejectReasonSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Motivo del rechazo (opcional)").eyebrow()
+                Text("Motivo del rechazo (opcional)").font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                 TextField("ej: coordenadas incorrectas", text: $reason, axis: .vertical)
                     .lineLimit(2...5).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                    .padding(10).background(Cumbre.paper).overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                    .padding(10).background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                 Button {
                     onConfirm(reason.trimmingCharacters(in: .whitespaces).isEmpty ? nil : reason)
                     dismiss()
                 } label: {
-                    Text("RECHAZAR PROPUESTA").font(Cumbre.mono(12, .bold)).tracking(0.8).foregroundStyle(.white)
+                    Text("Rechazar propuesta").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 14).background(Cumbre.bad)
                 }.buttonStyle(.plain)
                 Spacer()

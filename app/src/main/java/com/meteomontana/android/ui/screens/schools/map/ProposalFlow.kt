@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
@@ -102,6 +104,10 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
                 onSaveOffline = { sending.run(done) { sender.saveStoneForLater(state.stone, step.lat, step.lon) } },
                 onLeave = { if (state.stone.toDraft(school.id, step).tieneContenido()) leaving = true else state.close() }
             )
+            // Si el móvil cierra la app en segundo plano (una llamada, la cámara), lo hecho sigue ahí.
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+                state.stone.toDraft(school.id, step).takeIf { it.tieneContenido() }?.let { drafts.save(it); draft = it }
+            }
             if (leaving) KeepDraftSheet(
                 onKeep = { state.stone.toDraft(school.id, step).let { drafts.save(it); draft = it }; leaving = false; state.close() },
                 onDiscard = { drafts.clear(school.id); draft = null; leaving = false; state.close() }, onDismiss = { leaving = false }

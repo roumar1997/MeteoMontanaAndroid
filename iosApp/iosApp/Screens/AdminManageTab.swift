@@ -46,7 +46,7 @@ struct GestionarTab: View {
         VStack(spacing: 0) {
             TextField("Buscar escuela (nombre, lugar, región)…", text: $query)
                 .font(.system(size: 15)).padding(10)
-                .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1)).padding(16)
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1)).padding(16)
                 .dismissKeyboardOnSubmit()
             if vm.allSchools.isEmpty {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 30); Spacer()
@@ -185,10 +185,10 @@ struct SchoolBlocksManageSheet: View {
     private func moveBanner(_ b: Block) -> some View {
         HStack(spacing: 10) {
             Text("PULSA LA NUEVA POSICIÓN DE «\((b.name.isEmpty ? blockTypeLabel(b.type) : b.name).uppercased())»")
-                .font(Cumbre.mono(11, .bold)).foregroundStyle(.white)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button { moving = nil } label: {
-                Text("CANCELAR").font(Cumbre.mono(11, .bold)).tracking(0.6).foregroundStyle(.white)
+                Text("Cancelar").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
             }.buttonStyle(.plain)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -199,13 +199,13 @@ struct SchoolBlocksManageSheet: View {
     /// (mismo cuidado que BlockManageSheet.save: si no se mandan, se borrarían).
     private func move(to coord: CLLocationCoordinate2D) async {
         guard let b = moving else { return }
-        _ = try? await AppDependencies.shared.container.updateBlock.invoke(blockId: b.id, req: blockMoveRequest(b, to: coord))
+        await reporting(L("error_unknown")) { _ = try await AppDependencies.shared.container.updateBlock.invoke(blockId: b.id, req: blockMoveRequest(b, to: coord)) }
         moving = nil
         await reload()
     }
 
     private func reload() async {
-        blocks = (try? await AppDependencies.shared.container.getBlocks.invoke(schoolId: school.id)) ?? []
+        blocks = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getBlocks.invoke(schoolId: school.id) }) ?? []
     }
 
     private var markers: [CumbreMarker] {
@@ -285,45 +285,45 @@ struct BlockManageSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(typeLabel).font(Cumbre.mono(11, .bold)).tracking(0.8).foregroundStyle(Cumbre.terra)
-                    field("NOMBRE", $name, "Nombre")
+                    Text(typeLabel).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
+                    field("Nombre", $name, "Nombre")
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("DESCRIPCIÓN").eyebrow()
+                        Text("Descripción").font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                         TextField("Descripción (opcional)", text: $desc, axis: .vertical)
                             .lineLimit(2...5).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                            .padding(10).overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                            .padding(10).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                     }
                     if block.type == "BLOCK" {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("MODALIDAD").eyebrow()
+                            Text("Modalidad").font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                             DisciplineSelector(selected: $discipline)
                         }
                     }
-                    field("LATITUD", $latText, "lat")
-                    field("LONGITUD", $lonText, "lon")
+                    field("Latitud", $latText, "lat")
+                    field("Longitud", $lonText, "lon")
                     Button { Task { await save() } } label: {
                         HStack { if busy { ProgressView().tint(.white) }
-                            Text("GUARDAR CAMBIOS").font(Cumbre.mono(12, .bold)).tracking(0.8) }
+                            Text("Guardar cambios").font(.system(size: 14.5, weight: .semibold)) }
                         .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Cumbre.terraFill)
                     }.buttonStyle(.plain).disabled(busy)
                     if showMoveOnMap {
                         Button { onMove(block) } label: {
-                            Text("📍 MOVER PULSANDO EN EL MAPA").font(Cumbre.mono(12, .bold)).tracking(0.8)
+                            Text("📍 Mover pulsando en el mapa").font(.system(size: 14.5, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink)
                                 .frame(maxWidth: .infinity).padding(.vertical, 13)
-                                .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                         }.buttonStyle(.plain).disabled(busy)
                     }
                     if block.type == "BLOCK" {
                         Button { editingLines = true } label: {
-                            Text("EDITAR VÍAS (NOMBRE / GRADO / FOTO)").font(Cumbre.mono(12, .bold)).tracking(0.8)
+                            Text("Editar vías (nombre / grado / foto)").font(.system(size: 14.5, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink)
                                 .frame(maxWidth: .infinity).padding(.vertical, 13)
-                                .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                         }.buttonStyle(.plain).disabled(busy)
                     }
                     Button { confirmDelete = true } label: {
-                        Text("BORRAR BLOQUE").font(Cumbre.mono(12, .bold)).tracking(0.8).foregroundStyle(Cumbre.bad)
+                        Text("Borrar bloque").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.bad)
                             .frame(maxWidth: .infinity).padding(.vertical, 13)
                             .overlay(Rectangle().stroke(Cumbre.bad, lineWidth: 1))
                     }.buttonStyle(.plain).disabled(busy)
@@ -363,21 +363,23 @@ struct BlockManageSheet: View {
                                      lines: lines, sectorBlockId: block.sectorBlockId,
                                      discipline: block.type == "BLOCK" ? discipline : nil,
                                      geometry: block.geometry, path: block.path, direction: block.direction)
-        _ = try? await AppDependencies.shared.container.updateBlock.invoke(blockId: block.id, req: req)
-        busy = false; dismiss(); onDone()
+        let done = await reporting(L("error_unknown")) { _ = try await AppDependencies.shared.container.updateBlock.invoke(blockId: block.id, req: req) } != nil
+        busy = false
+        if done { dismiss(); onDone() }
     }
 
     private func remove() async {
         busy = true
-        _ = try? await AppDependencies.shared.container.deleteBlock.invoke(blockId: block.id)
-        busy = false; dismiss(); onDone()
+        let done = await reporting(L("error_unknown")) { _ = try await AppDependencies.shared.container.deleteBlock.invoke(blockId: block.id) } != nil
+        busy = false
+        if done { dismiss(); onDone() }
     }
 
     private func field(_ label: String, _ text: Binding<String>, _ ph: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).eyebrow()
+            Text(label).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
             TextField(ph, text: text).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                .padding(10).overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                .padding(10).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
         }
     }
 }

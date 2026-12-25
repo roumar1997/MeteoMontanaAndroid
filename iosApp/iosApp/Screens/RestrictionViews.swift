@@ -89,9 +89,9 @@ func restrictionKindCode(_ kind: RestrictionKind) -> String {
 
 private func kindLabel(_ kind: RestrictionKind) -> String {
     switch kind {
-    case .closed: return L("Cerrado")
-    case .regulated: return L("Regulado")
-    default: return L("Aviso")
+    case .closed: return L("restriction_kind_closed")
+    case .regulated: return L("restriction_kind_regulated")
+    default: return L("restriction_kind_notice")
     }
 }
 
@@ -102,20 +102,17 @@ private func strongest(_ items: [Restriction]) -> Restriction? {
 /// "Cerrado hasta el 31 jul" / "Cerrado siempre".
 func restrictionWhenText(_ r: Restriction) -> String {
     let kind = kindLabel(r.kind)
-    if r.permanent { return L("%@ siempre", kind) }
+    if r.permanent { return L("restriction_permanent", kind) }
     guard let d = r.endDay?.intValue, let m = r.endMonth?.intValue else { return kind }
-    let f = DateFormatter()
-    f.locale = LanguageManager.shared.locale
-    let month = f.shortMonthSymbols[m - 1].replacingOccurrences(of: ".", with: "")
-    return L("%@ hasta el %@", kind, "\(d) \(month)")
+    return L("restriction_until", kind, "\(d) \(CalendarLabels.monthInDate(m))")
 }
 
 /// Dónde se aplica: "Sector Alcores" o "3 piedras · Alcores".
 func restrictionPlace(_ r: Restriction, blocks: [Block]) -> String? {
     let sector = blocks.first { $0.id == r.sectorBlockId }?.name
-    if r.blockIds.isEmpty { return sector.map { L("Sector %@", $0) } }
+    if r.blockIds.isEmpty { return sector.map { L("restriction_place_sector", $0) } }
     if r.blockIds.count == 1 { return blocks.first { $0.id == r.blockIds.first }?.name }
-    return L("%@ piedras", r.blockIds.count) + (sector.map { " · \($0)" } ?? "")
+    return L("restriction_place_blocks", r.blockIds.count) + (sector.map { " · \($0)" } ?? "")
 }
 
 /// El "!" redondo junto al sector o la piedra.
@@ -144,20 +141,20 @@ struct RestrictionMarkButton: View {
     }
 }
 
-/// Pastilla junto al nombre de la escuela: "! 2 CERRADOS". Solo dentro de la escuela, nunca en la lista.
+/// Pastilla junto al nombre de la escuela: "! 2 cerrados". Solo dentro de la escuela, nunca en la lista.
 struct RestrictionsPill: View {
     let ui: SchoolRestrictionsUI
     let action: () -> Void
     var body: some View {
         if let s = strongest(ui.restrictions.active) {
             let closed = Int(ui.restrictions.closedCount)
-            let label = closed == 1 ? L("1 cerrado")
-                : closed > 1 ? L("%@ cerrados", closed)
+            let label = closed == 1 ? L("restriction_pill_closed_one")
+                : closed > 1 ? L("restriction_pill_closed_other", closed)
                 : kindLabel(s.kind)
             Button(action: action) {
                 HStack(spacing: 6) {
                     RestrictionMark(kind: s.kind)
-                    Text(label.uppercased()).font(Cumbre.mono(10, .bold)).tracking(1).foregroundStyle(restrictionColor(s.kind))
+                    Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(restrictionColor(s.kind))
                         .lineLimit(1)
                 }
                 .padding(.leading, 4).padding(.trailing, 10).padding(.vertical, 4)
@@ -201,20 +198,13 @@ struct RestrictionsSheet: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L("Restricciones en vigor").uppercased()).eyebrow().padding(.bottom, 6)
-                ForEach(Array(items.sorted { restrictionRank($0.kind) < restrictionRank($1.kind) }.enumerated()), id: \.element.id) { i, r in
-                    if i > 0 { Divider().overlay(Cumbre.rule) }
-                    row(r)
-                }
-                Text(L("Datos de la normativa oficial. Ante la duda, manda la señalización en el lugar."))
-                    .font(.system(size: 12)).foregroundStyle(Cumbre.ink2).padding(.top, 8)
+        FloatingSheet(title: L("restriction_sheet_title")) {
+            ForEach(Array(items.sorted { restrictionRank($0.kind) < restrictionRank($1.kind) }.enumerated()), id: \.element.id) { i, r in
+                if i > 0 { RowRule() }
+                row(r)
             }
-            .padding(20)
+            SheetNote(L("restriction_disclaimer")).padding(.top, 8)
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
     }
 
     private func row(_ r: Restriction) -> some View {
@@ -227,14 +217,14 @@ struct RestrictionsSheet: View {
                 }
                 Text(r.reason).font(.system(size: 14)).foregroundStyle(Cumbre.ink)
                 if r.yearly {
-                    Text(L("Se repite cada año en las mismas fechas")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
+                    Text(L("restriction_yearly")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
                 }
                 if let url = r.sourceUrl.flatMap(URL.init(string:)) {
                     Button { openURL(url) } label: {
-                        Text(L("Fuente: %@", r.sourceName)).font(Cumbre.mono(11)).foregroundStyle(Cumbre.terra)
+                        Text(L("restriction_source", r.sourceName)).font(.system(size: 13)).foregroundStyle(Cumbre.terra)
                     }.buttonStyle(.plain)
                 } else {
-                    Text(L("Fuente: %@", r.sourceName)).font(Cumbre.mono(11)).foregroundStyle(Cumbre.ink2)
+                    Text(L("restriction_source", r.sourceName)).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
                 }
             }
             Spacer(minLength: 0)

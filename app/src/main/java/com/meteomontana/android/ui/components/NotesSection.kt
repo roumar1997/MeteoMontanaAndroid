@@ -117,11 +117,6 @@ private fun NotePhotoDialog(note: Note, onDismiss: () -> Unit) {
                 Text(note.author ?: stringResource(R.string.notes_section_anonimo),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White.copy(alpha = 0.7f))
-                Spacer(Modifier.height(16.dp))
-                Text("✕ ${stringResource(com.meteomontana.android.core.ui.R.string.common_close).uppercase()}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White,
-                    modifier = Modifier.clickable(onClick = onDismiss))
             }
         }
     }

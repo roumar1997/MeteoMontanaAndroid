@@ -3,37 +3,30 @@ package com.meteomontana.android.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.Spacing
-import com.meteomontana.android.ui.theme.Terra
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.components.floating.WideButton
+import com.meteomontana.android.ui.components.floating.WideButtonLook
+import com.meteomontana.android.ui.theme.onSoftTerraColor
 
 /**
  * Silueta de oruga peluda en diagonal (cabeza oscura abajo, cola arriba, con
@@ -85,41 +78,13 @@ fun ProcessionaryIcon(tint: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Botón-toggle: relleno cuando está pulsado, solo borde cuando no — para que
- * se note a simple vista que algo quedó marcado, sin depender de leer texto
- * (Álvaro, 2026-09-05: "que se note que lo has marcado").
- */
+/** Relleno y con su ✓ cuando está marcado: que se note sin leer. */
 @Composable
-private fun ToggleButton(
-    label: String,
-    pressed: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (pressed) accent else Color.Transparent)
-            .border(1.dp, accent, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = Spacing.md),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (pressed) {
-                Text("✓ ", style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Serif, fontWeight = FontWeight.Bold), color = Color.White)
-            }
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Serif, fontWeight = FontWeight.Bold),
-                color = if (pressed) Color.White else accent
-            )
-        }
-    }
-}
+private fun MarkButton(label: String, on: Boolean, onClick: () -> Unit) = WideButton(
+    label, onClick, Modifier.fillMaxWidth(), if (on) WideButtonLook.Primary else WideButtonLook.Soft, icon = if (on) CumbreIcons.Check else null
+)
 
+/** Orugas del pino en esta escuela: marcar que se han visto (o quitarlo) y por qué hay que tener cuidado. */
 @Composable
 fun ProcessionaryInfoSheet(
     hasKnownProcessionary: Boolean,
@@ -130,113 +95,24 @@ fun ProcessionaryInfoSheet(
     onActiveNow: () -> Unit,
     onClearActiveNow: () -> Unit,
     onDismiss: () -> Unit
+) = FloatingSheet(
+    stringResource(R.string.processionary_info_sheet_v2_procesionaria_del_pino), onDismiss, stringResource(R.string.processionary_info_sheet_v2_epoca_habitual_de_diciembre_a)
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.9f)
-                .padding(Spacing.lg)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.background)
-                .padding(Spacing.lg)
-        ) {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ProcessionaryIcon(tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(26.dp))
-                    Spacer(Modifier.padding(start = Spacing.xs))
-                    Text(
-                        stringResource(R.string.processionary_info_sheet_v2_procesionaria_del_pino),
-                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = Serif, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-                Spacer(Modifier.padding(top = Spacing.xs))
-                Text(
-                    stringResource(R.string.processionary_info_sheet_v2_epoca_habitual_de_diciembre_a),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.padding(top = Spacing.sm))
-
-                // Botones arriba del todo: son lo primero que hay que poder
-                // pulsar, sin tener que hacer scroll para llegar a ellos
-                // (Álvaro, 2026-09-05: "que esté arriba... no nada abajo").
-                ToggleButton(
-                    label = stringResource(R.string.processionary_info_sheet_si_que_hay_en),
-                    pressed = hasKnownProcessionary,
-                    accent = Terra,
-                    onClick = { if (hasKnownProcessionary) onRetract() else onConfirm() }
-                )
-                Spacer(Modifier.padding(top = Spacing.sm))
-                ToggleButton(
-                    label = stringResource(R.string.processionary_info_sheet_v2_las_he_visto_antes_de_2),
-                    pressed = activeNowSet,
-                    accent = MaterialTheme.colorScheme.error,
-                    onClick = { if (activeNowSet) onClearActiveNow() else onActiveNow() }
-                )
-                Spacer(Modifier.padding(top = Spacing.xs))
-                Text(
-                    stringResource(R.string.processionary_info_sheet_v2_si_que_hay_en_este),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.padding(top = Spacing.md))
-
-                if (alertActive) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f))
-                            .padding(Spacing.sm)
-                    ) {
-                        Text(
-                            stringResource(R.string.processionary_info_sheet_v2_en_esta_escuela_ya_se),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Spacer(Modifier.padding(top = Spacing.md))
-                } else if (hasKnownProcessionary) {
-                    Text(
-                        stringResource(R.string.processionary_info_sheet_v2_aqui_se_han_visto_otros),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.padding(top = Spacing.md))
-                }
-
-                Text(
-                    stringResource(R.string.processionary_info_sheet_v2_son_las_orugas_del_pino),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.padding(top = Spacing.sm))
-                Text(
-                    stringResource(R.string.processionary_info_sheet_v2_no_hay_ningun_mapa_fiable),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (hasKnownProcessionary) {
-                    Spacer(Modifier.padding(top = Spacing.md))
-                    Text(
-                        stringResource(R.string.processionary_info_sheet_v2_confirmado_gracias_por_avisar),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Serif, fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                if (!alertActive) {
-                    Spacer(Modifier.padding(top = Spacing.sm))
-                    Text(
-                        stringResource(R.string.processionary_info_sheet_v2_las_he_visto_antes_de),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Lo primero que hay que poder pulsar, sin desplazarse.
+        MarkButton(stringResource(R.string.processionary_info_sheet_si_que_hay_en), hasKnownProcessionary, if (hasKnownProcessionary) onRetract else onConfirm)
+        MarkButton(stringResource(R.string.processionary_info_sheet_v2_las_he_visto_antes_de_2), activeNowSet, if (activeNowSet) onClearActiveNow else onActiveNow)
+        if (hasKnownProcessionary) Text(
+            stringResource(R.string.processionary_info_sheet_v2_confirmado_gracias_por_avisar), color = onSoftTerraColor(), fontWeight = FontWeight.SemiBold, fontSize = 15.sp
+        )
+        if (alertActive) Text(
+            stringResource(R.string.processionary_info_sheet_v2_en_esta_escuela_ya_se),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)).padding(12.dp),
+            color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+        ) else if (hasKnownProcessionary) SheetNote(stringResource(R.string.processionary_info_sheet_v2_aqui_se_han_visto_otros))
+        SheetNote(stringResource(R.string.processionary_info_sheet_v2_si_que_hay_en_este))
+        Text(stringResource(R.string.processionary_info_sheet_v2_son_las_orugas_del_pino), color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, lineHeight = 21.sp)
+        SheetNote(stringResource(R.string.processionary_info_sheet_v2_no_hay_ningun_mapa_fiable))
+        if (!alertActive) SheetNote(stringResource(R.string.processionary_info_sheet_v2_las_he_visto_antes_de))
     }
 }

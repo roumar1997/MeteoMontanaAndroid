@@ -29,28 +29,28 @@ final class AdminViewModel: ObservableObject {
 
     func load() async {
         loading = true
-        submissions = (try? await getSubs.invoke(status: nil)) ?? []
-        contributions = (try? await getContribs.invoke(status: nil)) ?? []
+        submissions = (await reporting(L("error_unknown")) { try await getSubs.invoke(status: nil) }) ?? []
+        contributions = (await reporting(L("error_unknown")) { try await getContribs.invoke(status: nil) }) ?? []
         loading = false
     }
 
     @Published var allSchools: [School] = []
 
     func loadStats() async { stats = try? await c.getAdminStats.invoke() }
-    func loadLogs() async { logs = (try? await c.getAdminLogs.invoke(limit: 100)) ?? [] }
+    func loadLogs() async { logs = (await reporting(L("error_unknown")) { try await c.getAdminLogs.invoke(limit: 100) }) ?? [] }
     func loadSchools() async {
-        allSchools = (try? await c.getSchools.invoke(region: nil, style: nil, rockType: nil,
-                                                      lat: nil, lon: nil, radioKm: nil)) ?? []
+        allSchools = (await reporting(L("error_unknown")) { try await c.getSchools.invoke(region: nil, style: nil, rockType: nil,
+                                                      lat: nil, lon: nil, radioKm: nil) }) ?? []
     }
 
     func loadSuggestions() async {
-        suggestions = (try? await c.getAdminSuggestions.invoke()) ?? []
+        suggestions = (await reporting(L("error_unknown")) { try await c.getAdminSuggestions.invoke() }) ?? []
     }
 
     func respondToSuggestion(_ id: String, resolved: Bool?, reply: String?) {
         let resolvedK = resolved.map { KotlinBoolean(bool: $0) }
         Task {
-            if let updated = try? await c.respondToSuggestion.invoke(id: id, resolved: resolvedK, reply: reply) {
+            if let updated = await reporting(L("error_unknown"), { [c] in try await c.respondToSuggestion.invoke(id: id, resolved: resolvedK, reply: reply) }) {
                 suggestions = suggestions?.map { $0.id == id ? updated : $0 }
             }
         }
@@ -80,34 +80,28 @@ final class AdminViewModel: ObservableObject {
     }
 
     func reviewSubmission(_ id: String, approve: Bool, reason: String?) {
-        working.insert(id)
-        Task {
-            if approve { _ = try? await approveSub.invoke(id: id) }
-            else { _ = try? await rejectSub.invoke(id: id, reason: reason) }
-            submissions.removeAll { $0.id == id }
-            working.remove(id)
-        }
+        review(id, { [approveSub, rejectSub] in
+            if approve { _ = try await approveSub.invoke(id: id) } else { _ = try await rejectSub.invoke(id: id, reason: reason) }
+        }, done: { [weak self] in self?.submissions.removeAll { $0.id == id } })
     }
 
     /// "EDITAR Y APROBAR": aprueba con el bloquesJson retocado por el admin.
     func approveContributionEdited(_ id: String, editedBloquesJson: String) {
-        working.insert(id)
-        Task {
-            _ = try? await approveContrib.invoke(id: id, editedBloquesJson: editedBloquesJson)
-            working.remove(id)
-            contributions.removeAll { $0.id == id }
-        }
+        review(id, { [approveContrib] in _ = try await approveContrib.invoke(id: id, editedBloquesJson: editedBloquesJson) },
+               done: { [weak self] in self?.contributions.removeAll { $0.id == id } })
     }
 
     func reviewContribution(_ id: String, approve: Bool, reason: String?) {
+        review(id, { [approveContrib, rejectContrib] in
+            if approve { _ = try await approveContrib.invoke(id: id, editedBloquesJson: nil) } else { _ = try await rejectContrib.invoke(id: id, reason: reason) }
+        }, done: { [weak self] in self?.contributions.removeAll { $0.id == id } })
+    }
+
+    /// Solo se quita de la lista lo que el servidor ha confirmado: si falla, la propuesta sigue pendiente y se dice.
+    private func review(_ id: String, _ work: @escaping () async throws -> Void, done: @escaping () -> Void) {
         working.insert(id)
         Task {
-            // editedBloquesJson: los data class de Kotlin no exportan defaults a
-            // Swift → hay que pasar nil explícito. El "EDITAR Y APROBAR" de iOS
-            // llegará en la siguiente tanda (Android ya lo tiene).
-            if approve { _ = try? await approveContrib.invoke(id: id, editedBloquesJson: nil) }
-            else { _ = try? await rejectContrib.invoke(id: id, reason: reason) }
-            contributions.removeAll { $0.id == id }
+            do { try await work(); done() } catch { ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown"))) }
             working.remove(id)
         }
     }
@@ -225,7 +219,7 @@ struct AdminView: View {
                                         ForEach(ContribFilter.allCases, id: \.self) { f in
                                             let on = filter == f
                                             Button { filter = f } label: {
-                                                Text(f.rawValue).font(Cumbre.mono(10, .bold)).tracking(0.6)
+                                                Text(f.rawValue.sentenceCased).font(.system(size: 12.5, weight: .semibold))
                                                     .foregroundStyle(on ? .white : Cumbre.ink2)
                                                     .padding(.horizontal, 12).padding(.vertical, 7)
                                                     .background(on ? Cumbre.terraFill : Cumbre.paper, in: Capsule())
@@ -236,7 +230,7 @@ struct AdminView: View {
                                 }
                                 ForEach(groupedBySchool, id: \.school) { group in
                                     Text("\(group.school.uppercased()) · \(group.items.count)")
-                                        .font(Cumbre.mono(10, .bold)).tracking(1).foregroundStyle(Cumbre.terra)
+                                        .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 2)
                                     ForEach(group.items, id: \.id) { c in
@@ -259,7 +253,7 @@ struct AdminView: View {
     }
 
     private func sectionHeader(_ t: String) -> some View {
-        Text(t).font(Cumbre.mono(11, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3)
+        Text(t).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16).padding(.vertical, 8)
             .background(Cumbre.bg)

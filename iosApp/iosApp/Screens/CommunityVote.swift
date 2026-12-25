@@ -5,28 +5,6 @@ import Shared
 /// Regla de diseño (DESIGN.md): todo lo VOTABLE lleva el mismo lenguaje —
 /// chip con borde DISCONTINUO terra + ▾. Se aprende una vez.
 
-/// Chip pulsable con borde discontinuo terra + ▾.
-struct VotableChip: View {
-    let text: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Text(text).font(Cumbre.mono(11, .bold)).tracking(0.8)
-                Text("▾").font(.system(size: 10))
-            }
-            .foregroundStyle(Cumbre.terra)
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(Cumbre.terra, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3.5]))
-            )
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 /// Estado de la votación del bloque abierto. Regla DI: use cases del container.
 @MainActor
 final class CommunityVoteStore: ObservableObject {
@@ -286,10 +264,4 @@ struct SunStripView: View {
             Text(label).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
         }
     }
-}
-
-/// Qué foto se está votando (nil = la piedra entera).
-struct OrientationTarget: Identifiable {
-    let id = UUID()
-    let photoIndex: Int?
 }

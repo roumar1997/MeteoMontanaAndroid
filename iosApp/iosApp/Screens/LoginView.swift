@@ -1,14 +1,10 @@
 import SwiftUI
 import AuthenticationServices
 
-/// Pantalla de login — gate obligatorio al arrancar, espejo fiel de
-/// `LoginScreen.kt` de Android: marca arriba (logo + CUMBRE + subtítulos),
-/// botón "Continuar con Google" en el centro, legal abajo. Al iniciar sesión,
-/// el `SessionStore` de la raíz detecta el cambio y muestra `MainTabView`.
+/// Qué es Cumbre, entrar y lo legal. La marca se desplaza si no cabe; los botones están siempre a la vista. Al entrar, la raíz
+/// detecta la sesión y enseña la app. Gemela de `LoginScreen.kt`, con «Continuar con Apple» además (lo pide la App Store).
 struct LoginView: View {
-    /// Qué proveedor está autenticando ahora mismo (para mostrar el spinner en su
-    /// propio botón). Antes había un solo `working` que compartían los dos botones,
-    /// así que al pulsar Apple el spinner salía en el botón de Google.
+    /// Cada botón enseña su propia espera.
     private enum Loading { case none, google, apple }
     @State private var loading: Loading = .none
     @State private var errorText: String?
@@ -18,120 +14,56 @@ struct LoginView: View {
     private let authBridge = AppDependencies.shared.authBridge
 
     var body: some View {
-        VStack {
-            // Top: marca
-            VStack(spacing: 0) {
-                Image("logo_cumbre")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 120, height: 120)
-                    .clipShape(Circle())
-                Spacer().frame(height: 20)
-                Text("CUMBRE")
-                    .font(Cumbre.serif(36, .bold))
-                    .tracking(4)
-                    .foregroundStyle(Cumbre.terra)
-                Spacer().frame(height: 4)
-                Text("MeteoMontana")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Cumbre.ink)
-                Spacer().frame(height: 2)
-                Text(NSLocalizedString("login_tagline", comment: ""))
-                    .font(.system(size: 14))
-                    .foregroundStyle(Cumbre.ink2)
+        VStack(spacing: 14) {
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(spacing: 6) {
+                        Image("logo_cumbre").resizable().scaledToFit().frame(width: 112, height: 112).clipShape(Circle()).padding(.bottom, 12)
+                        Text("Cumbre").font(Cumbre.serif(38, .bold)).foregroundStyle(Cumbre.ink)
+                        Text(L("login_subtitle")).font(.system(size: 17)).foregroundStyle(Cumbre.ink)
+                        Text(L("login_tagline")).font(.system(size: 15)).foregroundStyle(Cumbre.ink2)
+                    }
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: geo.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(.top, 40)
-
-            Spacer()
-
-            // Middle: estado o botón
-            VStack(spacing: 16) {
-                googleButton
-                appleButton
-                if let err = errorText {
-                    Text(err)
-                        .font(.system(size: 14))
-                        .foregroundStyle(Cumbre.bad)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 16)
+            if let errorText { Text(errorText).font(.system(size: 15)).foregroundStyle(Cumbre.bad).multilineTextAlignment(.center) }
+            VStack(spacing: 10) {
+                entry(L("login_google"), fill: Cumbre.inkButton, busy: loading == .google, action: signIn) {
+                    Text("G").font(.system(size: 18, weight: .bold)).foregroundStyle(Color(hex: 0x8AB4F8))
+                }
+                entry(NSLocalizedString("login_apple", comment: ""), fill: .black, busy: loading == .apple, action: signInApple) {
+                    Image(systemName: "applelogo").font(.system(size: 17, weight: .medium))
                 }
             }
-
-            Spacer()
-
-            // Bottom: legal
-            VStack(spacing: 4) {
-                Text("Al continuar aceptas los términos y la política de privacidad.")
-                    .font(Cumbre.mono(11))
-                    .foregroundStyle(Cumbre.ink2)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                HStack {
-                    Link(NSLocalizedString("login_terms", comment: ""), destination: URL(string: "https://climbingteams.com/terms.html")!)
-                        .font(Cumbre.mono(11, .bold))
-                        .foregroundStyle(Cumbre.terra)
-                        .padding(8)
-                    Link(NSLocalizedString("login_privacy", comment: ""), destination: URL(string: "https://climbingteams.com/privacy.html")!)
-                        .font(Cumbre.mono(11, .bold))
-                        .foregroundStyle(Cumbre.terra)
-                        .padding(8)
+            VStack(spacing: 0) {
+                Text(L("login_screen_v2_al_continuar_aceptas_los_terminos")).font(.system(size: 13)).foregroundStyle(Cumbre.ink2).multilineTextAlignment(.center)
+                HStack(spacing: 0) {
+                    legal("login_terms", "https://climbingteams.com/terms.html")
+                    legal("login_privacy", "https://climbingteams.com/privacy.html")
                 }
             }
         }
-        .padding(.horizontal, 32)
-        .padding(.vertical, 48)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 20).padding(.vertical, 16)
         .background(Cumbre.bg.ignoresSafeArea())
     }
 
-    // Botón oscuro con la "G" de Google a color — igual que GoogleSignInButton de Android.
-    private var googleButton: some View {
-        Button {
-            Task { await signIn() }
-        } label: {
-            HStack(spacing: 10) {
-                if loading == .google {
-                    ProgressView().tint(.white)
-                        .frame(maxWidth: .infinity, minHeight: 320)
-                } else {
-                    Text("G")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Color(hex: 0x4285F4))
-                }
-                Text(NSLocalizedString("login_google", comment: ""))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 52)
-            .background(Cumbre.inkButton)
-            .clipShape(RoundedRectangle(cornerRadius: 2))
-        }
-        .buttonStyle(.plain)
-        .disabled(working)
+    private func legal(_ key: String, _ url: String) -> some View {
+        Link(L(key), destination: URL(string: url)!).font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.onSoftTerra)
+            .padding(.horizontal, 14).padding(.vertical, 12)
     }
 
-    // Botón "Continuar con Apple" (requisito App Store por ofrecer Google).
-    private var appleButton: some View {
-        Button {
-            Task { await signInApple() }
-        } label: {
+    private func entry<Mark: View>(_ label: String, fill: Color, busy: Bool, action: @escaping () async -> Void, @ViewBuilder mark: () -> Mark) -> some View {
+        let mark = mark()
+        return Button { Task { await action() } } label: {
             HStack(spacing: 10) {
-                if loading == .apple {
-                    ProgressView().tint(.white)
-                        .frame(maxWidth: .infinity, minHeight: 320)
-                } else {
-                    Image(systemName: "applelogo").font(.system(size: 17, weight: .medium))
-                }
-                Text(NSLocalizedString("login_apple", comment: "")).font(.system(size: 15, weight: .medium))
+                if busy { ProgressView().tint(.white) } else { mark }
+                Text(label).font(.system(size: 16, weight: .semibold)).multilineTextAlignment(.center)
             }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity).frame(height: 52)
-            .background(Color.black)
-            .clipShape(RoundedRectangle(cornerRadius: 2))
+            .foregroundStyle(.white).padding(.horizontal, 18).padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 52)
+            .background(fill, in: Capsule()).overlay(Capsule().stroke(Cumbre.rule, lineWidth: 1))
         }
-        .buttonStyle(.plain)
-        .disabled(working)
+        .buttonStyle(.plain).disabled(working)
     }
 
     private func signIn() async {

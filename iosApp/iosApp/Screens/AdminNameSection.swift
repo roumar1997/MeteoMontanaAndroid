@@ -34,8 +34,8 @@ struct AdminNameSection: View {
                     if clean != v { newUsername = clean }
                 }
             Button { confirmSave = true } label: {
-                Text(saving ? L("GUARDANDO…") : L("GUARDAR"))
-                    .font(Cumbre.mono(12, .bold)).foregroundStyle(.white)
+                Text(saving ? L("Guardando…") : L("Guardar"))
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 11)
                     .background(Cumbre.terraFill.opacity(canSave ? 1 : 0.35), in: Capsule())
             }
@@ -46,8 +46,8 @@ struct AdminNameSection: View {
             }
             Text(L("O ponle uno neutro («Escalador» o escalador_1234); le llega un mensaje explicándolo."))
                 .font(.system(size: 12)).foregroundStyle(Cumbre.ink3).padding(.top, 4)
-            outlineButton(L("RESTABLECER @%@", username ?? "…")) { confirmReset = true }
-            outlineButton(L("RESTABLECER NOMBRE «%@»", displayName ?? "…")) { confirmResetName = true }
+            outlineButton(L("Restablecer @%@", username ?? "…")) { confirmReset = true }
+            outlineButton(L("Restablecer nombre «%@»", displayName ?? "…")) { confirmResetName = true }
         }
         .confirmationDialog(L("¿Guardar el nombre nuevo?"), isPresented: $confirmSave, titleVisibility: .visible) {
             Button(L("Guardar")) { save() }
@@ -123,7 +123,7 @@ struct AdminNameSection: View {
 
     private func outlineButton(_ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(Cumbre.mono(12, .bold)).foregroundStyle(Cumbre.bad)
+            Text(label).font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.bad)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
                 .overlay(Capsule().stroke(Cumbre.bad, lineWidth: 1))

@@ -61,7 +61,7 @@ struct ProfileSettingsView: View {
             }
             MenuTitle(L("pf_section_prefs"))
             MenuCard { preferences }
-            PageCard { SwitchRow(L("Explicarme cada pantalla"), L("Un “?” parpadea la primera vez que entras. Puedes cambiarlo en Ajustes."), guides) { guides = $0 } }
+            PageCard { SwitchRow(L("guides_toggle_title"), L("guides_toggle_hint"), guides) { guides = $0 } }
             MenuCard { MenuRow(icon: "exclamationmark.bubble", label: L("help_sheet_v2_sugerir_algo_reportar_un_fallo")) { ask = .suggest } }
             WideButton(L("pf_sign_out"), look: .soft, enabled: !exit.deleting) { exit.signOut(); dismiss() }.padding(.top, 6)
             WideButton(L(exit.deleting ? "pf_deleting" : "pf_delete_account"), look: .danger, enabled: !exit.deleting) { ask = .delete }

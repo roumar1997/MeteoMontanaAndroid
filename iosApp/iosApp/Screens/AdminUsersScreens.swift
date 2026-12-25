@@ -56,7 +56,7 @@ struct AdminUsersScreen: View {
                             HStack(spacing: 6) {
                                 Image(systemName: onlyNew ? "checkmark.circle.fill" : "line.3.horizontal.decrease.circle")
                                     .font(.system(size: 14, weight: .semibold))
-                                Text("SOLO NUEVOS · 7 DÍAS").font(Cumbre.mono(11, .bold)).tracking(0.5)
+                                Text("Solo nuevos · 7 días").font(.system(size: 13.5, weight: .semibold))
                             }
                             .foregroundStyle(onlyNew ? Color.white : Cumbre.terra)
                             .padding(.horizontal, 14).padding(.vertical, 9)
@@ -67,7 +67,7 @@ struct AdminUsersScreen: View {
                     }
                 }
                 if let list = shown {
-                    Text("\(list.count) USUARIOS").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3)
+                    Text("\(list.count) usuarios").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                         .padding(.top, 4)
                     if list.isEmpty { AdminEmptyState(symbol: "person.slash", text: "Nadie por aquí.") }
                     ForEach(list, id: \.uid) { u in
@@ -84,7 +84,7 @@ struct AdminUsersScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if users == nil { users = await load() ?? [] }
-            let contributors = (try? await AppDependencies.shared.container.getContributors.invoke(uid: nil)) ?? []
+            let contributors = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getContributors.invoke(uid: nil) }) ?? []
             approved = Dictionary(contributors.map { ($0.uid, Int($0.approved)) }, uniquingKeysWith: { a, _ in a })
         }
         .refreshable { users = await load() ?? users }
@@ -131,21 +131,21 @@ struct AdminUsersScreen: View {
                 HStack(spacing: 6) {
                     Text(u.username.map { "@" + $0 } ?? (u.displayName ?? String(u.uid.prefix(10))))
                         .font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(1)
-                    if u.isAdmin { AdminChip(text: "ADMIN", color: Cumbre.terra) }
+                    if u.isAdmin { AdminChip(text: "Admin", color: Cumbre.terra) }
                 }
                 Text("Alta: \(dayLabel(u.createdAt))").font(.system(size: 11)).foregroundStyle(Cumbre.ink3)
                 HStack(spacing: 5) {
                     let n = approved[u.uid] ?? 0
                     AdminChip(text: n == 1 ? "1 APORTACIÓN" : "\(n) APORTACIONES", color: n > 0 ? Cumbre.ok : Cumbre.ink3)
-                    if u.isAdmin { AdminChip(text: "IA · ADMIN", color: Cumbre.terra) }
-                    else if ai.flags[u.uid] == true { AdminChip(text: "IA ACTIVADA", color: Cumbre.terra, filled: true) }
-                    else if ai.flags[u.uid] == false { AdminChip(text: "SIN IA", color: Cumbre.ink3) }
+                    if u.isAdmin { AdminChip(text: "IA · admin", color: Cumbre.terra) }
+                    else if ai.flags[u.uid] == true { AdminChip(text: "IA activada", color: Cumbre.terra, filled: true) }
+                    else if ai.flags[u.uid] == false { AdminChip(text: "Sin IA", color: Cumbre.ink3) }
                 }
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 2) {
-                Text("ÚLTIMA VEZ").font(Cumbre.mono(8.5, .bold)).tracking(0.8).foregroundStyle(Cumbre.ink3)
-                Text(relativeLastSeen(u.lastSeen)).font(Cumbre.mono(10.5, .bold)).foregroundStyle(Cumbre.ink2)
+                Text("Última vez").font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink3)
+                Text(relativeLastSeen(u.lastSeen)).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink2)
             }
         }
         .adminCard()
@@ -168,7 +168,7 @@ struct AdminNotesScreen: View {
             LazyVStack(alignment: .leading, spacing: 8) {
                 AdminField(placeholder: "Buscar en las notas…", text: $query).padding(.top, 8)
                 if let list = shown {
-                    Text("\(list.count) NOTAS").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3).padding(.top, 4)
+                    Text("\(list.count) notas").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink3).padding(.top, 4)
                     if list.isEmpty { AdminEmptyState(symbol: "note.text", text: "No hay notas.") }
                     ForEach(list, id: \.id) { n in
                         NavigationLink(destination: AdminNoteDetailView(note: n)) { card(n) }.buttonStyle(.plain)
@@ -182,7 +182,7 @@ struct AdminNotesScreen: View {
         .background(Cumbre.bg.ignoresSafeArea())
         .navigationTitle("Notas")
         .navigationBarTitleDisplayMode(.inline)
-        .task { if notes == nil { notes = (try? await AppDependencies.shared.container.getAdminNotes.invoke()) ?? [] } }
+        .task { if notes == nil { notes = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getAdminNotes.invoke() }) ?? [] } }
     }
 
     private var shown: [AdminNoteRow]? {
@@ -216,7 +216,7 @@ struct AdminMaintenanceScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                AdminSectionLabel(text: "BUSCADOR POR GRADO").padding(.top, 12)
+                AdminSectionLabel(text: "Buscador por grado").padding(.top, 12)
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Rellena el grado numérico de las vías antiguas para que el buscador las encuentre. Se puede repetir sin romper nada; las vías nuevas ya se rellenan solas.")
                         .font(.system(size: 13)).foregroundStyle(Cumbre.ink2)

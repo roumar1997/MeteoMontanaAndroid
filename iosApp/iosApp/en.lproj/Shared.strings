@@ -1433,6 +1433,7 @@
 "pr_change_photo" = "Change photo";
 "pr_change_place" = "Change";
 "pr_clear_line" = "Clear line";
+"pr_closer" = "Zoom in";
 "pr_correct" = "Fix something";
 "pr_correct_note" = "Tap what is wrong on the map.";
 "pr_delete_existing_note" = "It will disappear from the boulder once approved, with its stars, videos and comments.";

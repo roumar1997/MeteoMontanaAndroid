@@ -44,7 +44,7 @@ struct GuideSectorPage: View {
                 Text(sectorTitle(sector)).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink).lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 if let restrictions, !sector.unknownFace { RestrictionMarkButton(items: restrictions.allInSectorNamed(sector.sector)) }
-                GuideHelpButton(topicKey: "detail_blocks", plain: true).font(.system(size: 18)).foregroundStyle(Cumbre.ink2).frame(width: 40, height: 44)
+                GuideHelpButton(topicKey: "detail_blocks").font(.system(size: 18)).foregroundStyle(Cumbre.ink2).frame(width: 40, height: 44)
             }
             .padding(.top, safeTop + 6).padding(.horizontal, Floating.side)
         }

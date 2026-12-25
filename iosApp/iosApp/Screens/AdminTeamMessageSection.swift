@@ -42,11 +42,11 @@ struct AdminTeamMessageSection: View {
             TextField(L("Escribe el mensaje…"), text: $text, axis: .vertical)
                 .lineLimit(3...8)
                 .font(.system(size: 14)).foregroundStyle(Cumbre.ink)
-                .padding(10).overlay(RoundedRectangle(cornerRadius: 10).stroke(Cumbre.rule, lineWidth: 1))
+                .padding(10).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                 .onChange(of: text) { _, v in if v.count > 500 { text = String(v.prefix(500)) } }
             Button { send() } label: {
-                Text(sending ? L("ENVIANDO…") : L("ENVIAR COMO EQUIPO CUMBRE"))
-                    .font(Cumbre.mono(12, .bold)).foregroundStyle(.white)
+                Text(sending ? L("Enviando…") : L("Enviar como equipo Cumbre"))
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 11)
                     .background(Cumbre.terraFill.opacity(canSend ? 1 : 0.35), in: Capsule())
             }

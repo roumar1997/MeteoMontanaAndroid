@@ -14,52 +14,39 @@ struct OnboardingView: View {
     let onFinish: () -> Void
 
     var body: some View {
-        VStack {
-            Spacer()
-            VStack(spacing: 14) {
-                Text("⛰").font(.system(size: 64))
-                Text(L("BIENVENIDO")).eyebrow().foregroundStyle(Cumbre.terra)
-                Text("Cumbre").font(Cumbre.serif(30, .bold)).foregroundStyle(Cumbre.ink)
-                Text(L("Te decimos si hoy se puede escalar y dónde, según el tiempo y lo que tarda en secar cada roca."))
-                    .font(.system(size: 16)).foregroundStyle(Cumbre.ink)
-                    .multilineTextAlignment(.center)
-                // El índice 0–100, en una línea de leyenda.
-                VStack(spacing: 6) {
-                    legend(Cumbre.score(80), L("70+ a escalar"))
-                    legend(Cumbre.score(58), L("50–69 regular"))
-                    legend(Cumbre.score(30), L("<50 mal día"))
+        VStack(spacing: 12) {
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(spacing: 12) {
+                        Image("logo_cumbre").resizable().scaledToFit().frame(width: 84, height: 84).clipShape(Circle())
+                        VStack(spacing: 2) {
+                            Text(L("welcome_eyebrow")).font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.onSoftTerra)
+                            Text("Cumbre").font(Cumbre.serif(32, .bold)).foregroundStyle(Cumbre.ink)
+                        }
+                        Text(L("welcome_lead")).font(.system(size: 16)).foregroundStyle(Cumbre.ink)
+                        // El índice 0–100, en una línea de leyenda por tramo.
+                        VStack(alignment: .leading, spacing: 6) {
+                            legend(80, "welcome_scale_good")
+                            legend(58, "welcome_scale_fair")
+                            legend(30, "welcome_scale_bad")
+                        }
+                        Text(L("welcome_location_note")).font(.system(size: 14)).foregroundStyle(Cumbre.ink2)
+                    }
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
-                .padding(.top, 4)
-                Text(L("Usamos tu ubicación solo para ordenar las escuelas por cercanía y centrar el mapa. Se queda en tu móvil."))
-                    .font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 10)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            Spacer()
-            GuidesToggleRow()
-                .padding(14)
-                .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Cumbre.rule, lineWidth: 1))
-                .padding(.bottom, 14)
-            Button(action: onFinish) {
-                Text(L("CONTINUAR"))
-                    .font(Cumbre.mono(13, .bold)).tracking(0.8)
-                    .foregroundStyle(.white)
-                    .padding(.vertical, 16).frame(maxWidth: .infinity)
-                    .background(Cumbre.terraFill, in: Capsule())
-            }
-            .buttonStyle(.plain)
+            GuidesToggleRow().padding(.horizontal, 14).padding(.vertical, 4).floatingCard()
+            WideButton(L("onb_continue"), action: onFinish)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 20).padding(.vertical, 16)
         .background(Cumbre.bg.ignoresSafeArea())
     }
 
-    private func legend(_ color: Color, _ text: String) -> some View {
+    private func legend(_ score: Int, _ key: String) -> some View {
         HStack(spacing: 8) {
-            Circle().fill(color).frame(width: 10, height: 10)
-                .overlay(Circle().stroke(Cumbre.rule, lineWidth: 1))
-            Text(text).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
+            Circle().fill(Cumbre.score(score)).frame(width: 10, height: 10)
+            Text(L(key)).font(.system(size: 14)).foregroundStyle(Cumbre.ink2)
         }
     }
 }

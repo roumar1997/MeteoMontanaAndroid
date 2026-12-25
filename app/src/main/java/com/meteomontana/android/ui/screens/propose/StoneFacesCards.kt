@@ -100,7 +100,7 @@ internal fun FacesCard(editor: StoneFacesEditor, focus: EditorFocus) {
     FacePhotoSource(asking, { asking = false }) { uri, aspect ->
         val first = face.photo == null
         editor.setPhoto(selected, uri, aspect)
-        if (first) onDraw()
+        if (first) { onDraw(); focus.askFirst(editor) }
     }
     FacePhotoSource(adding, { adding = false }) { uri, aspect -> focus.addPhoto(editor, uri, aspect) }
     if (removing) ConfirmSheet(

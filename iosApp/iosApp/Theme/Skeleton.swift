@@ -207,24 +207,6 @@ struct SkeletonProfileHeader: View {
     }
 }
 
-/// Tiempo: tarjeta del día de hoy + filas de días.
-struct SkeletonWeather: View {
-    var body: some View {
-        SkeletonDelay {
-            VStack(alignment: .leading, spacing: 14) {
-                Bone(width: 120, height: 11)
-                Bone(height: 150)
-                ForEach(0..<7, id: \.self) { _ in
-                    HStack(spacing: 12) { Bone(width: 44, height: 14); Bone(width: 28, height: 28, shape: .circle); Bone(height: 10); Bone(width: 50, height: 14) }
-                }
-            }
-            .padding(16)
-            .shimmer()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-    }
-}
-
 /// Ficha de escuela al abrir: puntuación, 16 h y las pestañas.
 struct SkeletonSchoolDetail: View {
     var body: some View {
@@ -256,24 +238,6 @@ struct SkeletonChat: View {
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                         if i % 2 == 0 { Spacer(minLength: 60) }
                     }
-                }
-            }
-            .padding(16)
-            .shimmer()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-    }
-}
-
-/// Formulario (editar perfil, etc.): etiqueta + campo, varias veces.
-struct SkeletonForm: View {
-    var fields: Int = 5
-    var body: some View {
-        SkeletonDelay {
-            VStack(alignment: .leading, spacing: 18) {
-                Bone(height: 84, shape: .circle).frame(maxWidth: .infinity)
-                ForEach(0..<fields, id: \.self) { _ in
-                    VStack(alignment: .leading, spacing: 6) { Bone(width: 90, height: 10); Bone(height: 40) }
                 }
             }
             .padding(16)

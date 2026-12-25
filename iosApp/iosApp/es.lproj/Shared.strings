@@ -1433,6 +1433,7 @@
 "pr_change_photo" = "Cambiar foto";
 "pr_change_place" = "Cambiar";
 "pr_clear_line" = "Borrar línea";
+"pr_closer" = "Acercar el mapa";
 "pr_correct" = "Corregir algo";
 "pr_correct_note" = "Tocas en el mapa lo que está mal.";
 "pr_delete_existing_note" = "Desaparecerá de la piedra cuando se apruebe, con sus estrellas, vídeos y comentarios.";

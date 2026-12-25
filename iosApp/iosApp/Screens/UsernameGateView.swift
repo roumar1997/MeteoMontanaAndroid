@@ -19,57 +19,24 @@ struct UsernameGateView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Spacer()
-            Text("ELIGE TU NOMBRE DE USUARIO")
-                .font(Cumbre.mono(10, .bold)).tracking(1.8)
-                .foregroundStyle(Cumbre.terra)
-            Text("Es tu identidad en Cumbre: aparece en tus comentarios, en el feed y en el enlace de tu perfil. Solo tienes que elegirlo una vez.")
-                .font(.system(size: 14)).foregroundStyle(Cumbre.ink3)
-                .padding(.top, 8).padding(.bottom, 20)
-            HStack(spacing: 6) {
-                Text("@").font(.system(size: 15)).foregroundStyle(Cumbre.ink3)
-                TextField("ej: ana_escaladora", text: $username)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Cumbre.ink)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onChange(of: username) { _, new in
-                        username = String(new.lowercased()
-                            .replacingOccurrences(of: " ", with: "_")
-                            .prefix(20))
+        VStack(spacing: 12) {
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L("username_gate_title")).font(Cumbre.serif(26, .bold)).foregroundStyle(Cumbre.ink)
+                        SheetNote(L("username_gate_body")).padding(.bottom, 10)
+                        SheetField(text: $username, hint: L("username_gate_hint")) { Text("@").font(.system(size: 16)).foregroundStyle(Cumbre.ink2) } trailing: { EmptyView() }
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .onChange(of: username) { _, new in username = String(new.lowercased().replacingOccurrences(of: " ", with: "_").prefix(20)) }
+                        Text(error ?? L("username_gate_rules")).font(.system(size: 13)).foregroundStyle(error == nil ? Cumbre.ink2 : Cumbre.bad)
                     }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 11)
-            .background(Cumbre.paper)
-            .overlay(RoundedRectangle(cornerRadius: 2)
-                .stroke(error == nil ? Cumbre.rule : .red, lineWidth: 1))
-            Text(error ?? L("3-20 caracteres: minúsculas, números y _"))
-                .font(Cumbre.mono(10))
-                .foregroundStyle(error == nil ? Cumbre.ink3 : .red)
-                .padding(.top, 6)
-            Button {
-                save()
-            } label: {
-                Group {
-                    if saving {
-                        ProgressView().tint(.white)
-                    } else {
-                        Text("GUARDAR").font(Cumbre.mono(11, .bold)).tracking(1.8)
-                    }
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .leading)
                 }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(valid && !saving ? Cumbre.terra : Cumbre.ink3)
-                .clipShape(RoundedRectangle(cornerRadius: 2))
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .buttonStyle(.plain)
-            .disabled(!valid || saving)
-            .padding(.top, 20)
-            Spacer()
+            WideButton(L("common_save"), enabled: valid && !saving) { save() }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 20).padding(.vertical, 16)
         .background(Cumbre.bg.ignoresSafeArea())
     }
 
@@ -90,8 +57,8 @@ struct UsernameGateView: View {
                 // 409 = ya cogido; el resto, mensaje genérico.
                 let desc = String(describing: error)
                 self.error = desc.contains("409") || desc.lowercased().contains("conflict")
-                    ? L("Ese nombre de usuario ya está cogido")
-                    : L("No se pudo guardar. Inténtalo de nuevo.")
+                    ? L("username_gate_taken")
+                    : L("username_gate_error")
             }
         }
     }

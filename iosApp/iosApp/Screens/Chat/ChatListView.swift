@@ -47,7 +47,7 @@ struct ChatListView: View {
             FloatingHeaderIcon(icon: "chevron.left", label: L("fl_back"), tint: Cumbre.ink) { dismiss() }.frame(width: 44)
             Text(L("chat_list_screen_v2_chats")).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-            GuideHelpButton(topicKey: "chat", plain: true).buttonStyle(.plain).font(.system(size: 19)).foregroundStyle(Cumbre.ink2).frame(width: 44, height: 44)
+            GuideHelpButton(topicKey: "chat").buttonStyle(.plain).font(.system(size: 19)).foregroundStyle(Cumbre.ink2).frame(width: 44, height: 44)
             FloatingHeaderIcon(icon: "person.badge.plus", label: L("chat_list_screen_v2_nuevo_grupo")) { newGroup = true }.frame(width: 44)
             FloatingHeaderIcon(icon: "square.and.pencil", label: L("chat_list_screen_v2_nuevo_mensaje_2")) { writing = true }.frame(width: 44)
         }

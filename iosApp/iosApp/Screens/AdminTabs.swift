@@ -38,15 +38,15 @@ struct AdminStatsTab: View {
 
     var body: some View {
         ScrollView {
-            Text("MANTENIMIENTO").font(Cumbre.mono(10, .bold)).tracking(0.8)
+            Text("Mantenimiento").font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Cumbre.terra)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16).padding(.top, 10)
             Button { runBackfillGradeScore() } label: {
                 HStack {
                     if backfillRunning { ProgressView().tint(.white) }
-                    Text(backfillRunning ? "RELLENANDO…" : "RELLENAR GRADO DE VÍAS ANTIGUAS")
-                        .font(Cumbre.mono(11, .bold))
+                    Text(backfillRunning ? "Rellenando…" : "Rellenar grado de vías antiguas")
+                        .font(.system(size: 13, weight: .semibold))
                 }
                 .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 11)
                 .background(Cumbre.terra)
@@ -64,7 +64,7 @@ struct AdminStatsTab: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.top, 10)
 
-                Text("ACTIVIDAD").font(Cumbre.mono(10, .bold)).tracking(0.8)
+                Text("Actividad").font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Cumbre.terra)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.top, 12)
@@ -81,15 +81,15 @@ struct AdminStatsTab: View {
                         Text("\(s.dailyOpensTotal)").font(Cumbre.serif(16, .bold)).foregroundStyle(Cumbre.ink)
                         Text("aperturas de la app HOY").font(.system(size: 11)).foregroundStyle(Cumbre.ink3)
                         Spacer()
-                        Text("VER QUIÉN ▸").font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.terra)
+                        Text("Ver quién ▸").font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.terra)
                     }
                     .padding(10)
-                    .background(Cumbre.paper).overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                    .background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 4)
 
-                Text("CATÁLOGO").font(Cumbre.mono(10, .bold)).tracking(0.8)
+                Text("Catálogo").font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Cumbre.ink3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.top, 12)
@@ -120,7 +120,7 @@ struct AdminStatsTab: View {
     private func activityCard(_ label: String, _ value: Int64) -> some View {
         VStack(spacing: 4) {
             Text("\(value)").font(Cumbre.serif(22, .bold)).foregroundStyle(Cumbre.terra)
-            Text(label).font(Cumbre.mono(8.5, .bold)).tracking(0.4).foregroundStyle(Cumbre.terra.opacity(0.85))
+            Text(label).font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.terra.opacity(0.85))
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -129,11 +129,11 @@ struct AdminStatsTab: View {
 
     private func loadUsers() {
         guard users == nil else { return }
-        Task { users = (try? await AppDependencies.shared.container.getAdminUsers.invoke()) ?? [] }
+        Task { users = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getAdminUsers.invoke() }) ?? [] }
     }
     private func loadNotes() {
         guard notes == nil else { return }
-        Task { notes = (try? await AppDependencies.shared.container.getAdminNotes.invoke()) ?? [] }
+        Task { notes = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getAdminNotes.invoke() }) ?? [] }
     }
 
     @ViewBuilder private var listSheet: some View {
@@ -167,7 +167,7 @@ struct AdminStatsTab: View {
                                         Text(u.username.map { "@" + $0 } ?? (u.displayName ?? String(u.uid.prefix(10))))
                                             .font(.system(size: 14)).foregroundStyle(Cumbre.ink)
                                         if u.isAdmin {
-                                            Text("ADMIN").font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.terra)
+                                            Text("Admin").font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.terra)
                                         }
                                     }
                                     Spacer()
@@ -193,7 +193,7 @@ struct AdminStatsTab: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Text("\(value)").font(Cumbre.serif(28, .bold)).foregroundStyle(highlighted ? Cumbre.terra : Cumbre.ink)
-                Text(label).font(Cumbre.mono(10, .bold)).tracking(0.8).foregroundStyle(highlighted ? Cumbre.terra.opacity(0.85) : Cumbre.ink3)
+                Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(highlighted ? Cumbre.terra.opacity(0.85) : Cumbre.ink3)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 16)
             .background(highlighted ? Cumbre.terraBg : Color.clear)
@@ -296,7 +296,7 @@ struct DailyActivityView: View {
                                                 .font(.system(size: 13)).foregroundStyle(Cumbre.ink)
                                             if u.openCount > 1 {
                                                 Text("×\(u.openCount)")
-                                                    .font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.terra)
+                                                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.terra)
                                                     .padding(.horizontal, 7).padding(.vertical, 2)
                                                     .background(Cumbre.terraBg)
                                                     .clipShape(Capsule())
@@ -433,7 +433,7 @@ struct AdminLogsTab: View {
             .padding(.horizontal, 16).padding(.bottom, 30)
         }
         .task {
-            let users = (try? await AppDependencies.shared.container.getAdminUsers.invoke()) ?? []
+            let users = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getAdminUsers.invoke() }) ?? []
             names = Dictionary(uniqueKeysWithValues: users.map { ($0.uid, $0.username.map { "@" + $0 } ?? ($0.displayName ?? String($0.uid.prefix(8)))) })
         }
     }

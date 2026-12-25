@@ -65,7 +65,7 @@ private struct FeedHeader: View {
                 Text(L("feed_title")).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink).lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 if tab != .ranking { FloatingPill(filter.label(all: "fd_show_all"), active: filter != .all, trailing: "chevron.down", action: onFilter) }
-                GuideHelpButton(topicKey: "community", plain: true).buttonStyle(.plain).font(.system(size: 19)).foregroundStyle(Cumbre.ink2).frame(width: 44, height: 44)
+                GuideHelpButton(topicKey: "community").buttonStyle(.plain).font(.system(size: 19)).foregroundStyle(Cumbre.ink2).frame(width: 44, height: 44)
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 2)
             .background(GeometryReader { g in Color.clear.onAppear { scroll.titleHeight = g.size.height }.onChange(of: g.size.height) { _, h in scroll.titleHeight = h } })

@@ -23,7 +23,7 @@ struct DayDetailView: View {
     var body: some View {
         ScrollViewReader { proxy in
             FullPage(title: place ?? L("rt_here"), onClose: { dismiss() }, actions: {
-                GuideHelpButton(topicKey: "weather", plain: true).buttonStyle(.plain).font(.system(size: 18)).foregroundStyle(Cumbre.ink2).frame(width: 44, height: 44)
+                GuideHelpButton(topicKey: "weather").buttonStyle(.plain).font(.system(size: 18)).foregroundStyle(Cumbre.ink2).frame(width: 44, height: 44)
             }, content: {
                 if forecast.days.isEmpty { PageCard { Text(L("day_detail_no_data")).font(.system(size: 14)).foregroundStyle(Cumbre.ink) } } else { content(proxy) }
             }, footer: { EmptyView() })

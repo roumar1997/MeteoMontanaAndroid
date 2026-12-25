@@ -22,13 +22,13 @@ struct AdminReportsTab: View {
                     AdminEmptyState(symbol: "checkmark.shield", text: "Sin denuncias pendientes")
                 }
                 if !contentReports.isEmpty {
-                    AdminSectionLabel(text: "CONTENIDO · \(contentReports.count)")
+                    AdminSectionLabel(text: "Contenido · \(contentReports.count)")
                     ForEach(contentReports, id: \.id) { r in
                         contentCard(r)
                     }
                 }
                 if !meetupReports.isEmpty {
-                    AdminSectionLabel(text: "QUEDADAS · \(meetupReports.count)").padding(.top, 6)
+                    AdminSectionLabel(text: "Quedadas · \(meetupReports.count)").padding(.top, 6)
                     ForEach(meetupReports, id: \.id) { r in
                         meetupCard(r)
                     }
@@ -47,8 +47,8 @@ struct AdminReportsTab: View {
                 MeetupDetailView(meetupId: t.meetupId)
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            Button("CERRAR") { meetupTarget = nil }
-                                .font(Cumbre.mono(12, .bold)).foregroundStyle(Cumbre.terra)
+                            Button("Cerrar") { meetupTarget = nil }
+                                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.terra)
                         }
                     }
             }
@@ -60,8 +60,8 @@ struct AdminReportsTab: View {
                 FeedPostDetailView(postIdString: t.postId)
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            Button("CERRAR") { feedPostTarget = nil }
-                                .font(Cumbre.mono(12, .bold)).foregroundStyle(Cumbre.terra)
+                            Button("Cerrar") { feedPostTarget = nil }
+                                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.terra)
                         }
                     }
             }
@@ -70,21 +70,21 @@ struct AdminReportsTab: View {
 
     private func load() async {
         let c = AppDependencies.shared.container
-        contentReports = (try? await c.moderationApi.getContentReports()) ?? []
-        meetupReports = (try? await c.getPendingReports.invoke()) ?? []
+        contentReports = (await reporting(L("error_unknown")) { try await c.moderationApi.getContentReports() }) ?? []
+        meetupReports = (await reporting(L("error_unknown")) { try await c.getPendingReports.invoke() }) ?? []
     }
 
     private func resolveContent(_ id: String, _ action: String) {
         Task {
-            _ = try? await AppDependencies.shared.container.moderationApi
-                .resolveContentReport(id: id, action: action)
+            await reporting(L("error_unknown")) { _ = try await AppDependencies.shared.container.moderationApi
+                .resolveContentReport(id: id, action: action) }
             await load()
         }
     }
 
     private func resolveMeetup(_ id: String, _ action: String) {
         Task {
-            _ = try? await AppDependencies.shared.container.resolveReport.invoke(id: id, action: action)
+            await reporting(L("error_unknown")) { _ = try await AppDependencies.shared.container.resolveReport.invoke(id: id, action: action) }
             await load()
         }
     }
@@ -100,22 +100,22 @@ struct AdminReportsTab: View {
             Text(r.snapshot ?? "(contenido no disponible)")
                 .font(.system(size: 14)).foregroundStyle(Cumbre.ink)
                 .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 9))
+                .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 14))
             // Lo que contó quien denuncia (desde 2026-11-06; opcional).
             if let d = r.details, !d.isEmpty {
                 Text("«\(d)»").font(.system(size: 13).italic()).foregroundStyle(Cumbre.ink2)
             }
             if r.targetType == "FEED_POST" || r.targetType == "FEED_COMMENT" {
-                AdminButton(title: "VER POST", symbol: "arrow.up.right.square") { feedPostTarget = FeedPostTarget(postId: r.targetId) }
+                AdminButton(title: "Ver post", symbol: "arrow.up.right.square") { feedPostTarget = FeedPostTarget(postId: r.targetId) }
             }
             HStack(spacing: 8) {
                 AdminButton(title: r.targetType == "USER" ? "MARCAR REVISADO" : "RETIRAR CONTENIDO", symbol: "trash", kind: .danger) {
                     resolveContent(r.id, "REMOVE")
                 }
-                AdminButton(title: "IGNORAR", kind: .outline) { resolveContent(r.id, "IGNORE") }
+                AdminButton(title: "Ignorar", kind: .outline) { resolveContent(r.id, "IGNORE") }
             }
             if let author = r.authorUid {
-                AdminButton(title: "VER AUTOR", symbol: "person.crop.circle", kind: .quiet) { modTarget = ModTarget(uid: author) }
+                AdminButton(title: "Ver autor", symbol: "person.crop.circle", kind: .quiet) { modTarget = ModTarget(uid: author) }
             }
         }
         .adminCard()
@@ -124,7 +124,7 @@ struct AdminReportsTab: View {
     @ViewBuilder private func meetupCard(_ r: MeetupReport) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                AdminChip(text: "QUEDADA", color: Cumbre.bad, filled: true)
+                AdminChip(text: "Quedada", color: Cumbre.bad, filled: true)
                 AdminChip(text: reasonLabel(String(describing: r.reason)).uppercased(), color: Cumbre.bad)
                 Spacer()
                 Text(String(r.meetupId.prefix(8))).font(Cumbre.mono(10)).foregroundStyle(Cumbre.ink3)
@@ -132,16 +132,16 @@ struct AdminReportsTab: View {
             if let ctx = r.context, !ctx.isEmpty {
                 Text(ctx).font(.system(size: 14)).foregroundStyle(Cumbre.ink)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 9))
+                    .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 14))
             }
-            AdminButton(title: "VER QUEDADA", symbol: "arrow.up.right.square") { meetupTarget = MeetupTarget(meetupId: r.meetupId) }
-            AdminButton(title: "ELIMINAR QUEDADA", symbol: "trash", kind: .danger) { resolveMeetup(r.id, "delete") }
+            AdminButton(title: "Ver quedada", symbol: "arrow.up.right.square") { meetupTarget = MeetupTarget(meetupId: r.meetupId) }
+            AdminButton(title: "Eliminar quedada", symbol: "trash", kind: .danger) { resolveMeetup(r.id, "delete") }
             HStack(spacing: 8) {
-                AdminButton(title: "OK, REVISADA", kind: .outline) { resolveMeetup(r.id, "resolve") }
-                AdminButton(title: "DESESTIMAR", kind: .outline) { resolveMeetup(r.id, "dismiss") }
+                AdminButton(title: "OK, revisada", kind: .outline) { resolveMeetup(r.id, "resolve") }
+                AdminButton(title: "Desestimar", kind: .outline) { resolveMeetup(r.id, "dismiss") }
             }
             if let author = r.reportedUid {
-                AdminButton(title: "VER AUTOR", symbol: "person.crop.circle", kind: .quiet) { modTarget = ModTarget(uid: author) }
+                AdminButton(title: "Ver autor", symbol: "person.crop.circle", kind: .quiet) { modTarget = ModTarget(uid: author) }
             }
         }
         .adminCard()
@@ -196,16 +196,16 @@ struct UserModerationSheet: View {
                         }
 
                         // Orden pedido por Álvaro (TestFlight 351): avisar → nombre → sanciones → historial.
-                        section(L("AVISAR")) {
+                        section(L("Avisar")) {
                             AdminTeamMessageSection(uid: uid) { updated in onUpdated(updated) }
                         }
-                        section(L("NOMBRE Y USUARIO")) {
+                        section(L("Nombre y usuario")) {
                             AdminNameSection(uid: uid, username: m.username, displayName: m.displayName) { updated in
                                 onUpdated(updated)
                             }
                         }
-                        section(L("SANCIONES"), tint: Cumbre.bad) { sanctions(m) }
-                        section(L("HISTORIAL")) { history(m) }
+                        section(L("Sanciones"), tint: Cumbre.bad) { sanctions(m) }
+                        section(L("Historial")) { history(m) }
                     }
                     .padding(16)
                 }
@@ -252,38 +252,38 @@ struct UserModerationSheet: View {
         Text(L("Todas piden confirmación. El motivo se guarda para pruebas."))
             .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
         AdminField(placeholder: L("Motivo"), text: $reason, axis: .vertical, lines: 1...4)
-        actionButton(L("ENVIAR AVISO"), Cumbre.terra) {
+        actionButton(L("Enviar aviso"), Cumbre.terra) {
             ask(L("¿Enviar un aviso?"), L("Le llega un aviso formal y suma en su ficha."), L("Enviar aviso"), grave: false) {
-                (try? await api().warnUser(uid: uid, reason: reasonOrNil())) ?? nil
+                (await reporting(L("error_unknown")) { try await api().warnUser(uid: uid, reason: reasonOrNil()) }) ?? nil
             }
         }
         HStack(spacing: 8) {
             ForEach([7, 30], id: \.self) { days in
-                actionButton(L("SUSPENDER %@ D", "\(days)"), Cumbre.bad) {
+                actionButton(L("Suspender %@ d", "\(days)"), Cumbre.bad) {
                     ask(L("¿Suspender %@ días?", "\(days)"), L("No podrá entrar en la app durante %@ días.", "\(days)"),
                         L("Suspender"), grave: true) {
-                        (try? await api().suspendUser(uid: uid, days: Int32(days), reason: reasonOrNil())) ?? nil
+                        (await reporting(L("error_unknown")) { try await api().suspendUser(uid: uid, days: Int32(days), reason: reasonOrNil()) }) ?? nil
                     }
                 }
             }
         }
         if m.banned {
-            actionButton(L("DESBANEAR"), Cumbre.terra) {
+            actionButton(L("Desbanear"), Cumbre.terra) {
                 ask(L("¿Desbanear la cuenta?"), L("Podrá volver a entrar en la app."), L("Desbanear"), grave: false) {
-                    (try? await api().unbanUser2(uid: uid, reason: reasonOrNil())) ?? nil
+                    (await reporting(L("error_unknown")) { try await api().unbanUser2(uid: uid, reason: reasonOrNil()) }) ?? nil
                 }
             }
         } else {
-            actionButton(L("BANEAR CUENTA"), Cumbre.bad, filled: true) {
+            actionButton(L("Banear cuenta"), Cumbre.bad, filled: true) {
                 ask(L("¿Banear la cuenta?"), L("No podrá entrar en la app hasta que la desbanees."), L("Banear"), grave: true) {
-                    (try? await api().banUser2(uid: uid, reason: reasonOrNil())) ?? nil
+                    (await reporting(L("error_unknown")) { try await api().banUser2(uid: uid, reason: reasonOrNil()) }) ?? nil
                 }
             }
         }
     }
 
     @ViewBuilder private func history(_ m: UserModerationDto) -> some View {
-        Text(L("DENUNCIAS")).font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3)
+        Text(L("Denuncias")).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
         if m.reports.isEmpty {
             Text(L("Sin denuncias de contenido registradas.")).font(.system(size: 13)).foregroundStyle(Cumbre.ink3)
         } else {
@@ -299,7 +299,7 @@ struct UserModerationSheet: View {
         }
         // Acciones ya aplicadas (auditoría con motivo).
         if !m.actions.isEmpty {
-            Text(L("LO QUE LE HA HECHO EL EQUIPO")).font(Cumbre.mono(10, .bold)).tracking(1.2)
+            Text(L("Lo que le ha hecho el equipo")).font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Cumbre.ink3).padding(.top, 6)
             ForEach(Array(m.actions.enumerated()), id: \.offset) { _, act in
                 VStack(alignment: .leading, spacing: 1) {
@@ -360,7 +360,7 @@ struct UserModerationSheet: View {
 
     private func reload() async {
         loading = true
-        mod = (try? await api().getUserModeration(uid: uid)) ?? nil
+        mod = (await reporting(L("error_unknown")) { try await api().getUserModeration(uid: uid) }) ?? nil
         loading = false
     }
 
@@ -374,7 +374,7 @@ struct UserModerationSheet: View {
     @ViewBuilder private func actionButton(_ label: String, _ color: Color, filled: Bool = false,
                                            _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label).font(Cumbre.mono(11, .bold)).tracking(0.5).foregroundStyle(filled ? Color.white : color)
+            Text(label).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(filled ? Color.white : color)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
                 .background(filled ? color : Color.clear, in: Capsule())

@@ -58,39 +58,6 @@ enum RockDryText {
     }
 }
 
-/// Franja de 5 días (sol seca, nube dudosa, gota mojada; hoy recuadrado) y el resumen en una línea.
-struct RockDryBanner: View {
-    let outlook: RockDryOutlook
-    var body: some View {
-        let (title, sub) = RockDryText.texts(outlook)
-        VStack(alignment: .leading, spacing: 8) {
-            if !outlook.strip.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(Array(outlook.strip.enumerated()), id: \.offset) { i, pair in
-                        if let date = pair.first, let raw = pair.second {
-                            let state = String(describing: raw).uppercased()
-                            let c = RockDryText.color(state)
-                            VStack(spacing: 2) {
-                                Image(systemName: RockDryText.icon(state)).font(.system(size: 15)).foregroundStyle(c)
-                                Text((i == 0 ? L("dry_today") : RockDryText.dayName(date, full: false)).uppercased())
-                                    .font(.system(size: 9, weight: .bold)).foregroundStyle(c).lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity).padding(.vertical, 7)
-                            .background(c.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(i == 0 ? Cumbre.terra : Color.clear, lineWidth: 2))
-                        }
-                    }
-                }
-            }
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "clock").font(.system(size: 13)).foregroundStyle(outlook.wet ? RockDryText.wetBlue : Cumbre.ok)
-                Text([title, sub].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Cumbre.ink2)
-            }
-        }
-    }
-}
-
 /// Pastillas compactas de seca/mojada de la lista: «Mojada · seca en ~6 h», «Seca hasta el viernes» + «Empeora sábado».
 struct SchoolDryPill: View {
     let schoolId: String

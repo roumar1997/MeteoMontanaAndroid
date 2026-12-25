@@ -20,7 +20,7 @@ struct AdminRestrictionsSheet: View {
                         .font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
                         .padding(16)
                     Button { editing = RestrictionEditTarget(restriction: nil) } label: {
-                        Text(L("+ NUEVA RESTRICCIÓN")).font(Cumbre.mono(12, .bold)).tracking(0.8)
+                        Text(L("+ Nueva restricción")).font(.system(size: 14.5, weight: .semibold))
                             .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 12)
                             .background(Cumbre.terraFill)
                     }
@@ -43,7 +43,7 @@ struct AdminRestrictionsSheet: View {
                                         Text(p).font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.ink)
                                     }
                                     Text(r.reason).font(.system(size: 13)).foregroundStyle(Cumbre.ink).lineLimit(2)
-                                    Text(activeLabel(r)).font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink3)
+                                    Text(activeLabel(r)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                                 }
                                 Spacer()
                                 Text("▸").foregroundStyle(Cumbre.terra)
@@ -72,7 +72,7 @@ struct AdminRestrictionsSheet: View {
     /// Si está en vigor HOY o no (la lista incluye las que aún no han empezado o ya acabaron este año).
     private func activeLabel(_ r: Restriction) -> String {
         guard let active = activeIds else { return "" }
-        return active.contains(r.id) ? L("EN VIGOR HOY") : L("FUERA DE FECHAS HOY")
+        return active.contains(r.id) ? L("En vigor hoy") : L("Fuera de fechas hoy")
     }
 
     @State private var activeIds: Set<String>?
@@ -81,8 +81,8 @@ struct AdminRestrictionsSheet: View {
         loading = true
         defer { loading = false }
         let c = AppDependencies.shared.container
-        blocks = (try? await c.getBlocks.invoke(schoolId: school.id)) ?? []
-        items = (try? await c.getSchoolRestrictions.invoke(schoolId: school.id)) ?? []
+        blocks = (await reporting(L("error_unknown")) { try await c.getBlocks.invoke(schoolId: school.id) }) ?? []
+        items = (await reporting(L("error_unknown")) { try await c.getSchoolRestrictions.invoke(schoolId: school.id) }) ?? []
         if let active = try? await c.getActiveRestrictions.invoke(forceRefresh: true) {
             activeIds = Set(active.map(\.id))
         }
@@ -185,8 +185,8 @@ struct RestrictionEditSheet: View {
                     Button(NSLocalizedString("common_cancel", comment: "")) { onDone() }.foregroundStyle(Cumbre.terra)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(L("GUARDAR")) { Task { await save() } }
-                        .font(Cumbre.mono(12, .bold)).foregroundStyle(Cumbre.terra).disabled(saving || !isValid)
+                    Button(L("Guardar")) { Task { await save() } }
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.terra).disabled(saving || !isValid)
                 }
             }
             .confirmationDialog(L("¿Eliminar esta restricción?"), isPresented: $confirmDelete, titleVisibility: .visible) {

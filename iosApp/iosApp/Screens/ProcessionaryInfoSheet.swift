@@ -76,99 +76,31 @@ struct ProcessionaryInfoSheet: View {
     let onClearActiveNow: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 8) {
-                    ProcessionaryIcon(tint: Cumbre.ink).frame(width: 26, height: 26)
-                    Text("Procesionaria del pino")
-                        .font(.system(size: 22, weight: .bold, design: .serif))
-                        .foregroundStyle(Cumbre.ink)
+        FloatingSheet(title: L("processionary_info_sheet_v2_procesionaria_del_pino"), subtitle: L("processionary_info_sheet_v2_epoca_habitual_de_diciembre_a")) {
+            VStack(alignment: .leading, spacing: 10) {
+                // Lo primero que hay que poder pulsar, sin desplazarse.
+                mark("processionary_info_sheet_si_que_hay_en", on: vm.hasKnownProcessionary) { vm.hasKnownProcessionary ? onRetract() : onConfirm() }
+                mark("processionary_info_sheet_v2_las_he_visto_antes_de_2", on: vm.processionaryActiveNowSet) {
+                    vm.processionaryActiveNowSet ? onClearActiveNow() : onActiveNow()
                 }
-                Text("Época habitual: de diciembre a mayo (orientativo).")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Cumbre.ink2)
-
-                // Botones arriba del todo: lo primero que hay que poder
-                // pulsar, sin scroll de por medio.
-                ToggleButton(
-                    label: L("Sí que hay en este sector"),
-                    pressed: vm.hasKnownProcessionary,
-                    accent: Cumbre.terraFill,
-                    action: { vm.hasKnownProcessionary ? onRetract() : onConfirm() }
-                )
-                ToggleButton(
-                    label: L("Las he visto antes de tiempo"),
-                    pressed: vm.processionaryActiveNowSet,
-                    accent: Cumbre.bad,
-                    action: { vm.processionaryActiveNowSet ? onClearActiveNow() : onActiveNow() }
-                )
-                Text("\"Sí que hay en este sector\" marca la escuela para siempre: cada diciembre-mayo avisará sola, sin que nadie tenga que repetirlo. \"Las he visto antes de tiempo\" enciende el aviso YA, aunque estemos fuera de esos meses. Ambos se pueden marcar y desmarcar — si te equivocas al pulsar, vuelve a pulsar para quitarlo.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Cumbre.ink2)
-
-                if vm.processionaryAlertActive {
-                    Text("⚠ En esta escuela ya se han visto, y estamos en su época orientativa (más o menos) — extrema la precaución, sobre todo si vas con perro.")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Cumbre.bad)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Cumbre.bad.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-                } else if vm.hasKnownProcessionary {
-                    Text("Aquí se han visto otros años, pero ahora mismo estamos fuera de su época orientativa (diciembre-mayo aprox.).")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Cumbre.ink2)
-                }
-
-                Text("Son las orugas del pino, activas sobre todo en invierno y primavera. Sus pelillos son urticantes: para personas dan picor y alergia, pero para los perros pueden ser muy graves — si un perro las toca o las lame se le puede hinchar e incluso necrosar la lengua, y a veces hace falta amputarla para salvarlo. Mantén a tu perro alejado de los procesionarios (bolsas blancas en las ramas) y de las orugas en el suelo.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Cumbre.ink2)
-
-                Text("No hay ningún mapa fiable de dónde hay pinos con procesionaria — la única forma de saberlo es que alguien las haya visto. Si las ves aquí, marca \"Sí que hay en este sector\": la escuela quedará avisando cada temporada, sin que nadie tenga que repetirlo.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Cumbre.ink2)
-
                 if vm.hasKnownProcessionary {
-                    Text("Confirmado — gracias por avisar.")
-                        .font(.system(size: 15, weight: .semibold, design: .serif))
-                        .foregroundStyle(Cumbre.terra)
+                    Text(L("processionary_info_sheet_v2_confirmado_gracias_por_avisar")).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.onSoftTerra)
                 }
-                if !vm.processionaryAlertActive {
-                    Text("\"Las he visto antes de tiempo\" activa el aviso aunque no sea su época típica — se apaga sola en unas semanas si nadie más la confirma.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Cumbre.ink2)
-                }
+                if vm.processionaryAlertActive {
+                    Text(L("processionary_info_sheet_v2_en_esta_escuela_ya_se")).font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.bad)
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Cumbre.bad.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                } else if vm.hasKnownProcessionary { SheetNote(L("processionary_info_sheet_v2_aqui_se_han_visto_otros")) }
+                SheetNote(L("processionary_info_sheet_v2_si_que_hay_en_este"))
+                Text(L("processionary_info_sheet_v2_son_las_orugas_del_pino")).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
+                SheetNote(L("processionary_info_sheet_v2_no_hay_ningun_mapa_fiable"))
+                if !vm.processionaryAlertActive { SheetNote(L("processionary_info_sheet_v2_las_he_visto_antes_de")) }
             }
-            .padding(24)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .presentationDetents([.large])
     }
-}
 
-/// Botón-toggle: relleno cuando está pulsado, solo borde cuando no — para que
-/// se note a simple vista que algo quedó marcado (Álvaro, 2026-09-05: "que se
-/// note que lo has marcado").
-private struct ToggleButton: View {
-    let label: String
-    let pressed: Bool
-    let accent: Color
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack {
-                if pressed {
-                    Text("✓")
-                        .font(.system(size: 15, weight: .bold, design: .serif))
-                        .foregroundStyle(.white)
-                }
-                Text(label)
-                    .font(.system(size: 15, weight: .bold, design: .serif))
-                    .foregroundStyle(pressed ? .white : accent)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(pressed ? accent : Color.clear, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(accent, lineWidth: 1))
-        }
+    /// Relleno y con su ✓ cuando está marcado: que se note sin leer.
+    private func mark(_ key: String, on: Bool, action: @escaping () -> Void) -> some View {
+        WideButton(L(key), look: on ? .primary : .soft, icon: on ? "checkmark" : nil, action: action)
     }
 }

@@ -73,6 +73,12 @@ enum ImageCache {
         return decode(data, maxPixel: maxPixel)
     }
 
+    /// Quita la copia del disco (al borrar una escuela guardada).
+    static func remove(_ url: String) {
+        try? FileManager.default.removeItem(at: fileURL(url))
+        memory.removeObject(forKey: memoryKey(url, nil))
+    }
+
     /// Pre-descarga (al guardar offline) para que luego se vean sin red. Varias a la vez, con límite.
     /// Devuelve cuántas no se han podido bajar.
     @discardableResult

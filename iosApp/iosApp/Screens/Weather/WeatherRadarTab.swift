@@ -42,7 +42,7 @@ struct WeatherRadarTab: View {
         HStack(spacing: 6) {
             FloatingSegmented(segments: [FloatingSegment(false, L("weather_toggle_weather")), FloatingSegment(true, L("weather_toggle_radar"))], selected: radar) { radar = $0 }
                 .guideTarget("weather.toggle", when: !radar)
-            GuideHelpButton(topicKey: "weather", plain: true).buttonStyle(.plain).font(.system(size: 18)).foregroundStyle(Cumbre.ink2)
+            GuideHelpButton(topicKey: "weather").buttonStyle(.plain).font(.system(size: 18)).foregroundStyle(Cumbre.ink2)
                 .frame(width: Floating.controlHeight, height: Floating.controlHeight).floatingBar()
         }
         .padding(.horizontal, Floating.side)

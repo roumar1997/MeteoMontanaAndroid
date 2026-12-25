@@ -85,19 +85,19 @@ struct AdminEditApproveSheet: View {
                             HStack(spacing: 8) {
                                 ForEach(faces.indices, id: \.self) { i in
                                     Button { faceIdx = i } label: {
-                                        Text("FOTO \(i + 1)")
-                                            .font(Cumbre.mono(10, .bold)).tracking(1.2)
+                                        Text("Foto \(i + 1)")
+                                            .font(.system(size: 12.5, weight: .semibold))
                                             .foregroundStyle(faceIdx == i ? .white : Cumbre.ink2)
                                             .padding(.horizontal, 12).padding(.vertical, 7)
                                             .background(faceIdx == i ? Cumbre.terra : Color.clear)
-                                            .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                                     }.buttonStyle(.plain)
                                 }
                             }
                         }
                         Button { showTopo = true } label: {
-                            Text("✎ EDITAR LÍNEAS SOBRE LA FOTO")
-                                .font(Cumbre.mono(11, .bold)).tracking(0.8)
+                            Text("✎ Editar líneas sobre la foto")
+                                .font(.system(size: 13.5, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                                 .background(Cumbre.terraFill)
@@ -106,8 +106,8 @@ struct AdminEditApproveSheet: View {
                     Button {
                         onApprove(buildBloquesJson(blocks))
                     } label: {
-                        Text("APROBAR CON MIS CAMBIOS")
-                            .font(Cumbre.mono(12, .bold)).tracking(0.8)
+                        Text("Aprobar con mis cambios")
+                            .font(.system(size: 14.5, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity).padding(.vertical, 13)
                             .background(Cumbre.inkButton)

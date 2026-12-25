@@ -26,6 +26,9 @@ final class GuideStore: ObservableObject {
     nonisolated static var enabled: Bool { UserDefaults.standard.object(forKey: "guides_enabled") as? Bool ?? true }
     nonisolated static func setEnabled(_ on: Bool) { UserDefaults.standard.set(on, forKey: "guides_enabled") }
 
+    /// Detrás de esta viene otra.
+    var hasNext: Bool { chained != nil }
+
     var guide: Guide? {
         activeKey.flatMap { GuideCatalog.shared.byKey(key: $0, lang: LanguageManager.shared.effectiveCode, hidden: notOnIOS) }
     }
@@ -106,6 +109,7 @@ private struct GuideHost: ViewModifier {
     /// Si se cambia el idioma con una guía abierta, se vuelve a pintar en el idioma nuevo.
     @ObservedObject private var language = LanguageManager.shared
     @State private var rects: [String: CGRect] = [:]
+    @State private var moreHelp = false
 
     /// Una pantalla atiende su guía ("detail") y las de sus pestañas ("detail_map", "detail_blocks"…).
     private func isMine(_ active: String?) -> Bool {
@@ -120,11 +124,13 @@ private struct GuideHost: ViewModifier {
                     let step = g.steps[store.index]
                     GuideOverlay(step: step, position: store.index + 1, total: g.steps.count,
                                  hole: anchors[step.target].map { geo[$0] } ?? rects[step.target], size: geo.size,
-                                 onNext: { store.next() }, onStop: { store.stop() })
+                                 last: store.index == g.steps.count - 1 && !store.hasNext,
+                                 onNext: { store.next() }, onStop: { store.stop() }, onMore: { store.stop(); moreHelp = true })
                 }
             }
             .ignoresSafeArea()
         }
+        .sheet(isPresented: $moreHelp) { HelpSheet(topicKey: key) }
     }
 }
 
@@ -135,8 +141,11 @@ private struct GuideOverlay: View {
     /// nil = ese elemento no está en pantalla ahora: la tarjeta sale centrada, sin foco.
     let hole: CGRect?
     let size: CGSize
+    /// No viene nada detrás: en vez de «Salir» se ofrece la ayuda escrita, que es donde se sugiere algo o se avisa de un fallo.
+    let last: Bool
     let onNext: () -> Void
     let onStop: () -> Void
+    let onMore: () -> Void
 
     /// Alto que ocupa la barra de pestañas de abajo: la tarjeta nunca se pinta por debajo (si no, tapa SIGUIENTE).
     private let bottomReserve: CGFloat = 112
@@ -179,28 +188,26 @@ private struct GuideOverlay: View {
 
     private var card: some View {
         let cardBody = VStack(alignment: .leading, spacing: 8) {
-            Text("\(position)/\(total)").font(Cumbre.mono(10, .bold)).tracking(1.6).foregroundStyle(Cumbre.terra)
+            if total > 1 { Text("\(position)/\(total)").font(Cumbre.mono(12, .bold)).foregroundStyle(Cumbre.terra) }
             Text(step.title).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink)
-            Text(step.body).font(.system(size: 14.5)).foregroundStyle(Cumbre.ink2)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(step.body).font(.system(size: 14.5)).foregroundStyle(Cumbre.ink2).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button(action: onStop) {
-                    Text(L("SALIR")).font(Cumbre.mono(11, .bold)).tracking(0.8).foregroundStyle(Cumbre.ink3)
-                        .padding(.vertical, 10)
-                }.buttonStyle(.plain)
+                Button(action: last ? onMore : onStop) {
+                    Text(L(last ? "guide_more" : "guide_exit")).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink2)
+                        .frame(minHeight: 40).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 Spacer()
                 Button(action: onNext) {
-                    Text(position < total ? L("SIGUIENTE") : L("ENTENDIDO"))
-                        .font(Cumbre.mono(11, .bold)).tracking(0.8).foregroundStyle(.white)
-                        .padding(.horizontal, 18).padding(.vertical, 10)
-                        .background(Cumbre.terraFill, in: Capsule())
-                }.buttonStyle(.plain)
+                    Text(L(last ? "guide_done" : "guide_next")).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 18).frame(minHeight: 40).background(Cumbre.terraFill, in: Capsule())
+                }
+                .buttonStyle(.plain)
             }
             .padding(.top, 4)
         }
-        .padding(16)
-        .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .padding(.horizontal, 20)
 
         return Group {
@@ -274,18 +281,10 @@ extension View {
 /// "?" de una pantalla: abre su guía y, si esa pantalla aún no tiene, su ayuda de texto de siempre.
 struct GuideHelpButton: View {
     let topicKey: String
-    var plain = false
     @State private var showText = false
 
     var body: some View {
-        Group {
-            if plain {
-                Button(action: open) { Image(systemName: "questionmark.circle").guidePulse(topicKey) }
-                    .accessibilityLabel(L("AYUDA"))
-            } else {
-                GuidePill(topicKey: topicKey, action: open)
-            }
-        }
+        Button(action: open) { Image(systemName: "questionmark.circle").guidePulse(topicKey) }.accessibilityLabel(L("fl_help"))
         .sheet(isPresented: $showText) { HelpSheet(topicKey: topicKey) }
     }
 
@@ -298,38 +297,5 @@ struct GuideHelpButton: View {
 /// Apagado, ningún "?" parpadea y la guía de Escuelas no sale sola (los "?" siguen funcionando si se pulsan).
 struct GuidesToggleRow: View {
     @AppStorage("guides_enabled") private var enabled = true
-
-    var body: some View {
-        Toggle(isOn: $enabled) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L("Explicarme cada pantalla")).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
-                Text(L("Un “?” parpadea la primera vez que entras. Puedes cambiarlo en Ajustes."))
-                    .font(.system(size: 12.5)).foregroundStyle(Cumbre.ink3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .tint(Cumbre.terra)
-    }
-}
-
-/// Botón "? AYUDA": el MISMO en todas las pantallas (símbolo "?" + palabra). Con la palabra se entiende qué hace
-/// (Álvaro, 2026-10-14: el "?" suelto no se identificaba); "GUÍA" se descartó porque en una app de escalada se lee
-/// como guía de escalada. Parpadea las primeras visitas.
-struct GuidePill: View {
-    let topicKey: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text("?").font(Cumbre.mono(17, .bold))
-                .foregroundStyle(Cumbre.terra)
-                .frame(width: 40, height: 40)
-                .background(Cumbre.terra.opacity(0.10), in: Circle())
-                .overlay(Circle().stroke(Cumbre.terra, lineWidth: 1.2))
-                .guidePulse(topicKey)
-        }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityLabel(L("AYUDA"))
-    }
+    var body: some View { SwitchRow(L("guides_toggle_title"), L("guides_toggle_hint"), enabled) { enabled = $0 } }
 }

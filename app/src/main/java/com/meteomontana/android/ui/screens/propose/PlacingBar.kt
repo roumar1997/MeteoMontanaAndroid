@@ -97,7 +97,9 @@ internal fun placingStep(state: ProposalState, blocks: List<Block>, sending: Sen
                 else -> R.string.pr_place_note
             }
         ),
-        next = stringResource(R.string.pr_go_on), canGoOn = s.lat != null && s.close, onNext = { state.confirmPlace(blocks) }, onCancel = state::cancelPlacing
+        // Desde lejos la punta tapa medio valle: el mismo botón acerca, en vez de quedarse apagado.
+        next = stringResource(if (s.close) R.string.pr_go_on else R.string.pr_closer), canGoOn = s.lat != null,
+        onNext = { if (s.close) state.confirmPlace(blocks) else state.comeCloser() }, onCancel = state::cancelPlacing
     )
     ProposeStep.PickTarget -> PlacingStep(
         stringResource(R.string.pr_pick_title), stringResource(R.string.pr_pick_note), next = null, canGoOn = false, onNext = {}, onCancel = state::close,

@@ -596,4 +596,5 @@
         <item quantity="other">%d lines</item>
     </plurals>
     <string name="pr_place_name_fixed">Name of a place</string>
+    <string name="pr_closer">Zoom in</string>
 </resources>

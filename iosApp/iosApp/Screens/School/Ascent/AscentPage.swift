@@ -38,7 +38,7 @@ struct AscentPage: View {
 
     var body: some View {
         FullPage(title: L(editing ? "fl_ascent_edit" : "fl_done"), onClose: { dismiss() }) {
-            GuideHelpButton(topicKey: "ascent", plain: true).font(.system(size: 19)).foregroundStyle(Cumbre.ink2).frame(width: 40, height: 44)
+            GuideHelpButton(topicKey: "ascent").font(.system(size: 19)).foregroundStyle(Cumbre.ink2).frame(width: 40, height: 44)
         } content: {
             AscentLineCard(ascent: ascent)
             VStack(alignment: .leading, spacing: 14) {

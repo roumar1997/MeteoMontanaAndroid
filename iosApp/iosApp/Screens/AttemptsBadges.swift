@@ -64,46 +64,5 @@ private struct StyleBadge: View {
     }
 }
 
-/// Pastilla naranja «🎯 N INTENTOS» (fondo FBE3D6, texto 9A3412, borde C2410C) para más de un intento.
-struct AttemptsPill: View {
-    let attempts: Int
-    var body: some View {
-        Text(L("attempts_pill", attempts)).font(.system(size: 10, weight: .heavy)).tracking(0.8).lineLimit(1)
-            .foregroundStyle(Color(hex: 0x9A3412))
-            .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(Color(hex: 0xFBE3D6), in: Capsule())
-            .overlay(Capsule().stroke(Color(hex: 0xC2410C), lineWidth: 1))
-    }
-}
-
-/// FLASH si fue a la primera, «N INTENTOS» si hubo más, nada si no se dijo.
-struct AttemptsBadge: View {
-    let attempts: Int?
-    var body: some View {
-        if AttemptsBridge.isFlash(attempts) {
-            FlashBadge()
-        } else if let n = attempts, AttemptsBridge.showsCount(n) {
-            AttemptsPill(attempts: n)
-        }
-    }
-}
-
-/// UNA insignia de estilo por prioridad (a vista gana; si no, flash; si no, intentos). Filas de Mis vías/bloques y perfil público.
-struct AscentStyleBadge: View {
-    let aVista: Bool
-    let alFlash: Bool
-    let attempts: Int?
-    static func shows(aVista: Bool, alFlash: Bool, attempts: Int?) -> Bool {
-        aVista || alFlash || AttemptsBridge.showsCount(attempts)
-    }
-    var body: some View {
-        switch AscentStyle(aVista: aVista, alFlash: alFlash) {
-        case .onsight: OnsightBadge()
-        case .flash: FlashBadge()
-        case .none: AttemptsBadge(attempts: attempts)
-        }
-    }
-}
-
 /// «N intentos» en texto (plural de Android `attempts_n`).
 func attemptsText(_ n: Int) -> String { LP("attempts_n", n) }

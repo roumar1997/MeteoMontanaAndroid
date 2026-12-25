@@ -106,6 +106,13 @@ final class SchoolPlacing: ObservableObject {
 
     func arrived() { travelling = false }
 
+    /// Acerca el mapa a lo que hay ahora bajo la punta.
+    func comeCloser() {
+        guard let at = pin else { return }
+        close = true
+        aim(at)
+    }
+
     /// Tocar un sitio lo lleva bajo la punta.
     func tapMap(_ at: CLLocationCoordinate2D) {
         guard pinned, !busy else { return }
@@ -162,7 +169,9 @@ struct PlacingBar: View {
             WeightedRow(spacing: 8) {
                 WideButton(L("common_cancel"), look: .soft, enabled: !placing.busy, action: onCancel).rowWeight(1)
                 if let next {
-                    WideButton(placing.busy ? L("pr_sending") : next, enabled: placing.pin != nil && placing.close && !placing.busy, action: onNext).rowWeight(1.4)
+                    WideButton(placing.busy ? L("pr_sending") : next, enabled: placing.pin != nil && !placing.busy) {
+                        if placing.close { onNext() } else { placing.comeCloser() }
+                    }.rowWeight(1.4)
                 }
             }
         }
@@ -200,7 +209,7 @@ struct PlacingBar: View {
     private var next: String? {
         switch placing.step {
         case .none, .pickTarget: return nil
-        case .place: return L("pr_go_on")
+        case .place: return L(placing.close ? "pr_go_on" : "pr_closer")
         case .move: return L("pr_send")
         }
     }

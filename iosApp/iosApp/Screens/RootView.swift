@@ -108,38 +108,14 @@ struct ForceUpdateView: View {
     let storeUrl: String
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 10) {
             Spacer()
-            Text("ACTUALIZACIÓN NECESARIA")
-                .font(Cumbre.mono(10, .bold)).tracking(1.8)
-                .foregroundStyle(Cumbre.terra)
-            Text("Hay una versión nueva obligatoria")
-                .font(Cumbre.serif(22, .bold))
-                .foregroundStyle(Cumbre.ink)
-                .multilineTextAlignment(.center)
-                .padding(.top, 8)
-            Text("Esta versión de Cumbre ya no es compatible. Actualiza para seguir usándola.")
-                .font(.system(size: 14))
-                .foregroundStyle(Cumbre.ink3)
-                .multilineTextAlignment(.center)
-                .padding(.top, 12)
-            Button {
-                if let url = URL(string: storeUrl) { UIApplication.shared.open(url) }
-            } label: {
-                Text("ACTUALIZAR AHORA")
-                    .font(Cumbre.mono(11, .bold)).tracking(1.4)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Cumbre.terraFill)
-                    .clipShape(RoundedRectangle(cornerRadius: 2))
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 24)
+            Text(L("force_update_title")).font(Cumbre.serif(26, .bold)).foregroundStyle(Cumbre.ink)
+            Text(L("force_update_body")).font(.system(size: 15)).foregroundStyle(Cumbre.ink2)
             Spacer()
+            WideButton(L("force_update_button")) { if let url = URL(string: storeUrl) { UIApplication.shared.open(url) } }
         }
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Cumbre.bg.ignoresSafeArea())
+        .multilineTextAlignment(.center).padding(.horizontal, 20).padding(.vertical, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Cumbre.bg.ignoresSafeArea())
     }
 }

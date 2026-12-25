@@ -1,9 +1,6 @@
 import SwiftUI
 import Shared
 
-/// Estado del botón de seguir de un aviso de «nuevo seguidor» (espejo de FollowUi en NotificationRows.kt).
-enum NotifFollowState { case none, following, requested }
-
 // Color del iconito de la esquina según el tipo (mismos valores que NotificationRows.kt).
 private let cornerBlue = Color(red: 0x3B / 255, green: 0x7D / 255, blue: 0xD8 / 255)
 private let cornerRed = Color(red: 0xD6 / 255, green: 0x45 / 255, blue: 0x45 / 255)
@@ -21,31 +18,32 @@ private func cornerIcon(_ type: String) -> (symbol: String, color: Color) {
     }
 }
 
-/// Fila de un aviso, como en Instagram: foto redonda real con iconito del tipo, «**usuario** acción · hace X»
-/// y a la derecha el botón (Seguir / Ver), la miniatura de la publicación o una flecha.
+/// Quién, qué ha hecho y cuándo; con un punto si aún no se ha leído. Gemela de `NotificationRow` (Android).
 struct NotificationRowView: View {
     let g: NotificationGroup
-    let follow: NotifFollowState
-    let onToggleFollow: () -> Void
+    let first: Bool
+    @ObservedObject var follow: FollowModel
     let onOpen: () -> Void
 
     private var n: Shared.Notification { g.lead }
 
     var body: some View {
-        HStack(spacing: 12) {
-            avatar
-            text.font(.system(size: 14)).foregroundStyle(Cumbre.ink)
-                .lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
-            trailing
+        VStack(spacing: 0) {
+            if !first { RowRule() }
+            HStack(spacing: 12) {
+                avatar
+                text.font(.system(size: 14.5)).foregroundStyle(Cumbre.ink).lineLimit(5).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                trailing
+                if g.unread { Circle().fill(Cumbre.terra).frame(width: 9, height: 9).accessibilityLabel(L("notif_unread")) }
+            }
+            .padding(.vertical, 10).frame(minHeight: 64)
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(g.unread ? Cumbre.terra.opacity(0.08) : Color.clear)
-        .contentShape(Rectangle())
+        .padding(.horizontal, Floating.side + 14).contentShape(Rectangle()).onTapGesture(perform: onOpen).accessibilityAddTraits(.isButton)
     }
 
     // «**usuario** acción · hace X». Los avisos antiguos (sin actor) siguen con título y cuerpo.
     private var text: Text {
-        let age = Text(" · " + notificationDateLabel(n.createdAt)).foregroundColor(Cumbre.ink3)
+        let age = Text(" · " + notificationDateLabel(n.createdAt)).foregroundColor(Cumbre.ink2)
         guard n.type != "TEAM_MESSAGE", let who = n.actorName else {
             var t = Text(n.title).fontWeight(.bold)
             // Text no admite `+=` (no es FloatingPoint): se suma con `+` y se avisa a SwiftLint.
@@ -57,7 +55,7 @@ struct NotificationRowView: View {
         let subject = (n.subject ?? "").isEmpty ? nil : n.subject
         var t = Text(who).fontWeight(.bold)
         if many {
-            t = t + Text(" " + L("y") + " ") + Text(L("%@ más", Int(g.others))).fontWeight(.bold)
+            t = t + Text(" " + L("notif_and") + " ") + Text(L("notif_n_more", Int(g.others))).fontWeight(.bold)
         }
         return t + Text(" " + action(many: many, subject: subject)) + age
     }
@@ -68,17 +66,17 @@ struct NotificationRowView: View {
             return phrased
         }
         switch n.type {
-        case "NEW_FOLLOWER": return L("empezó a seguirte")
-        case "FOLLOW_REQUEST": return L("quiere seguirte")
-        case "FOLLOW_ACCEPTED": return L("aceptó tu solicitud")
+        case "NEW_FOLLOWER": return L("notif_act_follow")
+        case "FOLLOW_REQUEST": return L("notif_act_request")
+        case "FOLLOW_ACCEPTED": return L("notif_act_accepted")
         case "FEED_LIKE":
-            if many { return subject != nil ? L("dieron me gusta a tu ascenso de %@", subject!) : L("dieron me gusta a tu publicación") }
-            return subject != nil ? L("dio me gusta a tu ascenso de %@", subject!) : L("dio me gusta a tu publicación")
+            if many { return subject != nil ? L("notif_act_like_many_of", subject!) : L("notif_act_like_many") }
+            return subject != nil ? L("notif_act_like_of", subject!) : L("notif_act_like")
         case "FEED_COMMENT":
-            return subject != nil ? L("comentó en tu ascenso de %@", subject!) : L("comentó en tu publicación")
-        case "FEED_COMMENT_LIKE": return many ? L("dieron me gusta a tu comentario") : L("dio me gusta a tu comentario")
-        case "FEED_MENTION": return L("te mencionó")
-        case "MEETUP_NEW": return subject != nil ? L("propuso una quedada · %@", subject!) : L("propuso una quedada")
+            return subject != nil ? L("notif_act_comment_of", subject!) : L("notif_act_comment")
+        case "FEED_COMMENT_LIKE": return many ? L("notif_act_comment_like_many") : L("notif_act_comment_like")
+        case "FEED_MENTION": return L("notif_act_mention")
+        case "MEETUP_NEW": return subject != nil ? L("notif_act_meetup_of", subject!) : L("notif_act_meetup")
         default: return n.body ?? ""
         }
     }
@@ -100,7 +98,7 @@ struct NotificationRowView: View {
                 let icon = cornerIcon(n.type)
                 Image(systemName: icon.symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 20, height: 20).background(icon.color).clipShape(Circle())
-                    .overlay(Circle().stroke(Cumbre.bg, lineWidth: 2))
+                    .overlay(Circle().stroke(Cumbre.cardBg, lineWidth: 2))
                     .offset(x: 4, y: 2)
             }
         }
@@ -108,38 +106,33 @@ struct NotificationRowView: View {
     }
 
     @ViewBuilder private var trailing: some View {
-        if n.type == "NEW_FOLLOWER", n.actorUid != nil {
-            let following = follow != .none
-            Button(action: onToggleFollow) {
-                Text(follow == .none ? NSLocalizedString("profile_follow", comment: "")
-                     : follow == .following ? NSLocalizedString("profile_following", comment: "")
-                     : NSLocalizedString("profile_requested", comment: ""))
-                    .font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    .foregroundStyle(following ? Cumbre.ink : .white)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(following ? Cumbre.paper : Cumbre.terra)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }.buttonStyle(.plain)
-        } else if n.type == "MEETUP_NEW" {
-            Button(action: onOpen) {
-                Text(L("Ver")).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                    .padding(.horizontal, 16).padding(.vertical, 8)
-                    .background(Cumbre.terra).clipShape(RoundedRectangle(cornerRadius: 8))
-            }.buttonStyle(.plain)
+        if n.type == "NEW_FOLLOWER", let uid = n.actorUid {
+            FollowPill(uid: uid, name: n.actorName ?? "", model: follow)
         } else if let t = n.thumbUrl, let u = URL(string: t) {
-            Button(action: onOpen) {
-                CachedImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { Rectangle().fill(Cumbre.paper) }
-                    .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 8))
-            }.buttonStyle(.plain)
-        } else if ["TEAM_MESSAGE", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED"].contains(n.type) {
-            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink3)
-        }
+            CachedImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { Rectangle().fill(Cumbre.paper) }
+                .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 10))
+        } else if NotificationTarget.companion.of(n: n) != nil { MenuChevron() }
     }
 }
 
-/// Cabecera de tramo: HOY / ESTA SEMANA / ANTES.
-func notificationSectionTitle(_ s: NotificationSection) -> String {
-    if s == .today { return L("HOY") }
-    if s == .thisWeek { return L("ESTA SEMANA") }
-    return L("ANTES")
+/// «hace 2 h», «Ayer», «hace 3 días» o «10 ago»: la fecha cruda no se enseña nunca. La hora del servidor es UTC; «Ayer» va por día
+/// natural. Mismas reglas que `notificationAge` (Android).
+func notificationDateLabel(_ createdAt: String, now: Date = Date()) -> String {
+    let parser = DateFormatter()
+    parser.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+    parser.locale = Locale(identifier: "en_US_POSIX")
+    parser.timeZone = TimeZone(identifier: "UTC")
+    guard let created = parser.date(from: String(createdAt.prefix(19))) else { return String(createdAt.prefix(10)) }
+    let minutes = max(Int(now.timeIntervalSince(created) / 60), 0)
+    let cal = Calendar.current
+    let days = cal.dateComponents([.day], from: cal.startOfDay(for: created), to: cal.startOfDay(for: now)).day ?? 0
+    if minutes < 1 { return L("feed_time_now") }
+    if minutes < 60 { return L("feed_time_min", minutes) }
+    if days <= 0 { return L("feed_time_hours", minutes / 60) }
+    if days == 1 { return L("chat_day_yesterday") }
+    if days < 7 { return L("feed_time_days", days) }
+    let out = DateFormatter()
+    out.locale = LanguageManager.shared.locale
+    out.setLocalizedDateFormatFromTemplate("d MMM")
+    return out.string(from: created)
 }

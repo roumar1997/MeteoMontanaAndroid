@@ -112,7 +112,7 @@ struct StonePage: View {
             Text(stoneName(block.name)).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
             if let first = block.lines.first { FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("fl_share_stone")) { share(first) }.frame(width: 40) }
-            GuideHelpButton(topicKey: "detail_stone", plain: true).font(.system(size: 19)).foregroundStyle(Cumbre.ink2).frame(width: 40, height: 44)
+            GuideHelpButton(topicKey: "detail_stone").font(.system(size: 19)).foregroundStyle(Cumbre.ink2).frame(width: 40, height: 44)
             if host.onEdit != nil || host.onSector != nil || host.onDelete != nil { menu }
         }
         .padding(.horizontal, Floating.side).padding(.top, 6).padding(.bottom, 2)

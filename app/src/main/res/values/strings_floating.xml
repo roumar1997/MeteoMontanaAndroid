@@ -597,4 +597,5 @@
         <item quantity="other">%d líneas</item>
     </plurals>
     <string name="pr_place_name_fixed">Nombre de un sitio</string>
+    <string name="pr_closer">Acercar el mapa</string>
 </resources>

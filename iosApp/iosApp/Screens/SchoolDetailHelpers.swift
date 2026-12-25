@@ -13,21 +13,6 @@ import FirebaseAuth
 extension Block: Identifiable {}
 extension Approach: Identifiable {}
 
-/// "hace 3 h" / "hace 2 d" / "el 14/06/26" a partir de un epoch en ms.
-func relativeUpdated(_ millis: Int64) -> String {
-    guard millis > 0 else { return "" }
-    let date = Date(timeIntervalSince1970: Double(millis) / 1000)
-    let secs = Date().timeIntervalSince(date)
-    if secs < 90 { return L("hace un momento") }
-    let mins = Int(secs / 60); if mins < 60 { return L("hace %@ min", mins) }
-    let hours = Int(secs / 3600); if hours < 24 { return L("hace %@ h", hours) }
-    let days = Int(secs / 86400); if days < 30 { return L("hace %@ d", days) }
-    let f = DateFormatter()
-    f.locale = Locale(identifier: LanguageManager.shared.effectiveCode)
-    f.dateStyle = .short
-    return f.string(from: date)
-}
-
 /// Resumen de condiciones para compartir como texto.
 func conditionsShareSummary(_ forecast: Forecast) -> String {
     // Formato WhatsApp (los *asteriscos* son negrita allí) + nuestro enlace
@@ -44,17 +29,6 @@ func conditionsShareSummary(_ forecast: Forecast) -> String {
     let base = AppConfig.apiBaseUrl.replacingOccurrences(of: "api/", with: "")
     text += L("\n👉 Ábrela en Cumbre:\n%@s/e/%@", base, forecast.schoolId)
     return text
-}
-
-
-struct SectionTitle: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View {
-        Text(text).font(Cumbre.mono(12, .bold)).foregroundStyle(Cumbre.ink2)
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
 }
 
 // MARK: - Helpers

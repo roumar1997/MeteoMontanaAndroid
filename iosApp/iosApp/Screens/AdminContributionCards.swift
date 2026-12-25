@@ -50,7 +50,7 @@ struct ContributionAdminCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(adminTypeLabel(contribution.type)).font(Cumbre.mono(11, .bold)).tracking(0.8)
+                Text(adminTypeLabel(contribution.type)).font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3)
                     .background(isCorrection ? Cumbre.bad : Cumbre.terra)
                 Spacer()
@@ -67,8 +67,8 @@ struct ContributionAdminCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
                 .background(Cumbre.terraBg.opacity(0.6))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Cumbre.terra.opacity(0.4), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.terra.opacity(0.4), lineWidth: 1))
 
             if let nm = contribution.name, !nm.isEmpty { Text(nm).font(.system(size: 14)).foregroundStyle(Cumbre.ink) }
             if let n = contribution.notes, !n.isEmpty { Text(n).font(.system(size: 13)).foregroundStyle(Cumbre.ink2) }
@@ -82,12 +82,12 @@ struct ContributionAdminCard: View {
                     Text(contribution.targetBlockId == nil
                          ? "MUEVE LA ESCUELA ENTERA"
                          : "MUEVE «\((contribution.name ?? "bloque").uppercased())»")
-                        .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink2)
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                     Text("✕ actual: \(coordStr(contribution.lat, contribution.lon))")
                         .font(Cumbre.mono(11)).foregroundStyle(Cumbre.ink3)
                     if let nc = newCoord {
                         Text("★ nueva: \(coordStr(nc.latitude, nc.longitude))")
-                            .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.terra)
+                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.terra)
                     }
                 }
             case "BOULDER":
@@ -95,11 +95,11 @@ struct ContributionAdminCard: View {
             case "ASSIGN_SECTOR":
                 let sector = schoolBlocks.first { $0.id == contribution.sectorBlockId }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ASIGNAR SECTOR A PIEDRA").font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink2)
+                    Text("Asignar sector a piedra").font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                     Text("PIEDRA · \((targetBlock?.name ?? contribution.name ?? "?").uppercased())")
                         .font(Cumbre.mono(11)).foregroundStyle(Cumbre.ink3)
                     Text("→ SECTOR · \((sector?.name ?? "?").uppercased())")
-                        .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.terra)
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.terra)
                 }
             default:
                 EmptyView()
@@ -115,9 +115,9 @@ struct ContributionAdminCard: View {
             }
 
             Button { showMap = true } label: {
-                Text(NSLocalizedString("admin_view_map", comment: "")).font(Cumbre.mono(11, .bold)).tracking(0.8).foregroundStyle(Cumbre.ink)
+                Text(NSLocalizedString("admin_view_map", comment: "")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.ink)
                     .frame(maxWidth: .infinity).padding(.vertical, 9)
-                    .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
             }.buttonStyle(.plain)
 
             ReviewButtons(busy: busy, onApprove: onApprove, onReject: onReject)
@@ -126,7 +126,7 @@ struct ContributionAdminCard: View {
             // normal (imán, toques, franjas) y se aprueba con SUS cambios.
             if onApproveEdited != nil, !AdminEditApprove.editableFaces(of: contribution).isEmpty {
                 Button { showEditApprove = true } label: {
-                    Text("✎ EDITAR Y APROBAR").font(Cumbre.mono(11, .bold)).tracking(0.8)
+                    Text("✎ Editar y aprobar").font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(Cumbre.terra)
                         .frame(maxWidth: .infinity).padding(.vertical, 9)
                         .overlay(Rectangle().stroke(Cumbre.terra, lineWidth: 1))
@@ -145,8 +145,8 @@ struct ContributionAdminCard: View {
         }
         .task(id: contribution.id) {
             guard !blocksLoaded else { return }
-            schoolBlocks = (try? await AppDependencies.shared.container.getBlocks
-                .invoke(schoolId: contribution.schoolId)) ?? []
+            schoolBlocks = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getBlocks
+                .invoke(schoolId: contribution.schoolId) }) ?? []
             blocksLoaded = true
         }
     }
@@ -202,7 +202,7 @@ struct BoulderReviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(header).font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink2)
+            Text(header).font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink2)
 
             if isNewBoulder {
                 // Piedra nueva: UNA sección por CARA (foto) con SUS líneas — no todas
@@ -212,26 +212,26 @@ struct BoulderReviewView: View {
                         Divider().overlay(Cumbre.rule)
                         let photo = group.key.isEmpty ? (contribution.photoUrl ?? "") : group.key
                         if !photo.isEmpty {
-                            Text("FOTO").font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.terra)
+                            Text("Foto").font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.terra)
                             ZoomableTopo(photoUrl: photo, lines: group.vias.map { $0.line })
                         }
                         ForEach(Array(group.vias.enumerated()), id: \.offset) { _, v in
-                            Text("NUEVA · \(lineSummary(v.line.name, v.line.grade, v.line.startType))")
-                                .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.terra)
+                            Text("Nueva · \(lineSummary(v.line.name, v.line.grade, v.line.startType))")
+                                .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.terra)
                         }
                     }
                 } else if let photo = contribution.photoUrl, !photo.isEmpty {
                     ZoomableTopo(photoUrl: photo, lines: newLines)
                     ForEach(Array(newLines.enumerated()), id: \.offset) { _, l in
-                        Text("NUEVA · \(lineSummary(l.name, l.grade, l.startType))")
-                            .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.terra)
+                        Text("Nueva · \(lineSummary(l.name, l.grade, l.startType))")
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.terra)
                     }
                 } else if !newLines.isEmpty {
                     Text("SIN FOTO — el proponente no adjuntó imagen")
                         .font(Cumbre.mono(9)).foregroundStyle(Cumbre.ink3)
                     ForEach(Array(newLines.enumerated()), id: \.offset) { _, l in
-                        Text("NUEVA · \(lineSummary(l.name, l.grade, l.startType))")
-                            .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.terra)
+                        Text("Nueva · \(lineSummary(l.name, l.grade, l.startType))")
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.terra)
                     }
                 }
             } else {
@@ -256,12 +256,12 @@ struct BoulderReviewView: View {
                     Divider().overlay(Cumbre.rule)
                     if drawingChanged {
                         if let op = oldPhoto, !op.isEmpty {
-                            Text(photoChanged ? "FOTO ACTUAL" : "ACTUAL")
-                                .font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink3)
+                            Text(photoChanged ? "Foto actual" : "Actual")
+                                .font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                             ZoomableTopo(photoUrl: op, lines: (oldFace?.lines ?? []).map { TopoLineVM($0) })
                         }
-                        Text(photoChanged ? "FOTO PROPUESTA (NUEVA)" : "PROPUESTA")
-                            .font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.terra)
+                        Text(photoChanged ? "Foto propuesta (nueva)" : "Propuesta")
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.terra)
                         if let pp = proposalPhoto, !pp.isEmpty {
                             let keep = photoChanged ? [] :
                                 (oldFace?.lines ?? []).filter { !targetIds.contains($0.id) }.map { TopoLineVM($0) }
@@ -269,7 +269,7 @@ struct BoulderReviewView: View {
                         }
                     } else {
                         Text("SOLO TEXTO · el dibujo y la foto no cambian")
-                            .font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink3)
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                     }
                     // Diff por vía: qué CAMPOS cambian (nombre/grado/variante/tipo/desc).
                     ForEach(Array(group.vias.enumerated()), id: \.offset) { _, v in
@@ -301,8 +301,8 @@ struct ZoomableTopo: View {
     var body: some View {
         TopoPhotoView(photoUrl: photoUrl, lines: lines)
             .overlay(alignment: .bottomTrailing) {
-                Text("TOCA PARA AMPLIAR")
-                    .font(Cumbre.mono(8, .bold)).foregroundStyle(.white)
+                Text("Toca para ampliar")
+                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
                     .padding(.horizontal, 5).padding(.vertical, 3)
                     .background(Color.black.opacity(0.55))
                     .padding(4)
@@ -321,8 +321,8 @@ struct ZoomableTopo: View {
                         TopoPhotoView(photoUrl: photoUrl, lines: lines, interactive: true)
                         Spacer()
                     }
-                    Button("✕ CERRAR") { open = false }
-                        .font(Cumbre.mono(12, .bold)).foregroundStyle(.white)
+                    Button("✕ Cerrar") { open = false }
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                         .padding(16)
                 }
             }
@@ -368,8 +368,8 @@ struct ViaChangeRowsView: View {
                 }
             }
         } else {
-            Text("• NUEVA · \(newSummary)")
-                .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.terra)
+            Text("• Nueva · \(newSummary)")
+                .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.terra)
         }
     }
 
@@ -385,7 +385,7 @@ struct ViaChangeRowsView: View {
         let n = (new?.isEmpty == false) ? new : nil
         if o != n {
             HStack(spacing: 6) {
-                Text("\(label):").font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink3)
+                Text("\(label):").font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                 Text("\(o ?? "—") → \(n ?? "—")").font(Cumbre.mono(10)).foregroundStyle(Cumbre.terra)
             }.padding(.leading, 10)
         }

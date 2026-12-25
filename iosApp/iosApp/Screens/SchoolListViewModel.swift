@@ -206,7 +206,7 @@ final class SchoolListViewModel: ObservableObject {
         return engine.sortByScore(schools: list) { [self] id in KotlinInt(value: Int32(score(id) ?? -1)) }
     }
 
-    private static func school(from sv: SavedSchool) -> School {
+    static func school(from sv: SavedSchool) -> School {
         School(id: sv.id, name: sv.name, location: nil, region: sv.region, style: nil, rockType: sv.rockType, lat: sv.lat, lon: sv.lon,
                source: nil, country: "ES", hasKnownProcessionary: false, processionaryAlertActive: false, processionaryActiveNowSet: false)
     }

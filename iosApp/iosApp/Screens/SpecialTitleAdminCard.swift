@@ -16,7 +16,7 @@ struct SpecialTitleAdminCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("TÍTULO ESPECIAL").font(Cumbre.mono(10, .bold)).tracking(1.4).foregroundStyle(Cumbre.terra)
+            Text("Título especial").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
             Text("Un título solo para esta persona, con el texto y el color que quieras. Brilla como «Señor de la Cumbre» y sustituye al de su nivel.")
                 .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
             AdminField(placeholder: "Por ejemplo: Reina Hada", text: $text)
@@ -35,10 +35,10 @@ struct SpecialTitleAdminCard: View {
                     .padding(.vertical, 4)
             }
             HStack(spacing: 8) {
-                AdminButton(title: "GUARDAR", symbol: "sparkles", busy: working) { Task { await save(text) } }
+                AdminButton(title: "Guardar", symbol: "sparkles", busy: working) { Task { await save(text) } }
                     .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
                 if hasSpecial {
-                    AdminButton(title: "QUITAR", symbol: "xmark", kind: .danger) { Task { await save("") } }
+                    AdminButton(title: "Quitar", symbol: "xmark", kind: .danger) { Task { await save("") } }
                 }
             }
             if let saved { Text(saved).font(.system(size: 12)).foregroundStyle(Cumbre.ok) }
@@ -64,7 +64,7 @@ struct SpecialTitleAdminCard: View {
     private var effectPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider().overlay(Cumbre.rule).padding(.vertical, 4)
-            Text("EFECTO ALREDEDOR DE LA FOTO").font(Cumbre.mono(10, .bold)).tracking(1.4).foregroundStyle(Cumbre.terra)
+            Text("Efecto alrededor de la foto").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
             Text("Figuras dando vueltas en su perfil (quietas en el feed y los chats). Sustituye a la aureola normal. La lista llega del servidor: los efectos nuevos aparecen aquí sin actualizar la app.")
                 .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
             // Fila que se desliza: el catálogo puede crecer y no debe partir la pantalla estrecha.
@@ -83,7 +83,7 @@ struct SpecialTitleAdminCard: View {
     private func effectChip(_ title: String, value: String) -> some View {
         let on = effect == value
         return Button { Task { await saveEffect(value) } } label: {
-            Text(title).font(Cumbre.mono(11, .bold))
+            Text(title).font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(on ? Color.white : Cumbre.ink2)
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(on ? Cumbre.terraFill : Cumbre.paper, in: Capsule())

@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -135,8 +137,11 @@ internal fun EditStonePage(edit: WallEditState, block: Block, sending: Sending, 
 /** Lo que se abre encima del repaso: dibujar y los datos de una línea. */
 @Composable
 private fun EditorWindows(editor: StoneFacesEditor, focus: EditorFocus, title: String) {
+    // La hoja espera a que la página de dibujar esté puesta: abiertas a la vez, quedaría debajo y no se vería.
+    var settled by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(focus.drawing) { withFrameNanos {}; settled = focus.drawing }
     if (focus.drawing) LinesPage(editor, focus, title)
-    OpenLineSheet(editor, focus)
+    if (settled == focus.drawing) OpenLineSheet(editor, focus)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

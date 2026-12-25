@@ -72,7 +72,7 @@ struct SchoolSectorReorderSheet: View {
         let sorted = grades.sorted { calc.gradeRank(grade: $0) < calc.gradeRank(grade: $1) }
         let range = sorted.isEmpty ? nil : (sorted.first == sorted.last ? sorted.first! : "\(sorted.first!)–\(sorted.last!)")
         return HStack(spacing: 10) {
-            Text("\(idx + 1)").font(Cumbre.mono(13, .bold)).foregroundStyle(Cumbre.terra).frame(width: 24, alignment: .leading)
+            Text("\(idx + 1)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.terra).frame(width: 24, alignment: .leading)
             Group {
                 if let photo, !photo.isEmpty {
                     MiniTopoThumbnail(photoUrl: photo, points: dedupPoints(TopoParse.points(firstDrawn?.linePath)), grade: firstDrawn?.grade)
@@ -80,8 +80,8 @@ struct SchoolSectorReorderSheet: View {
                     Cumbre.rule.opacity(0.25)
                 }
             }
-            .frame(width: 58, height: 58).clipped().clipShape(RoundedRectangle(cornerRadius: 4))
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Cumbre.rule, lineWidth: 1))
+            .frame(width: 58, height: 58).clipped().clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
             VStack(alignment: .leading, spacing: 3) {
                 Text(b.name.isEmpty ? L("(sin número)") : b.name).font(Cumbre.serif(16, .semibold)).foregroundStyle(Cumbre.ink)
                 if lines.isEmpty {
@@ -91,7 +91,7 @@ struct SchoolSectorReorderSheet: View {
                          + (lines.count > 3 ? " …" : ""))
                         .font(.system(size: 12)).foregroundStyle(Cumbre.ink2).lineLimit(2)
                     Text(L("%@ ascensos", lines.count) + (range.map { " · \($0)" } ?? ""))
-                        .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink3)
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                 }
                 if let d = b.descriptionText, !d.isEmpty {
                     Text(d).font(.system(size: 11)).foregroundStyle(Cumbre.ink3).lineLimit(1)
@@ -110,7 +110,7 @@ struct SchoolSectorReorderSheet: View {
     private var sectorPicker: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(title: L("SIN SECTOR"), isSelected: selectedSectorId == nil) {
+                chip(title: L("Sin sector"), isSelected: selectedSectorId == nil) {
                     selectedSectorId = nil; recomputeOrdered()
                 }
                 ForEach(sectors, id: \.id) { z in
@@ -124,7 +124,7 @@ struct SchoolSectorReorderSheet: View {
 
     private func chip(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(Cumbre.mono(11, .bold)).tracking(0.5)
+            Text(title).font(.system(size: 13.5, weight: .semibold))
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .foregroundStyle(isSelected ? .white : Cumbre.ink)
                 .background(isSelected ? Cumbre.terraFill : Color.clear)
@@ -136,13 +136,13 @@ struct SchoolSectorReorderSheet: View {
         VStack(spacing: 8) {
             Button { Task { await autoOrder() } } label: {
                 HStack { if busy { ProgressView().tint(Cumbre.ink) }
-                    Text("AUTO-ORDENAR POR GPS").font(Cumbre.mono(12, .bold)).tracking(0.6) }
+                    Text("Auto-ordenar por GPS").font(.system(size: 14.5, weight: .semibold)) }
                     .foregroundStyle(Cumbre.ink).frame(maxWidth: .infinity).padding(.vertical, 13)
-                    .overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
             }.buttonStyle(.plain).disabled(busy || ordered.isEmpty)
             Button { Task { await saveOrder() } } label: {
                 HStack { if busy { ProgressView().tint(.white) }
-                    Text("GUARDAR ORDEN").font(Cumbre.mono(12, .bold)).tracking(0.6) }
+                    Text("Guardar orden").font(.system(size: 14.5, weight: .semibold)) }
                     .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13)
                     .background(dirty ? Cumbre.terraFill : Cumbre.ink3)
             }.buttonStyle(.plain).disabled(busy || !dirty)
@@ -150,7 +150,7 @@ struct SchoolSectorReorderSheet: View {
     }
 
     private func reload() async {
-        blocks = (try? await AppDependencies.shared.container.getBlocks.invoke(schoolId: school.id)) ?? []
+        blocks = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getBlocks.invoke(schoolId: school.id) }) ?? []
         loaded = true
         recomputeOrdered()
     }

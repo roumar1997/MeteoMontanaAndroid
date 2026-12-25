@@ -10,12 +10,6 @@ func kotlinInt<T>(_ list: [T], _ i: Int) -> Int? {
     return ((list[i] as Any) as? KotlinInt)?.intValue
 }
 
-/// El punto cardinal en el idioma de la app (en inglés, oeste es «W»).
-func compassLabel(_ fromDegrees: Int) -> String {
-    let point = WindGuide.shared.compassFrom(fromDegrees: Int32(fromDegrees))
-    return Bundle.main.preferredLocalizations.first == "en" ? point.replacingOccurrences(of: "O", with: "W") : point
-}
-
 /// Flecha que apunta HACIA donde va el viento. Sin dato, hueco del mismo tamaño.
 struct WindArrow: View {
     let fromDegrees: Int?

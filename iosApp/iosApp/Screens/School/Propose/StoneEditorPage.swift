@@ -19,6 +19,7 @@ struct StoneEditorPage: View {
     @State private var tracing = false
     @State private var leaving = false
     @State private var unsent: StoneDraftStore.Draft?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var resuming = false
     @State private var typing = false
 
@@ -80,6 +81,8 @@ struct StoneEditorPage: View {
                 if let unsent { editor.resume(unsent) }
             }
         }
+        // Si el móvil cierra la app en segundo plano (una llamada, la cámara), lo hecho sigue ahí.
+        .onChange(of: scenePhase) { _, phase in if phase == .background, editor.worthKeeping { StoneDraftStore.save(editor.draft, editor.draftKey) } }
         .task {
             // Al crear se elige en «Proponer» si se sigue con ella; al editar se pregunta aquí.
             guard editor.block != nil, unsent == nil, let kept = StoneDraftStore.load(editor.draftKey) else { return }

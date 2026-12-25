@@ -62,8 +62,8 @@ struct SubmissionsHistoryView: View {
                 }
             }
             .task {
-                submissions = (try? await getSubs.invoke(status: status)) ?? []
-                contributions = (try? await getContribs.invoke(status: status)) ?? []
+                submissions = (await reporting(L("error_unknown")) { try await getSubs.invoke(status: status) }) ?? []
+                contributions = (await reporting(L("error_unknown")) { try await getContribs.invoke(status: status) }) ?? []
             }
             .sheet(item: $modifySchool) { s in EditSchoolSheet(school: s) }
             .sheet(item: $modifyBlock) { b in
@@ -192,7 +192,7 @@ private struct HistoryRowCard: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text(kind.uppercased()).font(Cumbre.mono(9, .bold)).tracking(0.6).foregroundStyle(Cumbre.ink3)
+                Text(kind.uppercased()).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                 Spacer()
                 if let reviewedAt, let d = parseIsoLocalDateTime(reviewedAt) {
                     Text(shortDate(d)).font(Cumbre.mono(10)).foregroundStyle(Cumbre.ink3)
@@ -216,7 +216,7 @@ private struct HistoryRowCard: View {
 
             if let target = row.modifyTarget {
                 Button { onModify(target) } label: {
-                    Text("MODIFICAR ▸").font(Cumbre.mono(10, .bold)).tracking(0.6).foregroundStyle(Cumbre.terra)
+                    Text("Modificar ▸").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
                 }.buttonStyle(.plain).padding(.top, 2)
             }
         }

@@ -6,10 +6,10 @@ struct DisciplineSelector: View {
     @Binding var selected: String
     var body: some View {
         HStack(spacing: 8) {
-            ForEach([("BOULDER", L("BLOQUE")), ("ROUTE", L("VÍA"))], id: \.0) { value, label in
+            ForEach([("BOULDER", L("Bloque")), ("ROUTE", L("Vía"))], id: \.0) { value, label in
                 let on = selected == value
                 Button { selected = value } label: {
-                    Text(label).font(Cumbre.mono(12, .bold)).tracking(0.6)
+                    Text(label).font(.system(size: 14.5, weight: .semibold))
                         .foregroundStyle(on ? .white : Cumbre.ink)
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(on ? Cumbre.terraFill : Color.clear,

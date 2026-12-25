@@ -155,53 +155,25 @@ struct SchoolPhotoSheet: View {
     let onOpen: (String) -> Void
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) { content }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle(L("¿Qué piedra es esta?"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(NSLocalizedString("common_close", comment: "")) { finder.cancel() }
-                        .foregroundStyle(Cumbre.terra)
-                }
-            }
+        FloatingSheet(title: L("¿Qué piedra es esta?")) {
+            VStack(alignment: .leading, spacing: 12) { content }
         }
-        .presentationDetents([.medium, .large])
     }
 
     @ViewBuilder private var content: some View {
         switch finder.state {
-        case .idle:
-            EmptyView()
+        case .idle: EmptyView()
         case .working(let note):
             HStack(spacing: 12) {
                 ProgressView().tint(Cumbre.terra)
                 Text(note).font(.system(size: 15)).foregroundStyle(Cumbre.ink2)
             }
-            .padding(.top, 8)
-            Button { finder.cancel() } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "stop.fill").font(.system(size: 10, weight: .bold))
-                    Text(L("Parar")).font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundStyle(Cumbre.ink)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .overlay(Capsule().stroke(Cumbre.rule, lineWidth: 1.5))
-            }
-            .buttonStyle(.plain)
-        case .failed(let text):
-            Text(text).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
+            WideButton(L("Parar"), look: .soft) { finder.cancel() }
+        case .failed(let text): Text(text).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
         case let .found(candidates, sure, approximate, weak):
-            Text(AssistantPresenter.photoIntro(sure: sure, approximate: approximate, school: schoolName, weak: weak))
-                .font(.system(size: 15)).foregroundStyle(Cumbre.ink)
+            Text(AssistantPresenter.photoIntro(sure: sure, approximate: approximate, school: schoolName, weak: weak)).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
             if (candidates.first?.meters ?? 0) < 0 {
-                Text(L("La foto no dice dónde se hizo: la he comparado con las piedras de la escuela, solo por cómo se ven."))
-                    .font(.system(size: 12.5)).foregroundStyle(Cumbre.ink3)
+                SheetNote(L("La foto no dice dónde se hizo: la he comparado con las piedras de la escuela, solo por cómo se ven."))
             }
             ForEach(candidates) { row($0) }
         }
@@ -210,32 +182,15 @@ struct SchoolPhotoSheet: View {
     private func row(_ c: AssistantPhotoMatcher.Candidate) -> some View {
         Button { if let id = c.lineId { onOpen(id) } } label: {
             HStack(spacing: 12) {
-                if let url = c.photoUrl {
-                    MiniTopoThumbnail(photoUrl: url, points: [], grade: nil)
-                        .frame(width: 56, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                } else {
-                    Image(systemName: "photo")
-                        .font(.system(size: 18)).foregroundStyle(Cumbre.ink3)
-                        .frame(width: 56, height: 56)
-                        .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 10))
+                Group {
+                    if let photo = c.photoUrl { PhotoFill(path: photo, maxPixel: 240) } else { Image(systemName: "photo").font(.system(size: 18)).foregroundStyle(Cumbre.ink3) }
                 }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(c.blockName).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
-                    Text(c.lineId == nil ? L("Esta piedra aún no tiene vías para abrir.") : AssistantPresenter.photoDetail(c))
-                        .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink2)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-                if c.lineId != nil {
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink3)
-                }
+                .frame(width: 56, height: 56).background(Cumbre.paper).clipShape(RoundedRectangle(cornerRadius: 12))
+                TwoLines(c.blockName, c.lineId == nil ? L("Esta piedra aún no tiene vías para abrir.") : AssistantPresenter.photoDetail(c))
+                if c.lineId != nil { MenuChevron() }
             }
-            .padding(10)
-            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
+            .padding(10).floatingCard().contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .disabled(c.lineId == nil)
+        .buttonStyle(.plain).disabled(c.lineId == nil)
     }
 }

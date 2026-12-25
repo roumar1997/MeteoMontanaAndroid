@@ -21,71 +21,71 @@ struct AdminHome: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header("REVISAR")
+                header("Revisar")
                 grid {
                     let pending = vm.submissions.count + vm.contributions.count
-                    tile(value: "\(pending)", label: "PROPUESTAS", note: "por aprobar", hot: pending > 0) { openTab(.propuestas) }
-                    tile(symbol: "flag", label: "DENUNCIAS", note: "contenido y personas") { openTab(.denuncias) }
-                    tile(symbol: "text.bubble", label: "SUGERENCIAS", note: "lo que cuentan los usuarios") { openTab(.sugerencias) }
+                    tile(value: "\(pending)", label: "Propuestas", note: "por aprobar", hot: pending > 0) { openTab(.propuestas) }
+                    tile(symbol: "flag", label: "Denuncias", note: "contenido y personas") { openTab(.denuncias) }
+                    tile(symbol: "text.bubble", label: "Sugerencias", note: "lo que cuentan los usuarios") { openTab(.sugerencias) }
                     if featureFlags.flags.isGymsEnabled {
-                        tile(symbol: "building.2", label: "ROCÓDROMOS", note: "reportes y fichas") { dest = .gyms }
+                        tile(symbol: "building.2", label: "Rocódromos", note: "reportes y fichas") { dest = .gyms }
                     }
                 }
 
-                header("USUARIOS")
+                header("Usuarios")
                 grid {
                     if let s = vm.stats {
-                        tile(value: "\(s.dailyActiveUsers)", label: "HOY", note: "usuarios distintos", accent: true) { dest = .users(.active(days: 1)) }
-                        tile(value: "\(s.weeklyActiveUsers)", label: "7 DÍAS", note: "usuarios distintos", accent: true) { dest = .users(.active(days: 7)) }
-                        tile(value: "\(s.monthlyActiveUsers)", label: "30 DÍAS", note: "usuarios distintos", accent: true) { dest = .users(.active(days: 30)) }
-                        tile(value: "\(s.quarterlyActiveUsers)", label: "3 MESES", note: "usuarios distintos", accent: true) { dest = .users(.active(days: 90)) }
-                        tile(value: "\(s.dailyOpensTotal)", label: "ENTRADAS POR DÍA", note: "\(s.dailyOpensTotal) aperturas hoy · quién entró") { showDaily = true }
-                        tile(value: "\(s.totalUsers)", label: "TODOS LOS USUARIOS", note: "del primero al último · \(s.totalAdmins) admins") { dest = .users(.all) }
+                        tile(value: "\(s.dailyActiveUsers)", label: "Hoy", note: "usuarios distintos", accent: true) { dest = .users(.active(days: 1)) }
+                        tile(value: "\(s.weeklyActiveUsers)", label: "7 días", note: "usuarios distintos", accent: true) { dest = .users(.active(days: 7)) }
+                        tile(value: "\(s.monthlyActiveUsers)", label: "30 días", note: "usuarios distintos", accent: true) { dest = .users(.active(days: 30)) }
+                        tile(value: "\(s.quarterlyActiveUsers)", label: "3 meses", note: "usuarios distintos", accent: true) { dest = .users(.active(days: 90)) }
+                        tile(value: "\(s.dailyOpensTotal)", label: "Entradas por día", note: "\(s.dailyOpensTotal) aperturas hoy · quién entró") { showDaily = true }
+                        tile(value: "\(s.totalUsers)", label: "Todos los usuarios", note: "del primero al último · \(s.totalAdmins) admins") { dest = .users(.all) }
                     } else {
                         loadingTile
                     }
                 }
 
-                header("CONTENIDO")
+                header("Contenido")
                 grid {
                     if let s = vm.stats {
-                        tile(value: "\(s.totalSchools)", label: "ESCUELAS", note: "editar, restricciones") { openTab(.gestionar) }
-                        tile(value: "\(s.totalNotes)", label: "NOTAS", note: "de los usuarios") { dest = .notes }
-                        tile(value: "\(s.submissionsApproved)", label: "APROBADAS", note: "propuestas pasadas") { historyStatus = "APPROVED" }
-                        tile(value: "\(s.submissionsRejected)", label: "RECHAZADAS", note: "propuestas pasadas") { historyStatus = "REJECTED" }
+                        tile(value: "\(s.totalSchools)", label: "Escuelas", note: "editar, restricciones") { openTab(.gestionar) }
+                        tile(value: "\(s.totalNotes)", label: "Notas", note: "de los usuarios") { dest = .notes }
+                        tile(value: "\(s.submissionsApproved)", label: "Aprobadas", note: "propuestas pasadas") { historyStatus = "APPROVED" }
+                        tile(value: "\(s.submissionsRejected)", label: "Rechazadas", note: "propuestas pasadas") { historyStatus = "REJECTED" }
                     } else {
-                        tile(symbol: "map", label: "ESCUELAS", note: "editar, restricciones") { openTab(.gestionar) }
+                        tile(symbol: "map", label: "Escuelas", note: "editar, restricciones") { openTab(.gestionar) }
                     }
-                    tile(symbol: "clock.arrow.circlepath", label: "HISTORIAL", note: "cambios, con restaurar") { openTab(.historial) }
-                    tile(symbol: "person.2", label: "APORTACIONES", note: "y confianza") { openTab(.aportaciones) }
+                    tile(symbol: "clock.arrow.circlepath", label: "Historial", note: "cambios, con restaurar") { openTab(.historial) }
+                    tile(symbol: "person.2", label: "Aportaciones", note: "y confianza") { openTab(.aportaciones) }
                 }
 
-                header("SERVIDOR")
+                header("Servidor")
                 grid {
                     if let h = health {
-                        tile(value: "\(h.errors24h)", label: "ERRORES 24 H", note: h.errors24h == 0 ? "todo bien" : "toca para ver cuáles",
+                        tile(value: "\(h.errors24h)", label: "Errores 24 h", note: h.errors24h == 0 ? "todo bien" : "toca para ver cuáles",
                              hot: h.errors24h > 0) { openTab(.salud) }
-                        tile(value: uptime(Int(h.uptimeMinutes)), label: "API ARRIBA", note: "desde el último despliegue")
+                        tile(value: uptime(Int(h.uptimeMinutes)), label: "API arriba", note: "desde el último despliegue")
                         if h.assistantDailyLimit > 0 {
-                            tile(value: "\(h.assistantUsedToday)/\(h.assistantDailyLimit)", label: "ASISTENTE HOY", note: "preguntas gastadas",
+                            tile(value: "\(h.assistantUsedToday)/\(h.assistantDailyLimit)", label: "Asistente hoy", note: "preguntas gastadas",
                                  hot: Double(h.assistantUsedToday) / Double(h.assistantDailyLimit) >= 0.8)
                         }
                     } else {
-                        tile(symbol: "heart.text.square", label: "SALUD", note: "errores, usuarios, asistente") { openTab(.salud) }
+                        tile(symbol: "heart.text.square", label: "Salud", note: "errores, usuarios, asistente") { openTab(.salud) }
                     }
-                    tile(symbol: "wrench.and.screwdriver", label: "MANTENIMIENTO", note: "tareas puntuales") { dest = .maintenance }
-                    tile(symbol: "list.bullet.rectangle", label: "ACTIVIDAD", note: "lo que han hecho los admins") { openTab(.actividad) }
+                    tile(symbol: "wrench.and.screwdriver", label: "Mantenimiento", note: "tareas puntuales") { dest = .maintenance }
+                    tile(symbol: "list.bullet.rectangle", label: "Actividad", note: "lo que han hecho los admins") { openTab(.actividad) }
                 }
 
-                header("COMUNICAR")
+                header("Comunicar")
                 grid {
-                    tile(symbol: "bell", label: "NOTIFICACIONES", note: "avisar a los usuarios") { openTab(.push) }
+                    tile(symbol: "bell", label: "Notificaciones", note: "avisar a los usuarios") { openTab(.push) }
                 }
 
                 // Lo mismo que le pones a otros desde su perfil, pero para ti (Álvaro, 2026-10-19).
-                header("TÚ")
+                header("Tú")
                 grid {
-                    tile(symbol: "sparkles", label: "MI TÍTULO Y EFECTO", note: "título especial, hadas o dragones") { dest = .myTitle }
+                    tile(symbol: "sparkles", label: "Mi título y efecto", note: "título especial, hadas o dragones") { dest = .myTitle }
                 }
             }
             .padding(.horizontal, 16).padding(.bottom, 40)
@@ -119,7 +119,7 @@ struct AdminHome: View {
     // MARK: - Piezas
 
     private func header(_ title: String) -> some View {
-        Text(title).font(Cumbre.mono(10, .bold)).tracking(1.4).foregroundStyle(Cumbre.terra).padding(.top, 22).padding(.bottom, 8)
+        Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink2).padding(.top, 22).padding(.bottom, 8)
     }
 
     private func grid<C: View>(@ViewBuilder _ content: () -> C) -> some View {
@@ -128,7 +128,7 @@ struct AdminHome: View {
 
     private var loadingTile: some View {
         ProgressView().frame(maxWidth: .infinity, minHeight: 92)
-            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 10))
+            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: Floating.cardRadius))
     }
 
     /// Un cuadradito: número grande (o un icono), nombre en mayúsculas y una línea de pista. `hot` = pide atención
@@ -143,13 +143,13 @@ struct AdminHome: View {
                 } else if let symbol {
                     Image(systemName: symbol).font(.system(size: 26, weight: .regular)).foregroundStyle(Cumbre.terra).frame(height: 36, alignment: .leading)
                 }
-                Text(label).font(Cumbre.mono(10, .bold)).tracking(0.8).foregroundStyle(hot ? .white : Cumbre.ink)
-                Text(note).font(.system(size: 11)).foregroundStyle(hot ? Color.white.opacity(0.85) : Cumbre.ink3).lineLimit(2)
+                Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(hot ? .white : Cumbre.ink)
+                Text(note).font(.system(size: 11)).foregroundStyle(hot ? Color.white.opacity(0.85) : Cumbre.ink2).lineLimit(2)
             }
             .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
             .padding(12)
-            .background(hot ? Cumbre.terraFill : (accent ? Cumbre.terraBg : Cumbre.paper), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(hot ? Cumbre.terraFill : (accent ? Cumbre.terra.opacity(0.5) : Cumbre.rule), lineWidth: 1))
+            .background(hot ? Cumbre.terraFill : (accent ? Cumbre.softTerra : Cumbre.cardBg), in: RoundedRectangle(cornerRadius: Floating.cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: Floating.cardRadius).stroke(hot ? Cumbre.terraFill : (accent ? Cumbre.terra.opacity(0.5) : Cumbre.rule), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .allowsHitTesting(action != nil)
@@ -164,8 +164,8 @@ struct AdminMyTitleScreen: View {
             if let uid = AuthBridge().currentUid() {
                 SpecialTitleAdminCard(uid: uid)
                     .padding(12)
-                    .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Cumbre.rule, lineWidth: 1))
+                    .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: Floating.cardRadius))
+                    .overlay(RoundedRectangle(cornerRadius: Floating.cardRadius).stroke(Cumbre.rule, lineWidth: 1))
                     .padding(16)
             } else {
                 Text("Inicia sesión para cambiar tu título.").foregroundStyle(Cumbre.ink3).padding(24)

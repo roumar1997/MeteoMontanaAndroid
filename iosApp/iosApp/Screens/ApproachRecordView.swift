@@ -87,7 +87,7 @@ struct ApproachRecordView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("CERRAR") {
+                    Button("Cerrar") {
                         AppDependencies.shared.locationBridge.stopStream()
                         timer?.invalidate()
                         dismiss()
@@ -115,9 +115,9 @@ struct ApproachRecordView: View {
         VStack(spacing: 0) {
             if !recording {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("ORIGEN (parking)").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3)
+                    Text("ORIGEN (parking)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                     blockPicker(options: parkings, selection: $fromBlockId, placeholder: L("Elige un parking"))
-                    Text("DESTINO (sector/piedra)").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3)
+                    Text("DESTINO (sector/piedra)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                     blockPicker(options: sectors, selection: $toBlockId, placeholder: L("Elige un sector"))
                 }
                 .padding(16)
@@ -139,8 +139,8 @@ struct ApproachRecordView: View {
                         Button {
                             placingPin.toggle()
                         } label: {
-                            Text(placingPin ? L("TOCA EL MAPA") : L("+ CHINCHETA"))
-                                .font(Cumbre.mono(10, .bold)).tracking(1)
+                            Text(placingPin ? L("Toca el mapa") : L("+ Chincheta"))
+                                .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 12).padding(.vertical, 9)
                                 .background(placingPin ? Cumbre.ink2 : Cumbre.terra)
@@ -167,16 +167,16 @@ struct ApproachRecordView: View {
                             paused.toggle()
                             if paused { timer?.invalidate() } else { startTimer() }
                         } label: {
-                            Text(paused ? L("REANUDAR") : L("PAUSAR"))
-                                .font(Cumbre.mono(11, .bold)).tracking(1)
+                            Text(paused ? L("Reanudar") : L("Pausar"))
+                                .font(.system(size: 13.5, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink).padding(.vertical, 14).frame(maxWidth: .infinity)
-                                .background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 2).stroke(Cumbre.rule, lineWidth: 1))
+                                .background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                         }
                         Button {
                             stopRecording()
                         } label: {
-                            Text("TERMINAR")
-                                .font(Cumbre.mono(11, .bold)).tracking(1)
+                            Text("Terminar")
+                                .font(.system(size: 13.5, weight: .semibold))
                                 .foregroundStyle(.white).padding(.vertical, 14).frame(maxWidth: .infinity)
                                 .background(Cumbre.terraFill)
                         }
@@ -184,7 +184,7 @@ struct ApproachRecordView: View {
                         Button {
                             startRecording()
                         } label: {
-                            Text("INICIAR").font(Cumbre.mono(12, .bold)).tracking(1.4)
+                            Text("Iniciar").font(.system(size: 14.5, weight: .semibold))
                                 .foregroundStyle(.white).padding(.vertical, 16).frame(maxWidth: .infinity)
                                 .background(fromBlockId != nil && toBlockId != nil ? Cumbre.terra : Cumbre.ink3)
                         }
@@ -225,18 +225,18 @@ struct ApproachRecordView: View {
             }
             .padding(10)
             .background(Cumbre.paper)
-            .overlay(RoundedRectangle(cornerRadius: 2).stroke(Cumbre.rule, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
         }
     }
 
     @ViewBuilder
     private var saveStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Nombre del camino").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3)
+            Text("Nombre del camino").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
             TextField("p. ej. Parking alto → Sector Techos", text: $name)
                 .padding(10)
                 .background(Cumbre.paper)
-                .overlay(RoundedRectangle(cornerRadius: 2).stroke(Cumbre.rule, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
 
             Text(L("%@ · %@ · %@ puntos", formattedDistance, formattedElapsed, points.count)
                  + (pendingPins.isEmpty ? "" : L(" · %@ chinchetas", pendingPins.count)))
@@ -257,7 +257,7 @@ struct ApproachRecordView: View {
                 if saving {
                     ProgressView().tint(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
                 } else {
-                    Text("GUARDAR").font(Cumbre.mono(12, .bold)).tracking(1.4)
+                    Text("Guardar").font(.system(size: 14.5, weight: .semibold))
                         .foregroundStyle(.white).padding(.vertical, 14).frame(maxWidth: .infinity)
                 }
             }
@@ -384,7 +384,7 @@ private struct NewPinDraftSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("TIPO").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3)
+                    Text("Tipo").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(kinds, id: \.0) { k, label in
@@ -393,7 +393,7 @@ private struct NewPinDraftSheet: View {
                                         .foregroundStyle(kind == k ? .white : Cumbre.terra)
                                         .padding(.horizontal, 10).padding(.vertical, 6)
                                         .background(kind == k ? Cumbre.terra : Cumbre.paper)
-                                        .overlay(RoundedRectangle(cornerRadius: 2).stroke(Cumbre.terra, lineWidth: 1))
+                                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.terra, lineWidth: 1))
                                 }
                             }
                         }
@@ -401,37 +401,37 @@ private struct NewPinDraftSheet: View {
 
                     if let img = image {
                         Image(uiImage: img).resizable().scaledToFit()
-                            .frame(maxHeight: 200).clipShape(RoundedRectangle(cornerRadius: 2))
+                            .frame(maxHeight: 200).clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                     HStack(spacing: 8) {
                         Button {
                             presentSystemCamera(context: "approach-pin") { image = $0 }
                         } label: {
-                            Text("📷 HACER FOTO").font(Cumbre.mono(10, .bold))
+                            Text("📷 Hacer foto").font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink).frame(maxWidth: .infinity).padding(.vertical, 10)
-                                .background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 2).stroke(Cumbre.rule, lineWidth: 1))
+                                .background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                         }
                         Button {
                             presentSystemPhotoPicker(context: "approach-pin") { image = $0 }
                         } label: {
-                            Text("GALERÍA").font(Cumbre.mono(10, .bold))
+                            Text("Galería").font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink).frame(maxWidth: .infinity).padding(.vertical, 10)
-                                .background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 2).stroke(Cumbre.rule, lineWidth: 1))
+                                .background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                         }
                     }
 
-                    Text("NOTA (opcional si hay foto)").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.ink3)
+                    Text("NOTA (opcional si hay foto)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                     TextField("p. ej. En la bifurcación, a la derecha", text: $message, axis: .vertical)
                         .lineLimit(3...6)
                         .padding(10)
                         .background(Cumbre.paper)
-                        .overlay(RoundedRectangle(cornerRadius: 2).stroke(Cumbre.rule, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
 
                     Button {
                         onDone(kind, message.trimmingCharacters(in: .whitespaces).isEmpty ? nil : message, image)
                         dismiss()
                     } label: {
-                        Text("AÑADIR AL CAMINO").font(Cumbre.mono(11, .bold)).tracking(1)
+                        Text("Añadir al camino").font(.system(size: 13.5, weight: .semibold))
                             .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13)
                     }
                     .background(canSave ? Cumbre.terra : Cumbre.ink3)
@@ -450,7 +450,7 @@ private struct NewPinDraftSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("CANCELAR") { dismiss() }
+                    Button("Cancelar") { dismiss() }
                 }
             }
         }

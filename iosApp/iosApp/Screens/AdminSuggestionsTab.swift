@@ -21,7 +21,7 @@ struct AdminSuggestionsTab: View {
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    AdminSectionLabel(text: "POR ATENDER · \(pending.count)")
+                    AdminSectionLabel(text: "Por atender · \(pending.count)")
                     if pending.isEmpty {
                         Text("Todo atendido.").font(.system(size: 13)).foregroundStyle(Cumbre.ink3)
                     }
@@ -30,7 +30,7 @@ struct AdminSuggestionsTab: View {
                     if !resolved.isEmpty {
                         Button { withAnimation { showResolved.toggle() } } label: {
                             HStack {
-                                AdminSectionLabel(text: "ATENDIDAS · \(resolved.count)")
+                                AdminSectionLabel(text: "Atendidas · \(resolved.count)")
                                 Image(systemName: showResolved ? "chevron.up" : "chevron.down")
                                     .font(.system(size: 11, weight: .bold)).foregroundStyle(Cumbre.terra)
                             }
@@ -58,7 +58,7 @@ private struct SuggestionCard: View {
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(1)
                 Spacer(minLength: 4)
                 AdminChip(text: row.platform.uppercased() + (row.appVersion.map { " \($0)" } ?? ""), color: Cumbre.ink2)
-                if row.resolved { AdminChip(text: "ATENDIDA", color: Cumbre.ok) }
+                if row.resolved { AdminChip(text: "Atendida", color: Cumbre.ok) }
             }
             Text(row.message).font(.system(size: 14)).foregroundStyle(Cumbre.ink)
             if let created = row.createdAt {
@@ -67,11 +67,11 @@ private struct SuggestionCard: View {
             }
             if let reply = row.adminReply {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("TU RESPUESTA").font(Cumbre.mono(9, .bold)).tracking(1).foregroundStyle(Cumbre.ok)
+                    Text("Tu respuesta").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Cumbre.ok)
                     Text(reply).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
                 }
                 .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Cumbre.ok.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+                .background(Cumbre.ok.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
             }
             HStack(spacing: 8) {
                 AdminField(placeholder: "Responder…", text: $replyText)
@@ -81,12 +81,12 @@ private struct SuggestionCard: View {
                 } label: {
                     Image(systemName: "paperplane.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 44, height: 44)
-                        .background(canSend ? Cumbre.terraFill : Cumbre.ink3.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+                        .background(canSend ? Cumbre.terraFill : Cumbre.ink3.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain).disabled(!canSend)
             }
             if !row.resolved {
-                AdminButton(title: "MARCAR ATENDIDA", symbol: "checkmark", kind: .outline) { onRespond(row.id, true, nil) }
+                AdminButton(title: "Marcar atendida", symbol: "checkmark", kind: .outline) { onRespond(row.id, true, nil) }
             }
         }
         .adminCard(tint: row.resolved ? nil : Cumbre.terra)

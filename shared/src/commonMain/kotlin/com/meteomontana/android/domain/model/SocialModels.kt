@@ -66,6 +66,8 @@ data class Notification(
     val followRequested: Boolean = false,
     /** Frase del post del aviso («tu vía «X» (6a) en …»); null con servidores viejos. */
     val postPhrase: String? = null
-)
+) {
+    fun read(at: String): Notification = copy(readAt = at)
+}
 
 data class Inbox(val unreadCount: Long, val items: List<Notification>)

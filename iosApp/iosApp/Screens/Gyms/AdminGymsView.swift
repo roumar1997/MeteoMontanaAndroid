@@ -116,14 +116,14 @@ struct AdminGymsView: View {
             }
             if let photo = report.photoUrl, let url = URL(string: photo) {
                 CachedImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Cumbre.paper }
-                    .frame(maxWidth: .infinity).frame(height: 180).clipShape(RoundedRectangle(cornerRadius: 10))
+                    .frame(maxWidth: .infinity).frame(height: 180).clipShape(RoundedRectangle(cornerRadius: 14))
             }
             Text("\(report.authorUid.prefix(8)) · \(report.createdAt)").font(Cumbre.mono(10)).foregroundStyle(Cumbre.ink3)
             HStack(spacing: 8) {
-                AdminButton(title: "RECHAZAR", symbol: "xmark", kind: .outline, busy: vm.working.contains(report.id)) {
+                AdminButton(title: "Rechazar", symbol: "xmark", kind: .outline, busy: vm.working.contains(report.id)) {
                     vm.resolve(report, apply: false)
                 }
-                AdminButton(title: "APLICAR", symbol: "checkmark", kind: .primary, busy: vm.working.contains(report.id)) {
+                AdminButton(title: "Aplicar", symbol: "checkmark", kind: .primary, busy: vm.working.contains(report.id)) {
                     vm.resolve(report, apply: true)
                 }
             }
@@ -155,7 +155,7 @@ struct AdminGymsView: View {
                                     Text(gym.city).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
                                 }
                                 Spacer(minLength: 0)
-                                if gym.hidden { AdminChip(text: "OCULTO", color: Cumbre.bad) }
+                                if gym.hidden { AdminChip(text: "Oculto", color: Cumbre.bad) }
                             }
                             .padding(.horizontal, 16).padding(.vertical, 10).contentShape(Rectangle())
                         }

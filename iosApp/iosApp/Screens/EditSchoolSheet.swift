@@ -29,17 +29,17 @@ struct EditSchoolSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("ESCUELA").font(Cumbre.mono(11, .bold)).tracking(0.8).foregroundStyle(Cumbre.terra)
-                    field("NOMBRE", $name, "Nombre")
-                    field("DÓNDE ESTÁ", $location, "Ubicación (texto libre)")
-                    field("REGIÓN", $region, "Región")
-                    field("ESTILO", $style, "Boulder / Deportiva / ambos…")
-                    field("TIPO DE ROCA", $rockType, "Caliza / granito…")
+                    Text("Escuela").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
+                    field("Nombre", $name, "Nombre")
+                    field("Dónde está", $location, "Ubicación (texto libre)")
+                    field("Región", $region, "Región")
+                    field("Estilo", $style, "Boulder / Deportiva / ambos…")
+                    field("Tipo de roca", $rockType, "Caliza / granito…")
                     Text("La posición del pin se cambia desde GESTIONAR → mapa, no aquí.")
                         .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
                     Button { Task { await save() } } label: {
                         HStack { if busy { ProgressView().tint(.white) }
-                            Text("GUARDAR CAMBIOS").font(Cumbre.mono(12, .bold)).tracking(0.8) }
+                            Text("Guardar cambios").font(.system(size: 14.5, weight: .semibold)) }
                         .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Cumbre.terraFill)
                     }.buttonStyle(.plain).disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }.padding(16)
@@ -54,22 +54,23 @@ struct EditSchoolSheet: View {
 
     private func save() async {
         busy = true
-        _ = try? await AppDependencies.shared.container.editSchool.invoke(
+        let done = await reporting(L("error_unknown")) { _ = try await AppDependencies.shared.container.editSchool.invoke(
             schoolId: school.id,
             name: name.trimmingCharacters(in: .whitespaces),
             location: location.trimmingCharacters(in: .whitespaces),
             region: region.trimmingCharacters(in: .whitespaces),
             style: style.trimmingCharacters(in: .whitespaces),
             rockType: rockType.trimmingCharacters(in: .whitespaces)
-        )
-        busy = false; dismiss(); onDone()
+        ) } != nil
+        busy = false
+        if done { dismiss(); onDone() }
     }
 
     private func field(_ label: String, _ text: Binding<String>, _ ph: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).eyebrow()
+            Text(label).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
             TextField(ph, text: text).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                .padding(10).overlay(Rectangle().stroke(Cumbre.rule, lineWidth: 1))
+                .padding(10).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
         }
     }
 }

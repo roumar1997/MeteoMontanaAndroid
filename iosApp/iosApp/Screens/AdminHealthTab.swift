@@ -13,24 +13,24 @@ struct AdminHealthTab: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let h = health {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        tile(uptime(Int(h.uptimeMinutes)), L("API ARRIBA"), Cumbre.ok)
-                        tile("\(h.errors24h)", L("ERRORES 24 H"), h.errors24h == 0 ? Cumbre.ok : Cumbre.bad)
-                        tile("\(h.activeUsersToday)", L("USUARIOS HOY"), Cumbre.ink)
-                        tile(h.pendingContributions < 0 ? "—" : "\(h.pendingContributions)", L("PROPUESTAS PENDIENTES"),
+                        tile(uptime(Int(h.uptimeMinutes)), L("API arriba"), Cumbre.ok)
+                        tile("\(h.errors24h)", L("Errores 24 h"), h.errors24h == 0 ? Cumbre.ok : Cumbre.bad)
+                        tile("\(h.activeUsersToday)", L("Usuarios hoy"), Cumbre.ink)
+                        tile(h.pendingContributions < 0 ? "—" : "\(h.pendingContributions)", L("Propuestas pendientes"),
                              h.pendingContributions > 20 ? Cumbre.warn : Cumbre.ink)
                         tile(h.assistantDailyLimit < 0 ? "—" : "\(h.assistantUsedToday)/\(h.assistantDailyLimit)",
-                             L("ASISTENTE HOY"), assistantColor(h))
+                             L("Asistente hoy"), assistantColor(h))
                     }
-                    Text(L("ERRORES POR ENDPOINT (24 H)")).eyebrow()
+                    Text(L("Errores por endpoint (24 h)")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                     if h.topErrors.isEmpty {
                         Text(L("Ningún error en las últimas 24 horas.")).font(.system(size: 14)).foregroundStyle(Cumbre.ok)
                     }
                     ForEach(h.topErrors, id: \.endpoint) { e in
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
-                                Text(e.endpoint).font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink).lineLimit(2)
+                                Text(e.endpoint).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(2)
                                 Spacer()
-                                Text("\(e.count)").font(Cumbre.mono(12, .bold)).foregroundStyle(Cumbre.bad)
+                                Text("\(e.count)").font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.bad)
                             }
                             // Qué falló la última vez (clase de la excepción y mensaje) y cuándo.
                             if let why = e.lastSummary, !why.isEmpty {
@@ -42,11 +42,11 @@ struct AdminHealthTab: View {
                     }
 
                     if !h.recentFailures.isEmpty {
-                        Text(L("ÚLTIMOS FALLOS")).eyebrow().padding(.top, 6)
+                        Text(L("Últimos fallos")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2).padding(.top, 6)
                         ForEach(Array(h.recentFailures.enumerated()), id: \.offset) { _, f in
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
-                                    Text("\(f.status) · \(f.endpoint)").font(Cumbre.mono(10.5, .bold)).foregroundStyle(Cumbre.ink).lineLimit(2)
+                                    Text("\(f.status) · \(f.endpoint)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(2)
                                     Spacer()
                                     Text(clock(f.at)).font(Cumbre.mono(10)).foregroundStyle(Cumbre.ink3)
                                 }
@@ -57,7 +57,7 @@ struct AdminHealthTab: View {
                     }
 
                     if !h.slowest.isEmpty {
-                        Text(L("ENDPOINTS MÁS LENTOS")).eyebrow().padding(.top, 6)
+                        Text(L("Endpoints más lentos")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2).padding(.top, 6)
                         ForEach(h.slowest, id: \.endpoint) { l in
                             HStack {
                                 Text(l.endpoint).font(Cumbre.mono(11)).foregroundStyle(Cumbre.ink).lineLimit(2)
@@ -79,7 +79,7 @@ struct AdminHealthTab: View {
                 Button {
                     if let url = URL(string: "https://console.firebase.google.com/project/climbingteams/crashlytics") { openURL(url) }
                 } label: {
-                    Text(L("ABRIR CRASHLYTICS")).font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.terra)
+                    Text(L("Abrir Crashlytics")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.terra)
                 }.buttonStyle(.plain)
             }
             .padding(16)
@@ -119,10 +119,10 @@ struct AdminHealthTab: View {
     private func tile(_ value: String, _ label: String, _ color: Color) -> some View {
         VStack(spacing: 2) {
             Text(value).font(Cumbre.serif(20, .bold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(Cumbre.mono(8, .bold)).tracking(1).foregroundStyle(Cumbre.ink3).multilineTextAlignment(.center)
+            Text(label).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Cumbre.ink3).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(10)
-        .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Cumbre.rule, lineWidth: 1))
+        .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
     }
 }

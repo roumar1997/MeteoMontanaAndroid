@@ -20,6 +20,9 @@ final class FollowModel: ObservableObject {
         for uid in uids { marks[uid] = .following }
     }
 
+    /// Lo que ya dice otra respuesta del servidor sobre una persona.
+    func know(_ uid: String, _ mark: FollowMark) { marks[uid] = mark }
+
     @discardableResult func load() async -> Set<String>? {
         guard let me, let people = try? await c.getFollowing.invoke(uid: me) else { return nil }
         let uids = Set(people.map { $0.uid })

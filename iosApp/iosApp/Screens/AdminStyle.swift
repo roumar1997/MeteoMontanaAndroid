@@ -10,9 +10,8 @@ struct AdminCard: ViewModifier {
         content
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background((tint?.opacity(0.07) ?? Color.clear), in: RoundedRectangle(cornerRadius: 12))
-            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(tint?.opacity(0.45) ?? Cumbre.rule, lineWidth: 1))
+            .background(tint?.opacity(0.10) ?? Color.clear, in: RoundedRectangle(cornerRadius: Floating.cardRadius))
+            .floatingCard()
     }
 }
 
@@ -26,7 +25,7 @@ struct AdminChip: View {
     var color: Color = Cumbre.ink2
     var filled = false
     var body: some View {
-        Text(text).font(Cumbre.mono(9.5, .bold)).tracking(0.6)
+        Text(text.sentenceCased).font(.system(size: 12, weight: .semibold))
             .foregroundStyle(filled ? Color.white : color)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(filled ? color : color.opacity(0.10), in: Capsule())
@@ -48,12 +47,12 @@ struct AdminButton: View {
             HStack(spacing: 6) {
                 if busy { ProgressView().tint(fg) }
                 else if let symbol { Image(systemName: symbol).font(.system(size: 12, weight: .semibold)) }
-                Text(title).font(Cumbre.mono(11, .bold)).tracking(0.5)
+                Text(title.sentenceCased).font(.system(size: 13.5, weight: .semibold))
             }
             .foregroundStyle(fg)
             .frame(maxWidth: .infinity).padding(.vertical, 11)
-            .background(bg, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(border, lineWidth: 1))
+            .background(bg, in: Capsule())
+            .overlay(Capsule().stroke(border, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -94,7 +93,7 @@ struct AdminEmptyState: View {
 struct AdminSectionLabel: View {
     let text: String
     var body: some View {
-        Text(text).font(Cumbre.mono(10, .bold)).tracking(1.4).foregroundStyle(Cumbre.terra)
+        Text(text.sentenceCased).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -109,7 +108,12 @@ struct AdminField: View {
         TextField(placeholder, text: $text, axis: axis).lineLimit(lines)
             .font(.system(size: 15)).foregroundStyle(Cumbre.ink)
             .padding(11)
-            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Cumbre.rule, lineWidth: 1))
+            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
     }
+}
+
+extension String {
+    /// Un rótulo todo en mayúsculas, escrito normal; lo que ya va en minúsculas (un nombre) no se toca.
+    var sentenceCased: String { contains(where: \.isLowercase) ? self : prefix(1) + dropFirst().lowercased() }
 }

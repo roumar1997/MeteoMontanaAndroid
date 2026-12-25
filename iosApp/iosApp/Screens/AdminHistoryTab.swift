@@ -31,7 +31,7 @@ struct AdminHistoryTab: View {
         VStack(spacing: 0) {
             if actorUid == nil {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("QUÉ ES ESTO").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.terra)
+                    Text("Qué es esto").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
                     Text("Cada vez que alguien cambia una piedra, una vía o un muro, queda aquí apuntado: quién, cuándo y qué cambió (lo de antes en rojo, lo nuevo en verde). Toca un cambio para verlo y, si hace falta, RESTAURAR la versión anterior.")
                         .font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
                     Text("ADMIN = lo hizo un administrador · PROPUESTA = se aprobó una propuesta · SIN REVISIÓN = lo publicó alguien de confianza sin pasar por ti · RESTAURADO = se devolvió a una versión anterior.")
@@ -43,7 +43,7 @@ struct AdminHistoryTab: View {
                 HStack(spacing: 6) {
                     ForEach(Filter.allCases, id: \.self) { f in
                         Button { filter = f } label: {
-                            Text(f.rawValue).font(Cumbre.mono(10, .bold)).tracking(0.6)
+                            Text(f.rawValue.sentenceCased).font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(filter == f ? .white : Cumbre.ink2)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
                                 .background(filter == f ? Cumbre.terra : .clear, in: Capsule())
@@ -63,7 +63,7 @@ struct AdminHistoryTab: View {
                     if loading { ProgressView().padding() }
                     else if canLoadMore && !items.isEmpty {
                         Button { Task { await load(more: true) } } label: {
-                            Text(L("CARGAR MÁS")).font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.terra).padding()
+                            Text(L("Cargar más")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.terra).padding()
                         }.buttonStyle(.plain)
                     }
                 }
@@ -81,7 +81,7 @@ struct AdminHistoryTab: View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(c.entityType == "LINE" ? L("VÍA") : L("PIEDRA")).font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink3)
+                    Text(c.entityType == "LINE" ? L("Vía") : L("Piedra")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                     Text(c.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(1)
                 }
                 if let s = c.schoolId, !s.isEmpty {
@@ -107,8 +107,8 @@ struct AdminHistoryTab: View {
         loading = true
         defer { loading = false }
         let before = more ? items.last?.createdAt : nil
-        let page = (try? await AppDependencies.shared.container.getContentHistory.invoke(
-            schoolId: nil, blockId: nil, actorUid: actorUid, source: filter.source, before: before)) ?? []
+        let page = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getContentHistory.invoke(
+            schoolId: nil, blockId: nil, actorUid: actorUid, source: filter.source, before: before) }) ?? []
         items = more ? items + page : page
         canLoadMore = page.count >= 50
     }
@@ -120,15 +120,15 @@ struct SourceBadge: View {
     var body: some View {
         let (label, color): (String, Color) = {
             switch source {
-            case "TRUSTED": return (L("SIN REVISIÓN"), Cumbre.warn)
-            case "CONTRIBUTION": return (L("PROPUESTA"), Cumbre.ok)
-            case "ADMIN": return (L("ADMIN"), Cumbre.terra)
-            case "RESTORE": return (L("RESTAURADO"), Cumbre.ink2)
-            case "USER": return (L("USUARIO"), Cumbre.ink2)
-            default: return (L("SISTEMA"), Cumbre.ink3)
+            case "TRUSTED": return (L("Sin revisión"), Cumbre.warn)
+            case "CONTRIBUTION": return (L("Propuesta"), Cumbre.ok)
+            case "ADMIN": return (L("Admin"), Cumbre.terra)
+            case "RESTORE": return (L("Restaurado"), Cumbre.ink2)
+            case "USER": return (L("Usuario"), Cumbre.ink2)
+            default: return (L("Sistema"), Cumbre.ink3)
             }
         }()
-        Text(label).font(Cumbre.mono(9, .bold)).foregroundStyle(color)
+        Text(label).font(.system(size: 11, weight: .semibold)).foregroundStyle(color)
             .padding(.horizontal, 6).padding(.vertical, 3)
             .overlay(Capsule().stroke(color, lineWidth: 1))
     }
@@ -234,7 +234,7 @@ struct ChangeDetailSheet: View {
                         : change.changedFields
                     ForEach(fields.filter { $0 != "linePath" && $0 != "photoPath" }, id: \.self) { k in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(fieldLabel(k).uppercased()).font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink3)
+                            Text(fieldLabel(k).uppercased()).font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                             if let b = change.before[k] {
                                 Text(b).font(.system(size: 13)).foregroundStyle(Cumbre.bad).strikethrough(!change.isDeletion)
                                     .lineLimit(4)
@@ -251,7 +251,7 @@ struct ChangeDetailSheet: View {
                     if !change.isCreation {
                         Text("Restaurar deja esta piedra o vía exactamente como estaba ANTES de este cambio. Queda apuntado en el historial como «restaurado», así que también se puede deshacer.")
                             .font(.system(size: 12)).foregroundStyle(Cumbre.ink3)
-                        AdminButton(title: L("RESTAURAR LA VERSIÓN ANTERIOR"), symbol: "arrow.uturn.backward", busy: working) { confirm = true }
+                        AdminButton(title: L("Restaurar la versión anterior"), symbol: "arrow.uturn.backward", busy: working) { confirm = true }
                     }
                 }
                 .padding(20)
@@ -290,7 +290,7 @@ struct AdminContributorsTab: View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("QUÉ ES ESTO").font(Cumbre.mono(10, .bold)).tracking(1.2).foregroundStyle(Cumbre.terra)
+                    Text("Qué es esto").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
                     Text(L("Con 20 aportaciones aprobadas una persona pasa a ser de confianza y lo que propone se publica sin revisión. Puedes quitarla o darla a mano."))
                         .font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
                     Text("El interruptor de la derecha es «de confianza». Toca el nombre para ver todo lo que ha cambiado esa persona.")
@@ -328,7 +328,7 @@ struct AdminContributorsTab: View {
     private struct Who: Identifiable { let c: ContributorItem; var id: String { c.uid } }
 
     private func load() async {
-        items = (try? await AppDependencies.shared.container.getContributors.invoke(uid: nil)) ?? []
+        items = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getContributors.invoke(uid: nil) }) ?? []
         loading = false
     }
 

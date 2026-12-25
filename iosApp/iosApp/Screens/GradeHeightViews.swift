@@ -5,12 +5,6 @@ import Shared
 // cada persona elige UNA vez si mide más o menos de 1,70 m (se guarda en la mochilita, privado) y sus votos se agrupan
 // con los de su altura. Cuando los dos grupos votan un grado muy distinto, el grado se "parte" en dos colores.
 
-/// ¿Cuadra este grado con los filtros elegidos? Sin filtros, todo. Un grado doble cuadra si CUALQUIERA de sus dos
-/// grados está elegido (así "6b+/6c" sale al filtrar por 6b+ y también al filtrar por 6c).
-func gradeMatches(_ grade: String?, anyOf filters: Set<String>) -> Bool {
-    filters.isEmpty || !Set(GradeVotes.shared.parts(grade: grade)).isDisjoint(with: filters)
-}
-
 /// Un reparto de grado por altura: el grado preferido por los de más y por los de menos de 1,70 m.
 struct GradeSplitInfo: Equatable {
     let tall: String
