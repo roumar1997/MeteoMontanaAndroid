@@ -7,12 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -83,8 +84,7 @@ private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel,
             )
             Text(c.text, color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontSize = 14.5.sp, lineHeight = 20.sp))
             Row(Modifier.offset(x = (-8).dp), verticalAlignment = Alignment.CenterVertically) {
-                Vote("▲", stringResource(R.string.fl_useful), c.upvotesCount, c.myVote == 1) { vm.vote(c.id, 1) }
-                Vote("▼", stringResource(R.string.fl_not_useful), c.downvotesCount, c.myVote == -1) { vm.vote(c.id, -1) }
+                Like(c.upvotesCount, c.myVote == 1) { vm.vote(c.id, 1) }
             }
         }
         IconButton(onClick = { if (mine) onDelete() else onReport() }) {
@@ -96,13 +96,18 @@ private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel,
     }
 }
 
+/** El mismo corazón que en los comentarios del feed. */
 @Composable
-private fun Vote(arrow: String, label: String, count: Int, mine: Boolean, onClick: () -> Unit) = Text(
-    "$arrow $count",
-    Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
-    color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-    style = TextStyle(fontFamily = Sans, fontWeight = if (mine) FontWeight.Bold else FontWeight.Medium, fontSize = 12.5.sp)
-)
+private fun Like(count: Int, mine: Boolean, onClick: () -> Unit) {
+    val tint = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 36.dp).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(if (mine) Icons.Filled.Favorite else CumbreIcons.Heart, stringResource(R.string.feed_comment_like), Modifier.size(16.dp), tint = tint)
+        if (count > 0) Text("$count", color = tint, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp))
+    }
+}
 
 @Composable
 private fun CommentField(blockId: String, lineId: String, vm: LineCommentsViewModel) {

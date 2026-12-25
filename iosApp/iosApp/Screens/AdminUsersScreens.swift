@@ -79,9 +79,7 @@ struct AdminUsersScreen: View {
             }
             .padding(.horizontal, 16).padding(.bottom, 30)
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .navigationTitle(mode.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .adminPage(mode.title)
         .task {
             if users == nil { users = await load() ?? [] }
             let contributors = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getContributors.invoke(uid: nil) }) ?? []
@@ -179,9 +177,7 @@ struct AdminNotesScreen: View {
             }
             .padding(.horizontal, 16).padding(.bottom, 30)
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .navigationTitle("Notas")
-        .navigationBarTitleDisplayMode(.inline)
+        .adminPage("Notas")
         .task { if notes == nil { notes = (await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getAdminNotes.invoke() }) ?? [] } }
     }
 
@@ -229,9 +225,7 @@ struct AdminMaintenanceScreen: View {
             }
             .padding(.horizontal, 16)
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .navigationTitle("Mantenimiento")
-        .navigationBarTitleDisplayMode(.inline)
+        .adminPage("Mantenimiento")
     }
 
     private func run() {

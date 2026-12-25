@@ -156,8 +156,6 @@
     <string name="fl_no_comments">No comments yet.</string>
     <string name="fl_write_comment">Write a comment</string>
     <string name="fl_comment_failed">It could not be sent. Your text is still here.</string>
-    <string name="fl_useful">Useful</string>
-    <string name="fl_not_useful">Not useful</string>
     <string name="fl_videos_of">Videos of %1$s</string>
     <string name="fl_all_videos">All</string>
     <string name="fl_no_videos">There are none yet. You can add the first one.</string>
@@ -360,11 +358,14 @@
     <string name="pr_numbered_ltr">Numbered left to right, following the photos.</string>
     <string name="pr_numbered_rtl">Numbered right to left, following the photos.</string>
     <string name="pr_add_line">Add another line</string>
-    <string name="pr_join">Join to others</string>
-    <string name="pr_only_this">Only this one</string>
+    <string name="pr_join">Follow other lines</string>
+    <string name="pr_another_line">Another line</string>
+    <string name="pr_draw_all">Draw all %1$d</string>
+    <string name="pr_draw_next">Draw line %1$d</string>
+    <string name="pr_only_this">Hide the others</string>
     <string name="pr_clear_line">Clear line</string>
-    <string name="pr_draw_help_join">Draw with one finger or tap point by point. Near another line, it joins it. Use two fingers to zoom.</string>
-    <string name="pr_draw_help">Draw with one finger or tap point by point. Drag a point to move it. Use two fingers to zoom.</string>
+    <string name="pr_draw_help_join">Run your finger over another line, or tap it in two places, and they will share that stretch. To continue this one, drag from its end.</string>
+    <string name="pr_draw_help">Drag a point to move it, or drag from the end to continue. Use two fingers to zoom.</string>
     <string name="pr_shape">On the map it’s…</string>
     <string name="pr_shape_stone">A boulder</string>
     <string name="pr_shape_wall">A wall</string>
@@ -571,7 +572,7 @@
     <string name="pr_the_lines">The lines</string>
     <string name="pr_review">Review</string>
     <string name="pr_add_line_short">+ Line</string>
-    <string name="pr_draw_now">Draw line %1$d with one finger, from the start to the top. Zoom with two fingers.</string>
+    <string name="pr_draw_now">Draw line %1$d with one finger or tap point by point, from the start to the top. Zoom with two fingers.</string>
     <string name="pr_sector_guessed">Set from what is nearby. Change it if it is wrong.</string>
     <string name="pr_pick_school">It is about the school</string>
     <string name="pr_pin">The chosen spot</string>

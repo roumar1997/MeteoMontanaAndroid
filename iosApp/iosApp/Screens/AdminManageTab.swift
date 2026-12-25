@@ -44,10 +44,8 @@ struct GestionarTab: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TextField("Buscar escuela (nombre, lugar, región)…", text: $query)
-                .font(.system(size: 15)).padding(10)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1)).padding(16)
-                .dismissKeyboardOnSubmit()
+            AdminField(placeholder: "Buscar escuela (nombre, lugar, región)…", text: $query)
+                .padding(.horizontal, Floating.side).padding(.vertical, 8).dismissKeyboardOnSubmit()
             if vm.allSchools.isEmpty {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 30); Spacer()
             } else {
@@ -62,13 +60,14 @@ struct GestionarTab: View {
                                         if !sub.isEmpty { Text(sub).font(Cumbre.mono(11)).foregroundStyle(Cumbre.ink3) }
                                     }
                                     Spacer()
-                                    Text("▸").foregroundStyle(Cumbre.terra)
+                                    Image(systemName: "chevron.right").font(.system(size: 13)).foregroundStyle(Cumbre.ink3)
                                 }
-                                .padding(.horizontal, 16).padding(.vertical, 10).contentShape(Rectangle())
+                                .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
                             }.buttonStyle(.plain)
-                            Divider().overlay(Cumbre.rule)
+                            Divider().overlay(Cumbre.rule).padding(.horizontal, 14)
                         }
                     }
+                    .floatingCard().padding(.horizontal, Floating.side).padding(.vertical, 6)
                 }
             }
         }
@@ -169,10 +168,7 @@ struct SchoolBlocksManageSheet: View {
             }
             .overlay(alignment: .top) { if let m = moving { moveBanner(m) } }
             .ignoresSafeArea(edges: .bottom)
-            .navigationTitle(school.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) {
-                Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundStyle(Cumbre.terra) } }
+            .adminPage(school.name)
         }
         .task { await reload() }
         .sheet(item: $manage) { b in
@@ -291,7 +287,7 @@ struct BlockManageSheet: View {
                         Text("Descripción").font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                         TextField("Descripción (opcional)", text: $desc, axis: .vertical)
                             .lineLimit(2...5).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                            .padding(10).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
+                            .padding(11).background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                     }
                     if block.type == "BLOCK" {
                         VStack(alignment: .leading, spacing: 6) {
@@ -304,14 +300,14 @@ struct BlockManageSheet: View {
                     Button { Task { await save() } } label: {
                         HStack { if busy { ProgressView().tint(.white) }
                             Text("Guardar cambios").font(.system(size: 14.5, weight: .semibold)) }
-                        .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Cumbre.terraFill)
+                        .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Cumbre.terraFill, in: Capsule())
                     }.buttonStyle(.plain).disabled(busy)
                     if showMoveOnMap {
                         Button { onMove(block) } label: {
-                            Text("📍 Mover pulsando en el mapa").font(.system(size: 14.5, weight: .semibold))
+                            Text("Mover pulsando en el mapa").font(.system(size: 14.5, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink)
                                 .frame(maxWidth: .infinity).padding(.vertical, 13)
-                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
+                                .overlay(Capsule().stroke(Cumbre.rule, lineWidth: 1))
                         }.buttonStyle(.plain).disabled(busy)
                     }
                     if block.type == "BLOCK" {
@@ -319,21 +315,17 @@ struct BlockManageSheet: View {
                             Text("Editar vías (nombre / grado / foto)").font(.system(size: 14.5, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink)
                                 .frame(maxWidth: .infinity).padding(.vertical, 13)
-                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
+                                .overlay(Capsule().stroke(Cumbre.rule, lineWidth: 1))
                         }.buttonStyle(.plain).disabled(busy)
                     }
                     Button { confirmDelete = true } label: {
                         Text("Borrar bloque").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.bad)
                             .frame(maxWidth: .infinity).padding(.vertical, 13)
-                            .overlay(Rectangle().stroke(Cumbre.bad, lineWidth: 1))
+                            .overlay(Capsule().stroke(Cumbre.bad, lineWidth: 1))
                     }.buttonStyle(.plain).disabled(busy)
                 }.padding(16)
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle(block.name.isEmpty ? typeLabel : block.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) {
-                Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundStyle(Cumbre.ink3) } }
+            .adminPage(block.name.isEmpty ? typeLabel : block.name)
             .alert("¿Borrar este bloque?", isPresented: $confirmDelete) {
                 Button(NSLocalizedString("common_cancel", comment: ""), role: .cancel) {}
                 Button(NSLocalizedString("common_delete", comment: ""), role: .destructive) { Task { await remove() } }
@@ -379,7 +371,7 @@ struct BlockManageSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
             TextField(ph, text: text).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                .padding(10).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
+                .padding(11).background(Cumbre.cardBg, in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
         }
     }
 }

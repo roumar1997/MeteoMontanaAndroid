@@ -10,8 +10,13 @@ struct SchoolDetailSheets: ViewModifier {
     func body(content: Content) -> some View {
         let s = screen
         content
-            .sheet(item: s.sheets(page: false)) { which in s.sheetContent(which) }
-            .fullScreenCover(item: s.sheets(page: true), onDismiss: { s.guide.refreshJournal(schoolId: s.school.id) }) { which in s.sheetContent(which) }
+            .sheet(item: s.sheets(.sheet)) { which in s.sheetContent(which) }
+            .fullScreenCover(item: s.sheets(.cover)) { which in s.sheetContent(which) }
+            // La piedra se apila: se vuelve también con el gesto de deslizar desde el borde.
+            .navigationDestination(isPresented: s.stoneOpen) {
+                StoneStop(sheet: s.sheet) { s.sheetContent($0).environment(\.schoolRestrictions, s.restrictions.ui) }
+                    .onDisappear { s.guide.refreshJournal(schoolId: s.school.id) }
+            }
             .sheet(isPresented: s.$finder.showSheet) {
                 SchoolPhotoSheet(finder: s.finder, schoolName: s.school.name) { lineId in
                     s.finder.cancel()
@@ -41,19 +46,44 @@ struct SchoolDetailSheets: ViewModifier {
     }
 }
 
+fileprivate extension SchoolSheet {
+    enum Place { case sheet, cover, page }
+    var place: Place {
+        switch self {
+        case .stone: return .page
+        case .editLines, .stoneForm, .share: return .cover
+        default: return .sheet
+        }
+    }
+}
+
+/// Guarda la piedra abierta: al volver, `sheet` ya es nil y la página se quedaría en blanco mientras se desliza.
+private struct StoneStop<Page: View>: View {
+    let sheet: SchoolSheet?
+    @ViewBuilder let page: (SchoolSheet) -> Page
+    @State private var last: SchoolSheet?
+    var body: some View {
+        ZStack { if let shown = open ?? last { page(shown) } }
+            .onAppear { last = open }
+            .onChange(of: open?.id) { _, _ in if let open { last = open } }
+    }
+    private var open: SchoolSheet? { sheet?.place == .page ? sheet : nil }
+}
+
 extension SchoolDetailView {
     private var container: IosDependencyContainer { AppDependencies.shared.container }
     private var sectors: [Block] { data.blocks.filter { $0.type.uppercased() == "ZONE" } }
 
     /// Una hoja no puede abrirse mientras se cierra otra.
-    func after(_ what: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: what) }
+    func after(_ what: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: what) }
 
-    /// La piedra, y crearla o editarla, tapan la pantalla entera; lo demás sube desde abajo.
-    fileprivate func sheets(page: Bool) -> Binding<SchoolSheet?> {
-        func mine(_ s: SchoolSheet) -> Bool {
-            switch s { case .stone, .editLines, .stoneForm, .share: return page; default: return !page }
-        }
-        return Binding(get: { sheet.flatMap { mine($0) ? $0 : nil } }, set: { next in if next != nil || sheet.map(mine) == true { sheet = next } })
+    /// La ficha de una piedra se apila en la navegación; crearla, editarla y compartir tapan la pantalla; lo demás sube desde abajo.
+    fileprivate func sheets(_ place: SchoolSheet.Place) -> Binding<SchoolSheet?> {
+        Binding(get: { sheet.flatMap { $0.place == place ? $0 : nil } }, set: { next in if next != nil || sheet?.place == place { sheet = next } })
+    }
+
+    fileprivate var stoneOpen: Binding<Bool> {
+        Binding(get: { sheet?.place == .page }, set: { open in if !open, sheet?.place == .page { sheet = nil } })
     }
 
     func swap(_ next: SchoolSheet) { sheet = nil; after { sheet = next } }

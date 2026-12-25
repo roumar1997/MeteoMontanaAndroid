@@ -4,7 +4,8 @@ import SwiftUI
 // Las cinco pestañas y la cápsula flotante de abajo. Réplica de MainScreen.kt de Android.
 struct MainTabView: View {
     @State private var tab: MainTab = .schools
-    /// Sube al pulsar "Feed" estando YA en esa pestaña: la pantalla lo escucha para volver arriba del todo.
+    /// Alto de la franja de «sin conexión».
+    @State private var strip: CGFloat = 0
     /// Una escuela pedida desde el asistente: salta a la pestaña Escuelas, que la abre.
     @ObservedObject private var router = ShareLinkRouter.shared
     @ObservedObject private var chrome = AppChrome.shared
@@ -18,9 +19,9 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $tab) {
             ForEach(MainTab.allCases) { t in
-                screen(t)
+                TabRoom(top: strip, bottom: chrome.hideTabBar ? 0 : MainTabBar.height) { screen(t) }
+                    .ignoresSafeArea()
                     .toolbar(.hidden, for: .tabBar)
-                    .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: chrome.hideTabBar ? 0 : MainTabBar.height) }
                     .tag(t)
             }
         }
@@ -42,7 +43,7 @@ struct MainTabView: View {
                 AssistantBubble().padding(.trailing, 14).padding(.bottom, MainTabBar.height + 8 + chrome.bubbleLift)
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) { OfflineStrip() }
+        .overlay(alignment: .top) { OfflineStrip().onHeight { strip = $0 } }
         .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 

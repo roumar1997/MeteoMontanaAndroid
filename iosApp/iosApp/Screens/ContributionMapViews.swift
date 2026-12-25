@@ -218,10 +218,7 @@ struct ContributionMapSheet: View {
                 }
             }
             .ignoresSafeArea(edges: .bottom)
-            .navigationTitle(adminTypeLabel(contribution.type))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) {
-                Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundStyle(Cumbre.terra) } }
+            .adminPage(adminTypeLabel(contribution.type))
         }
         .task {
             blocks = (try? await AppDependencies.shared.container.getBlocks
@@ -243,7 +240,7 @@ struct ReviewButtons: View {
                 Button(action: onReject) {
                     Text(NSLocalizedString("admin_reject", comment: "")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.bad)
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .overlay(Rectangle().stroke(Cumbre.bad, lineWidth: 1))
+                        .overlay(Capsule().stroke(Cumbre.bad, lineWidth: 1))
                 }.buttonStyle(.plain)
                 Button(action: onApprove) {
                     Text(NSLocalizedString("admin_approve", comment: "")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
@@ -273,17 +270,12 @@ struct RejectReasonSheet: View {
                     dismiss()
                 } label: {
                     Text("Rechazar propuesta").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 14).background(Cumbre.bad)
+                        .frame(maxWidth: .infinity).padding(.vertical, 14).background(Cumbre.bad, in: Capsule())
                 }.buttonStyle(.plain)
                 Spacer()
             }
             .padding(16)
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle("Rechazar")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button(NSLocalizedString("common_cancel", comment: "")) { dismiss() }.foregroundStyle(Cumbre.ink3) }
-            }
+            .adminPage("Rechazar")
         }
     }
 }

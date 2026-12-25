@@ -46,8 +46,14 @@ struct StoneLineSheet: View {
                               onDelete: { if line.isBlank { editor.delete(line) } else { editor.openLine = nil; onDelete(line) } },
                               onUp: i > 0 ? { move(i, -1) } : nil, onDown: i < face.blocks.count - 1 ? { move(i, 1) } : nil)
             } footer: {
-                if face.hasPhoto, line.line.count < 2 { WideButton(L("pr_draw_it"), icon: "pencil") { editor.draw(line.id) } }
-                else { WideButton(L("pr_line_ready")) { editor.closeLine() } }
+                let undrawn = face.blocks.filter { $0.line.count < 2 }
+                WeightedRow(spacing: 8) {
+                    // Se meten los datos de todas y se dibujan al final.
+                    WideButton(L("pr_another_line"), look: .soft, icon: "plus", enabled: !line.isBlank) { editor.addLine() }.rowWeight(1)
+                    if face.hasPhoto, line.line.count < 2 {
+                        WideButton(undrawn.count > 1 ? L("pr_draw_all", undrawn.count) : L("pr_draw_it"), icon: "pencil") { editor.draw(undrawn.first?.id) }.rowWeight(1.2)
+                    } else { WideButton(L("pr_line_ready")) { editor.closeLine() }.rowWeight(1.2) }
+                }
             }
         }
     }

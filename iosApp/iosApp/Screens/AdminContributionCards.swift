@@ -129,7 +129,7 @@ struct ContributionAdminCard: View {
                     Text("✎ Editar y aprobar").font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(Cumbre.terra)
                         .frame(maxWidth: .infinity).padding(.vertical, 9)
-                        .overlay(Rectangle().stroke(Cumbre.terra, lineWidth: 1))
+                        .overlay(Capsule().stroke(Cumbre.terra, lineWidth: 1))
                 }.buttonStyle(.plain).disabled(busy)
             }
         }

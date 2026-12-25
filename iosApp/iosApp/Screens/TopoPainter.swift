@@ -132,6 +132,7 @@ enum TopoPainter {
             let limpia = TopoShared.dropRetrace(v.points)
             if !limpia.isEmpty { puntos.append(limpia); origen.append(i) }
         }
+        puntos = TopoShared.withSharedVertices(puntos)
         let nuevo = Plan(
             puntos: puntos,
             origen: origen,

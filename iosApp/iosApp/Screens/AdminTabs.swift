@@ -124,7 +124,7 @@ struct AdminStatsTab: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 12)
-        .background(Cumbre.terraBg).overlay(Rectangle().stroke(Cumbre.terra, lineWidth: 1))
+        .background(Cumbre.terraBg, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func loadUsers() {
@@ -183,9 +183,7 @@ struct AdminStatsTab: View {
                 }
                 .padding(.horizontal, 16)
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle(openList == "notes" ? "Notas" : (openList == "admins" ? "Admins" : "Usuarios"))
-            .navigationBarTitleDisplayMode(.inline)
+            .adminPage(openList == "notes" ? "Notas" : (openList == "admins" ? "Admins" : "Usuarios"))
         }
     }
 
@@ -318,14 +316,7 @@ struct DailyActivityView: View {
                     Spacer()
                 }
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle("Quién entró")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundColor(Cumbre.terra)
-                }
-            }
+            .adminPage("Quién entró")
             .task(id: day) { await load() }
         }
     }

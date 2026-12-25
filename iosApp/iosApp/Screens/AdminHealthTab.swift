@@ -122,7 +122,6 @@ struct AdminHealthTab: View {
             Text(label).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Cumbre.ink3).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(10)
-        .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
+        .floatingCard()
     }
 }

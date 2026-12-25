@@ -35,6 +35,7 @@ struct WeatherRadarTab: View {
             .onAppear { onScreen = true }
             .onDisappear { onScreen = false }
         }
+        .onTabReselect(.weather) { route = nil }
         .onChange(of: radar) { _, now in if now { radarOpened = true } }
     }
 

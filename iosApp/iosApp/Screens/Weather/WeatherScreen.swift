@@ -18,9 +18,12 @@ struct WeatherScreen<Header: View>: View {
     @State private var day: DayPick?
     @Environment(\.scenePhase) private var phase
 
+    @Environment(\.tabBarInset) private var tabBar
+
     var body: some View {
         GeometryReader { geo in
-            let safeTop = geo.safeAreaInsets.top, bottom = geo.safeAreaInsets.bottom
+            let safeTop = geo.safeAreaInsets.top, bottom = max(tabBar, geo.safeAreaInsets.bottom)
+            let covered = bottom - geo.safeAreaInsets.bottom
             ZStack(alignment: .top) {
                 weatherMap(PinMapPadding(top: safeTop + top, bottom: bottom + card)).ignoresSafeArea()
                 StatusBarShade(height: safeTop).ignoresSafeArea()
@@ -32,9 +35,9 @@ struct WeatherScreen<Header: View>: View {
                     .padding(.top, 6).onHeight { top = $0 + 8 }
                     if stage != .full { controls.padding(.trailing, 10) }
                 }
-                WeatherCard(vm: vm, stage: $stage, maxHeight: max(160, geo.size.height - top - Floating.gap), onDay: { pick($0) }, onSchool: { route = .school($0) })
+                WeatherCard(vm: vm, stage: $stage, maxHeight: max(160, geo.size.height - covered - top - Floating.gap), onDay: { pick($0) }, onSchool: { route = .school($0) })
                     .onHeight { card = $0 + Floating.gap }
-                    .padding(.horizontal, Floating.side).padding(.bottom, Floating.gap)
+                    .padding(.horizontal, Floating.side).padding(.bottom, Floating.gap + covered)
                     .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
@@ -57,7 +60,7 @@ struct WeatherScreen<Header: View>: View {
             : school.map { WeatherFrames.shared.aroundSchool(lat: $0.lat, lon: $0.lon, stones: vm.stones) }
         return PinMap(pins: WeatherPins.weather(vm.onMap.withScoreOf(id: vm.place?.id, forecast: vm.forecast), stones: vm.stones, selected: vm.place?.id), paint: WeatherPins.paint, state: map,
                       user: vm.me.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) },
-                      frame: top > 0 && card > 0 ? frame : nil, frameKey: "\(vm.place?.id ?? "")|\(vm.place != nil && !vm.stones.isEmpty)", padding: padding,
+                      frame: top > 0 && card > 0 ? frame : nil, frameKey: "\(vm.picks)|\(vm.place?.id ?? "")|\(vm.place != nil && !vm.stones.isEmpty)", padding: padding,
                       onSelect: tapped)
     }
 
@@ -73,7 +76,7 @@ struct WeatherScreen<Header: View>: View {
             MapControl(icon: "minus", label: L("rt_zoom_out")) { map.zoomBy(-1) },
             MapControl(icon: "location", label: L("fl_my_location"), tint: Cumbre.rain) {
                 vm.choose(nil)
-                if let me = vm.me { map.fit(WeatherFrames.shared.aroundMe(lat: me.lat, lon: me.lon)) } else { vm.askPermission() }
+                if vm.me == nil { vm.askPermission() }
             }
         ])
     }

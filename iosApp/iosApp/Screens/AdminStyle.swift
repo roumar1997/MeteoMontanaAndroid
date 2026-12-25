@@ -117,3 +117,40 @@ extension String {
     /// Un rótulo todo en mayúsculas, escrito normal; lo que ya va en minúsculas (un nombre) no se toca.
     var sentenceCased: String { contains(where: \.isLowercase) ? self : prefix(1) + dropFirst().lowercased() }
 }
+
+extension View {
+    /// Una pantalla del panel con la cabecera flotante de la app: volver, el título y, si hace falta, una acción. Vale igual para
+    /// lo que se apila (se vuelve también con el gesto) y para lo que sube como hoja.
+    func adminPage(_ title: String, action: String? = nil, enabled: Bool = true, onAction: @escaping () -> Void = {}) -> some View {
+        modifier(AdminPage(title: title, action: action, enabled: enabled, onAction: onAction))
+    }
+}
+
+private struct AdminPage: ViewModifier {
+    let title: String
+    let action: String?
+    let enabled: Bool
+    let onAction: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content
+            .background(Cumbre.bg.ignoresSafeArea())
+            .safeAreaInset(edge: .top, spacing: 0) {
+                FloatingHeader {
+                    FloatingHeaderIcon(icon: "chevron.left", label: L("fl_back"), tint: Cumbre.ink) { dismiss() }.frame(width: 40)
+                    Text(title).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink).lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                    if let action {
+                        Button(action: onAction) {
+                            Text(action).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.terra).padding(.horizontal, 12).frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.4)
+                    }
+                }
+                .padding(.horizontal, Floating.side).padding(.top, 8).padding(.bottom, 6)
+                .background(Cumbre.bg.ignoresSafeArea(edges: .top))
+            }
+            .toolbar(.hidden, for: .navigationBar)
+    }
+}

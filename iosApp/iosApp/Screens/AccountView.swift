@@ -34,16 +34,18 @@ struct AccountView: View {
             .onAppear { Task { await refresh() } }
             .onChange(of: phase) { old, now in if now == .active && old != .active { Task { await refresh() } } }
         }
+        .onTabReselect(.profile) { if !showClose { route = nil } }
     }
 
     private var bar: some View {
         FloatingHeader {
             if showClose { FloatingHeaderIcon(icon: "xmark", label: L("common_close")) { dismiss() }.frame(width: 44) }
-            GuideHeaderIcon(topic: "profile").frame(width: 42)
-            FloatingHeaderIcon(icon: "backpack", label: L("pf_gear")) { route = .gear }.frame(width: 42)
-            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("pf_share")) { sharing = true }.frame(width: 42)
-            // En el iPhone de un admin, lo que hay por revisar se ve sin entrar.
-            FloatingHeaderIcon(icon: "gearshape", label: L("pf_settings"), badge: me.pendingReview) { route = .settings }.frame(width: 42)
+            GuideHeaderIcon(topic: "profile").frame(maxWidth: 42)
+            FloatingHeaderIcon(icon: "backpack", label: L("pf_gear")) { route = .gear }.frame(maxWidth: 42)
+            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("pf_share")) { sharing = true }.frame(maxWidth: 42)
+            FloatingHeaderIcon(icon: "gearshape", label: L("pf_settings")) { route = .settings }.frame(maxWidth: 42)
+            // Lo que hay por revisar se ve sin entrar.
+            if me.profile?.isAdmin == true { FloatingHeaderIcon(icon: "shield", label: "Admin", badge: me.pendingReview) { route = .admin }.frame(maxWidth: 42) }
             Spacer(minLength: 4)
             if flags.flags.isGymsEnabled { LogWorkoutPill { Task { await gym.load(uid: nil) } } }
         }

@@ -9,14 +9,17 @@ import UIKit
 /// Franjas del mapa tapadas por controles y lista: el encuadre se hace dentro de lo que queda.
 struct MapInsets: Equatable { var top: CGFloat = 0; var bottom: CGFloat = 0 }
 
-/// Estado de la bandeja: cuánto está plegada y si el mapa está solo.
+/// 0 = desplegada, 1 = plegada. Va aparte: al deslizar solo se rehace la cabecera, no la pantalla entera con sus tarjetas.
+@MainActor
+final class MapTrayFold: ObservableObject { @Published fileprivate(set) var progress: CGFloat = 0 }
+
+/// Estado de la bandeja: si el mapa está solo y qué parte de la lista está creada.
 @MainActor
 final class MapTrayState: ObservableObject {
     @Published var mapOnly = false
     /// Alto de los controles sin plegar, medido (cambia con el tamaño de letra y con lo que se despliegue).
     @Published fileprivate(set) var controls: CGFloat = 0
-    /// 0 = desplegada, 1 = plegada. Solo cambia mientras se pliega.
-    @Published fileprivate(set) var progress: CGFloat = 0
+    let fold = MapTrayFold()
     /// Dónde está cada tarjeta dentro de la lista (lo escribe `trayAnchor`).
     fileprivate var anchors: [String: CGFloat] = [:]
     fileprivate weak var scroll: UIScrollView?
@@ -24,7 +27,7 @@ final class MapTrayState: ObservableObject {
     var measured: Bool { controls > 0 }
     /// Cuántas tarjetas están creadas: crear cientos de golpe dejaba la app sin responder. Crece al acercarse al final.
     @Published private(set) var visibleRows = MapTrayState.page
-    private static let page = 25
+    private static let page = 12
     private var grownAt: CGFloat = 0
     /// Lo que señala la guía y está dentro de la lista, en coordenadas de su contenido.
     @Published fileprivate var guideRects: [String: CGRect] = [:]
@@ -131,7 +134,8 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
             ZStack(alignment: .top) {
                 MapTrayLayers(state: state, geometry: geometry, bottom: bottom + Floating.bubbleRoom, onRefresh: onRefresh, map: map(insets), rows: rows())
                     .ignoresSafeArea()
-                topBar(safeTop, geometry).ignoresSafeArea(edges: .top)
+                TrayTopBar(state: state, fold: state.fold, safeTop: safeTop, geometry: geometry, header: header(), controls: controls(), mapControls: mapControls)
+                    .ignoresSafeArea(edges: .top)
                 if state.mapOnly {
                     VStack { Spacer(); miniBar() }
                         .padding(.horizontal, Floating.side).padding(.bottom, bottom + 10).ignoresSafeArea(edges: .bottom)
@@ -140,29 +144,41 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
             }
         }
         .preference(key: GuideRectKey.self, value: guide.activeKey == nil ? [:] : state.guideRects.mapValues { state.onScreen($0) })
-        .onChange(of: guide.activeKey) { _, key in if key != nil { state.scrollToTop(animated: false) } }
+        .onChange(of: guide.activeKey) { _, key in if key != nil { state.scrollToTop(animated: false); state.objectWillChange.send() } }
         .animation(.easeInOut(duration: 0.2), value: state.mapOnly)
         .assistantRoom(lift: state.mapOnly ? 66 : 0)
     }
 
-    private func topBar(_ safeTop: CGFloat, _ geometry: MapTrayGeometry) -> some View {
-        let folded: CGFloat = state.mapOnly ? 0 : state.progress
+}
+
+/// Cabecera, controles y botones del mapa. Lo único que se rehace mientras se pliega.
+private struct TrayTopBar<Header: View, Top: View, Controls: View>: View {
+    let state: MapTrayState
+    @ObservedObject var fold: MapTrayFold
+    let safeTop: CGFloat
+    let geometry: MapTrayGeometry
+    let header: Header
+    let controls: Top
+    let mapControls: (Bool) -> Controls
+
+    var body: some View {
+        let folded: CGFloat = state.mapOnly ? 0 : fold.progress
         let fade: Double = max(0, 1 - Double(folded) * 1.4)
         let headerRoom: CGFloat = geometry.header * (1 - folded)
         return VStack(alignment: .trailing, spacing: 6) {
             VStack(spacing: 0) {
-                header()
+                header
                     .frame(height: Floating.headerHeight).padding(.bottom, Floating.gap)
                     .opacity(fade).allowsHitTesting(folded < 0.6)
                     .frame(height: headerRoom, alignment: .bottom)
-                controls()
+                controls
             }
             .padding(.horizontal, Floating.side).padding(.top, safeTop + 6)
             .background(GeometryReader { g in
                 // El alto SIN el pliegue: si no, plegar cambiaría la medida que decide el pliegue.
                 Color.clear.preference(key: ControlsHeightKey.self, value: g.size.height + geometry.header * folded)
             })
-            mapControls(!state.mapOnly && state.progress > 0.25).padding(.trailing, 10)
+            mapControls(!state.mapOnly && fold.progress > 0.25).padding(.trailing, 10)
         }
         .frame(maxWidth: .infinity)
         .background(alignment: .top) { StatusBarShade(height: safeTop) }
@@ -175,11 +191,11 @@ private struct ControlsHeightKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
-/// Velo oscuro tras la hora: sobre el satélite no se leería.
+/// Velo tras la hora, del color del papel: los números son oscuros con el tema claro y claros con el oscuro.
 struct StatusBarShade: View {
     let height: CGFloat
     var body: some View {
-        LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [Cumbre.bg.opacity(0.8), Cumbre.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
             .frame(height: height + 24).allowsHitTesting(false)
     }
 }
@@ -338,9 +354,9 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
         } else {
             scroll.layer.mask = nil
         }
-        if abs(k - state.progress) > 0.004 || (k != state.progress && (k == 0 || k == 1)) {
+        if abs(k - state.fold.progress) > 0.004 || (k != state.fold.progress && (k == 0 || k == 1)) {
             // Fuera de la actualización de vistas en curso.
-            DispatchQueue.main.async { [state] in state.progress = k }
+            DispatchQueue.main.async { [state] in state.fold.progress = k }
         }
     }
 }

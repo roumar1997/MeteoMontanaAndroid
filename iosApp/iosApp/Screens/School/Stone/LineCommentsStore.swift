@@ -1,7 +1,7 @@
 import SwiftUI
 import Shared
 
-// Comentarios de la comunidad (con votos ▲/▼) en piedras/muros y vías.
+// Comentarios de la comunidad en piedras/muros y vías.
 // Espejo de LineCommentsSection.kt de Android: un fetch por piedra (el store
 // trae TODOS los comentarios del bloque) y cada hilo filtra los suyos.
 

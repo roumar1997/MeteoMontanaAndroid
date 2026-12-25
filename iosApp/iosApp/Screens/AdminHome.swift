@@ -88,7 +88,7 @@ struct AdminHome: View {
                     tile(symbol: "sparkles", label: "Mi título y efecto", note: "título especial, hadas o dragones") { dest = .myTitle }
                 }
             }
-            .padding(.horizontal, 16).padding(.bottom, 40)
+            .padding(.horizontal, Floating.side).padding(.bottom, 24)
         }
         .refreshable { await load() }
         .task { await load() }
@@ -119,7 +119,8 @@ struct AdminHome: View {
     // MARK: - Piezas
 
     private func header(_ title: String) -> some View {
-        Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink2).padding(.top, 22).padding(.bottom, 8)
+        Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2).padding(.top, 16).padding(.bottom, 8).padding(.leading, 6)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func grid<C: View>(@ViewBuilder _ content: () -> C) -> some View {
@@ -128,7 +129,7 @@ struct AdminHome: View {
 
     private var loadingTile: some View {
         ProgressView().frame(maxWidth: .infinity, minHeight: 92)
-            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: Floating.cardRadius))
+            .floatingCard()
     }
 
     /// Un cuadradito: número grande (o un icono), nombre en mayúsculas y una línea de pista. `hot` = pide atención
@@ -148,8 +149,8 @@ struct AdminHome: View {
             }
             .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
             .padding(12)
-            .background(hot ? Cumbre.terraFill : (accent ? Cumbre.softTerra : Cumbre.cardBg), in: RoundedRectangle(cornerRadius: Floating.cardRadius))
-            .overlay(RoundedRectangle(cornerRadius: Floating.cardRadius).stroke(hot ? Cumbre.terraFill : (accent ? Cumbre.terra.opacity(0.5) : Cumbre.rule), lineWidth: 1))
+            .background(hot ? Cumbre.terraFill : (accent ? Cumbre.softTerra : Color.clear), in: RoundedRectangle(cornerRadius: Floating.cardRadius, style: .continuous))
+            .floatingCard()
         }
         .buttonStyle(.plain)
         .allowsHitTesting(action != nil)
@@ -164,15 +165,11 @@ struct AdminMyTitleScreen: View {
             if let uid = AuthBridge().currentUid() {
                 SpecialTitleAdminCard(uid: uid)
                     .padding(12)
-                    .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: Floating.cardRadius))
-                    .overlay(RoundedRectangle(cornerRadius: Floating.cardRadius).stroke(Cumbre.rule, lineWidth: 1))
-                    .padding(16)
+                    .floatingCard().padding(Floating.side)
             } else {
                 Text("Inicia sesión para cambiar tu título.").foregroundStyle(Cumbre.ink3).padding(24)
             }
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .navigationTitle("Mi título y efecto")
-        .navigationBarTitleDisplayMode(.inline)
+        .adminPage("Mi título y efecto")
     }
 }

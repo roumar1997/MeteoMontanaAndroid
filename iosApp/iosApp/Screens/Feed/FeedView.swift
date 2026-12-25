@@ -100,6 +100,7 @@ struct FeedView: View {
             // Lo recién publicado tiene que salir al volver.
             .onAppear { Task { await vm.refresh() } }
         }
+        .onTabReselect(.feed) { nav = nil }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await vm.refresh() } } }
         .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { id, delta in vm.pager(vm.tab)?.update(id) { $0.withComments(delta: delta) } },
                     onDelete: { await vm.pager(vm.tab)?.delete($0) ?? false })

@@ -113,7 +113,7 @@ final class TopoDrawingTests: XCTestCase {
 
     func testTapAddsAPointAndUndoTakesItBack() {
         let d = TopoDrawing([[], long], first: 0)
-        d.magnet = false
+        d.joins = false
         d.tap(0.8, 0.8)
         d.tap(0.8, 0.4)
         XCTAssertEqual(d.current.count, 2)

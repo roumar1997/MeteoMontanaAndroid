@@ -46,8 +46,12 @@ import com.meteomontana.android.ui.theme.Sans
 /** Lo que se puede hacer con una línea del editor. Mover es null en los extremos. */
 internal class LineEdits(
     val onChange: (BoulderBloqueForm) -> Unit, val onDelete: () -> Unit, val onUp: (() -> Unit)?, val onDown: (() -> Unit)?,
-    /** A dibujarla; null si no hay foto o ya está dibujada. */
-    val onDraw: (() -> Unit)?, val onClose: () -> Unit
+    /** A dibujar; null si no hay foto o esta ya está dibujada. */
+    val onDraw: (() -> Unit)?, val onClose: () -> Unit,
+    /** Guardar esta y abrir otra: se meten los datos de todas y se dibujan al final. */
+    val onAnother: () -> Unit,
+    /** Cuántas faltan por dibujar en esta foto, con esta. */
+    val undrawn: Int
 )
 
 /** Línea plegada: número, nombre, salida, si está dibujada y su grado. Tocarla la abre. */
@@ -106,8 +110,12 @@ internal fun LineSheet(number: Int, line: BoulderBloqueForm, edits: LineEdits) {
     var more by remember { mutableStateOf(!line.variant.isNullOrBlank() || !line.description.isNullOrBlank()) }
     FloatingSheet(
         stringResource(R.string.pr_line_n, number), edits.onClose, footer = {
-            edits.onDraw?.let { WideButton(stringResource(R.string.pr_draw_it), it, Modifier.fillMaxWidth(), icon = CumbreIcons.Pencil) }
-                ?: WideButton(stringResource(R.string.pr_line_ready), edits.onClose, Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WideButton(stringResource(R.string.pr_another_line), edits.onAnother, Modifier.weight(1f), WideButtonLook.Soft, icon = CumbreIcons.Plus, enabled = !line.isBlank)
+                val draw = if (edits.undrawn > 1) stringResource(R.string.pr_draw_all, edits.undrawn) else stringResource(R.string.pr_draw_it)
+                edits.onDraw?.let { WideButton(draw, it, Modifier.weight(1.2f), icon = CumbreIcons.Pencil) }
+                    ?: WideButton(stringResource(R.string.pr_line_ready), edits.onClose, Modifier.weight(1.2f))
+            }
         }
     ) {
         FieldLabel(stringResource(R.string.pr_grade))

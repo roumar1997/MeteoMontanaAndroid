@@ -24,10 +24,9 @@ final class AccountExitModel: ObservableObject {
     }
 }
 
-/// Ajustes: yo, mi actividad, cómo se comporta la app y la sesión. Gemela de `ProfileSettingsScreen.kt`; el panel de admin
-/// vive solo aquí, en el iPhone.
+/// Ajustes: yo, mi actividad, cómo se comporta la app y la sesión. Gemela de `ProfileSettingsScreen.kt`.
 struct ProfileSettingsView: View {
-    private enum Page: Hashable { case edit, saved, contributions, requests, weather, homeGym, admin }
+    private enum Page: Hashable { case edit, saved, contributions, requests, weather, homeGym }
     private enum Ask: Identifiable { case delete, language, suggest; var id: Self { self } }
 
     @StateObject private var me = ProfileModel()
@@ -46,9 +45,6 @@ struct ProfileSettingsView: View {
     var body: some View {
         FullPage(L("pf_settings"), onClose: { dismiss() }) {
             meCard
-            if me.profile?.isAdmin == true {
-                MenuCard { MenuRow(icon: "shield", label: L("Admin"), detail: me.pendingReview > 0 ? "\(me.pendingReview)" : nil) { page = .admin } }
-            }
             MenuTitle(L("pf_section_activity"))
             MenuCard {
                 MenuRow(icon: "arrow.down.circle", label: L("profile_saved_schools")) { page = .saved }
@@ -83,7 +79,6 @@ struct ProfileSettingsView: View {
         case .requests: FollowRequestsView()
         case .weather: WeekendAlertView()
         case .homeGym: HomeGymPage()
-        case .admin: AdminView()
         }
     }
 

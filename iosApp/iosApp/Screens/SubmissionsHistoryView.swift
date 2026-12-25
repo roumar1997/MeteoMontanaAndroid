@@ -47,20 +47,14 @@ struct SubmissionsHistoryView: View {
                         LazyVStack(spacing: 0) {
                             ForEach(rows) { row in
                                 HistoryRowCard(row: row) { target in Task { await openModify(target) } }
-                                Divider().overlay(Cumbre.rule)
+                                Divider().overlay(Cumbre.rule).padding(.horizontal, 14)
                             }
                         }
+                        .floatingCard().padding(.horizontal, Floating.side).padding(.vertical, 8)
                     }
                 }
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { dismiss() }
-                }
-            }
+            .adminPage(title)
             .task {
                 submissions = (await reporting(L("error_unknown")) { try await getSubs.invoke(status: status) }) ?? []
                 contributions = (await reporting(L("error_unknown")) { try await getContribs.invoke(status: status) }) ?? []

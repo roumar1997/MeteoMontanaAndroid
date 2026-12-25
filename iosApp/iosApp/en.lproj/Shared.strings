@@ -670,7 +670,6 @@
 "fl_none_like_this" = "Nothing like that";
 "fl_not_done" = "Only what I haven't done";
 "fl_not_loaded" = "Not loaded";
-"fl_not_useful" = "Not useful";
 "fl_only_boulders" = "Boulder";
 "fl_only_favorites" = "Favorites only";
 "fl_only_map" = "Show only the map";
@@ -758,7 +757,6 @@
 "fl_today" = "Today";
 "fl_unfavorite" = "Remove from favorites";
 "fl_unnamed" = "Unnamed";
-"fl_useful" = "Useful";
 "fl_video" = "Video";
 "fl_video_author" = "Whose is it (optional)";
 "fl_video_failed" = "It could not be added. Try again.";
@@ -1430,6 +1428,7 @@
 "pr_add_line_short" = "+ Line";
 "pr_add_photo" = "Add another photo";
 "pr_another" = "Another boulder right here";
+"pr_another_line" = "Another line";
 "pr_aspect" = "Which way it faces (if you know)";
 "pr_aspect_photo" = "And photo %1$@:";
 "pr_back" = "Back";
@@ -1448,10 +1447,12 @@
 "pr_discard" = "Discard";
 "pr_done" = "Done";
 "pr_draw" = "Draw lines";
-"pr_draw_help" = "Draw with one finger or tap point by point. Drag a point to move it. Use two fingers to zoom.";
-"pr_draw_help_join" = "Draw with one finger or tap point by point. Near another line, it joins it. Use two fingers to zoom.";
+"pr_draw_all" = "Draw all %1$@";
+"pr_draw_help" = "Drag a point to move it, or drag from the end to continue. Use two fingers to zoom.";
+"pr_draw_help_join" = "Run your finger over another line, or tap it in two places, and they will share that stretch. To continue this one, drag from its end.";
 "pr_draw_it" = "Draw it";
-"pr_draw_now" = "Draw line %1$@ with one finger, from the start to the top. Zoom with two fingers.";
+"pr_draw_next" = "Draw line %1$@";
+"pr_draw_now" = "Draw line %1$@ with one finger or tap point by point, from the start to the top. Zoom with two fingers.";
 "pr_drawn" = "drawn";
 "pr_edit_line" = "Edit the line";
 "pr_edit_stone" = "Edit %1$@";
@@ -1467,7 +1468,7 @@
 "pr_fix_style_note" = "Boulders, routes or both.";
 "pr_go_on" = "Continue";
 "pr_grade" = "Grade (tap two if it’s in between)";
-"pr_join" = "Join to others";
+"pr_join" = "Follow other lines";
 "pr_keep" = "Save";
 "pr_keep_note" = "It stays on this phone, photos included, and you can carry on whenever you like.";
 "pr_keep_title" = "Save it for later?";
@@ -1503,7 +1504,7 @@
 "pr_numbered_ltr" = "Numbered left to right, following the photos.";
 "pr_numbered_rtl" = "Numbered right to left, following the photos.";
 "pr_ok" = "OK";
-"pr_only_this" = "Only this one";
+"pr_only_this" = "Hide the others";
 "pr_parking" = "Parking";
 "pr_parking_example" = "E.g. Cemetery car park";
 "pr_parking_notes_example" = "E.g. room for 5 cars, don’t block the gate";
@@ -1623,7 +1624,7 @@
 "profile_screen_v3_pistas_reactivadas" = "Hints re-enabled — visit each screen to see them";
 "profile_show_hints" = "Show hints again";
 "profile_weather_alert" = "Weather alert";
-"propose_guide_data_body" = "Give the line a name or a grade. You can add more.";
+"propose_guide_data_body" = "Give it a name or a grade. If there are more lines, add them now and draw them all at the end.";
 "propose_guide_data_title" = "Name and grade";
 "propose_guide_draw_body" = "Tap the photo and mark where it goes.";
 "propose_guide_draw_title" = "Draw the line";

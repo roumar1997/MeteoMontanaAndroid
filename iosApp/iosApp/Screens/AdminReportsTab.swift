@@ -210,14 +210,7 @@ struct UserModerationSheet: View {
                     .padding(16)
                 }
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle("Moderación")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Cerrar") { dismiss() }.foregroundStyle(Cumbre.terra)
-                }
-            }
+            .adminPage("Moderación")
         }
         .task { await reload() }
         .confirmationDialog(pending?.title ?? "", isPresented: Binding(get: { pending != nil },

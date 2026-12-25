@@ -55,6 +55,8 @@ final class WeatherModel: ObservableObject {
     @Published private(set) var favorites: [FavoriteSchool] = []
     /// nil = «Tu ubicación».
     @Published private(set) var place: WeatherPlace?
+    /// Sube con cada elección: tocar otra vez el sitio elegido vuelve a llevar el mapa allí.
+    @Published private(set) var picks = 0
     @Published private(set) var me: UserLocation?
     @Published private(set) var forecast: Forecast?
     @Published private(set) var problem: WeatherProblem?
@@ -86,6 +88,7 @@ final class WeatherModel: ObservableObject {
     }
 
     func choose(_ next: WeatherPlace?) {
+        picks += 1
         if next?.id == place?.id && forecast != nil { return }
         place = next
         forecast = seen[next?.id ?? ""]

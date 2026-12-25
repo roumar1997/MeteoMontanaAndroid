@@ -100,7 +100,7 @@ struct AdminEditApproveSheet: View {
                                 .font(.system(size: 13.5, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity).padding(.vertical, 12)
-                                .background(Cumbre.terraFill)
+                                .background(Cumbre.terraFill, in: Capsule())
                         }.buttonStyle(.plain)
                     }
                     Button {
@@ -115,14 +115,7 @@ struct AdminEditApproveSheet: View {
                 }
                 .padding(16)
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle("Editar y aprobar")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Cerrar") { dismiss() }.foregroundStyle(Cumbre.terra)
-                }
-            }
+            .adminPage("Editar y aprobar")
             .onAppear {
                 if blocks.isEmpty {
                     blocks = AdminEditApprove.parseForms(contribution.bloquesJson)

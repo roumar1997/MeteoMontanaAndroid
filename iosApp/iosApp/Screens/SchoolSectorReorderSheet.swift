@@ -52,11 +52,7 @@ struct SchoolSectorReorderSheet: View {
                 }
                 actions
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle("Ordenar piedras")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) {
-                Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundStyle(Cumbre.ink3) } }
+            .adminPage("Ordenar piedras")
         }
         .task { await reload() }
     }

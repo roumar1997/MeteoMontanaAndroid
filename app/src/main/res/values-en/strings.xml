@@ -775,7 +775,7 @@
     <string name="propose_guide_photo_title">A photo is missing</string>
     <string name="propose_guide_photo_body">Take one now or pick it from your gallery.</string>
     <string name="propose_guide_data_title">Name and grade</string>
-    <string name="propose_guide_data_body">Give the line a name or a grade. You can add more.</string>
+    <string name="propose_guide_data_body">Give it a name or a grade. If there are more lines, add them now and draw them all at the end.</string>
     <string name="propose_guide_draw_title">Draw the line</string>
     <string name="propose_guide_draw_body">Tap the photo and mark where it goes.</string>
     <string name="propose_guide_send_title">All set</string>

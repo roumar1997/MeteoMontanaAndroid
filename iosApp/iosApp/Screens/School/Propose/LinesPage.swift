@@ -135,16 +135,25 @@ struct LinesBoard<Strip: View>: View {
         }
     }
 
+    private var help: String {
+        if drawing.hasOthers, drawing.joins { return L("pr_draw_help_join") }
+        return drawing.current.count < 2 ? L("pr_draw_now", number(drawing.selected)) : L("pr_draw_help")
+    }
+
     private var tools: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // Con los datos de todas ya puestos, se dibujan seguidas.
+            if drawing.current.count >= 2, let next = drawing.next { WideButton(L("pr_draw_next", number(next)), icon: "pencil") { drawing.selected = next } }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    tool("pr_join", on: drawing.magnet) { drawing.magnet.toggle() }.accessibilityAddTraits(drawing.magnet ? .isSelected : [])
-                    tool("pr_only_this", on: drawing.onlySelected) { drawing.onlySelected.toggle() }.accessibilityAddTraits(drawing.onlySelected ? .isSelected : [])
+                    if drawing.hasOthers { tool("pr_join", on: drawing.joins) { drawing.joins.toggle() }.accessibilityAddTraits(drawing.joins ? .isSelected : []) }
+                    if face.blocks.count > 1 {
+                        tool("pr_only_this", on: drawing.onlySelected) { drawing.onlySelected.toggle() }.accessibilityAddTraits(drawing.onlySelected ? .isSelected : [])
+                    }
                     tool("pr_clear_line", on: false) { drawing.clear(); keep() }.opacity(drawing.current.isEmpty ? 0.4 : 1).disabled(drawing.current.isEmpty)
                 }
             }
-            Text(drawing.current.count < 2 ? L("pr_draw_now", number(drawing.selected)) : L(drawing.magnet ? "pr_draw_help_join" : "pr_draw_help")).font(.system(size: 13)).foregroundStyle(soft)
+            Text(help).font(.system(size: 13)).foregroundStyle(soft)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(Floating.side)
@@ -174,7 +183,8 @@ private struct DrawingPhoto: View {
             TopoCanvas(image: image, scene: scene(on: geo.size), editable: image != nil,
                        onStrokeStart: { drawing.strokeStart($0, $1) }, onStrokePoint: { drawing.strokePoint($0, $1) },
                        onStrokeEnd: { drawing.strokeEnd(); onChanged() }, onStrokeCancel: { drawing.strokeCancel() },
-                       onTap: { drawing.tap($0, $1); onChanged() }, onZoomChange: { drawing.zoom = $0 })
+                       onTap: { drawing.tap($0, $1); onChanged() }, onZoomChange: { drawing.zoomed($0) })
+                .onChange(of: geo.size, initial: true) { _, size in drawing.sized(size) }
         }
         .aspectRatio(size.width / max(size.height, 1), contentMode: .fit)
         .overlay { if image == nil { ProgressView().tint(.white) } }

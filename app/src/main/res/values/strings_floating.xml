@@ -157,8 +157,6 @@
     <string name="fl_no_comments">Nadie ha comentado todavía.</string>
     <string name="fl_write_comment">Escribe un comentario</string>
     <string name="fl_comment_failed">No se ha podido enviar. Lo que has escrito sigue aquí.</string>
-    <string name="fl_useful">Útil</string>
-    <string name="fl_not_useful">No es útil</string>
     <string name="fl_videos_of">Vídeos de %1$s</string>
     <string name="fl_all_videos">Todos</string>
     <string name="fl_no_videos">Todavía no hay ninguno. Puedes poner el primero.</string>
@@ -361,11 +359,14 @@
     <string name="pr_numbered_ltr">Se numeran de izquierda a derecha, siguiendo las fotos.</string>
     <string name="pr_numbered_rtl">Se numeran de derecha a izquierda, siguiendo las fotos.</string>
     <string name="pr_add_line">Añadir otra línea</string>
-    <string name="pr_join">Unir a otras</string>
-    <string name="pr_only_this">Solo esta</string>
+    <string name="pr_join">Seguir otras líneas</string>
+    <string name="pr_another_line">Otra línea</string>
+    <string name="pr_draw_all">Dibujar las %1$d</string>
+    <string name="pr_draw_next">Dibujar la %1$d</string>
+    <string name="pr_only_this">Ocultar las demás</string>
     <string name="pr_clear_line">Borrar línea</string>
-    <string name="pr_draw_help_join">Dibuja con un dedo o toca punto a punto. Al pasar cerca de otra línea se une a ella. Con dos dedos, amplías.</string>
-    <string name="pr_draw_help">Dibuja con un dedo o toca punto a punto. Arrastra un punto para moverlo. Con dos dedos, amplías.</string>
+    <string name="pr_draw_help_join">Pasa el dedo por encima de otra línea, o tócala en dos sitios, y compartirán ese tramo. Para seguir esta, arrastra desde su final.</string>
+    <string name="pr_draw_help">Arrastra un punto para moverlo, o desde el final para seguirla. Con dos dedos, amplías.</string>
     <string name="pr_shape">En el mapa es…</string>
     <string name="pr_shape_stone">Una piedra</string>
     <string name="pr_shape_wall">Un muro</string>
@@ -572,7 +573,7 @@
     <string name="pr_the_lines">Las líneas</string>
     <string name="pr_review">Repasar</string>
     <string name="pr_add_line_short">+ Línea</string>
-    <string name="pr_draw_now">Dibuja la %1$d con un dedo, desde la salida hasta arriba. Con dos dedos, amplías.</string>
+    <string name="pr_draw_now">Dibuja la %1$d con un dedo o toca punto a punto, desde la salida hasta arriba. Con dos dedos, amplías.</string>
     <string name="pr_sector_guessed">Puesto por lo que hay cerca. Cámbialo si no es ese.</string>
     <string name="pr_pick_school">Es algo de la escuela</string>
     <string name="pr_pin">El sitio elegido</string>

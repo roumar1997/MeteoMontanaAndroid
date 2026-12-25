@@ -20,9 +20,12 @@ struct RadarScreen<Header: View>: View {
     @State private var top: CGFloat = 0
     @State private var card: CGFloat = 0
 
+    @Environment(\.tabBarInset) private var tabBar
+
     var body: some View {
         GeometryReader { geo in
-            let safeTop = geo.safeAreaInsets.top, bottom = geo.safeAreaInsets.bottom
+            let safeTop = geo.safeAreaInsets.top, bottom = max(tabBar, geo.safeAreaInsets.bottom)
+            let covered = bottom - geo.safeAreaInsets.bottom
             ZStack(alignment: .top) {
                 radarMap(PinMapPadding(top: safeTop + top, bottom: bottom + card, sides: 6)).ignoresSafeArea()
                 StatusBarShade(height: safeTop).ignoresSafeArea()
@@ -39,7 +42,7 @@ struct RadarScreen<Header: View>: View {
                     RadarPlayer(vm: vm, expanded: $expanded)
                 }
                 .onHeight { card = $0 + Floating.gap }
-                .padding(.horizontal, Floating.side).padding(.bottom, Floating.gap)
+                .padding(.horizontal, Floating.side).padding(.bottom, Floating.gap + covered)
                 .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }

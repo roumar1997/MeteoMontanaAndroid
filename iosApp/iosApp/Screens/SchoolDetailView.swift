@@ -26,7 +26,7 @@ struct SchoolDetailView: View {
     @State private var visited: Set<SchoolTab> = []
     @State var sheet: SchoolSheet?
     @State var stage: TodayStage = .hours
-    @State private var windOn = false
+    @State private var windOn = true
     @State var user: CLLocationCoordinate2D?
     /// Lo que trae el enlace, hasta que lleguen las piedras.
     @State private var pendingVia: String?

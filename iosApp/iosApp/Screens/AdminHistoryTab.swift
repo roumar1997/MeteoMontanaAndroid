@@ -256,11 +256,8 @@ struct ChangeDetailSheet: View {
                 }
                 .padding(20)
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationBarTitleDisplayMode(.inline)
+            .adminPage(L("Cambio"))
             .task { block = try? await AppDependencies.shared.container.getBlock.invoke(blockId: change.blockId ?? change.entityId) }
-            .toolbar { ToolbarItem(placement: .topBarLeading) {
-                Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundStyle(Cumbre.terra) } }
             .confirmationDialog(L("¿Dejarla como estaba antes de este cambio?"), isPresented: $confirm, titleVisibility: .visible) {
                 Button(L("Restaurar")) { Task { await restore() } }
             }
@@ -320,7 +317,7 @@ struct AdminContributorsTab: View {
         .sheet(item: Binding(get: { historyOf.map { Who(c: $0) } }, set: { historyOf = $0?.c })) { w in
             NavigationStack {
                 AdminHistoryTab(actorUid: w.c.uid)
-                    .navigationTitle(w.c.name ?? w.c.uid).navigationBarTitleDisplayMode(.inline)
+                    .adminPage(w.c.name ?? w.c.uid)
             }
         }
     }

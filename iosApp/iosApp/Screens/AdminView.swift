@@ -145,14 +145,10 @@ struct AdminView: View {
 
     var body: some View {
         AdminHome(vm: vm, openTab: { tab = $0 })
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle("Admin")
-            .navigationBarTitleDisplayMode(.inline)
+            .adminPage("Admin")
             .navigationDestination(item: $tab) { t in
-                section(t)
-                    .background(Cumbre.bg.ignoresSafeArea())
-                    .navigationTitle(t.title)
-                    .navigationBarTitleDisplayMode(.inline)
+                section(t).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .adminPage(t.title)
                     .task {
                         if t == .stats, vm.stats == nil { await vm.loadStats() }
                         if t == .actividad, vm.logs.isEmpty { await vm.loadLogs() }
@@ -223,8 +219,7 @@ struct AdminView: View {
                                                 Text(f.rawValue.sentenceCased).font(.system(size: 12.5, weight: .semibold))
                                                     .foregroundStyle(on ? .white : Cumbre.ink2)
                                                     .padding(.horizontal, 12).padding(.vertical, 7)
-                                                    .background(on ? Cumbre.terraFill : Cumbre.paper, in: Capsule())
-                                                    .overlay(Capsule().stroke(on ? Color.clear : Cumbre.rule, lineWidth: 1))
+                                                    .background(on ? Cumbre.terraFill : Cumbre.cardBg, in: Capsule())
                                             }.buttonStyle(.plain)
                                         }
                                     }.padding(.horizontal, 16).padding(.vertical, 8)
@@ -267,9 +262,7 @@ extension View {
     /// Una propuesta como tarjeta redondeada con aire alrededor (en vez de filas pegadas con una línea).
     func proposalCard() -> some View {
         self
-            .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .padding(.horizontal, 12).padding(.vertical, 6)
+            .clipShape(RoundedRectangle(cornerRadius: Floating.cardRadius, style: .continuous)).floatingCard()
+            .padding(.horizontal, Floating.side).padding(.vertical, 5)
     }
 }

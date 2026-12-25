@@ -60,7 +60,6 @@ struct SchoolListView: View {
                     SchoolDetailView(school: target.school, openVia: target.via)
                         // Dentro de una escuela, «¿qué sector tiene más sombra?» ya sabe de cuál hablas.
                         .onAppear { assistant.contextSchoolId = target.school.id }
-                        .onDisappear { assistant.contextSchoolId = nil }
                 }
                 .navigationDestination(isPresented: $showsProposals) { MyProposalsView() }
                 .navigationDestination(item: $gymTarget) { target in
@@ -87,9 +86,11 @@ struct SchoolListView: View {
             // Al volver de aceptar el permiso, la ubicación se pide sin tener que reabrir la app.
             if phase == .active { Task { await vm.refreshLocationIfNeeded() } }
         }
+        // No al desaparecer: abrir una de sus piedras también la quita de la vista.
+        .onChange(of: navTarget) { _, now in if now == nil { assistant.contextSchoolId = nil } }
         .onChange(of: rowsKey) { _, _ in tray.resetRows() }
         .onTabReselect(.schools) {
-            if navTarget != nil || gymTarget != nil { navTarget = nil; gymTarget = nil } else { tray.scrollToTop() }
+            if navTarget != nil || gymTarget != nil || showsProposals { navTarget = nil; gymTarget = nil; showsProposals = false } else { tray.scrollToTop() }
         }
     }
 

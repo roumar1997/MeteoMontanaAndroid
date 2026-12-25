@@ -38,11 +38,7 @@ struct LineCommentsSheet: View {
                 (Text(c.author).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink)
                     + Text("  " + (c.createdAt.map(feedRelativeTime) ?? "")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2))
                 Text(c.text).font(.system(size: 14.5)).foregroundStyle(Cumbre.ink).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 0) {
-                    vote("▲", L("fl_useful"), Int(c.upvotesCount), on: c.myVote == 1) { Task { await store.vote(commentId: c.id, value: 1) } }
-                    vote("▼", L("fl_not_useful"), Int(c.downvotesCount), on: c.myVote == -1) { Task { await store.vote(commentId: c.id, value: -1) } }
-                }
-                .offset(x: -8)
+                like(c)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button { if mine { deleting = c } else { reporting = c } } label: {
@@ -53,12 +49,18 @@ struct LineCommentsSheet: View {
         .padding(.vertical, 8)
     }
 
-    private func vote(_ arrow: String, _ label: String, _ count: Int, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text("\(arrow) \(count)").font(.system(size: 12.5, weight: on ? .bold : .medium)).foregroundStyle(on ? Cumbre.terra : Cumbre.ink2)
-                .padding(.horizontal, 10).padding(.vertical, 8).contentShape(Rectangle())
+    /// El mismo corazón que en los comentarios del feed.
+    private func like(_ c: LineComment) -> some View {
+        let on = c.myVote == 1
+        return Button { Task { await store.vote(commentId: c.id, value: 1) } } label: {
+            HStack(spacing: 4) {
+                Image(systemName: on ? "heart.fill" : "heart").font(.system(size: 14))
+                if c.upvotesCount > 0 { Text("\(c.upvotesCount)") }
+            }
+            .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(on ? Cumbre.terra : Cumbre.ink2)
+            .padding(.horizontal, 8).frame(minHeight: 36).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityLabel(label).accessibilityValue("\(count)")
+        .buttonStyle(.plain).offset(x: -8).accessibilityLabel(L("feed_comment_like")).accessibilityValue("\(c.upvotesCount)")
     }
 
     private var field: some View {

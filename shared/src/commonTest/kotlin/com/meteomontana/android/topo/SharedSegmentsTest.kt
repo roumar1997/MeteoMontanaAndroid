@@ -3,7 +3,6 @@ package com.meteomontana.android.topo
 import com.meteomontana.android.domain.model.DrawOp
 import com.meteomontana.android.domain.util.TopoLineData
 import com.meteomontana.android.domain.util.fanOffsets
-import com.meteomontana.android.domain.util.magnetizeStroke
 import com.meteomontana.android.domain.util.renderTopo
 import com.meteomontana.android.domain.util.sharedSegmentKeys
 import com.meteomontana.android.domain.util.simplifyStroke
@@ -11,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.Test
 
-/** Tramos compartidos entre vías: imán del editor + detección + pintado. */
+/** Tramos compartidos entre vías: detección + pintado. */
 class SharedSegmentsTest {
 
     private val w = 400f
@@ -19,33 +18,6 @@ class SharedSegmentsTest {
 
     // Vía existente: diagonal con 4 vértices.
     private val existing = listOf(0.10f to 0.90f, 0.20f to 0.70f, 0.30f to 0.50f, 0.40f to 0.30f)
-
-    @Test fun `magnetize sustituye puntos cercanos por los vertices exactos`() {
-        // Trazo que pasa MUY cerca de los dos primeros vértices y luego se aleja.
-        val drawn = listOf(0.101f to 0.899f, 0.201f to 0.701f, 0.80f to 0.20f)
-        val out = magnetizeStroke(drawn, listOf(existing))
-        assertEquals(existing[0], out[0])
-        assertEquals(existing[1], out[1])
-        assertEquals(0.80f to 0.20f, out[2])
-    }
-
-    @Test fun `magnetize inserta vertices intermedios si el dedo va rapido`() {
-        // El dedo solo toca el vértice 0 y el 3 → deben insertarse el 1 y el 2.
-        val drawn = listOf(0.101f to 0.899f, 0.401f to 0.301f, 0.80f to 0.20f)
-        val out = magnetizeStroke(drawn, listOf(existing))
-        assertEquals(listOf(existing[0], existing[1], existing[2], existing[3], 0.80f to 0.20f), out)
-    }
-
-    @Test fun `magnetize respeta el sentido inverso del trazo`() {
-        val drawn = listOf(0.401f to 0.301f, 0.101f to 0.899f)
-        val out = magnetizeStroke(drawn, listOf(existing))
-        assertEquals(listOf(existing[3], existing[2], existing[1], existing[0]), out)
-    }
-
-    @Test fun `magnetize no toca trazos lejos de cualquier via`() {
-        val drawn = listOf(0.80f to 0.80f, 0.90f to 0.60f)
-        assertEquals(drawn, magnetizeStroke(drawn, listOf(existing)))
-    }
 
     @Test fun `segmentos identicos en dos vias se detectan como compartidos`() {
         val a = TopoLineData("A", "6a", null, existing)
@@ -85,28 +57,6 @@ class SharedSegmentsTest {
             assertTrue(it.dashed, "Ninguna línea debe ser maciza")
             assertEquals(12f to 9f, it.dashPattern)
         }
-    }
-
-    @Test fun `magnetize v3 cae DONDE APUNTAS si el vertice queda lejos`() {
-        // Cambio de regla del 2026-08-07, con capturas de Rodrigo delante: antes
-        // el toque en mitad de un tramo largo se iba al vértice más cercano, que
-        // en un muro dibujado con 3 puntos puede estar a medio muro. Ahora se
-        // pega a la PROYECCIÓN sobre el tramo, o sea donde apuntaste. Se pierde
-        // el vértice compartido exacto (y con él la franja en ese punto), pero
-        // la línea cae donde el usuario dijo, que es lo que importa.
-        val longLine = listOf(0.10f to 0.50f, 0.90f to 0.50f)
-        val drawn = listOf(0.35f to 0.51f)   // a 0.01 del tramo, lejos de vértices
-        val out = magnetizeStroke(drawn, listOf(longLine))
-        assertEquals(listOf(0.35f to 0.50f), out)
-    }
-
-    @Test fun `magnetize v3 sigue clavando el vertice si lo tienes debajo`() {
-        // Lo que NO cambia: con el vértice casi debajo del dedo se comparte
-        // EXACTO, que es lo que hace posible la franja de dos colores.
-        val longLine = listOf(0.10f to 0.50f, 0.90f to 0.50f)
-        val drawn = listOf(0.105f to 0.505f)
-        val out = magnetizeStroke(drawn, listOf(longLine))
-        assertEquals(listOf(0.10f to 0.50f), out)
     }
 
     @Test fun `simplify quita el temblor pero respeta las esquinas`() {

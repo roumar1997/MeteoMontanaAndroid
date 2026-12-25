@@ -58,19 +58,19 @@ fun gradeArgb(grade: String?): Triple<Long, Boolean, Boolean> {
 }
 
 // ─── Tramos compartidos entre vías ───────────────────────────────────────────
-// Cuando dos vías comparten camino (el editor "imanta" el trazo a la vía
+// Cuando dos vías comparten camino (el editor une el trazo a la vía
 // existente y COPIA sus puntos), el tramo común se pinta a FRANJAS alternas
 // con los colores de las vías que lo comparten (cada vía pinta su color a
 // guiones con fase distinta → se intercalan solos). La detección es por
 // IGUALDAD de segmentos (mismos dos vértices, en cualquier orden): como el
-// imán copia los puntos exactos, no hay que "adivinar" cercanías al pintar.
+// editor copia los puntos exactos (TopoJoin), no hay que "adivinar" cercanías al pintar.
 
 /** Largo de cada franja del tramo compartido, en px del canvas. */
 const val SHARED_STRIPE_PX = 22f
 
 private fun pointKey(p: Pair<Float, Float>): String {
     // Redondeo a 4 decimales en coords normalizadas 0..1: robusto frente al
-    // viaje JSON de los floats; el imán copia los valores exactos.
+    // viaje JSON de los floats; al unir se copian los valores exactos.
     fun r(v: Float) = kotlin.math.round(v * 10000f).toInt()
     return "${r(p.first)},${r(p.second)}"
 }
@@ -215,118 +215,6 @@ fun fanOffsets(anchors: List<Pair<Float, Float>?>, spacingPx: Float): List<Float
     return out
 }
 
-/**
- * IMÁN del editor: ajusta un trazo recién dibujado a las vías ya existentes.
- * Cada punto del trazo que caiga a menos de [threshold] (coords normalizadas)
- * de un VÉRTICE de otra vía se sustituye por ese vértice exacto; y entre dos
- * puntos consecutivos imantados a la MISMA vía se insertan sus vértices
- * intermedios (el dedo va más rápido que los vértices). Resultado: el tramo
- * común queda con LOS MISMOS puntos que la otra vía → `sharedSegmentKeys` lo
- * detecta con exactitud. Los puntos lejos de cualquier vía no se tocan.
- */
-fun magnetizeStroke(
-    drawn: List<Pair<Float, Float>>,
-    others: List<List<Pair<Float, Float>>>,
-    threshold: Float = 0.04f
-): List<Pair<Float, Float>> {
-    if (drawn.isEmpty() || others.isEmpty()) return drawn
-    // (vía, vértice) al que imantarse: el punto se compara contra CUALQUIER
-    // TRAMO de las otras vías (no solo sus vértices — antes era casi imposible
-    // acertar con el dedo) y, si cae bajo el umbral, se pega al vértice más
-    // cercano de ese tramo. Así el tramo común sigue siendo EXACTO.
-    // Punto exacto al que pegarse cuando el vertice queda lejos: la proyeccion
-    // sobre el tramo. Sin esto, tocar a mitad de una via larga te llevaba a su
-    // vertice mas cercano, que puede estar a medio muro de distancia (feedback
-    // de Rodrigo con capturas: apuntaba al medio y acababa en la union de
-    // abajo). Ahi se pierde el tramo compartido exacto, pero la linea cae donde
-    // el usuario dijo, que es lo que importa.
-    fun proyeccion(p: Pair<Float, Float>): Pair<Float, Float>? {
-        var mejor: Pair<Float, Float>? = null
-        var mejorD = threshold * threshold
-        others.forEach { pts ->
-            for (si in 0 until pts.size - 1) {
-                val a = pts[si]; val b = pts[si + 1]
-                val abx = b.first - a.first; val aby = b.second - a.second
-                val len2 = abx * abx + aby * aby
-                val t = if (len2 < 1e-12f) 0f else
-                    (((p.first - a.first) * abx + (p.second - a.second) * aby) / len2)
-                        .coerceIn(0f, 1f)
-                val qx = a.first + t * abx; val qy = a.second + t * aby
-                val dx = p.first - qx; val dy = p.second - qy
-                val d = dx * dx + dy * dy
-                if (d < mejorD) { mejorD = d; mejor = qx to qy }
-            }
-        }
-        return mejor
-    }
-
-    fun snap(p: Pair<Float, Float>): Pair<Int, Int>? {
-        var best: Pair<Int, Int>? = null
-        var bestD = threshold * threshold
-        others.forEachIndexed { li, pts ->
-            for (si in 0 until pts.size - 1) {
-                val a = pts[si]; val b = pts[si + 1]
-                // Distancia punto→segmento (proyección acotada 0..1).
-                val abx = b.first - a.first; val aby = b.second - a.second
-                val len2 = abx * abx + aby * aby
-                val t = if (len2 < 1e-12f) 0f else
-                    (((p.first - a.first) * abx + (p.second - a.second) * aby) / len2)
-                        .coerceIn(0f, 1f)
-                val qx = a.first + t * abx; val qy = a.second + t * aby
-                val dx = p.first - qx; val dy = p.second - qy
-                val d = dx * dx + dy * dy
-                if (d < bestD) {
-                    bestD = d
-                    // Vértice más cercano del tramo (para compartir EXACTO).
-                    best = li to (if (t < 0.5f) si else si + 1)
-                }
-            }
-            // Vías de un solo punto: comparar contra ese vértice suelto.
-            if (pts.size == 1) {
-                val dx = p.first - pts[0].first; val dy = p.second - pts[0].second
-                val d = dx * dx + dy * dy
-                if (d < bestD) { bestD = d; best = li to 0 }
-            }
-        }
-        return best
-    }
-
-    data class Node(val point: Pair<Float, Float>, val snapped: Pair<Int, Int>?)
-    // Radio para pegarse a un VERTICE. Es mas estrecho que el del iman: el
-    // vertice solo gana si lo tienes casi debajo. Si estas cerca de la via pero
-    // lejos de sus vertices, el trazo cae en la PROYECCION, o sea donde
-    // apuntaste. Antes siempre ganaba el vertice y te llevaba a otro sitio.
-    val radioVertice = threshold * 0.45f
-    val nodes = drawn.map { p ->
-        val s = snap(p)
-        if (s != null) {
-            val v = others[s.first][s.second]
-            val dx = p.first - v.first; val dy = p.second - v.second
-            val cerca = dx * dx + dy * dy <= radioVertice * radioVertice
-            if (cerca) Node(v, s) else Node(proyeccion(p) ?: p, null)
-        } else Node(p, null)
-    }
-
-    val out = mutableListOf<Pair<Float, Float>>()
-    nodes.forEachIndexed { i, n ->
-        if (i > 0) {
-            val prev = nodes[i - 1]
-            // Dos puntos seguidos imantados a la MISMA vía: insertar los
-            // vértices intermedios de esa vía (en el sentido del trazo).
-            val a = prev.snapped; val b = n.snapped
-            if (a != null && b != null && a.first == b.first && kotlin.math.abs(b.second - a.second) > 1) {
-                val pts = others[a.first]
-                val range = if (b.second > a.second) (a.second + 1) until b.second
-                else (a.second - 1) downTo (b.second + 1)
-                for (vi in range) out.add(pts[vi])
-            }
-        }
-        out.add(n.point)
-    }
-    // Sin puntos duplicados consecutivos (el imán puede colapsar varios en uno).
-    return out.filterIndexed { i, p -> i == 0 || p != out[i - 1] }
-}
-
 /** Etiqueta corta (tres letras: más no caben en la bolita) de la marca de salida dibujada sobre la foto, o null si el tipo no se reconoce. */
 fun startBadgeLabel(startType: String?, english: Boolean = false): String? = when (startType?.uppercase()) {
     "PIE", "STAND"  -> if (english) "STD" else "PIE"
@@ -400,6 +288,7 @@ fun renderTopo(
     // (si no, los guiones se rellenan entre pasadas y la línea sale continua).
     @Suppress("NAME_SHADOWING")
     val lines = lines.map { it.copy(points = fromTopToStart(dropRetrace(it.points), it.startType)) }
+        .let { clean -> clean.zip(withSharedVertices(clean.map { it.points })) { line, points -> line.copy(points = points) } }
     // Tramos compartidos: segmento → vías que lo comparten (franjas alternas).
     val shared = sharedSegmentLines(lines)
     // Abanico de badges: cuando varios inicios/finales coinciden en el mismo

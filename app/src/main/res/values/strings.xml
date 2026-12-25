@@ -834,7 +834,7 @@
     <string name="propose_guide_photo_title">Falta la foto</string>
     <string name="propose_guide_photo_body">Hazla ahora o elígela de la galería.</string>
     <string name="propose_guide_data_title">Nombre y grado</string>
-    <string name="propose_guide_data_body">Ponle nombre o grado a la línea. Puedes añadir más.</string>
+    <string name="propose_guide_data_body">Ponle nombre o grado. Si hay más líneas, añádelas y dibújalas todas al final.</string>
     <string name="propose_guide_draw_title">Dibuja la línea</string>
     <string name="propose_guide_draw_body">Pulsa la foto y marca por dónde va.</string>
     <string name="propose_guide_send_title">Todo listo</string>

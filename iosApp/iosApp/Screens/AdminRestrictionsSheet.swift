@@ -22,7 +22,7 @@ struct AdminRestrictionsSheet: View {
                     Button { editing = RestrictionEditTarget(restriction: nil) } label: {
                         Text(L("+ Nueva restricción")).font(.system(size: 14.5, weight: .semibold))
                             .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(Cumbre.terraFill)
+                            .background(Cumbre.terraFill, in: Capsule())
                     }
                     .buttonStyle(.plain).padding(.horizontal, 16).padding(.bottom, 12)
                     if loading {
@@ -46,7 +46,7 @@ struct AdminRestrictionsSheet: View {
                                     Text(activeLabel(r)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                                 }
                                 Spacer()
-                                Text("▸").foregroundStyle(Cumbre.terra)
+                                Image(systemName: "chevron.right").font(.system(size: 13)).foregroundStyle(Cumbre.ink3)
                             }
                             .padding(.horizontal, 16).padding(.vertical, 12).contentShape(Rectangle())
                         }
@@ -54,11 +54,7 @@ struct AdminRestrictionsSheet: View {
                     }
                 }
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle(L("Restricciones · %@", school.name))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) {
-                Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundStyle(Cumbre.terra) } }
+            .adminPage(L("Restricciones · %@", school.name))
         }
         .task { await reload() }
         .sheet(item: $editing) { t in
@@ -178,17 +174,8 @@ struct RestrictionEditSheet: View {
                     }
                 }
             }
-            .navigationTitle(original == nil ? L("Nueva restricción") : L("Editar restricción"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(NSLocalizedString("common_cancel", comment: "")) { onDone() }.foregroundStyle(Cumbre.terra)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(L("Guardar")) { Task { await save() } }
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.terra).disabled(saving || !isValid)
-                }
-            }
+            .scrollContentBackground(.hidden)
+            .adminPage(original == nil ? L("Nueva restricción") : L("Editar restricción"), action: L("Guardar"), enabled: !saving && isValid) { Task { await save() } }
             .confirmationDialog(L("¿Eliminar esta restricción?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(L("Eliminar"), role: .destructive) { Task { await delete() } }
             }

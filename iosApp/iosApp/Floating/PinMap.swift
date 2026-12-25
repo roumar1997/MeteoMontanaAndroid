@@ -54,21 +54,24 @@ final class PinMapState: ObservableObject {
     fileprivate var fittedKey: String?
     fileprivate weak var map: MLNMapView?
     fileprivate var padding = PinMapPadding()
+    /// Lo encuadrado, mientras nadie mueva el mapa con el dedo: si cambia la parte libre, se encuadra otra vez.
+    fileprivate var holding: GeoFrame?
 
     var center: CLLocationCoordinate2D? { map?.centerCoordinate }
 
     /// Lleva el punto al centro de la parte libre, sin alejar.
     func flyTo(lat: Double, lon: Double, minZoom: Double = 0) {
         guard let map else { return }
+        holding = nil
         let zoom = max(map.zoomLevel, minZoom)
         let at = CLLocationCoordinate2D(latitude: lat, longitude: lon)
         map.setCenter(MapLibreView.shifted(at, byPoints: (padding.top - padding.bottom) / 2, atZoom: zoom), zoomLevel: zoom, animated: true)
     }
 
-    func zoomIn(at: CLLocationCoordinate2D, by: Double = 2) { map?.setCenter(at, zoomLevel: (map?.zoomLevel ?? 0) + by, animated: true) }
+    func zoomIn(at: CLLocationCoordinate2D, by: Double = 2) { holding = nil; map?.setCenter(at, zoomLevel: (map?.zoomLevel ?? 0) + by, animated: true) }
 
     /// Los botones + y −: acerca o aleja sin mover el centro.
-    func zoomBy(_ delta: Double) { if let map { map.setZoomLevel(map.zoomLevel + delta, animated: true) } }
+    func zoomBy(_ delta: Double) { holding = nil; if let map { map.setZoomLevel(map.zoomLevel + delta, animated: true) } }
 
     /// A qué zoom quedaría encuadrado `frame` en la parte libre; nil si el mapa aún no tiene tamaño.
     func zoomFor(_ frame: GeoFrame) -> Double? {
@@ -84,10 +87,13 @@ final class PinMapState: ObservableObject {
     @discardableResult
     func fit(_ frame: GeoFrame, animated: Bool = true) -> Bool {
         guard let map, map.bounds.height > padding.top + padding.bottom + 40, map.bounds.width > 80 else { return false }
-        let bounds = MLNCoordinateBounds(
-            sw: CLLocationCoordinate2D(latitude: frame.south, longitude: frame.west),
-            ne: CLLocationCoordinate2D(latitude: frame.north, longitude: frame.east))
-        map.setVisibleCoordinateBounds(bounds, edgePadding: padding.edges, animated: animated, completionHandler: nil)
+        // La cámara se calcula aquí: `setVisibleCoordinateBounds` no hace nada si solo ha cambiado lo que tapan los bordes.
+        let room = MapFrameRoom(width: map.bounds.width, height: map.bounds.height, top: padding.edges.top, bottom: padding.edges.bottom, side: padding.sides)
+        let bounds = GeoBounds(south: frame.south, west: frame.west, north: frame.north, east: frame.east)
+        if let camera = MapGeometry.shared.cameraToFit(bounds: bounds, room: room) {
+            map.setCenter(.init(latitude: camera.center.lat, longitude: camera.center.lon), zoomLevel: camera.zoom, animated: animated)
+        } else { flyTo(lat: frame.south, lon: frame.west, minZoom: 9) }
+        holding = frame
         return true
     }
 }
@@ -220,6 +226,8 @@ final class PinMapCoordinator: NSObject, MLNMapViewDelegate {
         let old = state.padding
         guard old != padding else { return }
         state.padding = padding
+        // Encuadrado y sin tocar: se encuadra de nuevo. Desplazar cortaría a medias el viaje hacia el sitio recién elegido.
+        if let frame = state.holding, state.fit(frame) { return }
         // La parte libre cambia (pantalla completa, días desplegados): lo que estaba centrado sigue centrado.
         let shift = ((padding.top - old.top) - (padding.bottom - old.bottom)) / 2
         guard let map, state.fittedKey != nil, abs(shift) > 1 else { return }
@@ -330,6 +338,10 @@ final class PinMapCoordinator: NSObject, MLNMapViewDelegate {
     func mapView(_ mapView: MLNMapView, didFailToLoadImage imageName: String) -> UIImage? { imageName.isEmpty ? nil : paint(imageName) }
 
     // MARK: Cámara y toques
+
+    func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+        if !reason.isDisjoint(with: [.gesturePan, .gesturePinch, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom]) { state.holding = nil }
+    }
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
         state.savedCenter = mapView.centerCoordinate

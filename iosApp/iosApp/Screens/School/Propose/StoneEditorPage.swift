@@ -32,10 +32,14 @@ struct StoneEditorPage: View {
         }
         // Sobre negro, la hora del móvil no se leería en modo claro.
         .statusBarHidden(editor.drawing)
-        .sheet(item: Binding(get: { editor.openLine.map(LineRef.init) }, set: { if $0 == nil { editor.closeLine() } })) { ref in
-            StoneLineSheet(editor: editor, id: ref.id) { gone in
-                // La hoja de la línea tiene que cerrarse antes de preguntar.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { deleting = gone }
+        // Una sola hoja aunque cambie la línea: al añadir otra se queda abierta, ya con la nueva.
+        .sheet(isPresented: Binding(get: { editor.openLine != nil }, set: { if !$0 { editor.closeLine() } })) {
+            if let id = editor.openLine {
+                StoneLineSheet(editor: editor, id: id) { gone in
+                    // La hoja de la línea tiene que cerrarse antes de preguntar.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { deleting = gone }
+                }
+                .id(id)
             }
         }
         .sheet(item: $deleting) { line in
@@ -112,9 +116,6 @@ struct StoneEditorPage: View {
         }
     }
 }
-
-/// `UUID` no es `Identifiable`.
-private struct LineRef: Identifiable { let id: UUID }
 
 /// Editar una piedra que ya existe: corregir sus líneas, añadir más y poner o cambiar fotos. `line` = por cuál se abre.
 struct EditStonePage: View {

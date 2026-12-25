@@ -189,8 +189,8 @@ internal fun OpenLineSheet(editor: StoneFacesEditor, focus: EditorFocus) {
         onDelete = { focus.line = null; if (line.isBlank) update { it.removeAt(i) } else deleting = line },
         onUp = if (i > 0) ({ update { it.add(i - 1, it.removeAt(i)) } }) else null,
         onDown = if (i < current.lines.lastIndex) ({ update { it.add(i + 1, it.removeAt(i)) } }) else null,
-        onDraw = if (current.photo != null && line.linePath.size < 2) ({ focus.draw(line.id) }) else null,
-        onClose = { focus.closeLine(editor) }
+        onDraw = if (current.photo != null && line.linePath.size < 2) ({ focus.draw(current.lines.first { it.linePath.size < 2 }.id) }) else null,
+        onClose = { focus.closeLine(editor) }, onAnother = { focus.addLine(editor) }, undrawn = current.lines.count { it.linePath.size < 2 }
     ))
     deleting?.let { gone ->
         ConfirmSheet(

@@ -81,14 +81,8 @@ struct GymAdminEditSheet: View {
                 }
                 if let error { Section { Text(error).foregroundStyle(Cumbre.bad) } }
             }
-            .navigationTitle(gym.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(busy ? "Guardando…" : "Guardar") { save() }.disabled(busy)
-                }
-            }
+            .scrollContentBackground(.hidden)
+            .adminPage(gym.name, action: busy ? "Guardando…" : "Guardar", enabled: !busy) { save() }
         }
     }
 

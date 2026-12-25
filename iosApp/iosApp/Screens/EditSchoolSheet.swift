@@ -40,15 +40,11 @@ struct EditSchoolSheet: View {
                     Button { Task { await save() } } label: {
                         HStack { if busy { ProgressView().tint(.white) }
                             Text("Guardar cambios").font(.system(size: 14.5, weight: .semibold)) }
-                        .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Cumbre.terraFill)
+                        .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Cumbre.terraFill, in: Capsule())
                     }.buttonStyle(.plain).disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }.padding(16)
             }
-            .background(Cumbre.bg.ignoresSafeArea())
-            .navigationTitle(school.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) {
-                Button(NSLocalizedString("common_close", comment: "")) { dismiss() }.foregroundStyle(Cumbre.ink3) } }
+            .adminPage(school.name)
         }
     }
 

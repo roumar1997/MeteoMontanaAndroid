@@ -65,9 +65,7 @@ struct AdminGymsView: View {
             .pickerStyle(.segmented).padding(12)
             if section == .reports { reportsList } else { gymsList }
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .navigationTitle("Rocódromos")
-        .navigationBarTitleDisplayMode(.inline)
+        .adminPage("Rocódromos")
         .task { await vm.load() }
         .task(id: section) { if section == .edit { await vm.loadGyms() } }
         .sheet(item: $editing) { target in

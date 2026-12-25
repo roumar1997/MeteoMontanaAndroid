@@ -161,8 +161,6 @@ struct AdminNoteDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
         }
-        .background(Cumbre.bg.ignoresSafeArea())
-        .navigationTitle("Nota")
-        .navigationBarTitleDisplayMode(.inline)
+        .adminPage("Nota")
     }
 }
