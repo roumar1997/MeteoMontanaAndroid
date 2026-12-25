@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import android.content.Context
 import com.meteomontana.android.domain.port.AuthService
 import com.meteomontana.android.domain.chat.ChatLinks
+import com.meteomontana.android.domain.chat.ChatMutes
 import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.usecase.schools.GetRangeScoresUseCase
 import com.meteomontana.android.domain.usecase.meetups.GetMeetupByConversationUseCase
@@ -19,9 +20,7 @@ import com.meteomontana.android.domain.model.MeetupGearLine
 import com.meteomontana.android.domain.model.MeetupGearStatus
 import com.meteomontana.android.ui.meetups.totalGearSummary
 import com.meteomontana.android.feature.chat.R
-import com.meteomontana.android.push.MutedChatsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,7 +67,7 @@ data class GroupChatUiState(
 @HiltViewModel
 class GroupChatViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    @ApplicationContext private val appContext: Context,
+    private val mutes: ChatMutes,
     private val chatService: ChatService,
     private val authService: AuthService,
     private val chatPeople: ChatPeople,
@@ -84,7 +83,7 @@ class GroupChatViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(
         GroupChatUiState(convId = convId, myUid = me,
-            muted = MutedChatsStore.isMuted(appContext, convId))
+            muted = mutes.isMuted(convId))
     )
     val state: StateFlow<GroupChatUiState> = _state.asStateFlow()
 
@@ -182,10 +181,10 @@ class GroupChatViewModel @Inject constructor(
         }
     }
 
-    /** Silenciar / reactivar notificaciones de este grupo (solo en este móvil). */
+    /** Silenciar / reactivar las notificaciones de este grupo. */
     fun toggleMute() {
         val newMuted = !_state.value.muted
-        MutedChatsStore.setMuted(appContext, convId, newMuted)
+        mutes.set(convId, newMuted)
         _state.value = _state.value.copy(muted = newMuted)
     }
 

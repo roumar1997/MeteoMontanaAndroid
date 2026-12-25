@@ -12,4 +12,6 @@ class SharedPrefsKeyValueStore(context: Context, name: String = "cumbre_kv") : K
     override fun putString(key: String, value: String) {
         prefs.edit().putString(key, value).apply()
     }
+
+    override fun getStringSet(key: String): Set<String> = prefs.getStringSet(key, null)?.toSet().orEmpty()
 }

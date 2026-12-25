@@ -1,10 +1,10 @@
 package com.meteomontana.android.ui.screens.chat
 
 import com.meteomontana.android.domain.chat.ChatMessages
-import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.meteomontana.android.domain.chat.ChatMutes
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.SchoolScore
@@ -14,9 +14,7 @@ import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.port.SchoolChatService
 import com.meteomontana.android.domain.usecase.schools.GetSchoolByIdUseCase
 import com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase
-import com.meteomontana.android.push.MutedChatsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +40,7 @@ data class PlaceChatUiState(
 @HiltViewModel
 class PlaceChatViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    @ApplicationContext private val context: Context,
+    private val mutes: ChatMutes,
     private val chat: SchoolChatService,
     private val people: ChatPeople,
     private val log: PlaceChatLog,
@@ -56,7 +54,7 @@ class PlaceChatViewModel @Inject constructor(
     private val _state = MutableStateFlow(
         PlaceChatUiState(
             place, savedStateHandle.get<String>("name").orEmpty(),
-            ConversationUi(auth.currentUid().orEmpty(), maxLength = SchoolChatService.MAX_TEXT), MutedChatsStore.isMuted(context, place.chatId)
+            ConversationUi(auth.currentUid().orEmpty(), maxLength = SchoolChatService.MAX_TEXT), mutes.isMuted(place.chatId)
         )
     )
     val state: StateFlow<PlaceChatUiState> = _state.asStateFlow()
@@ -94,7 +92,7 @@ class PlaceChatViewModel @Inject constructor(
 
     fun toggleMute() {
         val muted = !_state.value.muted
-        MutedChatsStore.setMuted(context, place.chatId, muted)
+        mutes.set(place.chatId, muted)
         _state.update { it.copy(muted = muted) }
     }
 

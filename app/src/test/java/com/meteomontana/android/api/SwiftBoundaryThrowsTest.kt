@@ -28,7 +28,7 @@ class SwiftBoundaryThrowsTest {
         "data/api/KtorAppVersionApi.kt", "data/api/KtorSchoolApi.kt",
         "data/api/KtorRadarApi.kt", "data/api/KtorMountainApi.kt",
         "data/api/KtorNoteApi.kt", "data/api/KtorPhotoApi.kt",
-        "data/api/KtorChatPushApi.kt", "data/api/KtorBlockApi.kt",
+        "data/api/KtorChatPushApi.kt", "data/api/KtorChatMuteApi.kt", "domain/chat/ChatMutes.kt", "data/api/KtorBlockApi.kt",
         "data/api/KtorMeetupApi.kt", "data/api/KtorModerationApi.kt",
         "data/api/KtorFeatureFlagApi.kt", "domain/usecase/featureflags/FeatureFlagUseCases.kt",
         "data/api/KtorTitleEffectApi.kt", "domain/usecase/titleeffects/TitleEffectUseCases.kt",

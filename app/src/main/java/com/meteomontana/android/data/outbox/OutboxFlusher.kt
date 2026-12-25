@@ -39,7 +39,8 @@ class OutboxFlusher @Inject constructor(
     private val removeFavorite: com.meteomontana.android.domain.usecase.favorites.RemoveFavoriteUseCase,
     private val photoUploader: com.meteomontana.android.domain.port.PhotoUploader,
     private val flushPendingHeight: com.meteomontana.android.domain.usecase.profile.FlushPendingHeightUseCase,
-    private val gymSessions: com.meteomontana.android.domain.usecase.gym.RecordGymSessionUseCase
+    private val gymSessions: com.meteomontana.android.domain.usecase.gym.RecordGymSessionUseCase,
+    private val chatMutes: com.meteomontana.android.domain.chat.ChatMutes
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val log = Logger.withTag("Outbox")
@@ -52,6 +53,8 @@ class OutboxFlusher @Inject constructor(
                 .filter { it }
                 .collect { flush(); syncGymSessions() }
         }
+        // Chats silenciados: al arrancar con conexión y cada vez que vuelva.
+        scope.launch { networkMonitor.isOnline.filter { it }.collect { chatMutes.sync() } }
         // 2) Al arrancar la app, si ya hay conexión, intenta drenar también.
         scope.launch {
             if (networkMonitor.isOnline.value) { flush(); syncGymSessions() }

@@ -1,8 +1,8 @@
 package com.meteomontana.android.chat
 
-import android.content.Context
 import com.meteomontana.android.domain.chat.ChatLink
 import com.meteomontana.android.domain.chat.ChatLinks
+import com.meteomontana.android.domain.chat.ChatMutes
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.model.Meetup
 import com.meteomontana.android.domain.model.presence.PresencePlace
@@ -11,6 +11,7 @@ import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.port.KeyValueStore
 import com.meteomontana.android.domain.port.LocationProvider
 import com.meteomontana.android.domain.port.SchoolChatService
+import com.meteomontana.android.domain.repository.ChatMuteRepository
 import com.meteomontana.android.domain.usecase.meetups.GetMeetupsUseCase
 import com.meteomontana.android.domain.usecase.presence.GetPlacesWithPeopleUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowersUseCase
@@ -26,6 +27,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -97,6 +99,8 @@ class ChatListViewModelTest {
         override fun putString(key: String, value: String) { m[key] = value }
     }
     private val log = PlaceChatLog(memory)
+    private val muteServer = mockk<ChatMuteRepository> { coEvery { mine() } returns emptySet() }
+    private val mutes = ChatMutes(memory, muteServer, CoroutineScope(d)) { "me" }
     private val chat = mockk<ChatService>(relaxed = true)
     private val placeChats = mockk<SchoolChatService>(relaxed = true)
     private val getMeetups = mockk<GetMeetupsUseCase>()
@@ -113,7 +117,7 @@ class ChatListViewModelTest {
         val auth = mockk<AuthService> { every { currentUid() } returns "me" }
         val location = mockk<LocationProvider> { coEvery { current() } returns null }
         return ChatListViewModel(
-            mockk<Context>(relaxed = true), chat, placeChats, log, ChatPeople(getPublic), getMeetups, mockk(relaxed = true), getPlaces, location,
+            mutes, chat, placeChats, log, ChatPeople(getPublic), getMeetups, mockk(relaxed = true), getPlaces, location,
             getFollowers, getFollowing, auth
         )
     }
@@ -179,5 +183,22 @@ class ChatListViewModelTest {
         vm.delete(row) {}; advanceUntilIdle()
         assertTrue(vm.ui.value.rows.isEmpty())
         assertTrue(log.all().isEmpty())
+    }
+
+    @Test fun `abrir la lista trae lo silenciado en otro movil y lo pinta sin esperar otro mensaje`() = runTest {
+        coEvery { muteServer.mine() } returns setOf("c1")
+        val vm = vm(listOf(conv("c1", null, 100), conv("c2", null, 100)))
+        advanceUntilIdle()
+        assertEquals(listOf(false, false), vm.ui.value.rows.map { it.muted })
+        vm.refresh(); advanceUntilIdle()
+        assertEquals(listOf(true, false), vm.ui.value.rows.map { it.muted })
+    }
+
+    @Test fun `sin conexion la lista se abre igual y conserva lo silenciado`() = runTest {
+        coEvery { muteServer.change(any(), any()) } throws java.io.IOException()
+        mutes.set("c1", true)
+        val vm = vm(listOf(conv("c1", null, 100)))
+        vm.refresh(); advanceUntilIdle()
+        assertTrue(vm.ui.value.rows.single().muted)
     }
 }

@@ -13,4 +13,7 @@ class UserDefaultsKeyValueStore(
     override fun putString(key: String, value: String) {
         defaults.setObject(value, forKey = key)
     }
+
+    override fun getStringSet(key: String): Set<String> =
+        defaults.arrayForKey(key)?.filterIsInstance<String>()?.toSet().orEmpty()
 }

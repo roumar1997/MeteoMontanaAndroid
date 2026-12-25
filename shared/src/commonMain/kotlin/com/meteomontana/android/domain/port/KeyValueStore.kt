@@ -8,4 +8,7 @@ package com.meteomontana.android.domain.port
 interface KeyValueStore {
     fun getString(key: String): String?
     fun putString(key: String, value: String)
+
+    /** Una lista guardada por el sistema (no por [putString]); vacía si no hay. Solo para leer datos de versiones anteriores. */
+    fun getStringSet(key: String): Set<String> = emptySet()
 }

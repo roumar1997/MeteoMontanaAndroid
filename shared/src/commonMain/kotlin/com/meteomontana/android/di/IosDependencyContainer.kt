@@ -121,6 +121,11 @@ class IosDependencyContainer(
     /** Chat: iniciar conversación (autorización + creación del doc en el backend)
      *  y disparar la push del receptor. Expuesto a Swift para el chat iOS. */
     val chatPushApi = KtorChatPushApi(httpClient)
+    /** Chats silenciados, en el móvil y en el servidor. */
+    val chatMutes = com.meteomontana.android.domain.chat.ChatMutes(
+        keyValueStore ?: InMemoryKeyValueStore(),
+        com.meteomontana.android.data.repository.KtorChatMuteRepository(com.meteomontana.android.data.api.KtorChatMuteApi(httpClient))
+    ) { authService?.currentUid() }
 
     private val schoolRepository = KtorSchoolRepository(schoolApi)
     private val forecastRepository = KtorForecastRepository(forecastApi, com.meteomontana.android.data.cache.TodayScoresCache(keyValueStore))
