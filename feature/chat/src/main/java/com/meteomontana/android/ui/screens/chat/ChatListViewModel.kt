@@ -111,12 +111,11 @@ class ChatListViewModel @Inject constructor(
         }
     }
 
-    /** La quita de la lista al momento. Un sitio solo se quita de este móvil. */
-    fun delete(row: ChatRow) {
+    /** La quita de la lista al momento; si el servidor no puede, vuelve y se avisa. Un sitio solo se quita de este móvil. */
+    fun delete(row: ChatRow, onFailed: () -> Unit) {
         when (val target = row.target) {
             is ChatTarget.Place -> { log.leave(target.place); placeRows.remove(target.place) }
-            is ChatTarget.Group -> deleteConversation(target.convId)
-            is ChatTarget.Person -> deleteConversation(target.convId)
+            is ChatTarget.Group, is ChatTarget.Person -> deleteConversation(row, onFailed)
         }
         publish()
     }
@@ -126,9 +125,14 @@ class ChatListViewModel @Inject constructor(
         viewModelScope.launch { runCatching { chatService.markUnread(convId) } }
     }
 
-    private fun deleteConversation(convId: String) {
-        conversationRows = conversationRows.filterNot { it.key == convId }
-        viewModelScope.launch { runCatching { chatService.deleteConversation(convId) } }
+    private fun deleteConversation(row: ChatRow, onFailed: () -> Unit) {
+        conversationRows = conversationRows.filterNot { it.key == row.key }
+        viewModelScope.launch {
+            try { chatService.deleteConversation(row.key) } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                if (conversationRows.none { it.key == row.key }) { conversationRows = conversationRows + row; publish() }
+                onFailed()
+            }
+        }
     }
 
     private fun publish() = _ui.update { it.copy(rows = conversationRows + placeRows.values, loading = false) }
