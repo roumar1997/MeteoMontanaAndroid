@@ -123,7 +123,8 @@ final class SchoolListViewModel: ObservableObject {
     var pageKey: String { "\(query)|\(style ?? "")|\(rocks.joined(separator: ","))|\(maxDistanceKm ?? -1)|\(showMode)|\(sortBy)" }
 
     /// Todo como de base: 50 km, cualquier estilo y roca, todas las escuelas.
-    func clearFilters() { style = nil; rocks = []; query = ""; maxDistanceKm = Self.defaultDistanceKm; showMode = .all }
+    /// «Quitar filtros» es verlo todo: también sin límite de distancia, como en Android.
+    func clearFilters() { style = nil; rocks = []; query = ""; maxDistanceKm = nil; showMode = .all }
 
     func toggleRock(_ rock: String) { if rocks.contains(rock) { rocks.removeAll { $0 == rock } } else { rocks.append(rock) } }
 

@@ -12,8 +12,6 @@ enum FilterFocus: String { case grade, what, rock, height, distance, orientation
 private let distances: [Double?] = [25, 50, 100, 150, 200, 300, 400, 500, nil]
 private let orientations = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
 private let rockTypes = ["Granito", "Caliza", "Arenisca", "Basalto", "Conglomerado", "Pizarra"]
-/// Con altura elegida, de dónde sale: vídeo o encadenes, solo vídeo o solo encadenes.
-let betaSources = [("", "filter_beta_any"), ("_VIDEO", "filter_beta_video"), ("_SENDS", "filter_beta_sends")]
 
 struct SchoolsFilterSheet: View {
     @ObservedObject var vm: SchoolListViewModel
@@ -135,7 +133,8 @@ struct DistanceSection: View {
 
 extension SchoolListViewModel {
     /// Filtros que comparten «Escuelas» y «Vías y bloques».
-    var commonFilterCount: Int { [maxDistanceKm != Self.defaultDistanceKm, style != nil, !rocks.isEmpty].filter { $0 }.count }
+    /// Sin límite de distancia no se está filtrando nada: es lo que deja «Quitar filtros».
+    var commonFilterCount: Int { [maxDistanceKm != nil && maxDistanceKm != Self.defaultDistanceKm, style != nil, !rocks.isEmpty].filter { $0 }.count }
     var activeFilterCount: Int { commonFilterCount + (showMode == .all ? 0 : 1) }
 }
 

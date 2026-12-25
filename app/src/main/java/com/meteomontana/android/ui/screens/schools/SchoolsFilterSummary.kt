@@ -16,7 +16,8 @@ fun activeFilterCount(
     withVideo: Boolean = false
 ): Int {
     var n = 0
-    if (filters.maxDistanceKm != SchoolFilters().maxDistanceKm) n += 1
+    // Sin límite no se está filtrando nada: es lo que deja «Quitar filtros».
+    if (filters.maxDistanceKm != null && filters.maxDistanceKm != SchoolFilters().maxDistanceKm) n += 1
     if (filters.style != StyleFilter.All) n += 1
     if (filters.rockTypes.isNotEmpty()) n += 1
     if (tab == ExploreTab.Schools) {
