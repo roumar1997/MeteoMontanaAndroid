@@ -40,7 +40,9 @@ data class WeatherUiState(
     val problem: WeatherProblem? = null,
     val onMap: ScoredSchools = ScoredSchools(),
     /** Piedras, parkings y sectores de la escuela elegida. */
-    val stones: List<Block> = emptyList()
+    val stones: List<Block> = emptyList(),
+    /** Sube cada vez que se elige un sitio, también el mismo: el mapa vuelve a él aunque se hubiera movido. */
+    val picks: Int = 0
 )
 
 /**
@@ -77,6 +79,7 @@ class WeatherViewModel @Inject constructor(
     }
 
     fun choose(place: WeatherPlace?) {
+        _state.update { it.copy(picks = it.picks + 1) }
         if (place?.id == _state.value.place?.id && _state.value.forecast != null) return
         _state.update {
             it.copy(place = place, forecast = seen[place?.id], problem = null, stones = place?.let { p -> getBlocks.cached(p.id) }.orEmpty())

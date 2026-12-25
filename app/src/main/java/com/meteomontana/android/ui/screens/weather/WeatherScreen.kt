@@ -96,7 +96,7 @@ fun WeatherScreen(visible: Boolean, exits: WeatherExits, header: @Composable () 
             if (stage != TodayStage.FULL) Box(Modifier.align(Alignment.End).padding(end = 10.dp)) {
                 WeatherMapControls(map) {
                     viewModel.choose(null)
-                    state.me?.let { map.fit(WeatherFrames.aroundMe(it.lat, it.lon)) } ?: access.request()
+                    if (state.me == null) access.request()
                 }
             }
         }
@@ -136,7 +136,7 @@ private fun WeatherMap(state: WeatherUiState, map: PinMapState, top: Dp, bottom:
     }
     PinMap(
         pins, painter, map, onPin, Modifier.fillMaxSize(), userLat = state.me?.lat, userLon = state.me?.lon,
-        frame = frame.takeIf { ready }, frameKey = "${place?.id}|${place != null && state.stones.isNotEmpty()}",
+        frame = frame.takeIf { ready }, frameKey = "${state.picks}|${place?.id}|${place != null && state.stones.isNotEmpty()}",
         padding = PinMapPadding(top, bottom)
     )
 }

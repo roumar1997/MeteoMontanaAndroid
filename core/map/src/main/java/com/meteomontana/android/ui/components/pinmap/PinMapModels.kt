@@ -73,11 +73,15 @@ class PinMapState {
     internal var map by mutableStateOf<MapLibreMap?>(null)
     internal var paddingPx = IntArray(4)
 
+    /** Lo encuadrado, mientras nadie mueva el mapa: si cambia la parte libre, se vuelve a encuadrar en ella. */
+    internal var holding: GeoFrame? = null
+
     val center: Pair<Double, Double>? get() = map?.cameraPosition?.target?.let { it.latitude to it.longitude }
 
     /** Lleva el punto al centro de la parte libre, sin alejar. */
     fun flyTo(lat: Double, lon: Double, minZoom: Double = 0.0) {
         val m = map ?: return
+        holding = null
         val target = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(max(m.cameraPosition.zoom, minZoom))
             .padding(paddingPx.map { it.toDouble() }.toDoubleArray()).build()
         runCatching { m.animateCamera(CameraUpdateFactory.newCameraPosition(target), 400) }
@@ -85,11 +89,13 @@ class PinMapState {
 
     fun zoomIn(lat: Double, lon: Double, by: Double = 2.0) {
         val m = map ?: return
+        holding = null
         runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), m.cameraPosition.zoom + by), 400) }
     }
 
     /** Los botones + y −: acerca o aleja sin mover el centro. */
     fun zoomBy(delta: Double) {
+        holding = null
         runCatching { map?.animateCamera(CameraUpdateFactory.zoomBy(delta), 250) }
     }
 
@@ -103,6 +109,7 @@ class PinMapState {
     /** Encuadra [frame] dentro de la parte libre. */
     fun fit(frame: GeoFrame, animate: Boolean = true) {
         val m = map ?: return
+        holding = frame
         runCatching {
             val (l, t, r, b) = paddingPx
             val update = CameraUpdateFactory.newLatLngBounds(bounds(frame), l, t, r, b)
