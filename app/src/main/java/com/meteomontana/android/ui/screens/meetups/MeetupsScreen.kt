@@ -33,10 +33,6 @@ import com.meteomontana.android.domain.usecase.meetups.MeetupPlaceKind
 import com.meteomontana.android.domain.usecase.meetups.MeetupSpot
 import com.meteomontana.android.domain.util.GeoSpot
 import com.meteomontana.android.ui.components.OnTabReselect
-import com.meteomontana.android.ui.components.PinCard
-import com.meteomontana.android.ui.components.PinCardAction
-import com.meteomontana.android.ui.components.PinCardIcon
-import com.meteomontana.android.ui.components.PinCardText
 import com.meteomontana.android.ui.components.PinKey
 import com.meteomontana.android.ui.components.SchoolsPinPainter
 import com.meteomontana.android.ui.components.TrayCountPill
@@ -57,6 +53,10 @@ import com.meteomontana.android.ui.components.trayCount
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.formatWeekday
+import com.meteomontana.android.ui.screens.schools.explore.PinCard
+import com.meteomontana.android.ui.screens.schools.explore.PinCardAction
+import com.meteomontana.android.ui.screens.schools.explore.PinCardIcon
+import com.meteomontana.android.ui.screens.schools.explore.PinCardText
 import com.meteomontana.android.ui.screens.schools.explore.rememberLocationAccess
 import com.meteomontana.android.ui.screens.schools.explore.trayFrame
 import com.meteomontana.android.ui.screens.schools.explore.trayItem

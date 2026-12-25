@@ -1,4 +1,4 @@
-package com.meteomontana.android.ui.components
+package com.meteomontana.android.ui.screens.schools.explore
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

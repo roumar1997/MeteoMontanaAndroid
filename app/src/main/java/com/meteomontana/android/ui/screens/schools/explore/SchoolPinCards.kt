@@ -6,10 +6,6 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.gym.GymListItem
 import com.meteomontana.android.domain.model.gym.GymOpenStatus
-import com.meteomontana.android.ui.components.PinCard
-import com.meteomontana.android.ui.components.PinCardAction
-import com.meteomontana.android.ui.components.PinCardIcon
-import com.meteomontana.android.ui.components.PinCardText
 import com.meteomontana.android.ui.components.ScoreRing
 import com.meteomontana.android.ui.components.gymGlyph
 import com.meteomontana.android.ui.components.okColor
