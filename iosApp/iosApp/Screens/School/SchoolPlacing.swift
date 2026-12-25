@@ -60,6 +60,15 @@ final class SchoolPlacing: ObservableObject {
     /// El sitio es el centro del mapa.
     var pinned: Bool { switch step { case .place, .move: return true; default: return false } }
 
+    /// Qué enseña la punta: lo que se propone o lo que se mueve.
+    var pinArt: PlacePin {
+        switch step {
+        case .place(let kind): return PlacePins.shared.of(type: kind.rawValue)
+        case .move(let t): return PlacePins.shared.of(type: t.block?.type)
+        case .pickTarget, .none: return .stone
+        }
+    }
+
     /// Lo que se está moviendo: su marcador se ve apagado.
     func movingId(school: String) -> String? {
         if case .move(let t) = step { return t.block?.id ?? school }

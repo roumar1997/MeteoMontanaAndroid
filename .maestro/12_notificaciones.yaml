@@ -1,18 +1,19 @@
-# Notificaciones: abre la campana, ve la lista y la cierra (sin marcar ni borrar nada).
+# Notificaciones: abre la campana, ve la lista y vuelve (sin marcar ni borrar nada).
 appId: com.meteomontana.android
 ---
 - launchApp:
     clearState: false
-- tapOn: "Escuelas"
 - extendedWaitUntil:
-    visible: "VER MAPA"
+    visible:
+      id: "schools_search"
     timeout: 20000
 - tapOn: "Notificaciones"
 - extendedWaitUntil:
-    visible: "Cerrar"
+    visible: "Volver"
     timeout: 10000
 - assertVisible: "Notificaciones"
-- tapOn: "Cerrar"
+- tapOn: "Volver"
 - extendedWaitUntil:
-    visible: "VER MAPA"
+    visible:
+      id: "schools_search"
     timeout: 10000

@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -141,7 +142,7 @@ private fun DiaryTabs(done: List<JournalSession>, gym: GymDiary?, tab: DiaryTab,
 private fun DiaryFilters(entries: List<JournalSession>, state: DiaryState, filter: DiaryFilter, onChange: (DiaryFilter) -> Unit) {
     val grades = remember(entries, state.info) { Diary.grades(entries, state.info) }
     androidx.compose.foundation.layout.Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SheetField(filter.query, { onChange(filter.copy(query = it)) }, stringResource(R.string.dy_search), Modifier.fillMaxWidth(), leading = {
+        SheetField(filter.query, { onChange(filter.copy(query = it)) }, stringResource(R.string.dy_search), Modifier.fillMaxWidth().testTag("diary_search"), leading = {
             Icon(CumbreIcons.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         })
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

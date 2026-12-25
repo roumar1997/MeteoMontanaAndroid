@@ -7,45 +7,70 @@ appId: com.meteomontana.android
 - extendedWaitUntil:
     visible: "Crear"
     timeout: 15000
+# Guía de la primera visita (opcional)
 - runFlow:
     when:
-      visible: "Entendido"
+      visible: "Salir"
     commands:
-      - tapOn: "Entendido"
+      - tapOn: "Salir"
 - tapOn: "Crear"
 - extendedWaitUntil:
     visible: "Nueva quedada"
     timeout: 10000
-# Paso 1: primero el día y luego el lugar (escuela)
-- tapOn: "Sáb .*"
-# el texto de ayuda del buscador no sale en el árbol de accesibilidad: se toca por posición
+# Paso 1: el lugar (escuela) y luego el día
 - tapOn:
-    point: "50%,29%"
+    id: "meetup_place_search"
 - inputText: "Zarzalejo"
 - hideKeyboard
 # índice 1: el 0 es el texto escrito en el buscador
+- extendedWaitUntil:
+    visible:
+      text: "Zarzalejo"
+      index: 1
+    timeout: 20000
 - tapOn:
     text: "Zarzalejo"
     index: 1
+- scrollUntilVisible:
+    element:
+      text: "Sáb [0-9]+"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Sáb [0-9]+"
+    index: 0
 - tapOn: "Siguiente"
 # Paso 2: sin cambios (todo opcional)
 - extendedWaitUntil:
-    visible: "¿Cuántos buscáis?"
+    visible: "Modalidad · puedes marcar las dos"
     timeout: 8000
 - tapOn: "Siguiente"
 # Paso 3: nombre y crear
 - extendedWaitUntil:
-    visible: "Nombre \\(opcional\\)"
+    visible: "Material y detalles|Últimos detalles"
     timeout: 8000
-- tapOn: "Quedada en Zarzalejo"
+- scrollUntilVisible:
+    element:
+      id: "meetup_name"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "meetup_name"
 - inputText: "PRUEBA MAESTRO"
 - hideKeyboard
 - tapOn: "Crear quedada"
 # Al crearla se abre su detalle (tarda unos segundos)
 - extendedWaitUntil:
-    visible: "Eliminar quedada"
+    visible: "PRUEBA MAESTRO"
     timeout: 60000
-- assertVisible: "PRUEBA MAESTRO"
+- extendedWaitUntil:
+    notVisible: "Nueva quedada"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: "Eliminar quedada"
+    direction: DOWN
+    timeout: 40000
 # Limpieza: eliminarla
 - tapOn: "Eliminar quedada"
 - extendedWaitUntil:

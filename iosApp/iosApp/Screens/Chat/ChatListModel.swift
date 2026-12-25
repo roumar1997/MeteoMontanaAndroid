@@ -19,7 +19,7 @@ final class ChatListModel: ObservableObject {
     private var placeRows: [String: ChatRow] = [:]
     private var tasks: [Task<Void, Never>] = []
 
-    private var words: ChatWords { ChatWords(group: L("w_group"), you: L("school_presence_row_v3_tu")) }
+    private var words: ChatWords { ChatWords(group: L("w_group"), you: L("school_presence_row_v3_tu"), groupCreated: L("chat_group_created")) }
 
     /// Cada vez que se enseña la lista: la gente que hay y los chats de sitios cambian mientras estás en otra pantalla.
     func start() {

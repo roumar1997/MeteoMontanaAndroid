@@ -1,5 +1,6 @@
 import UIKit
 import CoreGraphics
+import Shared
 
 // Dibuja la imagen de cada marcador del mapa replicando los bitmaps de Android
 // (SchoolMap.kt / FullScreenMapDialog.kt / SchoolsMapPanel.kt): parking cuadrado
@@ -16,7 +17,6 @@ enum MarkerRenderer {
         case .block:   return block(name: m.name ?? m.title, color: m.color, discipline: m.discipline)
         case .school:  return school()
         case .user:    return userDot(bearing: m.score)
-        case .pin:     return pickPin()
         case .score where m.glyph == "ring":
             return scoreRing(score: m.score, wet: m.badge == "wet", selected: m.selected, name: m.showName ? (m.name ?? m.title) : nil)
         case .score:   return scoreDiamond(score: m.score, color: m.color,
@@ -100,9 +100,21 @@ enum MarkerRenderer {
         }
     }
 
-    // MARK: - Piedra: crashpad (bloque) / mosquetón (vía) con el número en una chapa
+    // MARK: - Pin de colocar
 
-    private static func pickPin() -> UIImage { assetPin("ic_map_pin", height: 52) }
+    /// El pin con el que se señala un sitio: enseña lo que se propone o se mueve. Espejo de `placePinArt` (Android).
+    static func placePin(_ pin: PlacePin) -> UIImage { assetPin(placePinArt(pin), height: 52) }
+
+    static func placePinArt(_ pin: PlacePin) -> String {
+        switch pin {
+        case .stone: return "ic_map_pin"
+        case .parking: return "ic_map_parking"
+        case .sector: return "ic_map_sector"
+        case .school: return "ic_map_school"
+        }
+    }
+
+    // MARK: - Piedra: crashpad (bloque) / mosquetón (vía) con el número en una chapa
 
     /// Con discipline conocida pinta el icono de su modalidad (el mismo que en la
     /// lista de escuelas) y el nombre corto en una chapa blanca en la esquina; sin

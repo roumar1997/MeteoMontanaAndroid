@@ -219,6 +219,7 @@
 "chat_filter_meetups" = "Quedadas y grupos";
 "chat_filter_new" = "Sin leer";
 "chat_filter_places" = "Escuelas y rocódromos";
+"chat_group_created" = "Grupo creado";
 "chat_header_people_one" = "%1$@ persona";
 "chat_header_people_other" = "%1$@ personas";
 "chat_invite" = "Invitar";

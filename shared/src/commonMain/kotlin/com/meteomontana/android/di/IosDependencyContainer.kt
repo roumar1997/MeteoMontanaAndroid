@@ -172,7 +172,8 @@ class IosDependencyContainer(
     val reportProcessionaryActiveNow = com.meteomontana.android.domain.usecase.schools.ReportProcessionaryActiveNowUseCase(schoolRepository)
     val clearProcessionaryActiveNow = com.meteomontana.android.domain.usecase.schools.ClearProcessionaryActiveNowUseCase(schoolRepository)
     val getForecast = GetForecastUseCase(forecastRepository)
-    val getForecastByLocation = GetForecastByLocationUseCase(forecastRepository)
+    val getForecastByLocation = GetForecastByLocationUseCase(
+        forecastRepository, database?.let { com.meteomontana.android.data.saved.SavedHereForecast(it) })
     val getTodayScores = GetTodayScoresUseCase(forecastRepository)
     // Votación comunitaria (C2/C5) + fecha del diario (C3).
     val getOrientation =

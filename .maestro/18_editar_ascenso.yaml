@@ -1,6 +1,6 @@
-# Diario (Perfil → BLOQUES): «⋯» → Editar ascenso → ESTILO «Al flash» → GUARDAR; comprueba la etiqueta
-# en la fila y lo deja otra vez SIN estilo (datos intactos). Además, el «⋯» ofrece Borrar (sin borrar).
-# Supone que «Push up» (el ascenso más reciente) no tiene estilo al empezar.
+# Diario (Perfil → BLOQUES): «⋯» → Editar ascenso → «Flash» → Guardar; comprueba la etiqueta FLASH en la
+# fila y lo deja otra vez SIN estilo (datos intactos). Además, el «⋯» ofrece Borrar (sin borrar).
+# Supone que hay un «Push up» en el diario y que no tiene estilo al empezar.
 appId: com.meteomontana.android
 ---
 - launchApp:
@@ -8,52 +8,62 @@ appId: com.meteomontana.android
     stopApp: true
 - tapOn: "Perfil"
 - extendedWaitUntil:
-    visible: "SEGUIDORES"
+    visible: "Estadísticas"
     timeout: 15000
 - tapOn:
     text: "BLOQUES"
     index: 0
 - extendedWaitUntil:
-    visible: "Push up"
-    timeout: 40000
-# Sin estilo no hay etiqueta en la fila: solo queda la del filtro de arriba.
-- assertNotVisible:
-    text: "AL FLASH"
-    index: 1
+    visible: "Diario"
+    timeout: 15000
+# Se busca para que quede solo su fila: así la única etiqueta FLASH posible es la suya.
 - tapOn:
-    text: "Más opciones"
+    id: "diary_search"
+- inputText: "Push up"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Más opciones de Push up"
+    timeout: 40000
+- assertNotVisible: "FLASH"
+- tapOn:
+    text: "Más opciones de Push up"
     index: 0
 - tapOn: "Editar ascenso"
 - extendedWaitUntil:
-    visible: "EDITAR ASCENSO"
+    visible: ".*Cómo te salió.*"
     timeout: 15000
-- tapOn: "Al flash"
-- tapOn: "GUARDAR"
+- tapOn:
+    text: "Flash"
+    below: ".*Cómo te salió.*"
+- tapOn: "Guardar"
 - extendedWaitUntil:
-    visible:
-      text: "AL FLASH"
-      index: 1
+    notVisible: ".*Cómo te salió.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "FLASH"
     timeout: 30000
 - takeScreenshot: 18_con_flash
-# Vuelve a dejarlo como estaba.
+# Vuelve a dejarlo como estaba: tocar otra vez «Flash» lo quita.
 - tapOn:
-    text: "Más opciones"
+    text: "Más opciones de Push up"
     index: 0
 - tapOn: "Editar ascenso"
 - extendedWaitUntil:
-    visible: "EDITAR ASCENSO"
+    visible: ".*Cómo te salió.*"
     timeout: 15000
-- tapOn: "Ninguno"
-- tapOn: "GUARDAR"
-- extendedWaitUntil:
-    notVisible: "EDITAR ASCENSO"
-    timeout: 30000
-- assertNotVisible:
-    text: "AL FLASH"
-    index: 1
-# Sin deslizar (2026-11-13): el «⋯» tiene también «Borrar del diario» (no se pulsa: se cierra el menú).
 - tapOn:
-    text: "Más opciones"
+    text: "Flash"
+    below: ".*Cómo te salió.*"
+- tapOn: "Guardar"
+- extendedWaitUntil:
+    notVisible: ".*Cómo te salió.*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "FLASH"
+    timeout: 30000
+# El «⋯» tiene también «Borrar del diario» (no se pulsa: se cierra el menú).
+- tapOn:
+    text: "Más opciones de Push up"
     index: 0
 - extendedWaitUntil:
     visible: "Borrar del diario"

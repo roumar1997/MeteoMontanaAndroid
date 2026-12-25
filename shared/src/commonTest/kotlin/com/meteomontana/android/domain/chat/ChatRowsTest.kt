@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.chat
 
+import com.meteomontana.android.domain.port.ChatService
 import kotlin.test.assertEquals
 import kotlin.test.Test
 
@@ -28,5 +29,18 @@ class ChatRowsTest {
     @Test fun buscaSinTildesEnElNombreYEnLoUltimoQueSeDijo() {
         assertEquals(listOf("Lucía"), shown(ChatFilter.ALL, "lucia"))
         assertEquals(listOf("Finde"), shown(ChatFilter.ALL, " CRASH "))
+    }
+
+    private fun lastOf(text: String, isGroup: Boolean = true) = ChatRows.conversation(
+        ChatService.Conversation("c", listOf("me", "ana"), text, "ana", 1, 0, isGroup = isGroup, name = "Finde".takeIf { isGroup }),
+        meetup = null, me = "me", known = emptyMap(), muted = false, words = ChatWords("Group", "You", "Group created")
+    ).last
+
+    /** Lo escribe el servidor en español, también en los grupos que ya existían. */
+    @Test fun grupoCreadoSeDiceEnElIdiomaDeQuienLoLee() = assertEquals("Group created", lastOf("Grupo creado"))
+
+    @Test fun loQueEscribeLaGenteNoSeToca() {
+        assertEquals("Grupo creado ayer", lastOf("Grupo creado ayer"))
+        assertEquals("Grupo creado", lastOf("Grupo creado", isGroup = false))
     }
 }

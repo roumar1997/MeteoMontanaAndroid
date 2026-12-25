@@ -1,36 +1,34 @@
-# Ficha de escuela: abre la primera escuela, recorre sus pestañas y vuelve a la lista.
+# Ficha de escuela: abre la primera escuela, recorre sus cuatro pestañas y vuelve a la lista.
 appId: com.meteomontana.android
 ---
 - runFlow: comun/escuelas_lista.yaml
 - tapOn:
-    text: ".* km"
+    id: "school_card"
     index: 0
 - extendedWaitUntil:
-    visible: "MAPA"
+    visible:
+      id: "detail_tab_MAP"
     timeout: 25000
-# Guía contextual de la primera visita (opcional)
+# Guía de la primera visita (opcional)
 - runFlow:
     when:
-      visible: "Entendido"
+      visible: "Salir"
     commands:
-      - tapOn: "Entendido"
-- tapOn: "GUÍA"
-- tapOn: "TIEMPO"
-- tapOn: "NOTAS"
-# BLOQUES / VÍAS solo aparece si la escuela tiene piedras o vías en staging (opcional)
-- runFlow:
-    when:
-      visible: "BLOQUES"
-    commands:
-      - tapOn: "BLOQUES"
-- runFlow:
-    when:
-      visible: "VÍAS"
-    commands:
-      - tapOn: "VÍAS"
-- tapOn: "MAPA"
-- assertVisible: "NOTAS"
+      - tapOn: "Salir"
+- tapOn:
+    id: "detail_tab_BLOCKS"
+- waitForAnimationToEnd
+- tapOn:
+    id: "detail_tab_WEATHER"
+- waitForAnimationToEnd
+- tapOn:
+    id: "detail_tab_NOTES"
+- waitForAnimationToEnd
+- tapOn:
+    id: "detail_tab_MAP"
+- assertVisible: "Notas"
 - tapOn: "Volver"
 - extendedWaitUntil:
-    visible: "VER MAPA"
+    visible:
+      id: "schools_search"
     timeout: 15000

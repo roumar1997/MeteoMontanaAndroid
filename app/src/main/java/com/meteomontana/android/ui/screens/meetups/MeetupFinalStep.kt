@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +62,7 @@ internal fun MeetupFinalStep(
         )
     }
     PageCard(stringResource(R.string.mw_name_label)) {
-        SheetField(draft.name, { onDraft(draft.copy(name = it)) }, defaultName)
+        SheetField(draft.name, { onDraft(draft.copy(name = it)) }, defaultName, Modifier.testTag("meetup_name"))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             draft.photoUrl?.let {
                 AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)))

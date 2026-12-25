@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.util.Geo
+import com.meteomontana.android.domain.util.PlacePin
+import com.meteomontana.android.domain.util.PlacePins
 import com.meteomontana.android.domain.util.StonePlace
 import com.meteomontana.android.ui.screens.detail.BoulderDraft
 import com.meteomontana.android.ui.screens.detail.BoulderDraftStore
@@ -82,6 +84,14 @@ internal class ProposalState {
 
     /** El sitio es el centro del mapa, bajo la punta. */
     val pinned: Boolean get() = step is ProposeStep.Place || step is ProposeStep.Move
+
+    /** Qué enseña la punta: lo que se propone o lo que se mueve. */
+    val pin: PlacePin
+        get() = when (val s = step) {
+            is ProposeStep.Place -> PlacePins.of(s.kind.type)
+            is ProposeStep.Move -> PlacePins.of(s.target.type)
+            else -> PlacePin.STONE
+        }
 
     var aim by mutableStateOf<Aim?>(null)
         private set

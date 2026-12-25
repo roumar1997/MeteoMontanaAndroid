@@ -1,15 +1,22 @@
-# Radar/Tiempo: la pestaña Radar muestra TIEMPO y RADAR y se puede alternar.
+# Radar/Tiempo: la pestaña Radar tiene arriba Tiempo y Radar y se puede alternar.
 appId: com.meteomontana.android
 ---
 - launchApp:
     clearState: false
 - tapOn: "Radar"
 - extendedWaitUntil:
-    visible: "TIEMPO"
+    visible: "Tiempo"
     timeout: 20000
-- tapOn: "RADAR"
+# Hay dos «Radar»: el de arriba y la pestaña de abajo, que está a la altura de «Perfil».
+- tapOn:
+    text: "Radar"
+    above: "Perfil"
 - waitForAnimationToEnd:
     timeout: 6000
-- assertVisible: "TIEMPO"
-- tapOn: "TIEMPO"
-- assertVisible: "RADAR"
+- extendedWaitUntil:
+    visible: "Intensidad de la lluvia"
+    timeout: 20000
+- tapOn: "Tiempo"
+- extendedWaitUntil:
+    notVisible: "Intensidad de la lluvia"
+    timeout: 10000

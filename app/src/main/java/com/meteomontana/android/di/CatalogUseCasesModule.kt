@@ -101,8 +101,8 @@ object CatalogUseCasesModule {
     fun provideGetForecastUseCase(repo: ForecastRepository) = GetForecastUseCase(repo)
 
     @Provides @Singleton
-    fun provideGetForecastByLocationUseCase(repo: ForecastRepository) =
-        GetForecastByLocationUseCase(repo)
+    fun provideGetForecastByLocationUseCase(repo: ForecastRepository, db: com.meteomontana.db.MeteoMontanaDb) =
+        GetForecastByLocationUseCase(repo, com.meteomontana.android.data.saved.SavedHereForecast(db))
 
     // Widget Favoritas — la lógica de datos vive en shared/commonMain.
     @Provides @Singleton

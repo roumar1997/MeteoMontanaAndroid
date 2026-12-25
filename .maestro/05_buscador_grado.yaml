@@ -1,23 +1,51 @@
-# Buscador de vías por grado: pestaña Vías/Bloques, grado mínimo 6a y resultados.
+# Buscador de vías por grado: pestaña «Vías y bloques», se sube el grado mínimo con la barra y se quita.
 appId: com.meteomontana.android
 ---
 - runFlow: comun/escuelas_lista.yaml
-- tapOn: "Vías/Bloques"
+- tapOn: "Vías y bloques"
 - extendedWaitUntil:
-    visible: ".* vías/bloques encontrados"
+    visible: ".*[0-9]+ líneas? en .*"
     timeout: 30000
-- tapOn:
-    text: "FILTROS.*"
-- tapOn: "MÍN"
-- tapOn: "6a"
-# Cerrar el panel de filtros: con la cabecera de baldosas, el resultado queda debajo y fuera de pantalla
-- tapOn:
-    text: "FILTROS.*"
+# El chip «Grado» abre la hoja por esa sección.
+- tapOn: "Grado"
 - extendedWaitUntil:
-    visible: ".* vías?/bloques? encontrados?"
+    visible: "Grado mínimo"
+    timeout: 10000
+# El tirador arrastrado a la derecha; el resultado puede ser cero: se mira el filtro, no la cuenta.
+- swipe:
+    from:
+      text: "Grado mínimo"
+    direction: RIGHT
+    duration: 800
+- extendedWaitUntil:
+    visible: "Quitar todo"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Ver [0-9]+ líneas?"
     timeout: 30000
-- assertNotVisible: "111 vías/bloques encontrados"
-- assertVisible: "BORRAR"
+- tapOn: "Ver [0-9]+ líneas?"
+- extendedWaitUntil:
+    notVisible: "Grado mínimo"
+    timeout: 10000
+# El chip deja de decir «Grado» y pasa a decir el tramo.
+- assertNotVisible: "Grado"
 # Dejar el filtro limpio
-- tapOn: "BORRAR"
-- tapOn: "Escuelas"
+- tapOn: "Filtros"
+- extendedWaitUntil:
+    visible: "Quitar todo"
+    timeout: 10000
+- tapOn: "Quitar todo"
+- extendedWaitUntil:
+    visible: "Ver [0-9]+ líneas?"
+    timeout: 30000
+- tapOn: "Ver [0-9]+ líneas?"
+- extendedWaitUntil:
+    visible: "Grado"
+    timeout: 10000
+- tapOn:
+    text: "Escuelas"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "school_card"
+    timeout: 20000

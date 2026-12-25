@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.schools.map
 
 import com.meteomontana.android.domain.util.Geo
+import com.meteomontana.android.domain.util.PlacePin
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Image
 import android.annotation.SuppressLint
+import androidx.annotation.DrawableRes
 import android.content.Context
 import android.view.Gravity
 import androidx.compose.foundation.layout.Box
@@ -118,12 +120,22 @@ internal fun SchoolMapCanvas(
         )
         // La punta del pin marca el centro exacto: la imagen va entera por encima de él.
         if (state.proposal.pinned) Image(
-            painterResource(R.drawable.ic_map_pin), stringResource(R.string.pr_pin), Modifier.align(Alignment.Center).height(PIN_HEIGHT).offset(y = -PIN_HEIGHT / 2)
+            painterResource(placePinArt(state.proposal.pin)), stringResource(R.string.pr_pin), Modifier.align(Alignment.Center).height(PIN_HEIGHT).offset(y = -PIN_HEIGHT / 2)
         )
     }
 }
 
 private val PIN_HEIGHT = 48.dp
+
+/** El dibujo de cada pin; todos tienen el mismo tamaño y la punta en el mismo sitio. */
+@DrawableRes
+internal fun placePinArt(pin: PlacePin): Int = when (pin) {
+    PlacePin.STONE -> R.drawable.ic_map_pin
+    PlacePin.PARKING -> R.drawable.ic_map_parking
+    PlacePin.SECTOR -> R.drawable.ic_map_sector
+    PlacePin.SCHOOL -> R.drawable.ic_map_school
+}
+
 /** Más lejos de la escuela que esto, donde está la persona no dice dónde está la piedra. */
 private const val HERE_KM = 3.0
 

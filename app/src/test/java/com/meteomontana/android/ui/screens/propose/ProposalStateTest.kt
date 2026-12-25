@@ -2,6 +2,7 @@ package com.meteomontana.android.ui.screens.propose
 
 import com.meteomontana.android.domain.model.Block
 import io.mockk.mockk
+import com.meteomontana.android.domain.util.PlacePin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -96,6 +97,14 @@ class ProposalStateTest {
         assertEquals(ProposeStep.SchoolFix, state.step)
         state.correct(); state.tapMarker(marker("b1"), "SCHOOL")
         assertEquals("b1", (state.step as ProposeStep.Fix).block.id)
+    }
+
+    @Test fun `la punta ensena lo que se propone o lo que se mueve`() {
+        state.add(PlaceKind.PARKING); assertEquals(PlacePin.PARKING, state.pin)
+        state.add(PlaceKind.SECTOR); assertEquals(PlacePin.SECTOR, state.pin)
+        state.add(PlaceKind.STONE); state.withoutPhoto(); assertEquals(PlacePin.STONE, state.pin)
+        state.move(MoveTarget("p1", "Parking", 40.0, -4.0, "PARKING")); assertEquals(PlacePin.PARKING, state.pin)
+        state.move(MoveTarget(null, "Zarzalejo", 40.0, -4.0, "SCHOOL")); assertEquals(PlacePin.SCHOOL, state.pin)
     }
 
     @Test fun `mover algo menos de un metro no es moverlo`() {

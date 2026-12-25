@@ -41,7 +41,7 @@ data class ChatRow(
 enum class ChatFilter { ALL, UNREAD, GROUPS, PLACES }
 
 /** Las palabras que pone la app en una fila, en el idioma de la persona. */
-data class ChatWords(val group: String, val you: String)
+data class ChatWords(val group: String, val you: String, val groupCreated: String)
 
 /** Las filas de la lista de chats: cómo se arma cada una y cuáles se ven. */
 object ChatRows {
@@ -71,7 +71,7 @@ object ChatRows {
         }
         return ChatRow(
             key = c.id, kind = kind, title = if (c.isGroup) c.name ?: words.group else known[other]?.name ?: other.take(6),
-            last = ChatLinks.preview(c.lastMessage.orEmpty()), from = author(c.lastFromUid, me, known, c.isGroup, words), atMillis = c.lastAtMillis,
+            last = lastSaid(c, words), from = author(c.lastFromUid, me, known, c.isGroup, words), atMillis = c.lastAtMillis,
             unread = c.unreadCount, muted = muted, photoUrl = known[other]?.photoUrl.takeIf { !c.isGroup },
             lat = meetup?.schoolLat, lon = meetup?.schoolLon, target = if (c.isGroup) ChatTarget.Group(c.id) else ChatTarget.Person(other, c.id)
         )
@@ -103,6 +103,14 @@ object ChatRows {
             } && (q.isEmpty() || SearchText.normalize("${r.title} ${r.last}").contains(q))
         }.sortedByDescending { it.atMillis ?: 0 }
     }
+
+    /** Al crear un grupo, el servidor deja escrito [GROUP_CREATED] en español para todos: se dice en el idioma de quien lo lee. */
+    private fun lastSaid(c: ChatService.Conversation, words: ChatWords): String {
+        val text = ChatLinks.preview(c.lastMessage.orEmpty())
+        return if (c.isGroup && text == GROUP_CREATED) words.groupCreated else text
+    }
+
+    private const val GROUP_CREATED = "Grupo creado"
 
     private fun author(uid: String?, me: String, known: Map<String, ChatPerson>, group: Boolean, words: ChatWords): String = when {
         uid == null -> ""

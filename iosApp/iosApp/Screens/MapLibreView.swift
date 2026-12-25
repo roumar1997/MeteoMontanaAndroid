@@ -18,7 +18,6 @@ enum MarkerKind {
     case block        // polígono de roca terra con nombre corto
     case school       // triángulo oscuro
     case user         // punto azul con halo (mi ubicación)
-    case pin          // pin amarillo grande: el sitio que se está eligiendo
     case score        // diamante coloreado por score (lista de escuelas)
     case dot          // puntito por score (radar a zoom país)
     case cluster      // círculo terra con contador (piedras agrupadas por zoom)
@@ -62,7 +61,6 @@ struct CumbreMarker: Identifiable {
         case .block: return "b"
         case .school: return "s"
         case .user: return "u"
-        case .pin: return "n"
         case .score: return "d"
         case .dot: return "o"
         case .cluster: return "c"

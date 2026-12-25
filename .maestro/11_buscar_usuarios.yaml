@@ -1,23 +1,25 @@
-# Buscar usuarios: abre la lupa, escribe un texto y comprueba que salen resultados (sin seguir a nadie).
+# Buscar gente: abre el buscador, escribe un texto y comprueba que salen resultados (sin seguir a nadie).
 appId: com.meteomontana.android
 ---
 - launchApp:
     clearState: false
-- tapOn: "Escuelas"
 - extendedWaitUntil:
-    visible: "VER MAPA"
+    visible:
+      id: "schools_search"
     timeout: 20000
 - tapOn: "Buscar usuarios"
 - extendedWaitUntil:
-    visible: "Nombre o @usuario…"
+    visible: "Buscar gente"
     timeout: 10000
-- tapOn: "Nombre o @usuario…"
+- tapOn:
+    id: "people_search"
 - inputText: "alvaro"
 - extendedWaitUntil:
     visible: ".*@alvaro.*"
     timeout: 20000
 - hideKeyboard
-- tapOn: "Cerrar"
+- tapOn: "Volver"
 - extendedWaitUntil:
-    visible: "VER MAPA"
+    visible:
+      id: "schools_search"
     timeout: 10000

@@ -219,6 +219,7 @@
 "chat_filter_meetups" = "Meetups and groups";
 "chat_filter_new" = "Unread";
 "chat_filter_places" = "Schools and gyms";
+"chat_group_created" = "Group created";
 "chat_header_people_one" = "%1$@ person";
 "chat_header_people_other" = "%1$@ people";
 "chat_invite" = "Invite";

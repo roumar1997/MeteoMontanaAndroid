@@ -1,4 +1,4 @@
-# Reutilizable: abre la ficha de Zarzalejo (escuela con vías en staging) en la pestaña GUÍA.
+# Reutilizable: abre la ficha de Zarzalejo (escuela con vías en staging) en la pestaña Guía.
 appId: com.meteomontana.android
 ---
 - runFlow: escuelas_lista.yaml
@@ -8,25 +8,27 @@ appId: com.meteomontana.android
     id: "schools_search"
 - inputText: "Zarzalejo"
 - hideKeyboard
-- extendedWaitUntil:
-    visible: "ESCUELAS"
-    timeout: 30000
-- extendedWaitUntil:
-    visible: "▸"
-    timeout: 30000
 # índice 1: el 0 es el texto escrito en el buscador
+- extendedWaitUntil:
+    visible:
+      text: "Zarzalejo"
+      index: 1
+    timeout: 30000
 - tapOn:
     text: "Zarzalejo"
     index: 1
 - extendedWaitUntil:
-    visible: "TIEMPO"
+    visible:
+      id: "detail_tab_BLOCKS"
     timeout: 25000
+# Guía de la primera visita (opcional)
 - runFlow:
     when:
-      visible: "Entendido"
+      visible: "Salir"
     commands:
-      - tapOn: "Entendido"
-- tapOn: "GUÍA"
+      - tapOn: "Salir"
+- tapOn:
+    id: "detail_tab_BLOCKS"
 - extendedWaitUntil:
-    visible: ".*VÍAS · .*"
+    visible: ".*[0-9]+ piedras? · [0-9]+ líneas?.*"
     timeout: 20000

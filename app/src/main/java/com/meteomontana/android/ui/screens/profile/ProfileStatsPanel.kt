@@ -28,11 +28,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
@@ -43,6 +45,7 @@ import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.FloatingSegment
+import com.meteomontana.android.ui.components.floating.PillFlow
 import com.meteomontana.android.ui.components.floating.WideButton
 import com.meteomontana.android.ui.components.floating.WideButtonLook
 import com.meteomontana.android.ui.components.floating.floatingCardColor
@@ -169,18 +172,34 @@ internal fun PanelNote(text: String) = Text(
 @Composable
 private fun RockFilters(m: ProfilePageModel, ui: ProfileStatsUi, hint: Int?) {
     val inYear = ui.inYear(m.journal.done)
-    Row(Modifier.fillMaxWidth().padding(top = 11.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    HintedPills(hint?.let { stringResource(it) }, Modifier.fillMaxWidth().padding(top = 11.dp)) {
         ChoicePill(stringResource(R.string.pf_boulders_n, inYear.count { it.discipline == BOULDER }), ui.discipline == BOULDER, { ui.choose(BOULDER) })
         ChoicePill(stringResource(R.string.pf_routes_n, inYear.count { it.discipline == ROUTE }), ui.discipline == ROUTE, { ui.choose(ROUTE) })
         YearPill(JournalStatsCalculator.availableYears(m.journal.done), ui)
-        if (hint != null) HintText(stringResource(hint), Modifier.weight(1f))
     }
 }
 
+/** Pastillas con su pista a la derecha. Con letra grande la pista no se corta: baja a su propia línea. */
 @Composable
-internal fun HintText(text: String, modifier: Modifier = Modifier) = FitText(
-    text, MaterialTheme.colorScheme.onSurfaceVariant,
-    TextStyle(fontFamily = Sans, fontSize = 12.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, platformStyle = NoFontPadding), modifier
+private fun HintedPills(hint: String?, modifier: Modifier, pills: @Composable () -> Unit) =
+    Layout(listOf({ PillFlow(content = pills) }, { if (hint != null) HintText(hint) }), modifier) { (pillsSlot, hintSlot), constraints ->
+        val gap = 6.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val left = pillsSlot.first().measure(loose)
+        val beside = constraints.maxWidth - left.width - gap
+        val below = hintSlot.any { it.maxIntrinsicWidth(Constraints.Infinity) > beside }
+        val right = hintSlot.firstOrNull()?.measure(if (below) loose else loose.copy(maxWidth = beside))
+        val height = if (right == null) left.height else if (below) left.height + gap + right.height else maxOf(left.height, right.height)
+        layout(constraints.maxWidth, height) {
+            left.placeRelative(0, if (below) 0 else (height - left.height) / 2)
+            right?.placeRelative(constraints.maxWidth - right.width, if (below) left.height + gap else (height - right.height) / 2)
+        }
+    }
+
+@Composable
+internal fun HintText(text: String, modifier: Modifier = Modifier) = Text(
+    text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, platformStyle = NoFontPadding)
 )
 
 @Composable

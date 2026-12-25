@@ -35,7 +35,7 @@ struct MapPointPicker: View {
                          onCameraChange: { c, z in center = c; zoom = z }, focusCoordinate: focus, focusZoom: focusZoom, focusToken: focusToken)
                 // La punta del pin marca el centro exacto: su lienzo es doble y ella cae en medio.
                 .overlay {
-                    Image(uiImage: MarkerRenderer.image(for: CumbreMarker(id: "pin", coordinate: center, title: "", kind: .pin))).allowsHitTesting(false)
+                    Image(uiImage: MarkerRenderer.placePin(.school)).allowsHitTesting(false)
                 }
                 .ignoresSafeArea()
             VStack(spacing: 8) {

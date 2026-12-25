@@ -6,7 +6,7 @@ appId: com.meteomontana.android
     stopApp: true
 - tapOn: "Perfil"
 - extendedWaitUntil:
-    visible: "SEGUIDORES"
+    visible: ".* seguidor(es)?"
     timeout: 15000
 - assertNotVisible: ".*[Pp]anel [Aa]dmin.*"
 - assertNotVisible: "Administración"
@@ -15,20 +15,20 @@ appId: com.meteomontana.android
 - extendedWaitUntil:
     visible: "Editar perfil"
     timeout: 15000
-- assertNotVisible: ".*[Pp]anel [Aa]dmin.*"
 - assertNotVisible: ".*[Aa]dmin.*"
 - back
 - extendedWaitUntil:
-    visible: "SEGUIDORES"
+    visible: ".* seguidor(es)?"
     timeout: 15000
-- tapOn: "SEGUIDORES"
+- tapOn: ".* seguidor(es)?"
 - extendedWaitUntil:
-    visible: "@gus"
+    visible: "@gus.*"
     timeout: 30000
 - tapOn:
-    text: "@gus"
+    text: "@gus.*"
+    index: 0
 - extendedWaitUntil:
-    visible: "MENSAJE"
+    visible: "Enviar mensaje"
     timeout: 30000
 - assertNotVisible: ".*SOLO ADMIN.*"
 - assertNotVisible: ".*[Pp]anel [Aa]dmin.*"
