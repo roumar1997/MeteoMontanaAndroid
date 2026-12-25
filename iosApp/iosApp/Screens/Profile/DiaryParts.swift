@@ -12,6 +12,25 @@ extension View {
     }
 }
 
+/// Quién es cada fila dentro de SU lista. Nunca con `.id(...)` suelto en una lista perezosa: vale para toda ella, y la misma
+/// persona en dos tarjetas dejaba huecos y filas cortadas. Si algo sale dos veces en la misma lista, cada vez es otra fila.
+struct ListRowKey<Row>: Identifiable {
+    struct Key: Hashable { let id: String; let copy: Int }
+    let id: Key
+    let index: Int
+    let row: Row
+
+    static func of(_ rows: [Row], id: (Row) -> String) -> [ListRowKey] {
+        var seen: [String: Int] = [:]
+        return rows.enumerated().map { i, r in
+            let name = id(r)
+            let copy = seen[name, default: 0]
+            seen[name] = copy + 1
+            return ListRowKey(id: Key(id: name, copy: copy), index: i, row: r)
+        }
+    }
+}
+
 /// Una tarjeta de filas en una lista larga, con su cabecera si la tiene.
 struct ListCard<Row, Header: View, Content: View>: View {
     let rows: [Row]
@@ -23,12 +42,12 @@ struct ListCard<Row, Header: View, Content: View>: View {
     var body: some View {
         if !rows.isEmpty {
             if hasHeader { header().listSlice(first: true) }
-            ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
+            ForEach(ListRowKey.of(rows, id: id)) { item in
                 VStack(spacing: 0) {
-                    if i > 0 { RowRule() }
-                    row(r)
+                    if item.index > 0 { RowRule() }
+                    row(item.row)
                 }
-                .id(id(r)).listSlice(first: i == 0 && !hasHeader, last: i == rows.count - 1)
+                .listSlice(first: item.index == 0 && !hasHeader, last: item.index == rows.count - 1)
             }
         }
     }

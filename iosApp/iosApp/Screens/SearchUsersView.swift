@@ -96,15 +96,9 @@ struct SearchUsersView: View {
 
     @ViewBuilder private var before: some View {
         if vm.suggested.isEmpty && vm.recents.isEmpty { EmptyNotice(icon: "magnifyingglass", title: L("search_users_screen_v3_escribe_al_menos_2_letras")) }
-        if !vm.suggested.isEmpty {
-            GroupTitle(title: L("search_users_suggested"), count: vm.suggested.count)
-            ListCard(rows: vm.suggested, id: { $0.uid }) { row($0) }
-        }
-        if !vm.recents.isEmpty {
-            GroupTitle(title: L("search_users_recent"), count: vm.recents.count)
-            ListCard(rows: vm.recents, id: { $0.uid }) { r in
-                PersonRow(uid: r.uid, name: r.name.nilIfBlank ?? L("w_user"), username: r.username, photoUrl: r.photoUrl, onTap: { open(r.uid, r.name) }) { EmptyView() }
-            }
+        ListCard(rows: vm.suggested, id: { $0.uid }) { GroupTitle(title: L("search_users_suggested"), count: vm.suggested.count) } row: { row($0) }
+        ListCard(rows: vm.recents, id: { $0.uid }) { GroupTitle(title: L("search_users_recent"), count: vm.recents.count) } row: { r in
+            PersonRow(uid: r.uid, name: r.name.nilIfBlank ?? L("w_user"), username: r.username, photoUrl: r.photoUrl, onTap: { open(r.uid, r.name) }) { EmptyView() }
         }
     }
 

@@ -115,7 +115,7 @@ struct SendToChatSheet: View {
     @ViewBuilder private func list<T, Row: View>(_ items: [T]?, id: @escaping (T) -> String, @ViewBuilder row: @escaping (T) -> Row) -> some View {
         if let items {
             if items.isEmpty { SheetNote(L("chat_send_none")).padding(.vertical, 12) } else {
-                ForEach(Array(items.enumerated()), id: \.offset) { _, item in row(item).id(id(item)) }
+                ForEach(ListRowKey.of(items, id: id)) { row($0.row) }
             }
         } else { ProgressView().frame(maxWidth: .infinity).padding(28) }
     }
