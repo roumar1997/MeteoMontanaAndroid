@@ -140,7 +140,7 @@ class ChatListViewModel @Inject constructor(
     private fun conversationRow(c: ChatService.Conversation, meetup: Meetup?, known: Map<String, ChatPerson>): ChatRow =
         ChatRows.conversation(c, meetup, me, known, MutedChatsStore.isMuted(context, c.id), words())
 
-    private fun words() = ChatWords(AppText.get(R.string.w_group), AppText.get(R.string.school_presence_row_v3_tu))
+    private fun words() = ChatWords(AppText.get(R.string.w_group), AppText.get(R.string.school_presence_row_v3_tu), AppText.get(R.string.chat_group_created))
 
     private suspend fun watchPlace(chat: PlaceChat) {
         val place = chat.place

@@ -10,6 +10,7 @@
     <string name="chat_list_screen_v2_aun_no_tienes_conversaciones">You don\'t have any conversations yet</string>
     <string name="chat_list_screen_v3_toca_el_lapiz_para_escribir">Tap the pencil to message someone you follow or who follows you, or create a group with the people icon.</string>
     <string name="w_group">Group</string>
+    <string name="chat_group_created">Group created</string>
     <string name="chat_no_match">No conversation matches.</string>
     <string name="chat_list_screen_v2_nuevo_mensaje">New message</string>
     <string name="chat_list_screen_v2_buscar_entre_seguidores_seguidos">Search among followers/following…</string>

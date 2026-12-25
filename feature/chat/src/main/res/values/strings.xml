@@ -10,6 +10,7 @@
     <string name="chat_list_screen_v2_aun_no_tienes_conversaciones">Aún no tienes conversaciones</string>
     <string name="chat_list_screen_v3_toca_el_lapiz_para_escribir">Toca el lápiz para escribir a alguien a quien sigues o que te sigue, o crea un grupo con el icono de personas.</string>
     <string name="w_group">Grupo</string>
+    <string name="chat_group_created">Grupo creado</string>
     <string name="chat_no_match">Ninguna conversación coincide.</string>
     <string name="chat_list_screen_v2_nuevo_mensaje">Nuevo mensaje</string>
     <string name="chat_list_screen_v2_buscar_entre_seguidores_seguidos">Buscar entre seguidores/seguidos…</string>
