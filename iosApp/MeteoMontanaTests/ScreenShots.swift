@@ -3,13 +3,12 @@ import SwiftUI
 import XCTest
 @testable import MeteoMontana
 
-/// Fotos de las pantallas en el simulador, para comparar con Android sin un Mac. No comprueba nada: el CI sube las
-/// imágenes de `/tmp/cumbre-shots`.
+/// Pinta una vista en una ventana, espera a que llegue lo suyo y la guarda en `/tmp/cumbre-shots`.
 @MainActor
-final class ScreenShots: XCTestCase {
-    private let folder = URL(fileURLWithPath: "/tmp/cumbre-shots")
+enum Shots {
+    private static let folder = URL(fileURLWithPath: "/tmp/cumbre-shots")
 
-    private func shoot<V: View>(_ name: String, wait: TimeInterval = 1, dark: Bool = false, @ViewBuilder _ view: () -> V) async throws {
+    static func shoot<V: View>(_ name: String, wait: TimeInterval = 1, dark: Bool = false, @ViewBuilder _ view: () -> V) async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -20,6 +19,15 @@ final class ScreenShots: XCTestCase {
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
         try image.pngData()?.write(to: folder.appendingPathComponent("\(name).png"))
         window.isHidden = true
+    }
+}
+
+/// Fotos de las pantallas en el simulador, para comparar con Android sin un Mac. No comprueba nada: el CI sube las
+/// imágenes de `/tmp/cumbre-shots`.
+@MainActor
+final class ScreenShots: XCTestCase {
+    private func shoot<V: View>(_ name: String, wait: TimeInterval = 1, dark: Bool = false, @ViewBuilder _ view: () -> V) async throws {
+        try await Shots.shoot(name, wait: wait, dark: dark, view)
     }
 
     func testPieces() async throws {
