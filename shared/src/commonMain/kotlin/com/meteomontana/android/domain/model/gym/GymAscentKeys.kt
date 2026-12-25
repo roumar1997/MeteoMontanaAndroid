@@ -29,14 +29,7 @@ sealed interface AscentKey {
  * Cualquier otra clave es un bloque (color o grado). Igual en iOS y Android.
  */
 object GymAscentKeys {
-    /** Grados que se ofrecen para vías (de 5 a 7b+, como la maqueta). */
-    val ROUTE_GRADES: List<String> = listOf("5", "5+", "6a", "6a+", "6b", "6b+", "6c", "6c+", "7a", "7a+", "7b", "7b+")
-
-    /** Grados que se ofrecen para bloques sin escala de colores y para boards. */
-    val BLOCK_GRADES: List<String> = listOf("5", "6a", "6a+", "6b", "6b+", "6c", "7a", "7a+")
-
-
-    /** Todos los grados de la rejilla de «He entrenado» (vías y boards), de fácil a difícil. */
+    /** Los grados que se ofrecen al apuntar un entreno (bloques sin escala de colores, vías y boards), de fácil a difícil. */
     val GRID_GRADES: List<String> = listOf("5", "5+", "6a", "6a+", "6b", "6b+", "6c", "6c+", "7a", "7a+", "7b", "7b+", "7c", "7c+", "8a", "8a+")
 
     /** El orden de grados del servidor (FrenchGrade): un grado doble solo vale si sus dos grados son vecinos AQUÍ. */

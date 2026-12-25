@@ -73,7 +73,7 @@ struct BlockFields: View {
     var body: some View {
         let levels = gym.scale.flatMap { $0.isColors ? $0.levels : nil }
         let rows: [Block] = levels?.map { Block(key: $0.name, label: holdColorLabel($0.name), detail: GymPresentation.gradeRange($0.gradeFrom, $0.gradeTo) ?? "", color: GymPresentation.color(hex: $0.hex)) }
-            ?? GymAscentKeys.shared.BLOCK_GRADES.map { Block(key: $0, label: $0.uppercased(), color: gradeBarColor($0)) }
+            ?? GymAscentKeys.shared.GRID_GRADES.map { Block(key: $0, label: $0.uppercased(), color: gradeBarColor($0)) }
         let known = Set(rows.map { $0.key.lowercased() })
         // Lo apuntado con otra escala (la sala la cambió) también se ve y se puede quitar.
         let others = GymAscentKeys.shared.blocks(list: ascents).filter { !known.contains($0.key.lowercased()) }

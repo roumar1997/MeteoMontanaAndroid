@@ -118,8 +118,5 @@ object GymTraining {
 
     fun countOf(ascents: List<GymAscent>, key: String): Int = ascents.firstOrNull { it.key == key }?.count ?: 0
 
-    /** Grados que se ofrecen para apuntar en un rocodromo sin escala de colores (de 4 a 8a, como la maqueta). */
-    val DEFAULT_GRADES: List<String> = listOf("4", "5", "6a", "6b", "6c", "7a", "7b", "8a")
-
     const val MAX_COUNT = 999
 }

@@ -67,7 +67,7 @@ fun GymReportSheet(gym: Gym, onDismiss: () -> Unit, viewModel: GymReportViewMode
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
     val status by viewModel.status.collectAsStateWithLifecycle()
     val pickPhoto = rememberGymPhotoPicker { photoUri = it }
-    CloseWhenSent(status, onDismiss)
+    CloseWhenSent(status) { viewModel.reset(); onDismiss() }
     val wantsScale = GymReportIssue.SCALE.code in issues
     val proposal = com.meteomontana.android.domain.model.gym.GymScalePresets.proposal(
         if (scaleGrades) com.meteomontana.android.domain.model.gym.GymScaleType.GRADES else com.meteomontana.android.domain.model.gym.GymScaleType.COLORS, picked
@@ -107,7 +107,7 @@ fun NewGymSheet(lat: Double, lon: Double, onDismiss: () -> Unit, viewModel: GymR
     val status by viewModel.status.collectAsStateWithLifecycle()
     val pickPhoto = rememberGymPhotoPicker { photoUri = it }
     LaunchedEffect(Unit) { viewModel.reset() }
-    CloseWhenSent(status, onDismiss)
+    CloseWhenSent(status) { viewModel.reset(); onDismiss() }
 
     FloatingSheet(
         stringResource(R.string.gym_new_title), onDismiss = { viewModel.reset(); onDismiss() },

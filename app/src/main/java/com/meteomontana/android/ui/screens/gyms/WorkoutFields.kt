@@ -121,13 +121,13 @@ internal class BoardDraft(private val angles: BoardAngleMemory, kind: BoardKind)
 internal fun BlockFields(gym: Gym, ascents: List<GymAscent>, adjust: (String, Int) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val scale = gym.scale?.takeIf { it.isColors }
     val blocks = GymAscentKeys.blocks(ascents)
-    val known = scale?.levels?.map { it.name }.orEmpty() + GymAscentKeys.BLOCK_GRADES.takeIf { scale == null }.orEmpty()
+    val known = scale?.levels?.map { it.name }.orEmpty() + GymAscentKeys.GRID_GRADES.takeIf { scale == null }.orEmpty()
     MenuCard {
         scale?.levels.orEmpty().forEachIndexed { i, lv ->
             if (i > 0) MenuLine()
             BlockRow(CatalogLabels.holdColor(lv.name), GymPresentation.gradeRange(lv.gradeFrom, lv.gradeTo), parseHex(lv.hex), GymTraining.countOf(blocks, lv.name)) { adjust(lv.name, it) }
         }
-        if (scale == null) GymAscentKeys.BLOCK_GRADES.forEachIndexed { i, g ->
+        if (scale == null) GymAscentKeys.GRID_GRADES.forEachIndexed { i, g ->
             if (i > 0) MenuLine()
             BlockRow(g.uppercase(), null, gradeBarColor(g), GymTraining.countOf(blocks, g)) { adjust(g, it) }
         }
