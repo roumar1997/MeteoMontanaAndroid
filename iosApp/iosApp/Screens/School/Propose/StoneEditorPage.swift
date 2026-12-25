@@ -15,38 +15,36 @@ struct StoneEditorPage: View {
     let onSent: (Bool) -> Void
 
     @StateObject private var sending = ProposalSending()
-    @State private var deleting: BoulderBlockForm?
+    /// Enviada, descartada o ya guardada al salir: lo que quede en la página no se vuelve a guardar.
+    @State private var finished = false
     @State private var tracing = false
     @State private var leaving = false
-    @State private var unsent: StoneDraftStore.Draft?
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var resuming = false
     @State private var typing = false
 
     var body: some View {
         ZStack {
-            review
-            if editor.drawing {
-                LinesPage(editor: editor, title: editor.block.map { stoneName($0.name) } ?? L("pr_the_lines")).environment(\.colorScheme, .dark)
+            if editor.stage == .review { review } else {
+                // Cada foto empieza por arriba.
+                PhotoLinesPage(editor: editor, title: photoTitle, typing: typing, onBack: back).id(editor.face)
+            }
+            if editor.stage == .draw {
+                LinesPage(editor: editor, title: photoTitle).environment(\.colorScheme, .dark).hidesFloatingChrome()
             }
         }
         // Sobre negro, la hora del móvil no se leería en modo claro.
-        .statusBarHidden(editor.drawing)
-        // Una sola hoja aunque cambie la línea: al añadir otra se queda abierta, ya con la nueva.
-        .sheet(isPresented: Binding(get: { editor.openLine != nil }, set: { if !$0 { editor.closeLine() } })) {
-            if let id = editor.openLine {
-                StoneLineSheet(editor: editor, id: id) { gone in
-                    // La hoja de la línea tiene que cerrarse antes de preguntar.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { deleting = gone }
-                }
-                .id(id)
-            }
-        }
-        .sheet(item: $deleting) { line in
-            ConfirmSheet(title: L("pr_delete_line"), text: L(line.existingLineId != nil ? "pr_delete_existing_note" : "pr_delete_new_note"),
-                         confirm: L("pr_delete_line")) { editor.delete(line) }
-        }
+        .statusBarHidden(editor.stage == .draw)
+        .onBackGesture { back() }
+        .modifier(StoneDraftKeeper(editor: editor, finished: $finished, leaving: $leaving, onClose: onClose))
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     }
+
+    private var photoTitle: String {
+        editor.faces.count > 1 ? L("pr_photo_of", editor.face + 1, editor.faces.count) : editor.block.map { stoneName($0.name) } ?? L("pr_the_lines")
+    }
+
+    /// La flecha y el gesto: de dibujar a las líneas, de ellas a la foto de antes o al repaso y, sin nada detrás, fuera.
+    private func back() { if !editor.back() { leave() } }
 
     private var title: String {
         guard let block = editor.block else { return L("pr_review_new") }
@@ -69,30 +67,8 @@ struct StoneEditorPage: View {
             // Escribiendo, el teclado deja media pantalla: ahí la guía estorba.
             if !typing { footer }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         .fullScreenCover(isPresented: $tracing) {
             WallTracePage(center: editor.place, context: context.filter { $0.id != editor.block?.id }) { editor.wall = $0 }
-        }
-        .sheet(isPresented: $leaving) {
-            TwoWaySheet(title: L("pr_keep_title"), note: L("pr_keep_note"), yes: L("pr_keep"), onNo: { StoneDraftStore.clear(editor.draftKey); onClose() }) {
-                StoneDraftStore.save(editor.draft, editor.draftKey)
-                onClose()
-            }
-        }
-        .sheet(isPresented: $resuming) {
-            TwoWaySheet(title: L("pr_unsent_title"), note: L("pr_unsent_note"), yes: L("pr_unsent_continue"), onNo: { StoneDraftStore.clear(editor.draftKey) }) {
-                if let unsent { editor.resume(unsent) }
-            }
-        }
-        // Si el móvil cierra la app en segundo plano (una llamada, la cámara), lo hecho sigue ahí.
-        .onChange(of: scenePhase) { _, phase in if phase == .background, editor.worthKeeping { StoneDraftStore.save(editor.draft, editor.draftKey) } }
-        .task {
-            // Al crear se elige en «Proponer» si se sigue con ella; al editar se pregunta aquí.
-            guard editor.block != nil, unsent == nil, let kept = StoneDraftStore.load(editor.draftKey) else { return }
-            unsent = kept
-            try? await Task.sleep(nanoseconds: 400_000_000)
-            resuming = true
         }
     }
 
@@ -111,10 +87,55 @@ struct StoneEditorPage: View {
 
     private func run(_ work: @escaping (StoneSender) async -> SendResult) {
         sending.run({ await work(StoneSender(editor: editor)) }) { queued in
+            finished = true
             StoneDraftStore.clear(editor.draftKey)
             onSent(queued)
         }
     }
+}
+
+/// Lo que se está haciendo no se pierde: se pregunta al salir, se guarda si se va de otra manera (otra pestaña, una llamada) y, al
+/// volver a editar una piedra, se ofrece seguir.
+private struct StoneDraftKeeper: ViewModifier {
+    @ObservedObject var editor: StoneEditor
+    @Binding var finished: Bool
+    @Binding var leaving: Bool
+    let onClose: () -> Void
+    @State private var unsent: StoneDraftStore.Draft?
+    @State private var resuming = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $leaving) {
+                TwoWaySheet(title: L("pr_keep_title"), note: L("pr_keep_note"), yes: L("pr_keep"), onNo: {
+                    finished = true
+                    StoneDraftStore.clear(editor.draftKey)
+                    onClose()
+                }) {
+                    keep()
+                    finished = true
+                    onClose()
+                }
+            }
+            .sheet(isPresented: $resuming) {
+                TwoWaySheet(title: L("pr_unsent_title"), note: L("pr_unsent_note"), yes: L("pr_unsent_continue"), onNo: { StoneDraftStore.clear(editor.draftKey) }) {
+                    if let unsent { editor.resume(unsent) }
+                }
+            }
+            // Si el móvil cierra la app en segundo plano (una llamada, la cámara), lo hecho sigue ahí.
+            .onChange(of: scenePhase) { _, phase in if phase == .background { keep() } }
+            .onDisappear { if !finished { keep() } }
+            .task {
+                // Al crear se elige en «Proponer» si se sigue con ella; al editar se pregunta aquí.
+                guard editor.block != nil, unsent == nil, let kept = StoneDraftStore.load(editor.draftKey) else { return }
+                unsent = kept
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                resuming = true
+            }
+    }
+
+    private func keep() { if editor.worthKeeping { StoneDraftStore.save(editor.draft, editor.draftKey) } }
 }
 
 /// Editar una piedra que ya existe: corregir sus líneas, añadir más y poner o cambiar fotos. `line` = por cuál se abre.
@@ -124,8 +145,8 @@ struct EditStonePage: View {
     let onClose: () -> Void
     let onSent: (Bool) -> Void
 
-    init(block: Block, line: String?, photo: StoneShot? = nil, context: [CumbreMarker] = [], onClose: @escaping () -> Void, onSent: @escaping (Bool) -> Void) {
-        _editor = StateObject(wrappedValue: StoneEditor(editing: block, line: line, photo: photo?.image, aspect: photo?.aspect))
+    init(block: Block, line: String?, photos: [StoneShot] = [], context: [CumbreMarker] = [], onClose: @escaping () -> Void, onSent: @escaping (Bool) -> Void) {
+        _editor = StateObject(wrappedValue: StoneEditor(editing: block, line: line, photos: photos))
         self.context = context
         self.onClose = onClose
         self.onSent = onSent

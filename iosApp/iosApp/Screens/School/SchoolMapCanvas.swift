@@ -28,9 +28,14 @@ struct SchoolMapCanvas: View {
             onUserMove: { state.handled = true })
             .onChange(of: state.stoneKey(blocks), initial: true) { _, _ in state.stonesChanged(blocks, user: user, school: school.coordinate) }
             // Colocando algo, el mapa no se mueve solo: se perdería el sitio que se estaba mirando.
-            .onChange(of: placing.onMap) { _, on in if on { state.handled = true } }
+            .onChange(of: placing.onMap) { _, on in
+                if on { state.handled = true }
+                state.followPlacing(on: on, sent: !on && placing.sent)
+            }
             .onChange(of: placing.pinned, initial: true) { _, on in if on, placing.aim == nil { findStart() } }
             .onChange(of: placing.aim, initial: true) { _, aim in
+                // Lo de antes se apunta antes de moverlo.
+                if aim != nil { state.followPlacing(on: true, sent: false) }
                 if let aim { state.centerOn(aim) { placing.arrived(); report() } }
             }
             .overlay { if placing.pinned { pin } }

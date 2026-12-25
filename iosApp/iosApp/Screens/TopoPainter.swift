@@ -102,8 +102,8 @@ enum TopoPainter {
         let puntos: [[CGPoint]]      // por via SOLIDA, ya limpia
         let origen: [Int]            // indice de la via original de cada una
         let shared: [String: [Int]]
-        let startFan: [CGFloat]
-        let endFan: [CGFloat]
+        /// Dónde van el número y la salida de cada una, ya repartidos.
+        let badges: [(number: CGPoint?, start: CGPoint?)]
     }
 
     /// Una sola entrada: el caso que importa es repintar LO MISMO muchas veces
@@ -111,20 +111,24 @@ enum TopoPainter {
     private static var cache: (clave: Int, plan: Plan)?
 
     /// Identidad del dibujo: las lineas y los tamanos que afectan al reparto.
-    private static func clave(_ vias: [TopoVia], _ style: TopoStyle) -> Int {
+    private static func clave(_ vias: [TopoVia], _ size: CGSize, _ style: TopoStyle) -> Int {
         var h = Hasher()
+        h.combine(size.width)
+        h.combine(size.height)
         h.combine(style.fanStartSpacing)
         h.combine(style.fanEndSpacing)
         h.combine(style.stripeScale)
         for v in vias {
+            h.combine(v.muted)
+            h.combine(v.startType)
             h.combine(v.points.count)
             for p in v.points { h.combine(p.x); h.combine(p.y) }
         }
         return h.finalize()
     }
 
-    private static func plan(_ vias: [TopoVia], _ style: TopoStyle) -> Plan {
-        let k = clave(vias, style)
+    private static func plan(_ vias: [TopoVia], _ size: CGSize, _ style: TopoStyle) -> Plan {
+        let k = clave(vias, size, style)
         if let c = cache, c.clave == k { return c.plan }
         var puntos: [[CGPoint]] = []
         var origen: [Int] = []
@@ -137,8 +141,10 @@ enum TopoPainter {
             puntos: puntos,
             origen: origen,
             shared: TopoShared.sharedSegmentLines(puntos),
-            startFan: TopoShared.fanOffsets(puntos.map { $0.first }, spacing: style.fanStartSpacing),
-            endFan: TopoShared.fanOffsets(puntos.map { $0.last }, spacing: style.fanEndSpacing))
+            badges: TopoShared.badges(zip(origen, puntos).map { i, pts in
+                // Apagada: sin número ni etiqueta, así que tampoco ocupa sitio.
+                (points: pts, number: !vias[i].muted, start: !vias[i].muted && startLabel(vias[i].startType) != nil)
+            }, size: size, numberSpacing: style.fanStartSpacing, startSpacing: style.fanEndSpacing))
         cache = (k, nuevo)
         return nuevo
     }
@@ -151,15 +157,13 @@ enum TopoPainter {
         // no, los guiones se rellenan entre pasadas y la línea sale continua).
         // Todo esto sale de la memoria mientras las lineas no cambien: al mover
         // o ampliar la foto se repinta muchas veces lo MISMO.
-        let p = plan(vias, style)
+        let p = plan(vias, size, style)
         guard !p.puntos.isEmpty else { return }
         let solid = zip(p.origen, p.puntos).map { (i, pts) in
             TopoVia(number: vias[i].number, grade: vias[i].grade, startType: vias[i].startType,
                     points: pts, lineWidth: vias[i].lineWidth, muted: vias[i].muted)
         }
         let shared = p.shared
-        let startFan = p.startFan
-        let endFan = p.endFan
 
         func px(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * size.width, y: p.y * size.height) }
 
@@ -198,14 +202,12 @@ enum TopoPainter {
             let s = GradeColor.style(via.grade)
             let stroke = UIColor(s.stroke)
             let textColor: UIColor = s.dark ? .black : .white
-            let pts = via.points.map(px)
-            let start = CGPoint(x: pts[0].x + startFan[idx], y: pts[0].y)
-            target.fillCircle(start, radius: style.badgeOuter, color: .white)
-            target.fillCircle(start, radius: style.badgeInner, color: stroke)
-            target.drawText("\(via.number)", at: start, size: style.badgeText, color: textColor)
-            if let label = startLabel(via.startType), pts.count > 1 {
-                let last = pts[pts.count - 1]
-                let end = CGPoint(x: last.x + endFan[idx], y: last.y)
+            if let start = p.badges[idx].number {
+                target.fillCircle(start, radius: style.badgeOuter, color: .white)
+                target.fillCircle(start, radius: style.badgeInner, color: stroke)
+                target.drawText("\(via.number)", at: start, size: style.badgeText, color: textColor)
+            }
+            if let label = startLabel(via.startType), let end = p.badges[idx].start {
                 target.fillCircle(end, radius: style.startOuter, color: s.dark ? .black : .white)
                 target.fillCircle(end, radius: style.startInner, color: stroke)
                 target.drawText(label, at: end, size: style.startText, color: textColor)

@@ -91,7 +91,7 @@ struct TopoZoom: View {
     var body: some View {
         ZStack {
             Cumbre.paper
-            if let image { TopoCanvas(image: image, scene: TopoScene(vias: vias)) }
+            if let image { WholePhoto(image: image) { TopoCanvas(image: image, scene: TopoScene(vias: vias)) } }
         }
         .task(id: photo) {
             guard let picture = await ImageCache.image(photo, maxPixel: ImageCache.editorMaxPixel), picture.size.height > 0 else { return }

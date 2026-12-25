@@ -1475,10 +1475,8 @@
 "pr_keep_note" = "It stays on this phone, photos included, and you can carry on whenever you like.";
 "pr_keep_title" = "Save it for later?";
 "pr_kind" = "What it is";
-"pr_line_n" = "Line %1$@";
 "pr_line_name" = "Name";
 "pr_line_new" = "New line";
-"pr_line_ready" = "Done";
 "pr_lines" = "Lines";
 "pr_lines_count_one" = "%@ line";
 "pr_lines_count_other" = "%@ lines";
@@ -1497,6 +1495,7 @@
 "pr_name_optional" = "Name (if it has one)";
 "pr_new_parking" = "New parking";
 "pr_new_sector" = "New sector";
+"pr_next_photo" = "Next photo";
 "pr_no_changes" = "Correct the lines, add more, and add or change photos here.";
 "pr_no_sector" = "No sector";
 "pr_not_drawn" = "not drawn";
@@ -1515,6 +1514,7 @@
 "pr_photo_first" = "The photo";
 "pr_photo_first_note" = "Get the whole boulder in. You can add more photos later.";
 "pr_photo_later" = "Move later";
+"pr_photo_lines_note" = "Fill in each line, then draw them all in a row.";
 "pr_photo_lost" = "One of the photos can’t be read any more. Pick it again: the lines are still here.";
 "pr_photo_not_uploaded" = "Photo %1$@ couldn’t be uploaded. Try again: nothing has been lost.";
 "pr_photo_of" = "Photo %1$@ of %2$@";
@@ -1523,6 +1523,8 @@
 "pr_photo_replaced" = "New photo: check the lines are still in place.";
 "pr_photo_unreadable" = "That photo couldn’t be read. Try another one.";
 "pr_photos" = "Photos";
+"pr_photos_ready" = "Shall we start with the lines?";
+"pr_photos_ready_note" = "If the boulder has more sides, add their photos now: you will then go photo by photo.";
 "pr_pick_note" = "Tap the boulder, the parking or the sector on the map.";
 "pr_pick_school" = "It is about the school";
 "pr_pick_title" = "What is wrong?";
@@ -1573,7 +1575,9 @@
 "pr_shape_note" = "It shows as a point.";
 "pr_shape_stone" = "A boulder";
 "pr_shape_wall" = "A wall";
+"pr_skip_photo" = "Skip this photo";
 "pr_start" = "How it starts";
+"pr_start_lines" = "Start with the lines";
 "pr_stone" = "Boulder";
 "pr_style_boulder" = "Boulder";
 "pr_style_note" = "Mark everything there is.";

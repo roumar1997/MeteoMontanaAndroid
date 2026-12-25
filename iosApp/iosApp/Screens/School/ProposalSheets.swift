@@ -54,16 +54,52 @@ enum ProposeChoice { case resume, stone, parking, sector, correct }
 struct StonePhotoSheet: View {
     let onCamera: () -> Void
     let onGallery: () -> Void
-    let onWithout: () -> Void
+    /// nil = ya hay alguna foto: esta es otra más.
+    let onWithout: (() -> Void)?
     var body: some View {
-        FloatingSheet(title: L("pr_photo_first"), subtitle: L("pr_photo_first_note")) {
+        FloatingSheet(title: L(onWithout == nil ? "pr_add_photo" : "pr_photo_first"), subtitle: L("pr_photo_first_note")) {
             VStack(spacing: 8) {
                 OptionCard(icon: "camera", title: L("photo_source_camera"), action: onCamera)
                 OptionCard(icon: "photo.on.rectangle", title: L("photo_source_gallery"), action: onGallery)
-                WideButton(L("pr_without_photo"), look: .soft, action: onWithout)
+                if let onWithout { WideButton(L("pr_without_photo"), look: .soft, action: onWithout) }
             }
             .padding(.top, 10)
         }
+    }
+}
+
+/// Las fotos elegidas: se ponen todas y luego se va foto a foto. Con una, es solo decir «empezar».
+struct StonePhotosSheet: View {
+    let photos: [UIImage]
+    let onRemove: (Int) -> Void
+    let onAnother: () -> Void
+    let onStart: () -> Void
+    var body: some View {
+        FloatingSheet(title: L("pr_photos_ready"), subtitle: L("pr_photos_ready_note")) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) { ForEach(photos.indices, id: \.self) { i in thumb(i) } }
+            }
+            .padding(.vertical, 10)
+        } footer: {
+            VStack(spacing: 8) {
+                WideButton(L("pr_start_lines"), action: onStart)
+                WideButton(L("pr_add_photo"), look: .soft, icon: "plus", action: onAnother)
+            }
+        }
+    }
+
+    private func thumb(_ i: Int) -> some View {
+        Color.clear.frame(width: 104, height: 104)
+            .overlay { if photos.indices.contains(i) { Image(uiImage: photos[i]).resizable().scaledToFill() } }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .accessibilityElement().accessibilityLabel(L("fl_photo_number", i + 1)).accessibilityAddTraits(.isImage)
+            .overlay(alignment: .topTrailing) {
+                Button { onRemove(i) } label: {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 26, height: 26)
+                        .background(Color.black.opacity(0.62), in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel(L("pr_photo_remove"))
+            }
     }
 }
 

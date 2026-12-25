@@ -50,6 +50,8 @@ final class SchoolPlacing: ObservableObject {
     var onPick: ((Block?) -> Void)?
     /// El mapa va de camino: su centro todavía no es el sitio elegido.
     private var travelling = false
+    /// Se ha terminado enviando: el mapa se queda en lo que se acaba de poner.
+    private(set) var sent = false
 
     /// Se distinguen piedras de al lado.
     private static let closeLook = 18.0
@@ -137,7 +139,10 @@ final class SchoolPlacing: ObservableObject {
         if block != nil || school != nil { onPick?(block) }
     }
 
-    func stop() { reset() }
+    func stop(sent: Bool = false) {
+        if onMap { self.sent = sent }
+        reset()
+    }
 
     private func aim(_ at: CLLocationCoordinate2D, zoom: Double? = closeLook) {
         travelling = true

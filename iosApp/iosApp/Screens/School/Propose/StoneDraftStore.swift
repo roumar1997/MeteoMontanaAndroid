@@ -27,6 +27,8 @@ enum StoneDraftStore {
         var orientation: String?
         var path: [[Double]]
         var faces: [BoulderFaceForm]
+        /// La foto por la que se iba; nil = ya se estaba repasando, o es de antes de guardarlo.
+        var photo: Int?
     }
 
     static func save(_ d: Draft, _ key: Key) {
@@ -44,6 +46,7 @@ enum StoneDraftStore {
         }
         var root: [String: Any] = ["lat": d.lat, "lon": d.lon, "path": d.path, "faces": faces]
         root["discipline"] = d.discipline
+        root["photo"] = d.photo
         root["geometry"] = d.geometry
         root["direction"] = d.direction
         root["sectorId"] = d.sectorId
@@ -69,7 +72,7 @@ enum StoneDraftStore {
         }
         return Draft(lat: o["lat"] as? Double ?? 0, lon: o["lon"] as? Double ?? 0, discipline: o["discipline"] as? String,
                      geometry: o["geometry"] as? String, direction: o["direction"] as? String, sectorId: o["sectorId"] as? String,
-                     orientation: o["orientation"] as? String, path: o["path"] as? [[Double]] ?? [], faces: faces)
+                     orientation: o["orientation"] as? String, path: o["path"] as? [[Double]] ?? [], faces: faces, photo: o["photo"] as? Int)
     }
 
     static func clear(_ key: Key) {

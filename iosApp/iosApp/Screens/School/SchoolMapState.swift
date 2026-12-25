@@ -26,6 +26,7 @@ final class SchoolMapState: ObservableObject {
     /// Alguien ha movido el mapa, ido a un sitio o plegado la tarjeta: el encuadre ya es suyo.
     var handled = false
     private(set) weak var map: MLNMapView?
+    private let placingCamera = PlacingCamera()
     private(set) var insets = MapInsets(top: 0, bottom: 0)
     private var framed = false
     private var framedStones: GeoBounds?
@@ -144,6 +145,14 @@ final class SchoolMapState: ObservableObject {
         framed = true
         guard let map, map.bounds.height > 1 else { return done() }
         map.setCenter(aim.at, zoomLevel: aim.zoom ?? map.zoomLevel, direction: map.direction, animated: true) { DispatchQueue.main.async(execute: done) }
+    }
+
+    /// Al dejar de colocar sin enviar, el mapa vuelve a donde estaba: donde se buscaba sitio puede no haber nada (`PlacingCamera.kt`).
+    func followPlacing(on: Bool, sent: Bool) {
+        guard let map, map.bounds.height > 1 else { return }
+        let now = CameraSpot(lat: map.centerCoordinate.latitude, lon: map.centerCoordinate.longitude, zoom: map.zoomLevel, bearing: map.direction)
+        guard let back = placingCamera.update(onMap: on, open: on, sent: sent, now: now) else { return }
+        map.setCenter(CLLocationCoordinate2D(latitude: back.lat, longitude: back.lon), zoomLevel: back.zoom, direction: back.bearing, animated: true)
     }
 
     var centerOfScreen: CLLocationCoordinate2D? {

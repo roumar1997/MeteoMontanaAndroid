@@ -48,7 +48,8 @@ struct StoneFacesCard: View {
         .stonePhoto(isPresented: $asking, unreadable: $unreadable) { image, aspect in
             let first = !face.hasPhoto
             editor.setPhoto(image, aspect: aspect, on: face.id)
-            if first { editor.draw(nil); editor.askFirst() }
+            // La primera foto de una piedra que no tenía: a sus líneas.
+            if first { editor.showFirst() }
         }
         .stonePhoto(isPresented: $adding, unreadable: $unreadable) { editor.addPhoto($0, aspect: $1) }
         .sheet(isPresented: $removing) {
@@ -102,8 +103,6 @@ struct FaceThumb: View {
     let label: String
     let index: Int
     let on: Bool
-    var size = CGSize(width: 66, height: 56)
-    var ring = Cumbre.terra
     let action: () -> Void
 
     var body: some View {
@@ -114,12 +113,12 @@ struct FaceThumb: View {
                 else if let path = face.existingPhoto { PhotoFill(path: path, maxPixel: 220) }
                 else { Image(systemName: "photo").font(.system(size: 17)).foregroundStyle(Cumbre.ink2) }
             }
-            .frame(width: size.width, height: size.height).clipShape(thumb)
+            .frame(width: 66, height: 56).clipShape(thumb)
             .overlay(alignment: .bottomTrailing) {
                 Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 1)
                     .background(Color.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 8)).padding(4)
             }
-            .overlay(thumb.strokeBorder(on ? ring : .clear, lineWidth: 2)).contentShape(thumb)
+            .overlay(thumb.strokeBorder(on ? Cumbre.terra : .clear, lineWidth: 2)).contentShape(thumb)
         }
         .buttonStyle(.plain).accessibilityLabel(L("fl_photo_number", index + 1)).accessibilityAddTraits(on ? .isSelected : [])
     }
