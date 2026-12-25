@@ -92,7 +92,7 @@ internal val HELP_ES: List<HelpTopic> = listOf(
             ),
             HelpItem(
                 "Proponer y corregir",
-                "Añade una piedra, un parking o un sector, o corrige dónde está algo. Se revisa antes de publicarse.",
+                "Añade una piedra, un parking o un sector, o corrige lo que esté mal. Se revisa antes de publicarse.",
                 icon = "plus"
             ),
             HelpItem(
@@ -120,23 +120,28 @@ internal val HELP_ES: List<HelpTopic> = listOf(
         listOf(
             HelpItem(
                 "Qué se puede proponer",
-                "Una piedra, un parking, un sector, o corregir dónde está algo.",
+                "Una piedra, un parking o un sector. Con «Corregir algo» tocas en el mapa lo que está mal: su sitio, su nombre o sus líneas.",
                 icon = "plus"
             ),
             HelpItem(
                 "Dónde está",
-                "Toca el punto exacto del mapa. Si la foto lleva la ubicación, ya sale colocada.",
+                "Primero la foto y luego el sitio: mueve el mapa hasta dejar la punta encima. Si la foto lleva la ubicación, ya sale colocada.",
                 icon = "map"
             ),
             HelpItem(
                 "Dibujar las líneas",
-                "Arrastra el dedo sobre la foto. Cada línea lleva su nombre, su grado y su salida.",
+                "Primero su grado y su salida, y luego pasas el dedo por la foto. Con «Unir a otras», al rozar otra línea sigue por ella.",
                 icon = "edit"
             ),
             HelpItem(
                 "Muros largos",
                 "Marca el muro tocando varios puntos y elige por qué lado se empieza a numerar.",
                 icon = "wall"
+            ),
+            HelpItem(
+                "Sin cobertura",
+                "Se guarda en el móvil y se envía solo cuando vuelva la conexión. Si lo dejas a medias, luego puedes seguir.",
+                icon = "wifioff"
             )
         )
     ),

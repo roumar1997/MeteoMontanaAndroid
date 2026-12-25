@@ -42,7 +42,7 @@ enum PlaceForecast {
         let c = AppDependencies.shared.container
         do { return try await c.getForecast.invoke(schoolId: id) } catch {
             let copy = (try? await c.savedSchools?.loadOffline(id: id)) ?? nil
-            guard !Task.isCancelled, let saved = copy?.forecast, let left = DayHoursKt.startingAt(saved, today: DayHoursKt.nowInSpain()) else { throw error }
+            guard !Task.isCancelled, let saved = copy?.forecast, let left = saved.startingAt(today: DayHoursKt.nowInSpain()) else { throw error }
             return left
         }
     }

@@ -40,7 +40,7 @@ final class ErrorPresenter {
     /// Mensaje entendible a partir de la excepción: sin red → mensaje de
     /// conexión; cualquier otra cosa → el mensaje de contexto que pasa la
     /// vista ("No se pudo enviar el comentario", etc.).
-    nonisolated static func friendly(_ error: Error, fallback: String) -> String {
+    nonisolated static func friendly(_ error: Error, fallback: String = L("error_unknown")) -> String {
         // 503 FEATURE_DISABLED: el servidor tiene esa función en pausa → su aviso (o el de siempre), no el error genérico.
         if let off = FeatureOff.notice(from: error) { return FeatureOff.text(off.message) }
         let ns = error as NSError

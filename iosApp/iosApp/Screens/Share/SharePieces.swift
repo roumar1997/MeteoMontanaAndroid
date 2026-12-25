@@ -73,9 +73,10 @@ struct ShareTopo: View {
 
     private func place(_ photo: CGSize, in box: CGSize) -> PhotoSpot {
         let points = lines.filter { focus == nil || $0.line.id == focus }.flatMap { TopoParse.points($0.line.linePath) }
-        return PhotoFill.shared.place(
-            photoWidth: Double(max(photo.width, 1)), photoHeight: Double(max(photo.height, 1)), boxWidth: Double(box.width), boxHeight: Double(box.height), clear: Double(clear),
-            xs: points.map { KotlinDouble(double: Double($0.x)) }, ys: points.map { KotlinDouble(double: Double($0.y)) }, whole: whole)
+        let xs: [KotlinDouble] = points.map { KotlinDouble(double: Double($0.x)) }
+        let ys: [KotlinDouble] = points.map { KotlinDouble(double: Double($0.y)) }
+        let width = Double(max(photo.width, 1)), height = Double(max(photo.height, 1))
+        return Shared.PhotoFill.shared.place(photoWidth: width, photoHeight: height, boxWidth: Double(box.width), boxHeight: Double(box.height), clear: Double(clear), xs: xs, ys: ys, whole: whole)
     }
 }
 

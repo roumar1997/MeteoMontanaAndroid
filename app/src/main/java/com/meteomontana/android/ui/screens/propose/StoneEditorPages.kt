@@ -152,7 +152,7 @@ private fun EditorFooter(editor: StoneFacesEditor, focus: EditorFocus, sending: 
     if (WindowInsets.isImeVisible) return
     SendFooter(sending, enabled = changed && problem == null, onSend = onSend, onSaveOffline = onSaveOffline) {
         val face = editor.faces.getOrNull(focus.face)
-        if (!changed) SheetNote(stringResource(R.string.pr_no_changes)) else if (problem != null && guideStep(face) == GuideStep.SEND) SheetNote(stringResource(
+        if (!changed) SheetNote(stringResource(R.string.pr_no_changes)) else if (problem != null && (problem == StoneProblem.WALL_NOT_TRACED || guideStep(face) == GuideStep.SEND)) SheetNote(stringResource(
             when (problem) {
                 StoneProblem.NO_LINES -> R.string.pr_problem_no_lines
                 StoneProblem.PHOTO_WITHOUT_LINES -> R.string.pr_problem_photo

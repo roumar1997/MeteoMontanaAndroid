@@ -98,7 +98,7 @@ struct StoneEditorPage: View {
         return SendFooter(sending: sending, enabled: changed && problem == nil, onSaveOffline: { run { await $0.saveForLater() } },
                           onSend: { run { await $0.send() } }) {
             if !changed { SheetNote(L("pr_no_changes")).frame(maxWidth: .infinity, alignment: .leading) }
-            else if let problem, editor.guideStep == .send { SheetNote(L(problem.key)).frame(maxWidth: .infinity, alignment: .leading) }
+            else if let problem, problem == .wallNotTraced || editor.guideStep == .send { SheetNote(L(problem.key)).frame(maxWidth: .infinity, alignment: .leading) }
             else { StoneGuide(step: editor.guideStep) }
         }
     }

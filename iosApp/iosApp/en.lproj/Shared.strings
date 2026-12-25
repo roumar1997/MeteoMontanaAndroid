@@ -1182,7 +1182,7 @@
 "mw_who_joins" = "Who can join";
 "my_submissions_screen_v2_motivo_1_s" = "Reason: %1$@";
 "my_submissions_screen_v3_piedra_nueva" = "New boulder";
-"network_banner_v2_sin_conexion_usando_datos_guardados" = "● OFFLINE — using saved data";
+"network_banner_v2_sin_conexion_usando_datos_guardados" = "Offline · saved data";
 "new_group_screen_sigue_a_alguien_o" = "Follow someone (or have them follow you) to add members.";
 "new_group_screen_v2_buscar_contacto" = "Search contact";
 "new_group_screen_v2_crear_grupo" = "Create group";
@@ -1459,24 +1459,15 @@
 "pr_fix_place_name" = "Its name";
 "pr_fix_place_note" = "Move it to where it really is.";
 "pr_fix_position" = "Move something";
-"pr_fix_position_note" = "A boulder, a parking, a sector or the school.";
 "pr_fix_style" = "What you climb here";
 "pr_fix_style_note" = "Boulders, routes or both.";
-"pr_from_photo" = "Boulder from a photo";
-"pr_from_photo_note" = "It’s placed where you took the photo.";
 "pr_go_on" = "Continue";
 "pr_grade" = "Grade (tap two if it’s in between)";
-"pr_group_add" = "Add";
-"pr_group_fix" = "Correct";
 "pr_join" = "Join to others";
 "pr_keep" = "Save";
 "pr_keep_note" = "It stays on this phone, photos included, and you can carry on whenever you like.";
 "pr_keep_title" = "Save it for later?";
 "pr_kind" = "What it is";
-"pr_leave_drawing" = "Leave without saving?";
-"pr_leave_drawing_note" = "What you’ve just drawn will be lost.";
-"pr_leave_drawing_yes" = "Leave";
-"pr_line_existing" = "Already published";
 "pr_line_n" = "Line %1$@";
 "pr_line_name" = "Name";
 "pr_line_new" = "New line";
@@ -1499,7 +1490,6 @@
 "pr_name_optional" = "Name (if it has one)";
 "pr_new_parking" = "New parking";
 "pr_new_sector" = "New sector";
-"pr_new_stone" = "New boulder";
 "pr_no_changes" = "Correct the lines, add more, and add or change photos here.";
 "pr_no_sector" = "No sector";
 "pr_not_drawn" = "not drawn";
@@ -1512,7 +1502,6 @@
 "pr_only_this" = "Only this one";
 "pr_parking" = "Parking";
 "pr_parking_example" = "E.g. Cemetery car park";
-"pr_parking_note" = "Where to leave the car.";
 "pr_parking_notes_example" = "E.g. room for 5 cars, don’t block the gate";
 "pr_photo_bad" = "This photo won’t work";
 "pr_photo_earlier" = "Move earlier";
@@ -1531,7 +1520,6 @@
 "pr_pick_school" = "It is about the school";
 "pr_pick_title" = "What is wrong?";
 "pr_pin" = "The chosen spot";
-"pr_place_adjust" = "If that’s not it, tap somewhere else.";
 "pr_place_name_fixed" = "Name of a place";
 "pr_place_note" = "Move the map until the tip is on it.";
 "pr_place_parking" = "Where is the parking?";
@@ -1568,7 +1556,6 @@
 "pr_sector_example" = "E.g. La Isla";
 "pr_sector_guessed" = "Set from what is nearby. Change it if it is wrong.";
 "pr_sector_hint" = "You’ll be able to put boulders in it later.";
-"pr_sector_note" = "An area with several boulders.";
 "pr_sector_notes_example" = "E.g. 10 minutes from the car park, in the shade";
 "pr_send" = "Send";
 "pr_send_error" = "It couldn’t be sent. Check your connection and try again: nothing has been lost.";
@@ -1581,7 +1568,6 @@
 "pr_shape_wall" = "A wall";
 "pr_start" = "How it starts";
 "pr_stone" = "Boulder";
-"pr_stone_note" = "Tap where it is on the map.";
 "pr_style_boulder" = "Boulder";
 "pr_style_note" = "Mark everything there is.";
 "pr_style_route" = "Route";
@@ -1753,10 +1739,9 @@
 "sb_where_note" = "Point at it on the map, use your location if you are there, or paste the coordinates from Google Maps.";
 "sb_zoom_in" = "Get closer: search for the town or zoom in.";
 "school_detail_loader_v4_sin_conexion_y_sin_snapshot" = "No connection and no snapshot — offline map only";
-"school_detail_screen_sin_conexion" = "● OFFLINE";
-"school_detail_screen_stale_forecast" = "FORECAST FROM %1$@";
+"school_detail_screen_stale_forecast" = "Forecast from %1$@";
 "school_detail_screen_v2_cargando_el_tiempo" = "Loading the weather…";
-"school_detail_screen_v2_datos_del_1_s" = "%1$@ details";
+"school_detail_screen_v2_datos_del_1_s" = "Data from %1$@";
 "school_detail_screen_v2_tiempo_no_disponible" = "Weather not available";
 "school_detail_screen_v3_hace_dias" = "%1$@ days ago";
 "school_detail_screen_v4_hace_h" = "%1$@ h ago";

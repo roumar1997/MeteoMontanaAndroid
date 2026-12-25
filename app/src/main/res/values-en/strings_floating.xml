@@ -295,18 +295,10 @@
     <string name="pr_subtitle">What is missing from the guide, or what is wrong.</string>
     <string name="pr_resume">Carry on with your boulder</string>
     <string name="pr_resume_note">You left it half done on this phone.</string>
-    <string name="pr_group_add">Add</string>
-    <string name="pr_from_photo">Boulder from a photo</string>
-    <string name="pr_from_photo_note">It’s placed where you took the photo.</string>
     <string name="pr_stone">Boulder</string>
-    <string name="pr_stone_note">Tap where it is on the map.</string>
     <string name="pr_parking">Parking</string>
-    <string name="pr_parking_note">Where to leave the car.</string>
     <string name="pr_sector">Sector</string>
-    <string name="pr_sector_note">An area with several boulders.</string>
-    <string name="pr_group_fix">Correct</string>
     <string name="pr_fix_position">Move something</string>
-    <string name="pr_fix_position_note">A boulder, a parking, a sector or the school.</string>
     <string name="pr_fix_name">School name</string>
     <string name="pr_fix_name_note">If it’s misspelt or wrong.</string>
     <string name="pr_fix_style">What you climb here</string>
@@ -339,7 +331,6 @@
     <string name="pr_drawn">drawn</string>
     <string name="pr_not_drawn">not drawn</string>
     <string name="pr_line_new">New line</string>
-    <string name="pr_line_existing">Already published</string>
     <string name="pr_move_up">Move up</string>
     <string name="pr_move_down">Move down</string>
     <string name="pr_delete_line">Delete the line</string>
@@ -369,9 +360,6 @@
     <string name="pr_numbered_ltr">Numbered left to right, following the photos.</string>
     <string name="pr_numbered_rtl">Numbered right to left, following the photos.</string>
     <string name="pr_add_line">Add another line</string>
-    <string name="pr_leave_drawing">Leave without saving?</string>
-    <string name="pr_leave_drawing_note">What you’ve just drawn will be lost.</string>
-    <string name="pr_leave_drawing_yes">Leave</string>
     <string name="pr_join">Join to others</string>
     <string name="pr_only_this">Only this one</string>
     <string name="pr_clear_line">Clear line</string>
@@ -394,7 +382,6 @@
     <string name="pr_looking_at">You’re facing %1$s · %2$s</string>
     <string name="pr_looking_hint">Stand with your back to the wall: it faces the way you do.</string>
     <string name="pr_aspect_photo">And photo %1$d:</string>
-    <string name="pr_new_stone">New boulder</string>
     <string name="pr_edit_stone">Edit %1$s</string>
     <string name="pr_problem_no_lines">There has to be at least one line.</string>
     <string name="pr_problem_photo">One photo has no lines: add one or remove it.</string>
@@ -413,7 +400,6 @@
     <string name="pr_place_parking">Where is the parking?</string>
     <string name="pr_place_sector">Where is the sector?</string>
     <string name="pr_place_note">Move the map until the tip is on it.</string>
-    <string name="pr_place_adjust">If that’s not it, tap somewhere else.</string>
     <string name="pr_pick_title">What is wrong?</string>
     <string name="pr_pick_note">Tap the boulder, the parking or the sector on the map.</string>
     <string name="pr_the_school">the school</string>

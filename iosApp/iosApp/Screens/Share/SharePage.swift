@@ -59,8 +59,8 @@ struct SharePage<Card: View, Options: View>: View {
                     UIPasteboard.general.string = content.link
                     ErrorPresenter.shared.show(L("fl_copied"), error: false)
                 }
-                .rowWeight()
-                WideButton(L("fl_share_save"), look: .soft, enabled: loads.ready, icon: "arrow.down.circle") { Task { await save() } }.rowWeight()
+                .rowWeight(1)
+                WideButton(L("fl_share_save"), look: .soft, enabled: loads.ready, icon: "arrow.down.circle") { Task { await save() } }.rowWeight(1)
             }
         }
     }

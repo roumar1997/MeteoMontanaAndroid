@@ -246,6 +246,7 @@ internal class ProposalState {
         wallBefore = stone.path
         stone.path = emptyList()
         step = ProposeStep.TraceWall(s.lat, s.lon)
+        aimAt(s.lat, s.lon)
     }
 
     fun cancelWall() { stone.path = wallBefore; finishWall() }

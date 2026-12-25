@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Box
@@ -34,7 +36,7 @@ fun rememberIsOnline(viewModel: NetworkBannerViewModel = hiltViewModel()): Boole
 }
 
 /**
- * Banner global "● SIN CONEXIÓN" que se muestra solo cuando NetworkMonitor reporta offline.
+ * Banner global «Sin conexión» que se muestra solo cuando NetworkMonitor reporta offline.
  * Pónlo arriba del NavHost en MainScreen para que aparezca en todas las pantallas.
  */
 @Composable
@@ -48,7 +50,7 @@ fun NetworkBanner(viewModel: NetworkBannerViewModel = hiltViewModel()) {
     ) {
         Text(
             stringResource(R.string.network_banner_v2_sin_conexion_usando_datos_guardados),
-            style = MaterialTheme.typography.labelMedium,
+            fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.error
         )
     }

@@ -66,7 +66,7 @@ struct PublicProfileView: View {
             if s.iFollowThem || s.requestPending {
                 FloatingPill(L(s.iFollowThem ? "pf_unfollow" : "pf_requested"), leading: s.iFollowThem ? "checkmark" : "clock", minHeight: 38) { ask = .stop }.disabled(vm.busy)
             } else {
-                FloatingAction(label: L(s.followsMe ? "pf_follow_back" : "pf_follow"), icon: "person.badge.plus") { toggleFollow() }.disabled(vm.busy)
+                FloatingAction(label: L(s.theyFollowMe ? "pf_follow_back" : "pf_follow"), icon: "person.badge.plus") { toggleFollow() }.disabled(vm.busy)
             }
         }
     }

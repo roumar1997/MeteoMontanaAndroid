@@ -296,18 +296,10 @@
     <string name="pr_subtitle">Lo que falta en la guía o lo que está mal.</string>
     <string name="pr_resume">Seguir con tu piedra</string>
     <string name="pr_resume_note">La dejaste a medias en este móvil.</string>
-    <string name="pr_group_add">Añadir</string>
-    <string name="pr_from_photo">Piedra desde una foto</string>
-    <string name="pr_from_photo_note">Se coloca sola donde hiciste la foto.</string>
     <string name="pr_stone">Piedra</string>
-    <string name="pr_stone_note">Tocas en el mapa dónde está.</string>
     <string name="pr_parking">Parking</string>
-    <string name="pr_parking_note">Dónde se deja el coche.</string>
     <string name="pr_sector">Sector</string>
-    <string name="pr_sector_note">Una zona con varias piedras.</string>
-    <string name="pr_group_fix">Corregir</string>
     <string name="pr_fix_position">Mover algo de sitio</string>
-    <string name="pr_fix_position_note">Una piedra, un parking, un sector o la escuela.</string>
     <string name="pr_fix_name">Nombre de la escuela</string>
     <string name="pr_fix_name_note">Si está mal escrito o es otro.</string>
     <string name="pr_fix_style">Qué se escala aquí</string>
@@ -340,7 +332,6 @@
     <string name="pr_drawn">dibujada</string>
     <string name="pr_not_drawn">sin dibujar</string>
     <string name="pr_line_new">Línea nueva</string>
-    <string name="pr_line_existing">Ya publicada</string>
     <string name="pr_move_up">Subir</string>
     <string name="pr_move_down">Bajar</string>
     <string name="pr_delete_line">Borrar la línea</string>
@@ -370,9 +361,6 @@
     <string name="pr_numbered_ltr">Se numeran de izquierda a derecha, siguiendo las fotos.</string>
     <string name="pr_numbered_rtl">Se numeran de derecha a izquierda, siguiendo las fotos.</string>
     <string name="pr_add_line">Añadir otra línea</string>
-    <string name="pr_leave_drawing">¿Salir sin guardar?</string>
-    <string name="pr_leave_drawing_note">Se pierde lo que has dibujado ahora.</string>
-    <string name="pr_leave_drawing_yes">Salir</string>
     <string name="pr_join">Unir a otras</string>
     <string name="pr_only_this">Solo esta</string>
     <string name="pr_clear_line">Borrar línea</string>
@@ -395,7 +383,6 @@
     <string name="pr_looking_at">Estás mirando al %1$s · %2$s</string>
     <string name="pr_looking_hint">Ponte de espaldas a la pared: hacia donde miras tú, mira ella.</string>
     <string name="pr_aspect_photo">Y la foto %1$d:</string>
-    <string name="pr_new_stone">Piedra nueva</string>
     <string name="pr_edit_stone">Editar %1$s</string>
     <string name="pr_problem_no_lines">Tiene que quedar al menos una línea.</string>
     <string name="pr_problem_photo">Hay una foto sin ninguna línea: ponle una o quítala.</string>
@@ -414,7 +401,6 @@
     <string name="pr_place_parking">¿Dónde está el parking?</string>
     <string name="pr_place_sector">¿Dónde está el sector?</string>
     <string name="pr_place_note">Mueve el mapa hasta dejar la punta encima.</string>
-    <string name="pr_place_adjust">Si no es ahí, toca en otro sitio.</string>
     <string name="pr_pick_title">¿Qué está mal?</string>
     <string name="pr_pick_note">Toca en el mapa la piedra, el parking o el sector.</string>
     <string name="pr_the_school">la escuela</string>

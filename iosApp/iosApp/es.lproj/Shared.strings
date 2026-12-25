@@ -1182,7 +1182,7 @@
 "mw_who_joins" = "Quién puede unirse";
 "my_submissions_screen_v2_motivo_1_s" = "Motivo: %1$@";
 "my_submissions_screen_v3_piedra_nueva" = "Piedra nueva";
-"network_banner_v2_sin_conexion_usando_datos_guardados" = "● SIN CONEXIÓN — usando datos guardados";
+"network_banner_v2_sin_conexion_usando_datos_guardados" = "Sin conexión · datos guardados";
 "new_group_screen_sigue_a_alguien_o" = "Sigue a alguien (o que te sigan) para añadir miembros.";
 "new_group_screen_v2_buscar_contacto" = "Buscar contacto";
 "new_group_screen_v2_crear_grupo" = "Crear grupo";
@@ -1459,24 +1459,15 @@
 "pr_fix_place_name" = "Su nombre";
 "pr_fix_place_note" = "La mueves a donde está de verdad.";
 "pr_fix_position" = "Mover algo de sitio";
-"pr_fix_position_note" = "Una piedra, un parking, un sector o la escuela.";
 "pr_fix_style" = "Qué se escala aquí";
 "pr_fix_style_note" = "Bloque, vía o las dos cosas.";
-"pr_from_photo" = "Piedra desde una foto";
-"pr_from_photo_note" = "Se coloca sola donde hiciste la foto.";
 "pr_go_on" = "Seguir";
 "pr_grade" = "Grado (toca dos si está entre medias)";
-"pr_group_add" = "Añadir";
-"pr_group_fix" = "Corregir";
 "pr_join" = "Unir a otras";
 "pr_keep" = "Guardar";
 "pr_keep_note" = "Se queda en este móvil, con sus fotos, y sigues cuando quieras.";
 "pr_keep_title" = "¿Lo guardas para luego?";
 "pr_kind" = "Qué es";
-"pr_leave_drawing" = "¿Salir sin guardar?";
-"pr_leave_drawing_note" = "Se pierde lo que has dibujado ahora.";
-"pr_leave_drawing_yes" = "Salir";
-"pr_line_existing" = "Ya publicada";
 "pr_line_n" = "Línea %1$@";
 "pr_line_name" = "Nombre";
 "pr_line_new" = "Línea nueva";
@@ -1499,7 +1490,6 @@
 "pr_name_optional" = "Nombre (si tiene)";
 "pr_new_parking" = "Parking nuevo";
 "pr_new_sector" = "Sector nuevo";
-"pr_new_stone" = "Piedra nueva";
 "pr_no_changes" = "Aquí corriges las líneas, añades más y pones o cambias fotos.";
 "pr_no_sector" = "Sin sector";
 "pr_not_drawn" = "sin dibujar";
@@ -1512,7 +1502,6 @@
 "pr_only_this" = "Solo esta";
 "pr_parking" = "Parking";
 "pr_parking_example" = "Ej: Parking del cementerio";
-"pr_parking_note" = "Dónde se deja el coche.";
 "pr_parking_notes_example" = "Ej: caben 5 coches, no tapar la puerta";
 "pr_photo_bad" = "Esta foto no vale";
 "pr_photo_earlier" = "Poner antes";
@@ -1531,7 +1520,6 @@
 "pr_pick_school" = "Es algo de la escuela";
 "pr_pick_title" = "¿Qué está mal?";
 "pr_pin" = "El sitio elegido";
-"pr_place_adjust" = "Si no es ahí, toca en otro sitio.";
 "pr_place_name_fixed" = "Nombre de un sitio";
 "pr_place_note" = "Mueve el mapa hasta dejar la punta encima.";
 "pr_place_parking" = "¿Dónde está el parking?";
@@ -1568,7 +1556,6 @@
 "pr_sector_example" = "Ej: La Isla";
 "pr_sector_guessed" = "Puesto por lo que hay cerca. Cámbialo si no es ese.";
 "pr_sector_hint" = "Después podrás meter piedras en él.";
-"pr_sector_note" = "Una zona con varias piedras.";
 "pr_sector_notes_example" = "Ej: a 10 minutos del parking, a la sombra";
 "pr_send" = "Enviar";
 "pr_send_error" = "No se ha podido enviar. Mira la conexión y vuelve a probar: no se ha perdido nada.";
@@ -1581,7 +1568,6 @@
 "pr_shape_wall" = "Un muro";
 "pr_start" = "Cómo se sale";
 "pr_stone" = "Piedra";
-"pr_stone_note" = "Tocas en el mapa dónde está.";
 "pr_style_boulder" = "Bloque";
 "pr_style_note" = "Marca todo lo que haya.";
 "pr_style_route" = "Vía";
@@ -1753,8 +1739,7 @@
 "sb_where_note" = "Señálala en el mapa, usa tu ubicación si estás allí o pega las coordenadas de Google Maps.";
 "sb_zoom_in" = "Acércate más: busca el pueblo o amplía el mapa.";
 "school_detail_loader_v4_sin_conexion_y_sin_snapshot" = "Sin conexión y sin snapshot — solo mapa offline";
-"school_detail_screen_sin_conexion" = "● SIN CONEXIÓN";
-"school_detail_screen_stale_forecast" = "PREVISIÓN DE %1$@";
+"school_detail_screen_stale_forecast" = "Previsión de %1$@";
 "school_detail_screen_v2_cargando_el_tiempo" = "Cargando el tiempo…";
 "school_detail_screen_v2_datos_del_1_s" = "Datos del %1$@";
 "school_detail_screen_v2_tiempo_no_disponible" = "Tiempo no disponible";

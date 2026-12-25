@@ -2,7 +2,17 @@ import Shared
 import SwiftUI
 
 /// Los tres aspectos de la imagen.
-enum ShareLook: Hashable { case map, photo, classic }
+enum ShareLook: Hashable {
+    case map, photo, classic
+
+    var icon: String {
+        switch self {
+        case .map: return "map"
+        case .photo: return "photo"
+        case .classic: return "rectangle.portrait"
+        }
+    }
+}
 
 /// De quién es el encadene que se comparte.
 enum ShareSender {
@@ -90,19 +100,30 @@ struct StoneSharePage: View {
         .task { await model.load(schoolId: item.block.schoolId, needsMe: item.sender.isMe) }
     }
 
+    private var looks: [(ShareLook, String)] {
+        let map = (ShareLook.map, L("fl_share_map")), classic = (ShareLook.classic, L("fl_share_classic"))
+        return photos > 0 ? [map, (ShareLook.photo, L("fl_share_photo")), classic] : [map, classic]
+    }
+
     @ViewBuilder private var options: some View {
-        ShareChoices(options: [(ShareLook.map, L("fl_share_map")), (.photo, L("fl_share_photo")), (.classic, L("fl_share_classic"))].filter { photos > 0 || $0.0 != .photo },
-                     selected: look, icon: { $0 == .map ? "map" : $0 == .photo ? "photo" : "rectangle.portrait" }) { look = $0 }
+        ShareChoices(options: looks, selected: look, icon: { $0.icon }) { look = $0 }
         ShareFormatChoices(format: $format)
         if chosen != nil {
             ShareChoices(options: [(false, L(item.block.discipline.uppercased() == "ROUTE" ? "fl_share_this_route" : "fl_share_this_boulder")), (true, L("fl_whole_stone"))], selected: whole) { whole = $0 }
         }
         if whole && photos > 1 {
-            ShareChoices(options: [(Int?.none, L("fl_share_all_photos"))] + (0..<photos).map { (Int?.some($0), L("fl_photo_number", $0 + 1)) }, selected: face) { face = $0 }
+            ShareChoices(options: photoOptions, selected: face) { face = $0 }
         }
         if person != nil && look != .classic {
             ShareChip(label: L(item.sender.isMe ? "fl_share_my_name" : "fd_share_their_name"), on: named, icon: named ? "checkmark" : "person") { named.toggle() }
         }
+    }
+
+    /// Todas, o una sola.
+    private var photoOptions: [(Int?, String)] {
+        var all: [(Int?, String)] = [(nil, L("fl_share_all_photos"))]
+        for i in 0..<photos { all.append((i, L("fl_photo_number", i + 1))) }
+        return all
     }
 
     /// El texto con el enlace que abre esa línea en la app (o la primera, si va la piedra entera).
@@ -111,9 +132,10 @@ struct StoneSharePage: View {
         let all = faces.flatMap(\.lines)
         let link = "\(ShareBase.url)/s/v/\(item.block.schoolId)/\(line?.id ?? all.first?.line.id ?? item.block.id)"
         let stone = stoneName(item.block.name)
-        let place = [line == nil ? nil : stone, item.school, item.sector].compactMap { $0?.nilIfBlank }.joined(separator: " · ")
-        let what = line.map { [$0.name.nilIfBlank ?? L("fl_unnamed"), $0.grade?.uppercased()].compactMap { $0 }.joined(separator: " ") }
-            ?? "\(stone) (\(lineCount(all.count, item.block.discipline)))"
+        let parts: [String?] = [line == nil ? nil : stone, item.school, item.sector]
+        let place = parts.compactMap { $0?.nilIfBlank }.joined(separator: " · ")
+        var what = "\(stone) (\(lineCount(all.count, item.block.discipline)))"
+        if let line { what = (line.name.nilIfBlank ?? L("fl_unnamed")) + (line.grade.map { " " + $0.uppercased() } ?? "") }
         return ShareText(text: L("fl_share_text", what, place, link), link: link)
     }
 }

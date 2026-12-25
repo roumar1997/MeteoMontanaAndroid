@@ -62,8 +62,8 @@ object GuideCatalog {
                 "S = sector, P = parking. Toca uno y el mapa vuela hasta él."),
             GuideStep("detail_map.orientation", "Orientación",
                 "Filtra las piedras por hacia dónde miran, para buscar sol o sombra."),
-            GuideStep("detail_map.propose", "¿Falta algo?",
-                "Añade una piedra, un parking o un sector. Se revisa antes de publicarlo.")
+            GuideStep("detail_map.propose", "¿Falta algo o está mal?",
+                "Añade una piedra, un parking o un sector, o toca en el mapa lo que haya que corregir. Se revisa antes de publicarlo y funciona sin cobertura.")
         ),
         "detail_blocks" to listOf(
             GuideStep("detail_blocks.search", "Busca por nombre",
@@ -157,8 +157,8 @@ object GuideCatalog {
                 "S = sector, P = car park. Tap one and the map flies to it."),
             GuideStep("detail_map.orientation", "Aspect",
                 "Filter boulders by the way they face, to look for sun or shade."),
-            GuideStep("detail_map.propose", "Something missing?",
-                "Add a boulder, a car park or a sector. It is reviewed before it goes live.")
+            GuideStep("detail_map.propose", "Something missing or wrong?",
+                "Add a boulder, a car park or a sector, or tap what needs fixing on the map. It is reviewed before it goes live, and it works offline.")
         ),
         "detail_blocks" to listOf(
             GuideStep("detail_blocks.search", "Search by name",

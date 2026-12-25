@@ -18,14 +18,14 @@ struct SchoolMapCanvas: View {
         MapLibreView(
             center: school.coordinate, zoom: 15, markers: markers, style: state.satellite ? .satellite : .topo,
             onZoomChange: { state.zoomChanged($0) },
+            onCameraChange: { _, _ in if placing.pinned { report() } },
             onTapMarker: { tapped($0) },
             onMapTap: { at in if placing.onMap { placing.tapMap(at) } else if state.pointed != nil { state.pointed = nil } },
             polylines: SchoolMarkers.walls(state.visible(blocks)),
             onBearingChange: { state.turned($0) },
             onPainted: { state.didPaint() },
             onReady: { state.attach($0) },
-            onUserMove: { state.handled = true },
-            onCameraChange: { _, _ in if placing.pinned { report() } })
+            onUserMove: { state.handled = true })
             .onChange(of: state.stoneKey(blocks), initial: true) { _, _ in state.stonesChanged(blocks, user: user, school: school.coordinate) }
             // Colocando algo, el mapa no se mueve solo: se perdería el sitio que se estaba mirando.
             .onChange(of: placing.onMap) { _, on in if on { state.handled = true } }

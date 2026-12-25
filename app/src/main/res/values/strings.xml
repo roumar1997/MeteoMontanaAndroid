@@ -197,7 +197,6 @@
     <string name="school_list_item_quitar_de_favoritos">Quitar de favoritos</string>
     <string name="school_list_item_anadir_a_favoritos">Añadir a favoritos</string>
     <string name="fotos_offline_dialogs_guardar_tambien_las_fotos">¿Guardar también las fotos?</string>
-    <string name="school_detail_screen_sin_conexion">● SIN CONEXIÓN</string>
     <string name="gender_gate_dialog_quedadas_no_mixto">Quedadas «No Mixto»</string>
     <string name="meetup_alert_screen_recibe_una_notificacion_cuando">Recibe una notificación cuando se cree una quedada que te interese</string>
     <string name="meetup_alert_screen_necesitas_indicar_tu_genero">Necesitas indicar tu género como Mujer en tu perfil para usar este filtro.</string>
@@ -212,7 +211,7 @@
     <string name="school_list_screen_vias_y_bloques">Vías y bloques</string>
     <string name="report_dialog_also_block">También bloquear a %1$s</string>
     <string name="approach_follow_screen_default_name">%1$s: aproximación</string>
-    <string name="school_detail_screen_stale_forecast">PREVISIÓN DE %1$s</string>
+    <string name="school_detail_screen_stale_forecast">Previsión de %1$s</string>
     <string name="approaches_default_name">Aproximación</string>
     <string name="beta_report_title">Denunciar enlace de beta</string>
 
@@ -227,7 +226,7 @@
     <string name="line_comments_section_v2_borrar">Borrar</string>
     <string name="map_mini_cards_v2_sin_resultados_en_esta_escuela">Sin resultados en esta escuela</string>
     <string name="monthly_stats_section_v2_indice_por_mes_ult_3">Índice por mes (últimos 3 años)</string>
-    <string name="network_banner_v2_sin_conexion_usando_datos_guardados">● SIN CONEXIÓN — usando datos guardados</string>
+    <string name="network_banner_v2_sin_conexion_usando_datos_guardados">Sin conexión · datos guardados</string>
     <string name="notes_section_v2_foto_adjunta">Foto adjunta</string>
     <string name="notes_section_v2_foto_de_la_nota">Foto de la nota</string>
     <string name="notes_section_v2_denunciar">Denunciar</string>

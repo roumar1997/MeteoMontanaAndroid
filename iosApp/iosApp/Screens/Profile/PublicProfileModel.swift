@@ -20,7 +20,7 @@ final class PublicProfileModel: ObservableObject {
     var person: ProfilePerson? {
         profile.map {
             ProfilePerson(uid: $0.uid, own: false, name: $0.displayName?.nilIfBlank ?? $0.username ?? "", handle: ProfilePerson.handle($0.username, uid: $0.uid),
-                          photoUrl: $0.photoUrl, following: status?.following, followers: status?.followers, followsMe: status?.followsMe ?? false, locked: $0.locked)
+                          photoUrl: $0.photoUrl, following: status?.following, followers: status?.followers, followsMe: status?.theyFollowMe ?? false, locked: $0.locked)
         }
     }
 

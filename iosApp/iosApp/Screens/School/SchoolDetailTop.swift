@@ -47,12 +47,8 @@ struct SchoolStaleBanner: View {
     var body: some View {
         if vm.offlineForecast {
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(L("school_detail_screen_sin_conexion")).font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.bad)
-                    if let since = vm.offlineSince {
-                        Text(L("school_detail_screen_v2_datos_del_1_s", Self.stamp(since))).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
-                    }
-                }
+                Text(vm.offlineSince.map { L("school_detail_screen_v2_datos_del_1_s", Self.stamp($0)) } ?? L("network_banner_v2_sin_conexion_usando_datos_guardados"))
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: onRetry) {
                     Text(L("common_retry")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.terra).frame(minHeight: 40).padding(.horizontal, 6)

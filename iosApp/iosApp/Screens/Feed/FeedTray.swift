@@ -59,6 +59,11 @@ private struct FeedHeader: View {
     @State private var height: CGFloat = 0
     private let fade: CGFloat = 26
 
+    private var titleOpacity: Double {
+        guard scroll.titleHeight > 0 else { return 1 }
+        return max(0, 1 - Double(scroll.hidden) / (Double(scroll.titleHeight) * 0.7))
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
@@ -69,7 +74,7 @@ private struct FeedHeader: View {
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 2)
             .background(GeometryReader { g in Color.clear.onAppear { scroll.titleHeight = g.size.height }.onChange(of: g.size.height) { _, h in scroll.titleHeight = h } })
-            .opacity(scroll.titleHeight == 0 ? 1 : max(0, 1 - scroll.hidden / (scroll.titleHeight * 0.7)))
+            .opacity(titleOpacity)
             .offset(y: -scroll.hidden)
             .allowsHitTesting(scroll.hidden < 8)
             FloatingSegmented(segments: FeedTab.allCases.map { FloatingSegment($0, L($0.label), icon: $0 == .ranking ? "trophy" : nil, guide: visible && $0 == .ranking ? "community.ranking" : nil) },

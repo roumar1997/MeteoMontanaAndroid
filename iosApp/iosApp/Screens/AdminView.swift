@@ -50,7 +50,8 @@ final class AdminViewModel: ObservableObject {
     func respondToSuggestion(_ id: String, resolved: Bool?, reply: String?) {
         let resolvedK = resolved.map { KotlinBoolean(bool: $0) }
         Task {
-            if let updated = await reporting(L("error_unknown"), { [c] in try await c.respondToSuggestion.invoke(id: id, resolved: resolvedK, reply: reply) }) {
+            let answer = await reporting(L("error_unknown"), { [c] in try await c.respondToSuggestion.invoke(id: id, resolved: resolvedK, reply: reply) })
+            if let answer, let updated = answer {
                 suggestions = suggestions?.map { $0.id == id ? updated : $0 }
             }
         }

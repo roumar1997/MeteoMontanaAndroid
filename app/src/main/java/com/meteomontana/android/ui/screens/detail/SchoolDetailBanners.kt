@@ -1,10 +1,11 @@
 package com.meteomontana.android.ui.screens.detail
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,12 +30,8 @@ internal fun OfflineBanner(timestamp: Long) {
             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(stringResource(R.string.school_detail_screen_sin_conexion),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.padding(start = Spacing.sm))
         Text(stringResource(R.string.school_detail_screen_v2_datos_del_1_s, label),
-            style = MaterialTheme.typography.labelMedium,
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -57,12 +54,12 @@ internal fun StaleForecastBanner(timestamp: Long, onRetry: () -> Unit) {
             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(stringResource(R.string.school_detail_screen_stale_forecast, ageLabel).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
+        Text(stringResource(R.string.school_detail_screen_stale_forecast, ageLabel),
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.tertiary,
             modifier = Modifier.weight(1f))
         Text(stringResource(R.string.common_retry),
-            style = MaterialTheme.typography.labelMedium,
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onRetry))
     }

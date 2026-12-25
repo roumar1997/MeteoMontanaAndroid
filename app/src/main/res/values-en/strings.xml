@@ -138,7 +138,6 @@
     <string name="school_list_item_quitar_de_favoritos">Remove from favorites</string>
     <string name="school_list_item_anadir_a_favoritos">Add to favorites</string>
     <string name="fotos_offline_dialogs_guardar_tambien_las_fotos">Save the photos too?</string>
-    <string name="school_detail_screen_sin_conexion">● OFFLINE</string>
     <string name="gender_gate_dialog_quedadas_no_mixto">«Women only» meetups</string>
     <string name="meetup_alert_screen_recibe_una_notificacion_cuando">Get a notification when a meetup you\'d be interested in is created</string>
     <string name="meetup_alert_screen_necesitas_indicar_tu_genero">You need to set your gender as Woman in your profile to use this filter.</string>
@@ -153,7 +152,7 @@
     <string name="school_list_screen_vias_y_bloques">Routes and boulders</string>
     <string name="report_dialog_also_block">Also block %1$s</string>
     <string name="approach_follow_screen_default_name">%1$s: approach</string>
-    <string name="school_detail_screen_stale_forecast">FORECAST FROM %1$s</string>
+    <string name="school_detail_screen_stale_forecast">Forecast from %1$s</string>
     <string name="approaches_default_name">Approach</string>
     <string name="beta_report_title">Report beta link</string>
 
@@ -168,7 +167,7 @@
     <string name="line_comments_section_v2_borrar">Delete</string>
     <string name="map_mini_cards_v2_sin_resultados_en_esta_escuela">No results in this school</string>
     <string name="monthly_stats_section_v2_indice_por_mes_ult_3">Index by month (last 3 years)</string>
-    <string name="network_banner_v2_sin_conexion_usando_datos_guardados">● OFFLINE — using saved data</string>
+    <string name="network_banner_v2_sin_conexion_usando_datos_guardados">Offline · saved data</string>
     <string name="notes_section_v2_foto_adjunta">Attached photo</string>
     <string name="notes_section_v2_foto_de_la_nota">Note photo</string>
     <string name="notes_section_v2_denunciar">Report</string>
@@ -190,7 +189,7 @@
     <string name="fotos_offline_dialogs_v2_guardando_las_fotos">Saving the photos…</string>
     <string name="fotos_offline_dialogs_v2_descargar">Download</string>
     <string name="fotos_offline_dialogs_v2_la_escuela_ya_esta_guardada">This school is already saved. Downloading its %1$s photos (%2$s) lets you see the topos on the rock even without coverage.\n\nIf you say no, you\'ll have the names, grades and lines, but not the photos they are drawn on.</string>
-    <string name="school_detail_screen_v2_datos_del_1_s">%1$s details</string>
+    <string name="school_detail_screen_v2_datos_del_1_s">Data from %1$s</string>
     <string name="school_detail_screen_v2_cargando_el_tiempo">Loading the weather…</string>
     <string name="school_detail_screen_v2_tiempo_no_disponible">Weather not available</string>
     <string name="login_screen_v2_al_continuar_aceptas_los_terminos">By continuing you accept the terms and privacy policy.</string>

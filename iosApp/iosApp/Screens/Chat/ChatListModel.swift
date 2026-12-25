@@ -69,7 +69,7 @@ final class ChatListModel: ObservableObject {
     }
 
     private func loadMeetups() async {
-        guard let all = try? await c.getMeetups?.execute() else { return }
+        guard let all = try? await c.getMeetups?.execute(schoolId: nil, date: nil, relation: nil) else { return }
         for m in all where !m.conversationId.isEmpty { meetups[m.conversationId] = m }
         if !conversations.isEmpty { await rebuild() }
     }

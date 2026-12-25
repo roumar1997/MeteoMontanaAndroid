@@ -92,7 +92,7 @@ internal val HELP_EN: List<HelpTopic> = listOf(
             ),
             HelpItem(
                 "Propose and correct",
-                "Add a boulder, a car park or a sector, or correct where something is. It is reviewed before going live.",
+                "Add a boulder, a car park or a sector, or correct what is wrong. It is reviewed before going live.",
                 icon = "plus"
             ),
             HelpItem(
@@ -120,23 +120,28 @@ internal val HELP_EN: List<HelpTopic> = listOf(
         listOf(
             HelpItem(
                 "What you can propose",
-                "A boulder, a car park, a sector, or correcting where something is.",
+                "A boulder, a car park or a sector. With “Fix something” you tap what is wrong on the map: its place, its name or its lines.",
                 icon = "plus"
             ),
             HelpItem(
                 "Where it is",
-                "Tap the exact spot on the map. If the photo has its location, it is placed for you.",
+                "First the photo, then the place: move the map until the tip is on it. If the photo has its location, it is placed for you.",
                 icon = "map"
             ),
             HelpItem(
                 "Draw the lines",
-                "Drag your finger on the photo. Each line has its name, grade and start.",
+                "First its grade and start, then run your finger over the photo. With “Join to others”, it follows another line when you touch it.",
                 icon = "edit"
             ),
             HelpItem(
                 "Long walls",
                 "Trace the wall by tapping several points and choose which side numbering starts from.",
                 icon = "wall"
+            ),
+            HelpItem(
+                "No signal",
+                "It is saved on your phone and sent on its own when you are back online. If you leave it halfway, you can carry on later.",
+                icon = "wifioff"
             )
         )
     ),
