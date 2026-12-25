@@ -31,7 +31,7 @@ class FirebaseSchoolChatService(
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .limitToLast(limit.toLong())
             .addSnapshotListener { snap, err ->
-                if (err != null) { close(); return@addSnapshotListener }
+                if (err != null) { close(err); return@addSnapshotListener }
                 val msgs = snap?.documents?.map { d ->
                     ChatService.ChatMessage(
                         id = d.id,

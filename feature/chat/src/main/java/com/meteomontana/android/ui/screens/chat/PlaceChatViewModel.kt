@@ -16,12 +16,13 @@ import com.meteomontana.android.domain.usecase.schools.GetSchoolByIdUseCase
 import com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -35,6 +36,8 @@ data class PlaceChatUiState(
     val school: School? = null,
     val today: SchoolScore? = null
 )
+
+private const val LISTEN_AGAIN_MS = 5_000L
 
 /** El chat abierto de una escuela o un rocódromo: lo lee y escribe cualquiera, esté allí o no. */
 @HiltViewModel
@@ -68,7 +71,12 @@ class PlaceChatViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeMessages() {
         viewModelScope.launch {
-            limit.flatMapLatest { chat.observeMessages(place.chatId, it) }.catch { updateChat { it.copy(loading = false) } }.collect { messages ->
+            limit.flatMapLatest { chat.observeMessages(place.chatId, it) }.retryWhen { _, _ ->
+                // Firestore no vuelve a avisar tras un error: hay que escuchar otra vez, o el chat se quedaría parado.
+                updateChat { it.copy(loading = false) }
+                delay(LISTEN_AGAIN_MS)
+                true
+            }.collect { messages ->
                 updateChat { it.copy(messages = messages, loading = false, canLoadMore = messages.size >= limit.value) }
                 log.read(place, System.currentTimeMillis())
                 val known = people.resolve(messages.flatMap { listOfNotNull(it.fromUid, it.replyFromUid) })

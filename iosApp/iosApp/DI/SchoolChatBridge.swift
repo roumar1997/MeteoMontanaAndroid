@@ -3,6 +3,31 @@ import FirebaseAuth
 import Foundation
 import Shared
 
+/// Firestore no vuelve a avisar tras un error: se escucha otra vez a los pocos segundos, o el chat se quedaría parado.
+private final class ReconnectingListener: NSObject, IosChatListener {
+    private let listen: (@escaping () -> Void) -> ListenerRegistration
+    private var registration: ListenerRegistration?
+    private var removed = false
+
+    init(_ listen: @escaping (@escaping () -> Void) -> ListenerRegistration) {
+        self.listen = listen
+        super.init()
+        start()
+    }
+
+    private func start() {
+        guard !removed else { return }
+        registration = listen { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self?.start() }
+        }
+    }
+
+    func remove() {
+        removed = true
+        registration?.remove()
+    }
+}
+
 /// Implementación Swift del bridge `IosSchoolChatBridge` (Kotlin iosMain) con
 /// FirebaseFirestore. Colección `school_chats/{schoolId}/messages`, sin
 /// comprobación de participantes (ver `firestore.rules`) — a diferencia de
@@ -18,24 +43,32 @@ final class SchoolChatBridge: NSObject, IosSchoolChatBridge {
     }
 
     func observeMessages(schoolId: String, limit: Int32, onChange: @escaping ([IosSchoolMsgDto]) -> Void) -> IosChatListener {
-        let reg = db.collection("school_chats").document(schoolId).collection("messages")
-            .order(by: "createdAt")
-            .limit(toLast: Int(limit))
-            .addSnapshotListener { snap, _ in
-                let list: [IosSchoolMsgDto] = snap?.documents.map { doc in
-                    let d = doc.data()
-                    return IosSchoolMsgDto(
-                        id: doc.documentID,
-                        fromUid: d["fromUid"] as? String ?? "",
-                        text: d["text"] as? String ?? "",
-                        createdAtMillis: self.millis(d["createdAt"]),
-                        replyToId: d["replyToId"] as? String,
-                        replyText: d["replyText"] as? String,
-                        replyFromUid: d["replyFromUid"] as? String)
-                } ?? []
-                onChange(list)
-            }
-        return ChatListenerHandle(reg)
+        var received = false
+        return ReconnectingListener { [self] onError in
+            db.collection("school_chats").document(schoolId).collection("messages")
+                .order(by: "createdAt")
+                .limit(toLast: Int(limit))
+                .addSnapshotListener { snap, _ in
+                    guard let snap else {
+                        // Sin nada recibido, se deja de cargar; con mensajes en pantalla, se quedan.
+                        if !received { onChange([]) }
+                        onError()
+                        return
+                    }
+                    received = true
+                    onChange(snap.documents.map { doc in
+                        let d = doc.data()
+                        return IosSchoolMsgDto(
+                            id: doc.documentID,
+                            fromUid: d["fromUid"] as? String ?? "",
+                            text: d["text"] as? String ?? "",
+                            createdAtMillis: self.millis(d["createdAt"]),
+                            replyToId: d["replyToId"] as? String,
+                            replyText: d["replyText"] as? String,
+                            replyFromUid: d["replyFromUid"] as? String)
+                    })
+                }
+        }
     }
 
     func sendMessage(schoolId: String, text: String, replyToId: String?, replyText: String?, replyFromUid: String?,
