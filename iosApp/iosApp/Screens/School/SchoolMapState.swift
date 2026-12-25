@@ -74,13 +74,6 @@ final class SchoolMapState: ObservableObject {
         placeCompass()
         guard next.top > 0, !(framed && handled) else { return }
         frame(blocks, user: user, school: school, animated: false)
-        // Dos encuadres seguidos (llegan a la vez el tiempo y las piedras) dejaban puesto el primero: con todo quieto, se repite.
-        settling?.cancel()
-        settling = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 450_000_000)
-            guard let self, !Task.isCancelled, !self.handled, self.litPlace == nil else { return }
-            self.frame(blocks, user: user, school: school, animated: false)
-        }
     }
 
     /// Las piedras llegan después que el mapa, y cambian con los filtros. Si no queda ninguna, no se mueve.
@@ -102,6 +95,17 @@ final class SchoolMapState: ObservableObject {
 
     /// Solo las piedras; sin ninguna, todo lo que haya. Quien mira entra si ya está al lado.
     private func frame(_ blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D, animated: Bool) {
+        fit(blocks, user: user, school: school, animated: animated)
+        // Dos encuadres seguidos (llegan a la vez el tiempo y las piedras) dejaban puesto el primero: con todo quieto, se repite.
+        settling?.cancel()
+        settling = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            guard let self, !Task.isCancelled, !self.handled, self.litPlace == nil else { return }
+            self.fit(blocks, user: user, school: school, animated: false)
+        }
+    }
+
+    private func fit(_ blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D, animated: Bool) {
         guard let map, map.bounds.height > 1 else {
             // Sin tamaño, MapLibre encuadra el mundo entero: se repite cuando lo tenga.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
