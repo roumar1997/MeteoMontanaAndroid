@@ -71,6 +71,7 @@ final class SchoolMapState: ObservableObject {
     func cover(_ next: MapInsets, blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D) {
         insets = next
         placeCompass()
+        NSLog("CUMBREFIT cover \(next) framed \(framed) handled \(handled) map \(map?.bounds.height ?? -1)")
         guard next.top > 0, !(framed && handled) else { return }
         frame(blocks, user: user, school: school, animated: false)
     }

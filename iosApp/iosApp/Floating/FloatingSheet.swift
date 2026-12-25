@@ -163,10 +163,15 @@ struct WideButton: View {
             }
             .foregroundStyle(ink).padding(.horizontal, 14).padding(.vertical, 11)
             .frame(maxWidth: .infinity, minHeight: 46)
-            .background(fill, in: Capsule()).opacity(enabled ? 1 : 0.4).contentShape(Capsule())
+            .background(fill.opacity(enabled ? 1 : 0.4), in: Capsule()).contentShape(Capsule())
         }
-        .buttonStyle(.plain).disabled(!enabled)
+        .buttonStyle(WideButtonStyle()).disabled(!enabled)
     }
+}
+
+/// Apagado solo se aclara el fondo: con el estilo de serie el texto dejaba de leerse.
+private struct WideButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1) }
 }
 
 /// Preguntar antes de algo que no se deshace. Cerrar la hoja es decir que no.

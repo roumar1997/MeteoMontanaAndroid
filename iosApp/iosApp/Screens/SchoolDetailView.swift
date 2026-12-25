@@ -348,17 +348,10 @@ private struct SchoolDetailLoading: ViewModifier {
     }
 }
 
-private struct ReadHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
-}
-
 extension View {
     /// Avisa de lo que ocupa cuando cambia más de un punto.
     func readHeight(_ onChange: @escaping (CGFloat) -> Void) -> some View {
-        background(GeometryReader { g in Color.clear.preference(key: ReadHeightKey.self, value: g.size.height.rounded()) })
-            .onPreferenceChange(ReadHeightKey.self) { h in onChange(h) }
-            .transformPreference(ReadHeightKey.self) { $0 = 0 }
+        onGeometryChange(for: CGFloat.self, of: { $0.size.height.rounded() }, action: onChange)
     }
 }
 
