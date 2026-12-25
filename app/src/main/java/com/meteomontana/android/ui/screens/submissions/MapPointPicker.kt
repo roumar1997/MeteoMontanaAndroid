@@ -103,7 +103,7 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
             // La punta del pin marca el centro exacto.
-            Image(painterResource(R.drawable.ic_map_pin), null, Modifier.align(Alignment.Center).height(PIN_DP.dp).offset(y = -(PIN_DP / 2).dp))
+            Image(painterResource(R.drawable.ic_map_school), null, Modifier.align(Alignment.Center).height(PIN_DP.dp).offset(y = -(PIN_DP / 2).dp))
 
             Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(Floating.Side), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

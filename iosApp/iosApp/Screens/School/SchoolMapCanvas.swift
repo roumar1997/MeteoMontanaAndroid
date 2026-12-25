@@ -38,9 +38,8 @@ struct SchoolMapCanvas: View {
 
     /// La punta marca el centro exacto: la imagen va entera por encima de él.
     private var pin: some View {
-        let image = MarkerRenderer.image(for: CumbreMarker(id: "pin", coordinate: school.coordinate, title: "", kind: .pin))
         // El lienzo es doble y la punta cae en su centro.
-        return Image(uiImage: image).accessibilityLabel(L("pr_pin")).allowsHitTesting(false)
+        Image(uiImage: MarkerRenderer.placePin(placing.pinArt)).accessibilityLabel(L("pr_pin")).allowsHitTesting(false)
     }
 
     private func report() { if let at = state.centerOfScreen, let zoom = state.map?.zoomLevel { placing.pointAt(at, zoom: zoom) } }
