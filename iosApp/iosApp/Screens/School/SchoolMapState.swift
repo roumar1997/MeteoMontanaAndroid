@@ -28,7 +28,6 @@ final class SchoolMapState: ObservableObject {
     private(set) weak var map: MLNMapView?
     private(set) var insets = MapInsets(top: 0, bottom: 0)
     private var framed = false
-    private var settling: Task<Void, Never>?
     private var framedStones: GeoBounds?
 
     private static let sectorZoom = 16.5
@@ -95,17 +94,6 @@ final class SchoolMapState: ObservableObject {
 
     /// Solo las piedras; sin ninguna, todo lo que haya. Quien mira entra si ya está al lado.
     private func frame(_ blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D, animated: Bool) {
-        fit(blocks, user: user, school: school, animated: animated)
-        // Dos encuadres seguidos (llegan a la vez el tiempo y las piedras) dejaban puesto el primero: con todo quieto, se repite.
-        settling?.cancel()
-        settling = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 450_000_000)
-            guard let self, !Task.isCancelled, !self.handled, self.litPlace == nil else { return }
-            self.fit(blocks, user: user, school: school, animated: false)
-        }
-    }
-
-    private func fit(_ blocks: [Block], user: CLLocationCoordinate2D?, school: CLLocationCoordinate2D, animated: Bool) {
         guard let map, map.bounds.height > 1 else {
             // Sin tamaño, MapLibre encuadra el mundo entero: se repite cuando lo tenga.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
@@ -136,12 +124,12 @@ final class SchoolMapState: ObservableObject {
         }
         let room = map.bounds.height - insets.top - insets.bottom
         let top = insets.top + 20, bottom = insets.bottom + 40
-        let pad = room > 120 ? UIEdgeInsets(top: top, left: 40, bottom: bottom, right: 40) : UIEdgeInsets(top: 60, left: 40, bottom: 60, right: 40)
-        map.setVisibleCoordinateBounds(MLNCoordinateBounds(sw: sw, ne: ne), edgePadding: pad, animated: animated, completionHandler: nil)
-        #if DEBUG
-        let low = map.convert(sw, toPointTo: map), high = map.convert(ne, toPointTo: map)
-        NSLog("CUMBREFIT \(blocks.count) pad \(pad) anim \(animated) zoom \(map.zoomLevel) inset \(map.contentInset) y \(high.y)-\(low.y) x \(low.x)-\(high.x)")
-        #endif
+        let free = room > 120 ? (top: top, bottom: bottom) : (top: 60, bottom: 60)
+        // La cámara se calcula aquí: `setVisibleCoordinateBounds` no hace nada si solo ha cambiado lo que tapan los bordes.
+        let space = MapFrameRoom(width: map.bounds.width, height: map.bounds.height, top: free.top, bottom: free.bottom, side: 40)
+        let bounds = GeoBounds(south: sw.latitude, west: sw.longitude, north: ne.latitude, east: ne.longitude)
+        guard let camera = MapGeometry.shared.cameraToFit(bounds: bounds, room: space) else { return }
+        map.setCenter(.init(latitude: camera.center.lat, longitude: camera.center.lon), zoomLevel: camera.zoom, direction: 0, animated: animated)
     }
 
     func flyTo(_ at: CLLocationCoordinate2D, zoom: Double) {

@@ -1,6 +1,12 @@
 package com.meteomontana.android.domain.usecase.map
 
+import kotlin.math.PI
+import kotlin.math.atan
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.log2
 import kotlin.math.pow
+import kotlin.math.tan
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.util.Geo
 import kotlinx.serialization.json.Json
@@ -16,6 +22,12 @@ data class GeoBounds(val south: Double, val west: Double, val north: Double, val
     /** Todos los puntos coinciden (una sola piedra): no se puede encuadrar un rectángulo sin área. */
     val isDegenerate: Boolean get() = south == north && west == east
 }
+
+/** Dónde se pone la cámara, mirando al norte. */
+data class GeoCamera(val center: GeoPoint, val zoom: Double)
+
+/** Lo que mide el mapa y lo que tapan los bordes, en puntos. */
+data class MapFrameRoom(val width: Double, val height: Double, val top: Double, val bottom: Double, val side: Double)
 
 /**
  * Geometría PURA de los mapas de escuela: parseo del trazado de un muro y orden
@@ -85,6 +97,24 @@ object MapGeometry {
             target.lon + meters * kotlin.math.sin(down) / (metersPerDegree * kotlin.math.cos(target.lat * radians))
         )
     }
+
+    /** La cámara que mete [bounds] en la parte libre, centrado en ella. null si no hay sitio o es un solo punto. */
+    fun cameraToFit(bounds: GeoBounds, room: MapFrameRoom): GeoCamera? {
+        val freeWidth = room.width - 2 * room.side
+        val freeHeight = room.height - room.top - room.bottom
+        val south = mercatorY(bounds.south)
+        val north = mercatorY(bounds.north)
+        val spanX = (bounds.east - bounds.west) / 360
+        val spanY = north - south
+        if (freeWidth <= 0 || freeHeight <= 0 || (spanX <= 0 && spanY <= 0)) return null
+        val world = minOf(if (spanX > 0) freeWidth / spanX else Double.MAX_VALUE, if (spanY > 0) freeHeight / spanY else Double.MAX_VALUE)
+        // Lo de abajo tapa más: el centro de la pantalla cae al sur del centro de las piedras.
+        val y = (south + north) / 2 - (room.bottom - room.top) / 2 / world
+        return GeoCamera(GeoPoint(latitudeAt(y), (bounds.west + bounds.east) / 2), log2(world / TILE_DP))
+    }
+
+    private fun mercatorY(lat: Double) = ln(tan(PI / 4 + lat * PI / 360)) / (2 * PI)
+    private fun latitudeAt(y: Double) = (2 * atan(exp(y * 2 * PI)) - PI / 2) * 180 / PI
 
     private const val EARTH_AROUND_M = 40_075_016.686
     /** MapLibre: a zoom 0 el mundo entero mide 512 puntos. */

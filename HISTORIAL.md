@@ -5,6 +5,7 @@
   - Avisos silenciados con el iPhone cerrado: los de grupo siguen saliendo (los pinta el sistema, no la app).
   - Repaso tocando la app: luna de noche en la tira de horas; «Lo mejor» del día solo con luz; bloques de 6C+ a 8A+ al apuntar un entreno; se pueden mandar varias correcciones de un rocódromo; borrar una quedada borra su chat (servidor, en `develop`); si falla borrar un chat, vuelve y avisa.
   - **Trampa: los tests de iOS se caían al arrancar** porque la clave de Firebase de mentira del CI no medía 39 caracteres. `ios-tests.yml` va en español y sube fotos de las pantallas (`ios-shots`).
+  - **Trampa: en iOS `setVisibleCoordinateBounds` no hace nada si solo cambia el margen** (compara centro y zoom): la tarjeta del tiempo tapaba piedras al abrir una escuela. La cámara se calcula en `MapGeometry.cameraToFit`.
   - App Store Connect cerró el tren 2.30.0: el rediseño va como 2.31.0.
 - **2026-12-24** — Rediseño flotante (rama `feature/rediseno-flotante`): el efecto de la foto del perfil salía quieto y con una sola figura (la foto pasó de 64 a 58 dp y solo se animaba desde 60); vuelve animado y con todas. Tocar la pestaña activa lleva arriba también en Perfil, Quedadas y Tiempo (`OnTabReselect`). En iOS, piezas comunes del rediseño y `Shared.strings` generado desde Android.
 - **2026-12-21** — Android 7.5.0 (vc136) preparada con el viento y las cargas con esqueleto; iOS 2.30.0 build 382 en revisión. AAB firmado por Álvaro con firmar-7.5.0-vc136.ps1.
