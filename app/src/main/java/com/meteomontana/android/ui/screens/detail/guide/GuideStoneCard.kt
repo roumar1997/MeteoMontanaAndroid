@@ -96,7 +96,7 @@ private fun StonePhotos(faces: List<GuideFace>, name: String, onOpen: (GuideFace
         TopoFill(
             face.photo!!, lines,
             Modifier.fillMaxSize().clickable(onClickLabel = label) { onOpen(face) },
-            firstNumber = photos[i].firstNumber, numberStep = photos[i].step, onRatio = { ratios[i] = it }
+            firstNumber = photos[i].firstNumber, numberStep = photos[i].step, whole = true, onRatio = { ratios[i] = it }
         )
     }
 }

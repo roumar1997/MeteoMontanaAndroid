@@ -1,8 +1,10 @@
 package com.meteomontana.android.ui.screens.propose
 
-import com.meteomontana.android.ui.screens.detail.BoulderBloqueForm
-import androidx.compose.runtime.Stable
-import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.input.pointer.pointerInput
+import com.meteomontana.android.ui.components.LocalSheetInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,11 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,118 +28,81 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.util.StoneStage
+import com.meteomontana.android.domain.util.StoneTour
+import androidx.compose.runtime.key
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.WideButton
 import com.meteomontana.android.ui.components.floating.WideButtonLook
 import com.meteomontana.android.ui.components.stoneName
-import com.meteomontana.android.ui.screens.FullPage
+import com.meteomontana.android.ui.screens.FloatingPage
 import com.meteomontana.android.ui.screens.PageCard
 import com.meteomontana.android.ui.screens.schools.map.WallEditState
 import com.meteomontana.android.ui.theme.Sans
 
-/** Qué foto y qué línea hay abiertas en el editor, y si se está dibujando. */
-@Stable
-internal class EditorFocus(face: Int, target: String?, drawing: Boolean) {
-    var face by mutableIntStateOf(face)
-        private set
-    /** La línea con su hoja de datos abierta. */
-    var line by mutableStateOf<String?>(null)
-    /** La que se dibuja; null = la primera sin dibujar. */
-    var target by mutableStateOf(target)
-        private set
-    var drawing by mutableStateOf(drawing)
-        private set
-    /** Recién añadida: si se cierra sin poner nada, no se queda. */
-    private var fresh: String? = null
-
-    fun open(index: Int) { face = index; line = null; target = null }
-
-    fun addLine(editor: StoneFacesEditor) {
-        val added = BoulderBloqueForm()
-        editor.setLines(face, editor.faces[face].lines + added)
-        fresh = added.id
-        line = added.id
-    }
-
-    fun closeLine(editor: StoneFacesEditor) {
-        val lines = editor.faces.getOrNull(face)?.lines.orEmpty()
-        // «Listo» en la única línea sin rellenar vale: es «aquí hay algo».
-        if (lines.size > 1 && lines.any { it.id == fresh && it.id == line && it.isBlank }) editor.setLines(face, lines.filter { it.id != fresh })
-        fresh = null
-        line = null
-    }
-
-    fun draw(lineId: String?) { line = null; fresh = null; target = lineId; drawing = true }
-    fun review() { line = null; drawing = false }
-
-    /** Otra foto: se añade ya con ella puesta y se pasa a sus líneas, empezando por los datos de la primera. */
-    fun addPhoto(editor: StoneFacesEditor, photo: Uri, aspect: String?) {
-        // Si alguna estaba sin foto, es la suya.
-        val empty = editor.faces.indexOfFirst { it.photo == null }
-        if (empty < 0) editor.addFace()
-        val at = if (empty < 0) editor.faces.lastIndex else empty
-        editor.setPhoto(at, photo, aspect)
-        open(at)
-        drawing = true
-        askFirst(editor)
-    }
-
-    /** Con una sola línea en blanco, se abre ella sola: primero los datos y luego el dibujo. */
-    fun askFirst(editor: StoneFacesEditor) { if (drawing) line = editor.faces.getOrNull(face)?.lines?.singleOrNull()?.takeIf { it.isBlank }?.id }
-}
-
-/** Una piedra nueva: primero sus líneas sobre la foto y, al repasar, cómo quedará con todo lo demás. */
+/** Una piedra nueva: foto a foto, sus líneas y su dibujo; al final, cómo quedará con todo lo demás. */
 @Composable
 internal fun NewStonePage(
     state: ProposalState, step: ProposeStep.Stone, sectors: List<Block>, sending: Sending, onSend: () -> Unit, onSaveOffline: () -> Unit, onLeave: () -> Unit
 ) {
     val stone = state.stone
     val editor = remember(stone) { NewStoneFaces(stone) }
-    // Al volver del mapa ya tiene líneas: se sigue en el repaso, que es de donde se fue.
-    val focus = remember(stone) {
-        EditorFocus(0, null, drawing = stone.faces.first().photoUri != null && stone.faces.all { f -> f.bloques.all { it.isBlank } }).also { it.askFirst(editor) }
+    // El recorrido vive con la piedra: ir al mapa a cambiar el sitio y volver no lo empieza otra vez.
+    val focus = remember(stone) { EditorFocus(stone.tour) { stone.tour = it }.also { it.askFirst(editor) } }
+    EditorWindows(editor, focus, stringResource(R.string.pr_the_lines), onLeave) {
+        EditorPage(stringResource(R.string.pr_review_new), onLeave, footer = { EditorFooter(editor, focus, sending, true, onSend, onSaveOffline) }) {
+            FacesCard(editor, focus)
+            LinesCard(editor, focus)
+            PageCard { PlaceRow(step.lat, step.lon, state::changePlace) }
+            StoneSectorCard(stone, sectors, state.sectorGuessed, state::pickSector)
+            StoneAspectPicker(stone, focus.face)
+            StoneKindCard(editor)
+            ShapeCard(editor, traced = true, onTrace = state::traceWall)
+        }
     }
-    FullPage(stringResource(R.string.pr_review_new), onLeave, footer = { EditorFooter(editor, focus, sending, true, onSend, onSaveOffline) }) {
-        FacesCard(editor, focus)
-        LinesCard(editor, focus)
-        PageCard { PlaceRow(step.lat, step.lon, state::changePlace) }
-        StoneSectorCard(stone, sectors, state.sectorGuessed, state::pickSector)
-        StoneAspectPicker(stone, focus.face)
-        StoneKindCard(editor)
-        ShapeCard(editor, traced = true, onTrace = state::traceWall)
-    }
-    EditorWindows(editor, focus, stringResource(R.string.pr_the_lines))
 }
 
-/** Editar una piedra que ya existe: corregir sus líneas, añadir más y poner o cambiar fotos. */
+/** Editar una piedra que ya existe: corregir sus líneas, añadir más y poner o cambiar fotos. Se entra por el repaso, salvo con fotos nuevas. */
 @Composable
 internal fun EditStonePage(edit: WallEditState, block: Block, sending: Sending, onSend: () -> Unit, onLeave: () -> Unit) {
     val editor = remember(block.id) { EditedStoneFaces(edit) }
     val focus = remember(block.id) {
-        val face = edit.openFace ?: edit.faces.indexOfFirst { f -> f.bloques.any { it.existingLineId == edit.openLineId } }.coerceAtLeast(0)
-        val line = edit.faces.getOrNull(face)?.bloques?.firstOrNull { edit.openLineId != null && it.existingLineId == edit.openLineId }
-        EditorFocus(face, line?.id, drawing = edit.faces.getOrNull(face)?.photoModel != null && !edit.changedShape).also { it.askFirst(editor) }
+        val face = edit.faces.indexOfFirst { f -> f.bloques.any { it.existingLineId == edit.openLineId } }.coerceAtLeast(0)
+        val start = edit.takeNewPhoto()?.let { StoneTour.start(edit.faces.size, it) } ?: StoneTour(photo = face)
+        EditorFocus(start).also { it.askFirst(editor) }
     }
     val name = stringResource(R.string.pr_edit_stone, stoneName(block.name))
-    FullPage(if (edit.changed) stringResource(R.string.pr_review_edit) else name, onLeave, footer = { EditorFooter(editor, focus, sending, edit.changed, onSend) }) {
-        FacesCard(editor, focus)
-        LinesCard(editor, focus)
-        StoneKindCard(editor)
-        ShapeCard(editor, traced = edit.tracedPath != null, onTrace = edit::startTracing)
+    EditorWindows(editor, focus, stoneName(block.name), onLeave) {
+        EditorPage(if (edit.changed) stringResource(R.string.pr_review_edit) else name, onLeave, footer = { EditorFooter(editor, focus, sending, edit.changed, onSend) }) {
+            FacesCard(editor, focus)
+            LinesCard(editor, focus)
+            StoneKindCard(editor)
+            ShapeCard(editor, traced = edit.tracedPath != null, onTrace = edit::startTracing)
+        }
     }
-    EditorWindows(editor, focus, stoneName(block.name))
 }
 
-/** Lo que se abre encima del repaso: dibujar y los datos de una línea. */
+/** Página del editor, dentro de la escuela: la barra de pestañas sigue a la vista, como en la ficha de la piedra. */
 @Composable
-private fun EditorWindows(editor: StoneFacesEditor, focus: EditorFocus, title: String) {
-    // La hoja espera a que la página de dibujar esté puesta: abiertas a la vez, quedaría debajo y no se vería.
-    var settled by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(focus.drawing) { withFrameNanos {}; settled = focus.drawing }
-    if (focus.drawing) LinesPage(editor, focus, title)
-    if (settled == focus.drawing) OpenLineSheet(editor, focus)
+internal fun EditorPage(title: String, onLeave: () -> Unit, footer: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val bars = LocalSheetInsets.current
+    BackHandler(onBack = onLeave)
+    // El toque que no es de nadie no puede llegar al mapa de debajo.
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}.padding(top = bars.top, bottom = bars.bottom)) {
+        FloatingPage(title, onLeave, footer = footer, content = content)
+    }
+}
+
+/** Lo que toca: las líneas de una foto, dibujarlas encima o el repaso. */
+@Composable
+private fun EditorWindows(editor: StoneFacesEditor, focus: EditorFocus, title: String, onLeave: () -> Unit, review: @Composable () -> Unit) {
+    if (focus.stage == StoneStage.REVIEW) return review()
+    val shown = if (editor.faces.size > 1) stringResource(R.string.pr_photo_of, focus.face + 1, editor.faces.size) else title
+    // Cada foto empieza por arriba.
+    key(focus.face) { PhotoLinesPage(editor, focus, shown) { if (!focus.back(editor)) onLeave() } }
+    if (focus.stage == StoneStage.DRAW) LinesPage(editor, focus, shown)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

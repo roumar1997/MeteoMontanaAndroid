@@ -100,7 +100,8 @@ internal fun FacesCard(editor: StoneFacesEditor, focus: EditorFocus) {
     FacePhotoSource(asking, { asking = false }) { uri, aspect ->
         val first = face.photo == null
         editor.setPhoto(selected, uri, aspect)
-        if (first) { onDraw(); focus.askFirst(editor) }
+        // La primera foto de una piedra que no tenía: a sus líneas.
+        if (first) focus.showFirst(editor)
     }
     FacePhotoSource(adding, { adding = false }) { uri, aspect -> focus.addPhoto(editor, uri, aspect) }
     if (removing) ConfirmSheet(
@@ -167,35 +168,9 @@ internal fun LinesCard(editor: StoneFacesEditor, focus: EditorFocus) {
         if (editor.isWall && face.lines.size > 1) SheetNote(stringResource(if (editor.descending) R.string.pr_numbered_rtl else R.string.pr_numbered_ltr))
         face.lines.forEachIndexed { i, line ->
             val change = if (editor.keepsBlankLines) null else lineChange(editor.before(line), line)
-            LineSummary(editor.number(focus.face, i), line, face.photo != null, change) { focus.line = line.id }
+            LineSummary(editor.number(focus.face, i), line, face.photo != null, change) { focus.show(line.id) }
             if (i < face.lines.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         }
         WideButton(stringResource(R.string.pr_add_line), { focus.addLine(editor) }, Modifier.fillMaxWidth(), WideButtonLook.Soft, icon = CumbreIcons.Plus)
-    }
-}
-
-/** La hoja de la línea abierta, igual desde el repaso que dibujando. */
-@Composable
-internal fun OpenLineSheet(editor: StoneFacesEditor, focus: EditorFocus) {
-    val face = focus.face
-    val current = editor.faces.getOrNull(face) ?: return
-    val i = current.lines.indexOfFirst { it.id == focus.line }
-    var deleting by remember { mutableStateOf<BoulderBloqueForm?>(null) }
-    fun update(change: (MutableList<BoulderBloqueForm>) -> Unit) = editor.setLines(face, current.lines.toMutableList().also(change))
-    val line = current.lines.getOrNull(i)
-    if (line != null) LineSheet(editor.number(face, i), line, LineEdits(
-        onChange = { changed -> update { it[i] = changed } },
-        // Una línea que ya está publicada tiene detrás el diario de la gente: borrarla se confirma.
-        onDelete = { focus.line = null; if (line.isBlank) update { it.removeAt(i) } else deleting = line },
-        onUp = if (i > 0) ({ update { it.add(i - 1, it.removeAt(i)) } }) else null,
-        onDown = if (i < current.lines.lastIndex) ({ update { it.add(i + 1, it.removeAt(i)) } }) else null,
-        onDraw = if (current.photo != null && line.linePath.size < 2) ({ focus.draw(current.lines.first { it.linePath.size < 2 }.id) }) else null,
-        onClose = { focus.closeLine(editor) }, onAnother = { focus.addLine(editor) }, undrawn = current.lines.count { it.linePath.size < 2 }
-    ))
-    deleting?.let { gone ->
-        ConfirmSheet(
-            stringResource(R.string.pr_delete_line), stringResource(if (gone.existingLineId != null) R.string.pr_delete_existing_note else R.string.pr_delete_new_note),
-            stringResource(R.string.pr_delete_line), onConfirm = { editor.setLines(face, current.lines.filter { it.id != gone.id }) }, onDismiss = { deleting = null }
-        )
     }
 }

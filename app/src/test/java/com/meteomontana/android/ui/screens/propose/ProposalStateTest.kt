@@ -3,6 +3,7 @@ package com.meteomontana.android.ui.screens.propose
 import com.meteomontana.android.domain.model.Block
 import io.mockk.mockk
 import com.meteomontana.android.domain.util.PlacePin
+import com.meteomontana.android.domain.util.StoneTour
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,13 +44,36 @@ class ProposalStateTest {
     @Test fun `la foto lleva el mapa a donde se hizo y si no lo dice lo cuenta`() {
         state.add(PlaceKind.STONE)
         assertEquals(ProposeStep.Photo, state.step)
-        state.startFromPhoto(PhotoSeed(mockk(), 40.0, -4.0, "N"))
+        state.addPhoto(PhotoSeed(mockk(), 40.0, -4.0, "N"))
+        assertEquals("antes pregunta si hay más fotos", ProposeStep.Photos, state.step)
+        state.withPhotos()
         assertEquals(40.0, state.aim?.lat)
         assertTrue((state.step as ProposeStep.Place).fromPhoto)
         assertEquals("N", state.stone.orientation)
-        state.startFromPhoto(PhotoSeed(mockk(), null, null, null))
+        state.startFromPhoto(PhotoSeed(mockk(), null, null, null)); state.withPhotos()
         assertNull(state.aim)
         assertFalse((state.step as ProposeStep.Place).fromPhoto)
+    }
+
+    @Test fun `varias fotos el sitio sale de la primera que lo diga y se empieza por la primera`() {
+        state.add(PlaceKind.STONE)
+        state.addPhoto(PhotoSeed(mockk(), null, null, null)); state.anotherPhoto()
+        assertEquals(ProposeStep.Photo, state.step)
+        state.addPhoto(PhotoSeed(mockk(), 40.0, -4.0, "S")); state.addPhoto(PhotoSeed(mockk(), 41.0, -5.0, null))
+        state.withPhotos()
+        assertEquals(40.0, state.aim?.lat)
+        assertEquals(3, state.stone.faces.size)
+        assertEquals("S", state.stone.orientation)
+        assertEquals(StoneTour.start(3), state.stone.tour)
+    }
+
+    @Test fun `quitar la ultima foto vuelve a pedirla y dejar de elegir otra conserva las que hay`() {
+        state.startFromPhoto(PhotoSeed(mockk(), 40.0, -4.0, null)); state.anotherPhoto(); state.cancelPhoto()
+        assertEquals(ProposeStep.Photos, state.step)
+        state.removePhoto(0)
+        assertEquals(ProposeStep.Photo, state.step)
+        state.cancelPhoto()
+        assertFalse(state.open)
     }
 
     @Test fun `con una piedra al lado pregunta si es la misma y deja seguir`() {

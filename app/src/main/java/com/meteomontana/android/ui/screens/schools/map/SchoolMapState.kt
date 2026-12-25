@@ -17,6 +17,10 @@ import androidx.compose.runtime.setValue
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.usecase.map.GeoPoint
 import com.meteomontana.android.domain.usecase.map.MapGeometry
+import com.meteomontana.android.domain.util.PlacingCamera
+import com.meteomontana.android.domain.util.CameraSpot
+import com.meteomontana.android.ui.screens.propose.ProposeStep
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -53,6 +57,16 @@ internal class SchoolMapState {
 
     val proposal = ProposalState()
     val edit = WallEditState()
+    private val before = PlacingCamera()
+
+    /** Al dejar de proponer sin enviar, el mapa vuelve a donde estaba antes de acercarse a colocar. */
+    fun followPlacing() {
+        val at = map?.cameraPosition ?: return
+        val now = at.target?.let { CameraSpot(it.latitude, it.longitude, at.zoom, at.bearing) }
+        val back = before.update(proposal.onMap, proposal.open, proposal.step is ProposeStep.Sent, now) ?: return
+        val camera = CameraPosition.Builder(at).target(LatLng(back.lat, back.lon)).zoom(back.zoom).bearing(back.bearing).build()
+        runCatching { map?.animateCamera(CameraUpdateFactory.newCameraPosition(camera), FLIGHT_MS) }
+    }
 
     /** Por dónde iba leyendo cada pestaña. */
     val pageScroll = mutableMapOf<SchoolTab, Int>()
@@ -63,6 +77,10 @@ internal class SchoolMapState {
     /** Se está colocando o trazando algo: fuera todo lo que tape el mapa. */
     val placing: Boolean
         get() = proposal.onMap || edit.tracing
+
+    /** El editor de una piedra ocupa la pantalla: su botón de enviar va abajo, donde la burbuja. */
+    val editing: Boolean
+        get() = !placing && (proposal.step is ProposeStep.Stone || edit.target != null)
 
     fun viewHolder(): androidx.compose.runtime.MutableState<MapView?> = viewRef
 
@@ -75,11 +93,11 @@ internal class SchoolMapState {
         b.type.uppercase() !in hiddenTypes && !(b.type == "BLOCK" && b.sectorBlockId != null && b.sectorBlockId in collapsedSectors)
     }
 
-    /** Corrige una piedra sin pasar por su ficha; [photo] se le añade. Lo que se hubiera dejado a medias se recupera. */
-    fun editStone(block: Block, photo: Uri?, draft: EditBlockDraftStore.Draft?) {
+    /** Corrige una piedra sin pasar por su ficha; [photos] se le añaden. Lo que se hubiera dejado a medias se recupera. */
+    fun editStone(block: Block, photos: List<Uri>, draft: EditBlockDraftStore.Draft?) {
         edit.openFor(block)
         draft?.let(edit::resume)
-        photo?.let(edit::addPhoto)
+        photos.forEach(edit::addPhoto)
     }
 
     /** Cierra el editor y vuelve a la ficha de la que se vino. */

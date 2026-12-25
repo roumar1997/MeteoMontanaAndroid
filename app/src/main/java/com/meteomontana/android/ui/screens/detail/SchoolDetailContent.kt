@@ -125,7 +125,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     // Entre los botones del mapa y la tarjeta no siempre cabe la burbuja (pantalla pequeña o letra grande): entonces se esconde.
     val noRoom = height > 0.dp && height - topHeight - cardHeight - bars.bottom < BubbleRoom
     // Con una piedra abierta el mapa está tapado: ni hora en blanco ni burbuja subida.
-    ReportChrome(onMap && map.stone == null, cardHeight, expanded = stage == TodayStage.FULL, hidden = map.placing || noRoom)
+    ReportChrome(onMap && map.stone == null && !map.editing, cardHeight, expanded = stage == TodayStage.FULL, hidden = map.placing || noRoom, editing = map.editing)
 
     Box(Modifier.fillMaxSize().onSizeChanged { height = with(density) { it.height.toDp() } }) {
         // Tapado por otra pestaña, el mapa ni se toca ni lo lee el lector de pantalla.
@@ -165,7 +165,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
 
     StoneFlows(map, s.blocks, s.school, s.forecast?.current?.score, guide.stoneFilter, viewModel, exits.onMyProposals)
     val context = LocalContext.current
-    ProposalFlow(map.proposal, s.school, s.blocks, viewModel, { block, photo -> map.editStone(block, photo, EditBlockDraftStore.load(context, block.id)) }, exits.onMyProposals)
+    ProposalFlow(map.proposal, s.school, s.blocks, viewModel, { block, photos -> map.editStone(block, photos, EditBlockDraftStore.load(context, block.id)) }, exits.onMyProposals)
     SchoolDetailSheets(s, ui, models, tab, user, hours, exits)
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     notice?.let { FloatingSheet(s.school.name, viewModel::dismissNotice) { SheetNote(it) } }
@@ -217,11 +217,11 @@ private fun FollowRequests(blocks: List<Block>, viewModel: SchoolDetailViewModel
 
 /** Le dice al armazón si hay mapa bajo el reloj y cuánto tiene que apartarse la burbuja. */
 @Composable
-private fun ReportChrome(onMap: Boolean, cardHeight: Dp, expanded: Boolean, hidden: Boolean) {
+private fun ReportChrome(onMap: Boolean, cardHeight: Dp, expanded: Boolean, hidden: Boolean, editing: Boolean) {
     val chrome = LocalSheetChrome.current
     SideEffect {
         chrome.mapBehindClock = onMap
         chrome.bubbleLift = if (onMap) cardHeight else 0.dp
-        chrome.bubbleHidden = onMap && (expanded || hidden)
+        chrome.bubbleHidden = editing || (onMap && (expanded || hidden))
     }
 }

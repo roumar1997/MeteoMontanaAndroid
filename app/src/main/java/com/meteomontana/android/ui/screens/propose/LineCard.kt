@@ -1,7 +1,6 @@
 package com.meteomontana.android.ui.screens.propose
 
 import com.meteomontana.android.ui.theme.onSoftTerraColor
-import com.meteomontana.android.ui.components.floating.FloatingSheet
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -43,20 +42,14 @@ import com.meteomontana.android.ui.screens.detail.guide.LineNumber
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.theme.Sans
 
-/** Lo que se puede hacer con una línea del editor. Mover es null en los extremos. */
-internal class LineEdits(
-    val onChange: (BoulderBloqueForm) -> Unit, val onDelete: () -> Unit, val onUp: (() -> Unit)?, val onDown: (() -> Unit)?,
-    /** A dibujar; null si no hay foto o esta ya está dibujada. */
-    val onDraw: (() -> Unit)?, val onClose: () -> Unit,
-    /** Guardar esta y abrir otra: se meten los datos de todas y se dibujan al final. */
-    val onAnother: () -> Unit,
-    /** Cuántas faltan por dibujar en esta foto, con esta. */
-    val undrawn: Int
-)
-
-/** Línea plegada: número, nombre, salida, si está dibujada y su grado. Tocarla la abre. */
+/**
+ * Una línea en una fila: número, nombre, salida, si está dibujada y su grado. Tocarla la abre; en la lista que se despliega,
+ * [expanded] dice si lo está y [onDelete] la borra desde aquí.
+ */
 @Composable
-internal fun LineSummary(number: Int, line: BoulderBloqueForm, hasPhoto: Boolean, change: LineChange?, onOpen: () -> Unit) {
+internal fun LineSummary(
+    number: Int, line: BoulderBloqueForm, hasPhoto: Boolean, change: LineChange?, expanded: Boolean? = null, onDelete: (() -> Unit)? = null, onOpen: () -> Unit
+) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.pr_edit_line), onClick = onOpen)
             .defaultMinSize(minHeight = 50.dp).padding(vertical = 5.dp),
@@ -83,7 +76,9 @@ internal fun LineSummary(number: Int, line: BoulderBloqueForm, hasPhoto: Boolean
             }
         }
         if (line.grade != null) GradePill(line.grade)
-        Icon(CumbreIcons.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        onDelete?.let { FloatingHeaderIcon(CumbreIcons.Trash, stringResource(R.string.pr_delete_line), it, tint = MaterialTheme.colorScheme.error) }
+        val arrow = when (expanded) { null -> CumbreIcons.ChevronRight; true -> CumbreIcons.ChevronUp; false -> CumbreIcons.ChevronDown }
+        Icon(arrow, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -104,41 +99,29 @@ internal fun lineChange(before: BoulderBloqueForm?, now: BoulderBloqueForm): Lin
     return if (old.isEmpty()) null else LineChange.Before(old.joinToString(" · "))
 }
 
-/** Los datos de una línea, en su hoja: lo que hace falta delante y lo demás, plegado. */
+/** Los datos de una línea, desplegada en la lista: lo que hace falta delante y lo demás, plegado. Mover es null en los extremos. */
 @Composable
-internal fun LineSheet(number: Int, line: BoulderBloqueForm, edits: LineEdits) {
+internal fun LineForm(line: BoulderBloqueForm, onChange: (BoulderBloqueForm) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?) {
     var more by remember { mutableStateOf(!line.variant.isNullOrBlank() || !line.description.isNullOrBlank()) }
-    FloatingSheet(
-        stringResource(R.string.pr_line_n, number), edits.onClose, footer = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WideButton(stringResource(R.string.pr_another_line), edits.onAnother, Modifier.weight(1f), WideButtonLook.Soft, icon = CumbreIcons.Plus, enabled = !line.isBlank)
-                val draw = if (edits.undrawn > 1) stringResource(R.string.pr_draw_all, edits.undrawn) else stringResource(R.string.pr_draw_it)
-                edits.onDraw?.let { WideButton(draw, it, Modifier.weight(1.2f), icon = CumbreIcons.Pencil) }
-                    ?: WideButton(stringResource(R.string.pr_line_ready), edits.onClose, Modifier.weight(1.2f))
-            }
-        }
-    ) {
-        FieldLabel(stringResource(R.string.pr_grade))
-        GradeChipsGrid(line.grade) { edits.onChange(line.copy(grade = it)) }
-        FieldLabel(stringResource(R.string.pr_start))
-        StartTypeChips(line.startType) { edits.onChange(line.copy(startType = it)) }
-        FieldLabel(stringResource(R.string.pr_name_optional))
-        SheetField(line.name, { edits.onChange(line.copy(name = it)) }, stringResource(R.string.pr_line_name))
-        if (more) {
-            FieldLabel(stringResource(R.string.pr_variant))
-            SheetField(
-                line.variant.orEmpty(), { if (it.length <= MAX_VARIANT) edits.onChange(line.copy(variant = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_variant_hint)
-            )
-            FieldLabel(stringResource(R.string.pr_description))
-            SheetField(
-                line.description.orEmpty(), { edits.onChange(line.copy(description = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_description_hint), maxLines = 5
-            )
-        } else WideButton(stringResource(R.string.pr_more_data), { more = true }, Modifier.fillMaxWidth().padding(top = 10.dp), WideButtonLook.Soft, icon = CumbreIcons.Plus)
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
-            edits.onUp?.let { FloatingHeaderIcon(CumbreIcons.ChevronUp, stringResource(R.string.pr_move_up), it) }
-            edits.onDown?.let { FloatingHeaderIcon(CumbreIcons.ChevronDown, stringResource(R.string.pr_move_down), it) }
-            FloatingHeaderIcon(CumbreIcons.Trash, stringResource(R.string.pr_delete_line), edits.onDelete, tint = MaterialTheme.colorScheme.error)
-        }
+    FieldLabel(stringResource(R.string.pr_grade))
+    GradeChipsGrid(line.grade) { onChange(line.copy(grade = it)) }
+    FieldLabel(stringResource(R.string.pr_start))
+    StartTypeChips(line.startType) { onChange(line.copy(startType = it)) }
+    FieldLabel(stringResource(R.string.pr_name_optional))
+    SheetField(line.name, { onChange(line.copy(name = it)) }, stringResource(R.string.pr_line_name))
+    if (more) {
+        FieldLabel(stringResource(R.string.pr_variant))
+        SheetField(
+            line.variant.orEmpty(), { if (it.length <= MAX_VARIANT) onChange(line.copy(variant = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_variant_hint)
+        )
+        FieldLabel(stringResource(R.string.pr_description))
+        SheetField(
+            line.description.orEmpty(), { onChange(line.copy(description = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_description_hint), maxLines = 5
+        )
+    } else WideButton(stringResource(R.string.pr_more_data), { more = true }, Modifier.fillMaxWidth().padding(top = 10.dp), WideButtonLook.Soft, icon = CumbreIcons.Plus)
+    if (onUp != null || onDown != null) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
+        onUp?.let { FloatingHeaderIcon(CumbreIcons.ChevronUp, stringResource(R.string.pr_move_up), it) }
+        onDown?.let { FloatingHeaderIcon(CumbreIcons.ChevronDown, stringResource(R.string.pr_move_down), it) }
     }
 }
 

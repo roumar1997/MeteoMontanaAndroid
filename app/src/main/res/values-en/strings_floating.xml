@@ -341,7 +341,6 @@
     <string name="pr_variant_hint">E.g. direct, extension</string>
     <string name="pr_description">Description</string>
     <string name="pr_description_hint">E.g. start on the double crimp</string>
-    <string name="pr_line_ready">Done</string>
     <string name="pr_photos">Photos</string>
     <string name="pr_photo_of">Photo %1$d of %2$d</string>
     <string name="pr_photo_earlier">Move earlier</string>
@@ -552,6 +551,12 @@
     <string name="pr_correct_note">Tap what is wrong on the map.</string>
     <string name="pr_photo_first">The photo</string>
     <string name="pr_photo_first_note">Get the whole boulder in. You can add more photos later.</string>
+    <string name="pr_photos_ready">Shall we start with the lines?</string>
+    <string name="pr_photos_ready_note">If the boulder has more sides, add their photos now: you will then go photo by photo.</string>
+    <string name="pr_start_lines">Start with the lines</string>
+    <string name="pr_next_photo">Next photo</string>
+    <string name="pr_skip_photo">Skip this photo</string>
+    <string name="pr_photo_lines_note">Fill in each line, then draw them all in a row.</string>
     <string name="pr_without_photo">Continue without a photo</string>
     <string name="pr_same">Is it the same boulder?</string>
     <string name="pr_same_note">The guide already has boulders right there.</string>
@@ -565,7 +570,6 @@
     <string name="pr_fix_place_name">Its name</string>
     <string name="pr_another">Another boulder right here</string>
     <string name="pr_before">Before: %1$s</string>
-    <string name="pr_line_n">Line %1$d</string>
     <string name="pr_draw_it">Draw it</string>
     <string name="pr_more_data">Variation and description</string>
     <string name="pr_review_new">How it will look</string>

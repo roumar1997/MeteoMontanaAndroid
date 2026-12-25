@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.meteomontana.android.domain.util.StoneTour
 
 /**
  * La piedra que se está proponiendo, mientras se rellena: vive por encima del formulario y del editor de líneas para
@@ -25,10 +26,13 @@ class BoulderDraft {
     var direction by mutableStateOf("LTR")
     /** Polilínea del muro, puntos [lat, lon] (vacía con geometry = POINT). */
     var path by mutableStateOf<List<Pair<Double, Double>>>(emptyList())
+    /** Por qué foto se va. */
+    var tour by mutableStateOf(StoneTour())
 
     /** Sigue con un borrador guardado a medias. */
     fun restore(d: BoulderDraftStore.Draft) {
         name = d.name; faces = d.faces; sectorBlockId = d.sectorBlockId; discipline = d.discipline
         geometry = d.geometry; direction = d.direction; orientation = d.orientation; path = d.path
+        tour = StoneTour.resume(d.photo, d.faces.size)
     }
 }
