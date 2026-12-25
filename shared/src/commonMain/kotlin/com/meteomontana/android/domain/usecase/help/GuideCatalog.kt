@@ -24,7 +24,9 @@ object GuideCatalog {
     /** Claves de todas las guías (para tests y para saber qué pantallas tienen guía). */
     val KEYS: List<String> = listOf(
         "schools", "detail", "detail_map", "detail_blocks", "detail_weather", "detail_notes", "detail_stone", "ascent",
-        "weather", "community", "meetups", "profile"
+        "weather", "community", "meetups", "profile",
+        // Panel de administración: solo existe en iOS.
+        "admin", "proposals", "proposal"
     )
 
     /** `lang`: "es" o "en" (cualquier otro valor cae a español). `null` si esa pantalla no tiene guía. */
@@ -41,6 +43,28 @@ object GuideCatalog {
     }
 
     private val ES: Map<String, List<GuideStep>> = mapOf(
+        "admin" to listOf(
+            GuideStep("admin.strip", "Lo que espera respuesta",
+                "Cada tarjeta es una propuesta. Tócala para revisarla."),
+            GuideStep("admin.tiles", "El resto por revisar",
+                "Denuncias, sugerencias y cambios de rocódromos. En terracota, lo que tiene algo pendiente."),
+            GuideStep("admin.people", "Quién entra",
+                "Cambia entre hoy, 7 días, 30 días y 3 meses. Pasa el dedo por la línea y abajo salen las personas.")
+        ),
+        "proposals" to listOf(
+            GuideStep("proposals.tabs", "Tres listas",
+                "Lo pendiente, lo aprobado y lo rechazado. Todo se abre igual que cuando lo revisaste."),
+            GuideStep("proposals.kinds", "Por tipo",
+                "Piedras, cambios, movimientos, sectores, parkings o escuelas.")
+        ),
+        "proposal" to listOf(
+            GuideStep("proposal.compare", "Antes y ahora",
+                "Mira cómo estaba, cómo queda o las dos cosas a la vez. Toca la foto para verla en grande."),
+            GuideStep("proposal.changes", "Qué cambia",
+                "Y debajo, lo que se queda igual."),
+            GuideStep("proposal.decide", "Decide",
+                "Rechaza con un motivo, edítala tú o apruébala.")
+        ),
         "schools" to listOf(
             GuideStep("schools.score", "La nota de hoy",
                 "Este número (0–100) dice si hoy se puede escalar en esa escuela. Cuanto más alto y más verde, mejor."),
@@ -136,6 +160,28 @@ object GuideCatalog {
     )
 
     private val EN: Map<String, List<GuideStep>> = mapOf(
+        "admin" to listOf(
+            GuideStep("admin.strip", "Waiting for an answer",
+                "Each card is a proposal. Tap it to review it."),
+            GuideStep("admin.tiles", "Everything else to review",
+                "Reports, suggestions and gym changes. Terracotta means something is pending."),
+            GuideStep("admin.people", "Who comes in",
+                "Switch between today, 7 days, 30 days and 3 months. Drag along the line and the people show up below.")
+        ),
+        "proposals" to listOf(
+            GuideStep("proposals.tabs", "Three lists",
+                "Pending, approved and rejected. Everything opens just as it did when you reviewed it."),
+            GuideStep("proposals.kinds", "By type",
+                "Boulders, changes, moves, sectors, parkings or crags.")
+        ),
+        "proposal" to listOf(
+            GuideStep("proposal.compare", "Before and now",
+                "See how it was, how it ends up, or both at once. Tap the photo to enlarge it."),
+            GuideStep("proposal.changes", "What changes",
+                "And below, what stays the same."),
+            GuideStep("proposal.decide", "Decide",
+                "Reject it with a reason, edit it yourself or approve it.")
+        ),
         "schools" to listOf(
             GuideStep("schools.score", "Today's score",
                 "This number (0–100) tells you if you can climb at that school today. The higher and greener, the better."),

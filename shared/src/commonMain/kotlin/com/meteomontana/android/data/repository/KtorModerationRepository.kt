@@ -63,7 +63,7 @@ private fun ContentReportDto.toDomain() = ContentReport(
 
 private fun AdminUserRowDto.toDomain() = AdminUserRow(
     uid = uid, username = username, displayName = displayName, isAdmin = isAdmin, createdAt = createdAt,
-    lastSeen = lastSeen, photoPath = photoPath
+    lastSeen = lastSeen, photoPath = photoPath, contributionCount = contributionCount, reportCount = reportCount
 )
 
 private fun com.meteomontana.android.data.api.dto.ActiveUserRowDto.toDomain() =

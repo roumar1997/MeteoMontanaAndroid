@@ -6,6 +6,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFails
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Una denuncia que no llega no puede parecer enviada. */
@@ -21,6 +22,31 @@ class ModerationApiTest {
         assertFails { api(answering(HttpStatusCode.InternalServerError)).report("NOTE", "1", "SPAM") }
         assertFails { api(answering(HttpStatusCode.InternalServerError)).blockUser("u") }
         assertFails { api(answering(HttpStatusCode.InternalServerError)).unblockUser("u") }
+    }
+
+    /** El panel decía «Sin denuncias pendientes» cuando en realidad no había podido leerlas (2026-12-25). */
+    @Test fun `una lista del panel que no se puede leer falla, no llega vacia`() = runTest {
+        val down = api(answering(HttpStatusCode.InternalServerError))
+        assertFails { down.getContentReports() }
+        assertFails { down.getAdminUsers() }
+        assertFails { down.getAdminActiveUsers(7) }
+        assertFails { down.getAdminNotes() }
+        assertFails { down.getAdminSuggestions() }
+        assertFails { down.getUserModeration("u") }
+    }
+
+    @Test fun `una sancion o respuesta que no llega falla`() = runTest {
+        val down = api(answering(HttpStatusCode.InternalServerError))
+        assertFails { down.resolveContentReport("1", "REMOVE") }
+        assertFails { down.respondToSuggestion("1", true, null) }
+        assertFails { down.warnUser("u", null) }
+        assertFails { down.suspendUser("u", 7) }
+        assertFails { down.banUser2("u") }
+        assertFails { down.unbanUser2("u") }
+    }
+
+    @Test fun `una denuncia ya resuelta por otro no es un fallo`() = runTest {
+        assertNull(api(answering(HttpStatusCode.Conflict)).resolveContentReport("1", "REMOVE"))
     }
 
     @Test fun `sin red, denunciar una quedada falla`() = runTest {
