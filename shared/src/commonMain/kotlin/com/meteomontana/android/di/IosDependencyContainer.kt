@@ -211,6 +211,8 @@ class IosDependencyContainer(
         com.meteomontana.android.domain.usecase.admin.GetAdminActiveUsersUseCase(moderationRepository)
     val getDailyActivity =
         com.meteomontana.android.domain.usecase.admin.GetDailyActivityUseCase(moderationRepository)
+    val getPeopleSeries =
+        com.meteomontana.android.domain.usecase.admin.GetPeopleSeriesUseCase(moderationRepository)
     val getAdminNotes =
         com.meteomontana.android.domain.usecase.admin.GetAdminNotesUseCase(moderationRepository)
     val getAdminSuggestions =

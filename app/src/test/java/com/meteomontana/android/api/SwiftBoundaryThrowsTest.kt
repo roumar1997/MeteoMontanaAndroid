@@ -42,6 +42,7 @@ class SwiftBoundaryThrowsTest {
         "domain/usecase/forecast/GetSectorHoursUseCase.kt",
         "domain/usecase/journal/GoalUseCases.kt",
         "domain/usecase/admin/AdminHistoryUseCases.kt",
+        "domain/usecase/admin/ModerationUseCases.kt", "domain/usecase/admin/PeopleSeries.kt",
         "domain/usecase/profile/RewardsUseCases.kt",
         "domain/usecase/admin/AdminHealthUseCase.kt",
         "domain/usecase/journal/AchievementsUseCases.kt",

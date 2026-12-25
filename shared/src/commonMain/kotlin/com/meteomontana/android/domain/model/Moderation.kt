@@ -23,7 +23,10 @@ data class AdminUserRow(
     val createdAt: String?,
     // null = nunca registrada (cuenta anterior a esta función). Álvaro, 2026-09-30.
     val lastSeen: String? = null,
-    val photoPath: String? = null
+    val photoPath: String? = null,
+    /** Aportaciones aprobadas y denuncias recibidas. */
+    val contributionCount: Long = 0,
+    val reportCount: Long = 0
 )
 
 /** Fila de nota para el panel de admin. */

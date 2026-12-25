@@ -331,5 +331,59 @@ internal val HELP_EN: List<HelpTopic> = listOf(
                 icon = "info"
             )
         )
+    ),
+    // Panel de administración: solo existe en iOS.
+    HelpTopic(
+        "admin", "Admin",
+        "What needs reviewing, how many people come in and the team's tools.",
+        listOf(
+            HelpItem(
+                "To review",
+                "Proposals on top; below, reports, suggestions and gyms with whatever is pending.",
+                icon = "tick"
+            ),
+            HelpItem(
+                "People in the app",
+                "Drag along the line to see each hour, day or week, and tap below to see who they are.",
+                icon = "person"
+            )
+        )
+    ),
+    HelpTopic(
+        "proposals", "Proposals",
+        "What people send to improve the guide.",
+        listOf(
+            HelpItem(
+                "Pending, approved and rejected",
+                "All three open the same way, showing what changes.",
+                icon = "tick"
+            ),
+            HelpItem(
+                "By type",
+                "The pills keep only boulders, changes, sectors, parkings or crags.",
+                icon = "filter"
+            )
+        )
+    ),
+    HelpTopic(
+        "proposal", "Reviewing a proposal",
+        "See what changes before you decide.",
+        listOf(
+            HelpItem(
+                "Before and now",
+                "In the photo, the dashed line is how it was. Tap it to enlarge.",
+                icon = "compare"
+            ),
+            HelpItem(
+                "Reject",
+                "Whoever sent it gets the reason.",
+                icon = "info"
+            ),
+            HelpItem(
+                "Edit",
+                "Change whatever is needed and approve it that way.",
+                icon = "edit"
+            )
+        )
     )
 )

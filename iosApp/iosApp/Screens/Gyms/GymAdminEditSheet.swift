@@ -41,49 +41,39 @@ struct GymAdminEditSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Tipo y modalidad") {
-                    Picker("Tipo", selection: $kind) {
-                        Text("Comercial").tag(GymKind.commercial)
-                        Text("Municipal").tag(GymKind.municipal)
-                        Text("Muro de calle").tag(GymKind.free)
-                    }
-                    Picker("Modalidad", selection: $discipline) {
-                        Text("Sin confirmar").tag(GymDiscipline.unknown)
-                        Text("Bloque").tag(GymDiscipline.boulder)
-                        Text("Cuerda").tag(GymDiscipline.rope)
-                        Text("Bloque + cuerda").tag(GymDiscipline.both)
-                    }
-                    Picker("Verificación", selection: $verification) {
-                        Text("Sin confirmar").tag(GymVerification.unconfirmed)
-                        Text("Comunidad").tag(GymVerification.community)
-                        Text("Confirmado").tag(GymVerification.verified)
-                    }
-                }
-                Section("Horario (una línea por tramo)") {
-                    TextEditor(text: $hours).font(Cumbre.mono(13)).frame(minHeight: 90)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                }
-                Section("Precio (€) y fecha de revisión") {
-                    TextField("Entrada suelta", text: $single).keyboardType(.decimalPad)
-                    TextField("Bono", text: $pass).keyboardType(.decimalPad)
-                    TextField("Nombre del bono (Bono 10…)", text: $passLabel)
-                    TextField("Revisado el (AAAA-MM-DD)", text: $reviewed).autocorrectionDisabled()
-                }
-                Section("Enlaces") {
-                    TextField("Web", text: $website).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    TextField("Instagram", text: $instagram).textInputAutocapitalization(.never).autocorrectionDisabled()
-                }
-                Section {
-                    Toggle(L("gym_admin_closed"), isOn: $closed)
-                    Toggle("Ocultar de la app", isOn: $hidden)
-                }
-                if let error { Section { Text(error).foregroundStyle(Cumbre.bad) } }
+        FloatingSheet(title: gym.name, subtitle: gym.city) {
+            VStack(alignment: .leading, spacing: 16) {
+                kinds
+                AdminLabeledField(label: "Horario, una línea por tramo (MON-FRI 10:00-23:00)", hint: "MON-FRI 10:00-23:00", text: $hours, maxLines: 8)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                prices
+                AdminLabeledField(label: "Web", text: $website).textInputAutocapitalization(.never).autocorrectionDisabled()
+                AdminLabeledField(label: "Instagram", text: $instagram).textInputAutocapitalization(.never).autocorrectionDisabled()
+                SwitchRow(L("gym_admin_closed"), "", closed) { closed = $0 }
+                SwitchRow("Ocultar de la app", "", hidden) { hidden = $0 }
             }
-            .scrollContentBackground(.hidden)
-            .adminPage(gym.name, action: busy ? "Guardando…" : "Guardar", enabled: !busy) { save() }
+            .padding(.top, 6)
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                if let error { Text(error).font(.system(size: 13.5)).foregroundStyle(Cumbre.bad).fixedSize(horizontal: false, vertical: true) }
+                WideButton(busy ? "Guardando…" : "Guardar", enabled: !busy) { save() }
+            }
         }
+    }
+
+    @ViewBuilder private var kinds: some View {
+        AdminChoice(label: "Tipo", options: [(key: GymKind.commercial, label: "Comercial"), (key: .municipal, label: "Municipal"), (key: .free, label: "Muro de calle")], selected: $kind)
+        AdminChoice(label: "Modalidad", options: [(key: GymDiscipline.unknown, label: "Sin confirmar"), (key: .boulder, label: "Bloque"), (key: .rope, label: "Cuerda"),
+                                                  (key: .both, label: "Bloque y cuerda")], selected: $discipline)
+        AdminChoice(label: "Comprobado por", options: [(key: GymVerification.unconfirmed, label: "Nadie"), (key: .community, label: "La comunidad"), (key: .verified, label: "Nosotros")],
+                    selected: $verification)
+    }
+
+    @ViewBuilder private var prices: some View {
+        AdminLabeledField(label: "Entrada suelta (€)", text: $single).keyboardType(.decimalPad)
+        AdminLabeledField(label: "Bono (€)", text: $pass).keyboardType(.decimalPad)
+        AdminLabeledField(label: "Nombre del bono", hint: "Bono 10", text: $passLabel)
+        AdminLabeledField(label: "Precio revisado el (AAAA-MM-DD)", hint: "2026-12-25", text: $reviewed).autocorrectionDisabled()
     }
 
     // MARK: - Guardar

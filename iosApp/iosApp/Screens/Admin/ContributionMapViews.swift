@@ -2,62 +2,19 @@ import SwiftUI
 import Shared
 import CoreLocation
 
-// Resumen y mapa de una aportación (marcadores, encuadre, mapa mini y a pantalla completa) y botones de revisar.
+// El mapa de una propuesta: marcadores, encuadre, mapa pequeño y a pantalla completa.
 
 func adminTypeLabel(_ t: String) -> String {
     switch t.uppercased() {
-    case "PARKING": return "PARKING"
-    case "BOULDER": return "PIEDRA"
-    case "SECTOR": return "SECTOR"
-    case "POSITION_CORRECTION": return "CORREGIR POSICIÓN"
-    case "ASSIGN_SECTOR": return "ASIGNAR SECTOR"
-    case "BLOCK_NAME_CORRECTION": return "CORREGIR NOMBRE"
-    default: return t.uppercased()
+    case "PARKING": return "Parking"
+    case "BOULDER": return "Piedra"
+    case "SECTOR": return "Sector"
+    case "POSITION_CORRECTION": return "Cambio de sitio"
+    case "ASSIGN_SECTOR": return "Cambio de sector"
+    case "BLOCK_NAME_CORRECTION": return "Cambio de nombre"
+    default: return "Propuesta"
     }
 }
-
-/// Resumen humano de UNA LÍNEA de qué cambia una propuesta — espejo de
-/// contributionSummary de ContributionCard.kt (Android).
-func contributionSummary(_ c: Contribution, blocks: [Block]) -> String {
-    let target = blocks.first { $0.id == c.targetBlockId }
-    switch c.type.uppercased() {
-    case "PARKING":
-        let nm = (c.name?.isEmpty == false) ? " «\(c.name!)»" : ""
-        return "Añade un parking nuevo" + nm
-    case "SECTOR":
-        let nm = (c.name?.isEmpty == false) ? " «\(c.name!)»" : ""
-        return "Añade un sector nuevo" + nm
-    case "ASSIGN_SECTOR":
-        let sector = blocks.first { $0.id == c.sectorBlockId }
-        return "Mueve «\(target?.name ?? "una piedra")» al sector «\(sector?.name ?? "?")»"
-    case "POSITION_CORRECTION":
-        let what = c.targetBlockId == nil ? "la ESCUELA entera"
-                   : "«\(target?.name ?? c.name ?? "un elemento")»"
-        if let la = c.proposedLat?.doubleValue, let lo = c.proposedLon?.doubleValue {
-            let meters = Int(Geo.shared.haversineKm(lat1: c.lat, lon1: c.lon, lat2: la, lon2: lo) * 1000)
-            return "Mueve \(what) unos \(meters) m"
-        }
-        return "Mueve \(what)"
-    case "BLOCK_NAME_CORRECTION":
-        return "Cambia el nombre de «\(target?.placeName ?? "?")» a «\(c.name ?? "")»"
-    case "BOULDER":
-        let vias = TopoParse.proposedVias(c.bloquesJson)
-        let corrige = vias.filter { $0.targetLineId != nil }.count
-        let nuevas = max(vias.count - corrige, 0)
-        let esMuro = (c.geometry ?? "").uppercased() == "LINE"
-        if target == nil {
-            return (esMuro ? "Muro NUEVO" : "Piedra NUEVA") + " con \(vias.count) ascenso\(vias.count == 1 ? "" : "s")"
-        }
-        var parts: [String] = []
-        if nuevas > 0 { parts.append("añade \(nuevas) ascenso\(nuevas == 1 ? "" : "s")") }
-        if corrige > 0 { parts.append("corrige \(corrige)") }
-        if parts.isEmpty { parts.append("cambios en el trazado/orden") }
-        return (esMuro ? "Muro" : "Piedra") + " «\(target!.name)»: " + parts.joined(separator: " y ")
-    default:
-        return "Propuesta de tipo \(c.type)"
-    }
-}
-
 
 /// Color por tipo de bloque (parking azul, zona verde, piedra terra).
 func blockTypeColor(_ t: String) -> UIColor {
@@ -104,7 +61,7 @@ func contributionMarkers(_ c: Contribution, blocks: [Block] = []) -> [CumbreMark
         let stoneCoord = stone.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
             ?? CLLocationCoordinate2D(latitude: c.lat, longitude: c.lon)
         var ms = [CumbreMarker(id: "stone", coordinate: stoneCoord, title: "Piedra", kind: .block,
-                               color: amber, name: stone.flatMap { $0.name.isEmpty ? nil : $0.name } ?? "PIEDRA")]
+                               color: amber, name: stone.flatMap { $0.name.isEmpty ? nil : $0.name } ?? "Piedra")]
         if let oldId = stone?.sectorBlockId, let oldSec = blocks.first(where: { $0.id == oldId }) {
             ms.append(CumbreMarker(id: "oldsec",
                 coordinate: CLLocationCoordinate2D(latitude: oldSec.lat, longitude: oldSec.lon),
@@ -170,8 +127,7 @@ func contributionPolylines(_ c: Contribution, blocks: [Block]) -> [CumbrePolylin
     return lines
 }
 
-/// Mini-mapa (no interactivo) dentro de la card del admin: contexto + cambio.
-/// Espejo del mini-mapa de ContributionCard.kt. Para interactuar, "VER EN MAPA".
+/// Mapa pequeño de una propuesta: lo que ya hay y lo que cambia. No se mueve; tocarlo abre el grande. El tamaño lo pone quien lo usa.
 struct ContributionMiniMap: View {
     let contribution: Contribution
     let blocks: [Block]
@@ -183,8 +139,6 @@ struct ContributionMiniMap: View {
             zoom: 16, markers: contextMarkers(contribution, blocks: blocks) + proposed, style: style,
             fitToCoordinatesOnLoad: contributionFitCoords(contribution, proposed),
             polylines: contributionPolylines(contribution, blocks: blocks))
-        .frame(height: 200)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
         .allowsHitTesting(false)
     }
 }
@@ -194,7 +148,6 @@ struct ContributionMiniMap: View {
 /// y resalta lo que cambia (✕ viejo / ★ nuevo, o piedra + sector viejo/nuevo).
 struct ContributionMapSheet: View {
     let contribution: Contribution
-    @Environment(\.dismiss) private var dismiss
     @State private var style: MapStyleKind = .topo
     @State private var blocks: [Block] = []
     @State private var loaded = false
@@ -221,61 +174,9 @@ struct ContributionMapSheet: View {
             .adminPage(adminTypeLabel(contribution.type))
         }
         .task {
-            blocks = (try? await AppDependencies.shared.container.getBlocks
-                .invoke(schoolId: contribution.schoolId)) ?? []
+            // Sin lo que ya hay alrededor se ve igual la propuesta, pero se avisa de que falta.
+            blocks = await reporting(L("error_unknown")) { try await AppDependencies.shared.container.getBlocks.invoke(schoolId: contribution.schoolId) } ?? []
             loaded = true
-        }
-    }
-}
-
-struct ReviewButtons: View {
-    let busy: Bool
-    let onApprove: () -> Void
-    let onReject: () -> Void
-    var body: some View {
-        HStack(spacing: 10) {
-            if busy {
-                ProgressView().frame(maxWidth: .infinity)
-            } else {
-                Button(action: onReject) {
-                    Text(NSLocalizedString("admin_reject", comment: "")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.bad)
-                        .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .overlay(Capsule().stroke(Cumbre.bad, lineWidth: 1))
-                }.buttonStyle(.plain)
-                Button(action: onApprove) {
-                    Text(NSLocalizedString("admin_approve", comment: "")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .background(Cumbre.ok)
-                }.buttonStyle(.plain)
-            }
-        }
-        .padding(.top, 4)
-    }
-}
-
-/// Hoja para escribir el motivo del rechazo (opcional).
-struct RejectReasonSheet: View {
-    let onConfirm: (String?) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var reason = ""
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Motivo del rechazo (opcional)").font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
-                TextField("ej: coordenadas incorrectas", text: $reason, axis: .vertical)
-                    .lineLimit(2...5).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
-                    .padding(10).background(Cumbre.paper).overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
-                Button {
-                    onConfirm(reason.trimmingCharacters(in: .whitespaces).isEmpty ? nil : reason)
-                    dismiss()
-                } label: {
-                    Text("Rechazar propuesta").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 14).background(Cumbre.bad, in: Capsule())
-                }.buttonStyle(.plain)
-                Spacer()
-            }
-            .padding(16)
-            .adminPage("Rechazar")
         }
     }
 }

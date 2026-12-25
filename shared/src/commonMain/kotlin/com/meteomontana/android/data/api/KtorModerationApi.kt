@@ -96,29 +96,32 @@ class KtorModerationApi(private val client: HttpClient) {
 
     // ── Admin ────────────────────────────────────────────────────────────
 
-    suspend fun getContentReports(): List<ContentReportDto> =
-        try { client.get("admin/content-reports").body() } catch (_: Throwable) { emptyList() }
+    // Las listas LANZAN si el servidor falla: devolver una vacía hacía que el panel dijera «Sin denuncias pendientes»
+    // sin haberlas podido leer (Álvaro, 2026-12-25).
 
-    /**
-     * action: REMOVE (borra el contenido) / IGNORE. Devuelve null si el backend
-     * falla (p.ej. ya resuelta) en vez de crashear iOS; el caller la quita de
-     * la lista igual.
-     */
+    @Throws(Exception::class)
+    suspend fun getContentReports(): List<ContentReportDto> = client.get("admin/content-reports").body()
+
+    /** action: REMOVE (borra el contenido) / IGNORE. null = ya la había resuelto alguien; cualquier otro fallo se lanza. */
+    @Throws(Exception::class)
     suspend fun resolveContentReport(id: String, action: String): ContentReportDto? =
         try {
             client.post("admin/content-reports/$id/resolve") {
                 contentType(ContentType.Application.Json)
                 setBody(mapOf("action" to action))
             }.body()
-        } catch (_: Throwable) { null }
+        } catch (e: ResponseException) {
+            if (e.response.status.value == 404 || e.response.status.value == 409) null else throw e
+        }
 
     /** Listas del panel de admin (STATS pulsables). */
-    suspend fun getAdminUsers(): List<AdminUserRowDto> =
-        try { client.get("admin/users").body() } catch (_: Throwable) { emptyList() }
+    @Throws(Exception::class)
+    suspend fun getAdminUsers(): List<AdminUserRowDto> = client.get("admin/users").body()
 
     /** Quienes abrieron la app en los últimos [days] días (1 = hoy): misma cuenta que el cuadradito de la portada. */
+    @Throws(Exception::class)
     suspend fun getAdminActiveUsers(days: Int): List<AdminUserRowDto> =
-        try { client.get("admin/users") { parameter("activeDays", days) }.body() } catch (_: Throwable) { emptyList() }
+        client.get("admin/users") { parameter("activeDays", days) }.body()
 
     /** Quién entró un día concreto (Álvaro, 2026-09-30). [date] en ISO
      *  (yyyy-MM-dd); null = hoy. */
@@ -128,52 +131,48 @@ class KtorModerationApi(private val client: HttpClient) {
             if (date != null) parameter("date", date)
         }.body()
 
-    suspend fun getAdminNotes(): List<AdminNoteRowDto> =
-        try { client.get("admin/notes").body() } catch (_: Throwable) { emptyList() }
+    @Throws(Exception::class)
+    suspend fun getAdminNotes(): List<AdminNoteRowDto> = client.get("admin/notes").body()
 
     /** Sugerencias/fallos mandados desde el botón "?" de ayuda. */
-    suspend fun getAdminSuggestions(): List<AdminSuggestionRowDto> =
-        try { client.get("admin/suggestions").body() } catch (_: Throwable) { emptyList() }
+    @Throws(Exception::class)
+    suspend fun getAdminSuggestions(): List<AdminSuggestionRowDto> = client.get("admin/suggestions").body()
 
     /** Marcar atendida y/o responder (push al autor si `reply` trae texto). */
+    @Throws(Exception::class)
     suspend fun respondToSuggestion(id: String, resolved: Boolean?, reply: String?): AdminSuggestionRowDto? =
-        try {
-            client.patch("admin/suggestions/$id") {
-                contentType(ContentType.Application.Json)
-                setBody(RespondSuggestionRequest(resolved, reply))
-            }.body()
-        } catch (_: Throwable) { null }
+        client.patch("admin/suggestions/$id") {
+            contentType(ContentType.Application.Json)
+            setBody(RespondSuggestionRequest(resolved, reply))
+        }.body()
 
     // ── Consola de moderación de usuarios (admin) ──────────────────────────
-    // Todas tragan la excepción (idempotentes, sin crash en iOS) y devuelven el
-    // resumen actualizado (o null si falla) para refrescar la ficha.
+    // Devuelven el resumen actualizado para refrescar la ficha. Leer y sancionar LANZAN si fallan (un baneo que no llega
+    // no puede parecer hecho); las de mensaje y nombre devuelven null y su pantalla lo dice.
 
-    suspend fun getUserModeration(uid: String): UserModerationDto? =
-        try { client.get("admin/users/$uid/moderation").body() } catch (_: Throwable) { null }
+    @Throws(Exception::class)
+    suspend fun getUserModeration(uid: String): UserModerationDto? = client.get("admin/users/$uid/moderation").body()
 
+    @Throws(Exception::class)
     suspend fun warnUser(uid: String, reason: String?): UserModerationDto? =
-        try {
-            client.post("admin/users/$uid/warn") {
-                contentType(ContentType.Application.Json)
-                setBody(mapOf("reason" to (reason ?: "")))
-            }.body()
-        } catch (_: Throwable) { null }
+        client.post("admin/users/$uid/warn") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("reason" to (reason ?: "")))
+        }.body()
 
+    @Throws(Exception::class)
     suspend fun suspendUser(uid: String, days: Int, reason: String? = null): UserModerationDto? =
-        try {
-            client.post("admin/users/$uid/suspend") {
-                contentType(ContentType.Application.Json)
-                setBody(SuspendRequest(days, reason ?: ""))
-            }.body()
-        } catch (_: Throwable) { null }
+        client.post("admin/users/$uid/suspend") {
+            contentType(ContentType.Application.Json)
+            setBody(SuspendRequest(days, reason ?: ""))
+        }.body()
 
+    @Throws(Exception::class)
     suspend fun banUser2(uid: String, reason: String? = null): UserModerationDto? =
-        try {
-            client.post("admin/users/$uid/ban") {
-                contentType(ContentType.Application.Json)
-                setBody(mapOf("reason" to (reason ?: "")))
-            }.body()
-        } catch (_: Throwable) { null }
+        client.post("admin/users/$uid/ban") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("reason" to (reason ?: "")))
+        }.body()
 
     /** Mensaje del «Equipo Cumbre» (no del admin): le llega por push y se queda en su campana. null si falla. */
     suspend fun sendTeamMessage(uid: String, body: String): UserModerationDto? =
@@ -207,13 +206,12 @@ class KtorModerationApi(private val client: HttpClient) {
     suspend fun resetDisplayName(uid: String): UserModerationDto? =
         try { client.post("admin/users/$uid/reset-name").body() } catch (_: Throwable) { null }
 
+    @Throws(Exception::class)
     suspend fun unbanUser2(uid: String, reason: String? = null): UserModerationDto? =
-        try {
-            client.post("admin/users/$uid/unban") {
-                contentType(ContentType.Application.Json)
-                setBody(mapOf("reason" to (reason ?: "")))
-            }.body()
-        } catch (_: Throwable) { null }
+        client.post("admin/users/$uid/unban") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("reason" to (reason ?: "")))
+        }.body()
 }
 
 @Serializable
@@ -228,7 +226,10 @@ data class AdminUserRowDto(
     val isAdmin: Boolean = false,
     val createdAt: String? = null,
     val lastSeen: String? = null,
-    val photoPath: String? = null
+    val photoPath: String? = null,
+    /** Aportaciones aprobadas y denuncias recibidas. */
+    val contributionCount: Long = 0,
+    val reportCount: Long = 0
 )
 
 /** Fila de nota para el panel de admin. */
