@@ -37,18 +37,17 @@ final class ChatPeople {
     }
 }
 
-/// Los chats silenciados en este móvil: no avisan ni cuentan como «sin leer».
+/// Los chats silenciados: no avisan ni cuentan como «sin leer». Se guardan en el móvil y en el servidor, que es quien no manda
+/// el aviso con la app cerrada; cómo se ponen de acuerdo está en la parte común (`ChatMutes`).
 enum MutedChats {
-    private static let key = "muted_conv_ids"
-    private static var all: Set<String> { Set(UserDefaults.standard.stringArray(forKey: key) ?? []) }
+    private static var mutes: ChatMutes { AppDependencies.shared.container.chatMutes }
 
-    static func contains(_ id: String) -> Bool { all.contains(id) }
+    static func contains(_ id: String) -> Bool { mutes.isMuted(convId: id) }
 
-    static func set(_ id: String, _ muted: Bool) {
-        var ids = all
-        if muted { ids.insert(id) } else { ids.remove(id) }
-        UserDefaults.standard.set(Array(ids), forKey: key)
-    }
+    static func set(_ id: String, _ muted: Bool) { mutes.set(convId: id, muted: muted) }
+
+    /// Sube lo que se cambió sin conexión y trae lo cambiado en otro móvil. Si no hay conexión, se reintenta la próxima vez.
+    static func sync() async { try? await mutes.sync() }
 }
 
 private let personColors: [Color] = [

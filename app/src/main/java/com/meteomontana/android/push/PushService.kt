@@ -16,6 +16,7 @@ import com.meteomontana.android.MainActivity
 import com.meteomontana.android.R
 import com.meteomontana.android.data.api.KtorProfileApi
 import com.meteomontana.android.data.api.dto.FcmTokenRequest
+import com.meteomontana.android.domain.chat.ChatMutes
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ import kotlin.random.Random
 class PushService : FirebaseMessagingService() {
 
     @Inject lateinit var profileApi: KtorProfileApi
+    @Inject lateinit var chatMutes: ChatMutes
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val log = Logger.withTag("PushService")
 
@@ -56,8 +58,8 @@ class PushService : FirebaseMessagingService() {
         val targetId   = message.data["targetId"]
         val avatarUrl  = message.data["avatarUrl"]
 
-        // Grupo silenciado en este dispositivo → no mostrar notificación.
-        if (targetType == "group" && targetId != null && MutedChatsStore.isMuted(this, targetId)) {
+        // El servidor ya no avisa de un grupo silenciado; esto cubre lo que aún no se haya podido subir.
+        if (targetType == "group" && targetId != null && chatMutes.isMuted(targetId)) {
             return
         }
 

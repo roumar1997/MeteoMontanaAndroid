@@ -27,6 +27,7 @@ final class ChatListModel: ObservableObject {
         tasks.append(Task { [weak self] in await self?.watchConversations() })
         tasks.append(Task { [weak self] in await self?.loadMeetups() })
         tasks.append(Task { [weak self] in await self?.loadPlaces() })
+        tasks.append(Task { [weak self] in await self?.syncMutes() })
         let mine = c.presence.chatLog?.all() ?? []
         let ids = Set(mine.map(\.place.chatId))
         placeRows = placeRows.filter { ids.contains($0.key) }
@@ -72,6 +73,11 @@ final class ChatListModel: ObservableObject {
         guard let all = try? await c.getMeetups?.execute(schoolId: nil, date: nil, relation: nil) else { return }
         for m in all where !m.conversationId.isEmpty { meetups[m.conversationId] = m }
         if !conversations.isEmpty { await rebuild() }
+    }
+
+    private func syncMutes() async {
+        await MutedChats.sync()
+        if !Task.isCancelled, !conversations.isEmpty { await rebuild() }
     }
 
     private func rebuild() async {

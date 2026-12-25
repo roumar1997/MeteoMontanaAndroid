@@ -109,7 +109,7 @@ class SchoolListViewModelTest {
 
     private fun newVm() = SchoolListViewModel(
         getSchoolCatalog, getTodayScores, getRangeScores, getMyFavorites, addFavorite, removeFavorite,
-        getMyNotifications, location, savedRepo, cachedRepo, etagStore, chatService, outbox, getPublicProfile,
+        getMyNotifications, location, savedRepo, cachedRepo, etagStore, chatService, mockk(relaxed = true), outbox, getPublicProfile,
         searchLines, appContext, com.meteomontana.android.ui.screens.schools.PhotoProposalSeed()
     )
 

@@ -14,6 +14,8 @@ enum ContributionOutboxFlusher {
         _ = try? await c.flushSimpleContributions()
         // Entrenos de rocódromo apuntados sin red (hoy y otros días): la cola vive en shared.
         try? await c.gyms.recordGymSession.syncPending()
+        // Chats silenciados sin red (o en versiones que solo los guardaban en el móvil).
+        await MutedChats.sync()
 
         if let rows = try? await c.pendingBoulderContributions() {
             for row in rows { await flushBoulder(row, container: c) }

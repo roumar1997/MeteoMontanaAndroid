@@ -1,10 +1,13 @@
 package com.meteomontana.android.di
 
 import android.content.Context
+import com.meteomontana.android.data.api.KtorChatMuteApi
 import com.meteomontana.android.data.api.KtorGymPresenceApi
 import com.meteomontana.android.data.api.KtorSchoolPresenceApi
 import com.meteomontana.android.data.local.SharedPrefsKeyValueStore
+import com.meteomontana.android.data.repository.KtorChatMuteRepository
 import com.meteomontana.android.data.repository.KtorPlacePresenceRepository
+import com.meteomontana.android.domain.chat.ChatMutes
 import com.meteomontana.android.domain.chat.GetMyLinesUseCase
 import com.meteomontana.android.domain.chat.ChatSendables
 import com.meteomontana.android.domain.usecase.gym.SearchBoardProblemsUseCase
@@ -14,6 +17,7 @@ import com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase
 import com.meteomontana.android.domain.usecase.schools.SearchLinesUseCase
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.chat.ResolveChatCardUseCase
+import com.meteomontana.android.domain.port.AuthService
 import com.meteomontana.android.domain.repository.BlockRepository
 import com.meteomontana.android.domain.repository.ForecastRepository
 import com.meteomontana.android.domain.repository.JournalRepository
@@ -48,6 +52,11 @@ object ChatPlacesModule {
 
     @Provides @Singleton
     fun providePlaceChatLog(@ApplicationContext context: Context) = PlaceChatLog(SharedPrefsKeyValueStore(context, "cumbre_place_chats"))
+
+    /** El fichero de siempre: de ahí salen los silenciados por versiones anteriores. */
+    @Provides @Singleton
+    fun provideChatMutes(@ApplicationContext context: Context, client: HttpClient, auth: AuthService) =
+        ChatMutes(SharedPrefsKeyValueStore(context, "muted_chats"), KtorChatMuteRepository(KtorChatMuteApi(client))) { auth.currentUid() }
 
     @Provides
     fun provideResolveChatCard(schools: SchoolRepository, blocks: BlockRepository, meetups: MeetupRepository, forecast: ForecastRepository) =

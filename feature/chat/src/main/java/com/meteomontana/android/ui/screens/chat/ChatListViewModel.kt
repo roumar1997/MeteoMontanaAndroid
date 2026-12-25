@@ -5,9 +5,9 @@ import com.meteomontana.android.domain.chat.ChatRow
 import com.meteomontana.android.domain.chat.ChatRows
 import com.meteomontana.android.domain.chat.ChatTarget
 import com.meteomontana.android.domain.chat.ChatWords
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.meteomontana.android.domain.chat.ChatMutes
 import com.meteomontana.android.domain.chat.PlaceChat
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.model.Meetup
@@ -24,10 +24,8 @@ import com.meteomontana.android.domain.usecase.schools.GetSchoolByIdUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowersUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowingUseCase
 import com.meteomontana.android.feature.chat.R
-import com.meteomontana.android.push.MutedChatsStore
 import com.meteomontana.android.util.AppText
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +47,7 @@ data class ChatListUi(
 /** Todas las conversaciones juntas: personas, grupos, quedadas y los sitios en los que has participado. */
 @HiltViewModel
 class ChatListViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
+    private val mutes: ChatMutes,
     private val chatService: ChatService,
     private val placeChats: SchoolChatService,
     private val log: PlaceChatLog,
@@ -78,7 +76,7 @@ class ChatListViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(chatService.observeMyConversations(), meetups) { convs, byConv -> convs.filterNot(ChatRows::isHidden) to byConv }
+            combine(chatService.observeMyConversations(), meetups, mutes.observe()) { convs, byConv, _ -> convs.filterNot(ChatRows::isHidden) to byConv }
                 .catch { _ui.update { it.copy(loading = false) } }
                 .collect { (convs, byConv) ->
                     val known = people.resolve(ChatRows.peopleIn(convs, me))
@@ -91,6 +89,7 @@ class ChatListViewModel @Inject constructor(
 
     /** Cada vez que se enseña la lista: la gente que hay y los chats de sitios cambian mientras estás en otra pantalla. */
     fun refresh() {
+        viewModelScope.launch { mutes.sync() }
         viewModelScope.launch {
             val at = try { location.current() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
             val places = orEmpty { getPlacesWithPeople.execute(at?.lat, at?.lon) }
@@ -138,18 +137,18 @@ class ChatListViewModel @Inject constructor(
     private fun publish() = _ui.update { it.copy(rows = conversationRows + placeRows.values, loading = false) }
 
     private fun conversationRow(c: ChatService.Conversation, meetup: Meetup?, known: Map<String, ChatPerson>): ChatRow =
-        ChatRows.conversation(c, meetup, me, known, MutedChatsStore.isMuted(context, c.id), words())
+        ChatRows.conversation(c, meetup, me, known, mutes.isMuted(c.id), words())
 
     private fun words() = ChatWords(AppText.get(R.string.w_group), AppText.get(R.string.school_presence_row_v3_tu))
 
     private suspend fun watchPlace(chat: PlaceChat) {
         val place = chat.place
         val school = (place as? PresencePlace.School)?.let { s -> try { getSchool(s.id) } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
-        placeChats.observeMessages(place.chatId, ChatRows.PLACE_WINDOW).catch { }.collect { messages ->
+        combine(placeChats.observeMessages(place.chatId, ChatRows.PLACE_WINDOW), mutes.observe()) { messages, _ -> messages }.catch { }.collect { messages ->
             val known = people.resolve(listOfNotNull(messages.lastOrNull()?.fromUid))
             placeRows[place] = ChatRows.place(
                 chat, if (place is PresencePlace.Gym) chat.name else AppText.get(R.string.chat_of_place, chat.name), messages, me, known,
-                MutedChatsStore.isMuted(context, place.chatId), words(), school?.lat, school?.lon
+                mutes.isMuted(place.chatId), words(), school?.lat, school?.lon
             )
             publish()
         }

@@ -39,6 +39,7 @@ class SchoolListViewModel @Inject constructor(
     private val cachedSchoolsRepo: com.meteomontana.android.data.saved.CachedSchoolsRepository,
     private val etagStore: com.meteomontana.android.data.local.CatalogEtagStore,
     private val chatService: com.meteomontana.android.domain.port.ChatService,
+    private val chatMutes: com.meteomontana.android.domain.chat.ChatMutes,
     private val outbox: com.meteomontana.android.data.outbox.OutboxRepository,
     private val getPublicProfile: com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase,
     private val searchLines: com.meteomontana.android.domain.usecase.schools.SearchLinesUseCase,
@@ -170,7 +171,7 @@ class SchoolListViewModel @Inject constructor(
             runCatching {
                 chatService.observeMyConversations().collect { convs ->
                     _chatUnread.value = convs
-                        .filterNot { com.meteomontana.android.domain.chat.ChatRows.isHidden(it) || com.meteomontana.android.push.MutedChatsStore.isMuted(appContext, it.id) }
+                        .filterNot { com.meteomontana.android.domain.chat.ChatRows.isHidden(it) || chatMutes.isMuted(it.id) }
                         .sumOf { it.unreadCount }
                     warmChatProfiles(convs)
                 }

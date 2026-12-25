@@ -180,7 +180,7 @@ private struct MessageMenu: View {
     }
 }
 
-/// Campana de un chat: silenciado no cuenta como «sin leer» ni avisa con la app abierta.
+/// Campana de un chat: silenciado no cuenta como «sin leer» ni avisa.
 struct ChatMuteIcon: View {
     let chatId: String
     @State private var muted: Bool
