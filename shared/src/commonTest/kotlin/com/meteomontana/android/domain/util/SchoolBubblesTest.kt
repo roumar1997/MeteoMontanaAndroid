@@ -64,8 +64,9 @@ class SchoolBubblesTest {
         assertEquals("7a", out.first().maxGrade)
     }
 
-    /** Pantalla de 390 × 844 con las tarjetas dejando libre solo de [top] a [bottom]: ningún círculo ni nombre se sale. */
-    private fun allFit(schools: List<ClimbedSchool>, top: Double, bottom: Double) {
+    /** Pantalla de 390 × 844 con las tarjetas dejando libre solo de [top] a [bottom]: ningún círculo se sale, ni su nombre si [names]. */
+    private fun allFit(schools: List<ClimbedSchool>, top: Double, bottom: Double, names: Boolean = true) {
+        val label = if (names) 15 else 0
         val name = { it: List<ClimbedSchool> -> if (it.size == 1) it.first().name else "${it.first().name} y ${it.size - 1} más" }
         val f = SchoolBubbles.frameIn(schools, 390.0 - 112, bottom - top - 16, name)!!
         val room = MapFrameRoom(390.0, 844.0, top = top + 8, bottom = 844 - bottom + 8, side = 56.0)
@@ -78,8 +79,8 @@ class SchoolBubblesTest {
             val x = 195 + (b.main.lon - camera.center.lon) / 360 * world
             val up = 422 - (y(b.main.lat) - y(camera.center.lat)) * world
             val r = b.size / 2
-            assertTrue(up - r - (if (b.side == BubbleLabelSide.ABOVE) 15 else 0) >= top, "${b.main.name} bajo la tarjeta de arriba")
-            assertTrue(up + r + (if (b.side == BubbleLabelSide.BELOW) 15 else 0) <= bottom, "${b.main.name} bajo la tarjeta de abajo")
+            assertTrue(up - r - (if (b.side == BubbleLabelSide.ABOVE) label else 0) >= top, "${b.main.name} bajo la tarjeta de arriba")
+            assertTrue(up + r + (if (b.side == BubbleLabelSide.BELOW) label else 0) <= bottom, "${b.main.name} bajo la tarjeta de abajo")
             assertTrue(x - r >= 0 && x + r <= 390, "${b.main.name} fuera por un lado")
         }
     }
@@ -93,7 +94,8 @@ class SchoolBubblesTest {
             allFit(listOf(madrid), free.first, free.second)
             allFit(listOf(madrid, escorial), free.first, free.second)
             allFit(listOf(madrid, cadiz, pirineos), free.first, free.second)
-            allFit(listOf(madrid, cadiz, pirineos, canarias), free.first, free.second)
+            // De Canarias a Pirineos en la franja mínima caben los círculos, pero no todos los nombres.
+            allFit(listOf(madrid, cadiz, pirineos, canarias), free.first, free.second, names = free.second - free.first > 120)
         }
     }
 

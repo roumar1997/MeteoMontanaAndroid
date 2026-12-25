@@ -137,7 +137,9 @@ object SchoolBubbles {
 
     private const val MIN_SPAN = 0.02
     private const val MAX_FIT_ZOOM = 12.0
-    private const val MIN_FIT_ZOOM = 1.0
+
+    /** Más lejos, el mundo no llena la pantalla y MapLibre recoloca el mapa él solo: el círculo acababa bajo las tarjetas. */
+    private const val MIN_FIT_ZOOM = 1.3
     private const val FIT_STEP = 0.1
 
     private fun GeoFrame.atLeast(span: Double): GeoFrame {
