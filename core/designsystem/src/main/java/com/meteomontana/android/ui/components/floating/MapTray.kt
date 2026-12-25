@@ -68,6 +68,9 @@ class MapTrayState(val list: LazyListState, mapOnly: Boolean) {
     /** Ya se sabe cuánto tapan los controles: antes de eso no se puede encuadrar el mapa. */
     val measured: Boolean get() = controlsPx > 0
 
+    /** Alto de la tarjeta del punto tocado; 0 si no hay. */
+    internal var cardPx by mutableIntStateOf(0)
+
     internal var geometry by mutableStateOf<MapTrayGeometry?>(null)
 
     /** Lleva el elemento [index] justo debajo del mapa plegado, con el mapa a la vista. */
@@ -101,6 +104,10 @@ fun rememberMapTrayState(): MapTrayState {
 /** Franjas del mapa tapadas por controles y lista: el encuadre se hace dentro de lo que queda. */
 data class MapInsets(val top: Dp, val bottom: Dp)
 
+/** Mapa que queda siempre a la vista encima de la tarjeta de un punto: cabe el punto elegido con su nombre. */
+private val PinRoom = 96.dp
+private val MiniBarRoom = 70.dp
+
 /**
  * Pantalla con el mapa detrás de todo y las tarjetas flotando encima (rediseño «flotante»).
  *
@@ -108,6 +115,7 @@ data class MapInsets(val top: Dp, val bottom: Dp)
  *   elemento (el recorte de la capa también recorta los toques).
  * - [header] y [controls] se quedan siempre a la vista (Álvaro, 2026-12-25); al deslizar solo se encoge el mapa.
  * - Con [MapTrayState.mapOnly] la lista desaparece y sale [miniBar].
+ * - [card] es la tarjeta del punto tocado: sale sobre el mapa, sin tapar el punto, y la lista no se mueve (Álvaro, 2026-12-25).
  *
  * Todo se mide: con letra grande o en un móvil bajo cambian los altos y el reparto se recalcula.
  */
@@ -125,6 +133,7 @@ fun MapTrayScaffold(
     onRefresh: (() -> Unit)? = null,
     listModifier: Modifier = Modifier,
     overlay: @Composable BoxScope.() -> Unit = {},
+    card: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -142,14 +151,19 @@ fun MapTrayScaffold(
         androidx.compose.runtime.SideEffect { state.geometry = geometry }
         val progress = { geometry.progress(state.scrolled(geometry.travel)) }
         val controlsDp = with(density) { state.controlsPx.toDp() }
-        val insets = if (state.mapOnly) MapInsets(controlsDp, bottomInset + 70.dp)
-        else MapInsets(controlsDp, (full - controlsDp - window + 40.dp).coerceAtLeast(0.dp))
+        val cardDp = if (card == null) 0.dp else with(density) { state.cardPx.toDp() }
+        val cardTop = with(density) { geometry.cardTop(cardDp.toPx(), PinRoom.toPx(), (full - bottomInset - Floating.Gap).toPx()).toDp() }
+        val insets = when {
+            state.mapOnly -> MapInsets(controlsDp, bottomInset + MiniBarRoom + if (cardDp > 0.dp) cardDp + Floating.Gap else 0.dp)
+            cardDp > 0.dp -> MapInsets(controlsDp, full - cardTop)
+            else -> MapInsets(controlsDp, (full - controlsDp - window + 40.dp).coerceAtLeast(0.dp))
+        }
 
         // El mapa es algo más alto que la pantalla: al plegar sube y no puede enseñar el borde.
         val extra = with(density) { (geometry.travel / 2f).toDp() }
         Box(
             Modifier.fillMaxWidth().requiredHeight(full + extra * 2)
-                .graphicsLayer { translationY = if (state.mapOnly) 0f else geometry.mapShift(progress()) }
+                .graphicsLayer { translationY = if (state.mapOnly || card != null) 0f else geometry.mapShift(progress()) }
         ) { map(MapInsets(insets.top + extra, insets.bottom + extra)) }
 
         AnimatedVisibility(!state.mapOnly, enter = fadeIn(), exit = fadeOut()) {
@@ -168,12 +182,24 @@ fun MapTrayScaffold(
                 val collapsed by remember(state, geometry) {
                     androidx.compose.runtime.derivedStateOf { !state.mapOnly && progress() > 0.25f }
                 }
-                mapControls(collapsed)
+                // Con la tarjeta de un punto tampoco caben los tres botones.
+                mapControls(collapsed || (card != null && !state.mapOnly))
             }
         }
+        if (card != null) Box(
+            Modifier.padding(horizontal = Floating.Side)
+                .then(
+                    if (state.mapOnly) Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + MiniBarRoom + Floating.Gap)
+                    else Modifier.offset(y = cardTop)
+                )
+                // Hasta medirla no se sabe dónde va.
+                .graphicsLayer { alpha = if (state.cardPx > 0) 1f else 0f }
+                .onSizeChanged { state.cardPx = it.height }
+        ) { card() }
         val lift = LocalBubbleLift.current
-        androidx.compose.runtime.DisposableEffect(state.mapOnly) {
-            lift.value = if (state.mapOnly) 66.dp else 0.dp
+        val room = if (!state.mapOnly) 0.dp else if (cardDp > 0.dp) MiniBarRoom + cardDp else 66.dp
+        androidx.compose.runtime.DisposableEffect(room) {
+            lift.value = room
             onDispose { lift.value = 0.dp }
         }
         if (state.mapOnly) Box(

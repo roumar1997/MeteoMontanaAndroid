@@ -22,14 +22,11 @@ class TrayTab(
     val countText: String,
     val summary: String,
     val lead: List<TrayItem>,
-    /** Posición de la tarjeta de un punto dentro de [cards]; -1 si no está. */
-    val cardIndex: (pinId: String) -> Int,
+    /** La tarjeta del punto tocado; null si no hay ninguno o ya no está en la lista. */
+    val pinCard: (@Composable () -> Unit)? = null,
     val clustered: Boolean = false,
     val cards: LazyListScope.() -> Unit
-) {
-    /** Posición en la lista completa: la píldora del contador es la primera. */
-    fun listIndex(pinId: String): Int? = cardIndex(pinId).takeIf { it >= 0 }?.let { 1 + lead.size + it }
-}
+)
 
 /** Lo que se encuadra: los puntos y a ti. La ventana de mapa es baja y un círculo de 50 km los dejaría diminutos. */
 internal fun trayFrame(spots: List<GeoSpot>, userLat: Double?, userLon: Double?): GeoFrame? {

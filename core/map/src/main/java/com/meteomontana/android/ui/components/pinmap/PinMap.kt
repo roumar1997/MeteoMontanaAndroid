@@ -140,7 +140,12 @@ fun PinMap(
         centredFor = padding
         if (state.fittedKey == null || shift == 0f) return@LaunchedEffect
         // Desplazar corta el viaje que estuviera en marcha: con algo encuadrado se encuadra otra vez, ya en el sitio nuevo.
-        state.holding?.let { state.fit(it) } ?: runCatching { state.map?.scrollBy(0f, shift, 300) }
+        val held = state.holding
+        when {
+            held != null -> state.fit(held)
+            state.aim != null -> state.aimAgain()
+            else -> runCatching { state.map?.scrollBy(0f, shift, 300) }
+        }
     }
     LaunchedEffect(idle, pins, padding) {
         val map = state.map ?: return@LaunchedEffect
@@ -183,7 +188,7 @@ private fun buildMapView(
             paint(key)?.let { style.addImage(key, it) }
         }
         map.addOnCameraMoveStartedListener { reason ->
-            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) state.holding = null
+            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) state.letGo()
         }
         map.addOnCameraIdleListener { state.savedCamera = map.cameraPosition; state.zoom = map.cameraPosition.zoom; onIdle() }
         map.addOnMapClickListener { onTap(map, it); true }

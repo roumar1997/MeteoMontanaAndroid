@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +33,10 @@ import com.meteomontana.android.domain.usecase.meetups.MeetupPlaceKind
 import com.meteomontana.android.domain.usecase.meetups.MeetupSpot
 import com.meteomontana.android.domain.util.GeoSpot
 import com.meteomontana.android.ui.components.OnTabReselect
+import com.meteomontana.android.ui.components.PinCard
+import com.meteomontana.android.ui.components.PinCardAction
+import com.meteomontana.android.ui.components.PinCardIcon
+import com.meteomontana.android.ui.components.PinCardText
 import com.meteomontana.android.ui.components.PinKey
 import com.meteomontana.android.ui.components.SchoolsPinPainter
 import com.meteomontana.android.ui.components.TrayCountPill
@@ -46,6 +51,7 @@ import com.meteomontana.android.ui.components.pinmap.MapPin
 import com.meteomontana.android.ui.components.pinmap.PinMap
 import com.meteomontana.android.ui.components.pinmap.PinMapPadding
 import com.meteomontana.android.ui.components.pinmap.rememberPinMapState
+import com.meteomontana.android.ui.components.rainBlue
 import com.meteomontana.android.ui.components.rememberIsOnline
 import com.meteomontana.android.ui.components.trayCount
 import com.meteomontana.android.ui.guide.guideTarget
@@ -105,7 +111,7 @@ private class MeetupsTrayUi(
 @Composable
 private fun MeetupsTray(
     ui: MeetupsTrayUi, actions: MeetupsActions, viewModel: MeetupsViewModel, visible: Boolean,
-    onKind: (MeetupPlaceKind) -> Unit, onSelect: (String) -> Unit, onFilters: () -> Unit, onRequestLocation: () -> Unit
+    onKind: (MeetupPlaceKind) -> Unit, onSelect: (String?) -> Unit, onFilters: () -> Unit, onRequestLocation: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val tray = rememberMapTrayState()
@@ -124,6 +130,7 @@ private fun MeetupsTray(
         if (ui.shown.isEmpty()) stringResource(R.string.fl_meetups_none) else pluralStringResource(R.plurals.fl_meetups, ui.shown.size, ui.shown.size)
     }
     BackHandler(enabled = visible && tray.mapOnly) { tray.mapOnly = false }
+    BackHandler(enabled = visible && ui.selected != null) { onSelect(null) }
     OnTabReselect { tray.mapOnly = false; map.home(); tray.list.animateScrollToItem(0) }
 
     MapTrayScaffold(
@@ -131,11 +138,7 @@ private fun MeetupsTray(
         map = { insets ->
             PinMap(
                 pins, painter, map, modifier = Modifier.fillMaxSize(), userLat = ui.me?.lat, userLon = ui.me?.lon,
-                onSelect = { id ->
-                    onSelect(id)
-                    // La píldora del contador es el primer elemento de la lista.
-                    scope.launch { tray.reveal(1 + ui.shown.indexOfFirst { ui.listing.placeId(it) == id }, gapPx = revealGap) }
-                },
+                onSelect = { id -> onSelect(id); pins.find { it.id == id }?.let { map.flyTo(it.lat, it.lon) } }, onTapEmpty = { onSelect(null) },
                 frame = frame.takeIf { tray.measured }, frameKey = "${ui.me != null}|${places.map { it.id }.sorted()}",
                 padding = PinMapPadding(insets.top, insets.bottom)
             )
@@ -143,6 +146,14 @@ private fun MeetupsTray(
         mapControls = { collapsed -> TrayMapControls(tray, map, ui.me?.lat, ui.me?.lon, collapsed, onRequestLocation) },
         header = { MeetupsHeader(ui.shown.size, ui.alertOn, actions, onRefresh = { viewModel.loadMeetups() }) },
         controls = { KindRow(ui.kind, ui.state.activeFilters, onKind, onFilters) },
+        card = places.find { it.id == ui.selected }?.let { p ->
+            {
+                MeetupPinCard(p, actions.onOpen, onClose = { onSelect(null) }) {
+                    // La píldora del contador es el primer elemento de la lista.
+                    scope.launch { tray.reveal(1 + ui.shown.indexOfFirst { ui.listing.placeId(it) == p.id }, gapPx = revealGap) }
+                }
+            }
+        },
         miniBar = { FloatingMiniBar(count, nextMeetup(ui.shown), CumbreIcons.ChevronUp, { tray.mapOnly = false }) }
     ) {
         item(key = "count-pill", contentType = "pill") { TrayCountPill(count, tray, map) }
@@ -164,6 +175,22 @@ private fun MeetupsTray(
 private fun MeetupPlace.pin(selected: Boolean) = MapPin(
     id, spot.lat, spot.lon, PinKey.meetups(meetups.size, isGym, selected), order = if (selected) 1 else 0
 )
+
+/** El sitio tocado en el mapa: cuántas quedadas hay y la próxima. Con una se abre; con varias se va a la primera de la lista. */
+@Composable
+private fun MeetupPinCard(place: MeetupPlace, onOpen: (String) -> Unit, onClose: () -> Unit, onList: () -> Unit) {
+    val first = place.meetups.minBy { it.days.minOrNull() ?: it.lastDay }
+    val only = place.meetups.singleOrNull()
+    PinCard(
+        PinCardText(
+            first.placeName ?: first.schoolName ?: first.name,
+            pluralStringResource(R.plurals.fl_meetups, place.meetups.size, place.meetups.size) + " · " + formatWeekday(first.days.minOrNull() ?: first.lastDay)
+        ),
+        place.spot.lat to place.spot.lon,
+        if (only != null) PinCardAction(stringResource(R.string.tc_open_meetup)) { onOpen(only.id) } else PinCardAction(stringResource(R.string.tc_in_list), onList),
+        onClose
+    ) { PinCardIcon(if (place.isGym) R.drawable.ic_gym else R.drawable.ic_groups, if (place.isGym) rainBlue() else MaterialTheme.colorScheme.primary) }
+}
 
 /** «La próxima: Zarzalejo, Jue 24». */
 @Composable

@@ -37,4 +37,11 @@ data class MapTrayGeometry(
 
     /** Cuánto se sube el mapa al plegar, para que lo que estaba centrado siga centrado en la ventana que queda. */
     fun mapShift(progress: Float): Float = -shrink / 2f * progress
+
+    /**
+     * Dónde empieza la tarjeta del punto tocado, de alto [card]: apoyada en el borde de abajo de la ventana de mapa, pero
+     * dejando siempre [minMap] de mapa encima para que se vea el punto; si no cabe, monta sobre la lista. Nunca por debajo de [limit].
+     */
+    fun cardTop(card: Float, minMap: Float, limit: Float): Float =
+        (controls + maxOf(window - card, minMap)).coerceAtMost(maxOf(controls, limit - card))
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La tarjeta de un punto del mapa y la comparación de favoritas. -->
+<resources>
+    <string name="tc_open_school">Ver escuela</string>
+    <string name="tc_open_gym">Ver rocódromo</string>
+    <string name="tc_open_meetup">Ver quedada</string>
+    <string name="tc_in_list">Ver en la lista</string>
+    <string name="tc_fix">Corregir</string>
+    <string name="tc_compare_favs">Comparar tus favoritas</string>
+</resources>

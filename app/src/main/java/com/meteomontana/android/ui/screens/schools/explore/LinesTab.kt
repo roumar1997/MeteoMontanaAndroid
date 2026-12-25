@@ -98,7 +98,16 @@ internal fun rememberLinesTab(
         pins = pins, frame = frame,
         frameKey = "lines|${filters.maxDistanceKm}|${location != null}|${groups.map { it.schoolId }.sorted().hashCode()}",
         countText = if (hits.isEmpty()) count else pluralStringResource(R.plurals.fl_lines_pill, hits.size, hits.size), summary = stringResource(R.string.fl_mini_tap), lead = lead,
-        cardIndex = { id -> rows.indexOfFirst { it is LineRow.School && it.group.schoolId == id } }
+        pinCard = groups.find { it.schoolId == selected }?.let { g ->
+            catalog[g.schoolId]?.let { s ->
+                {
+                    SchoolPinCard(
+                        s, score(s.id), if (days.isEmpty()) scores[s.id]?.dryRock else null, vm.distanceTo(s.lat, s.lon), linesText(g.hits, kind(s.id)),
+                        actions.openSchool, actions.pin
+                    )
+                }
+            }
+        }
     ) {
         if (loading && hits.isEmpty()) skeletonCards()
         else if (hits.isEmpty()) {

@@ -15,11 +15,9 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,7 +39,6 @@ import com.meteomontana.android.ui.components.pinmap.PinMap
 import com.meteomontana.android.ui.components.pinmap.PinMapPadding
 import com.meteomontana.android.ui.components.pinmap.PinMapState
 import com.meteomontana.android.ui.guide.guideTarget
-import kotlinx.coroutines.launch
 
 /** Las tres vistas de Escuelas. */
 enum class SchoolsTab { SCHOOLS, LINES, GYMS }
@@ -73,24 +70,23 @@ internal fun SchoolsTray(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onTab: (SchoolsTab) -> Unit,
-    onPin: (String) -> Unit,
+    /** El punto tocado; null = se ha tocado el mapa. */
+    onPin: (String?) -> Unit,
     onRequestLocation: () -> Unit,
     header: @Composable () -> Unit,
     overlay: @Composable BoxScope.() -> Unit
 ) {
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    // La tarjeta queda entera por debajo del desvanecido del borde.
-    val revealGap = with(LocalDensity.current) { 14.dp.roundToPx() }
     val painter = remember(context) { SchoolsPinPainter(context) }
     // Al escribir, el mapa se pliega: si no, el teclado tapa lo que se encuentra.
     LaunchedEffect(search.query.isNotBlank()) { if (search.query.isNotBlank()) tray.collapse() }
     MapTrayScaffold(
         state = tray, isRefreshing = refreshing, onRefresh = onRefresh, listModifier = Modifier.dismissKeyboardOnScroll(), overlay = overlay,
+        card = content.pinCard,
         map = { insets ->
             PinMap(
                 content.pins, painter, map, modifier = Modifier.fillMaxSize(),
-                onSelect = { id -> onPin(id); scope.launch { content.listIndex(id)?.let { tray.reveal(it, gapPx = revealGap) } } },
+                onSelect = { id -> onPin(id); content.pins.find { it.id == id }?.let { map.flyTo(it.lat, it.lon) } }, onTapEmpty = { onPin(null) },
                 userLat = location?.lat, userLon = location?.lon,
                 frame = content.frame.takeIf { tray.measured }, frameKey = content.frameKey,
                 padding = PinMapPadding(insets.top, insets.bottom), clustered = content.clustered

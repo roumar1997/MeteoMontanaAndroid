@@ -33,7 +33,7 @@ import com.meteomontana.android.ui.theme.Sans
 @Composable
 internal fun rememberGymsTab(
     vm: GymsViewModel, userLat: Double?, userLon: Double?, selected: String?, hasLocation: Boolean,
-    onRequestLocation: () -> Unit, onOpenGym: (Long) -> Unit, onAddWall: () -> Unit
+    onRequestLocation: () -> Unit, onOpenGym: (Long) -> Unit, onAddWall: () -> Unit, pin: PinActions
 ): TrayTab {
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(userLat, userLon) { vm.setOrigin(userLat, userLon) }
@@ -49,7 +49,7 @@ internal fun rememberGymsTab(
         pins = pins, frame = frame, frameKey = "gyms|$radius|${userLat != null}|${items.map { it.gym.id }.sorted().hashCode()}",
         countText = count, summary = items.firstOrNull()?.gym?.name ?: stringResource(R.string.fl_mini_tap),
         lead = if (hasLocation) emptyList() else listOf(TrayItem("location") { LocationCard(onRequestLocation) }),
-        cardIndex = { id -> items.indexOfFirst { it.gym.id.toString() == id } }, clustered = true
+        pinCard = items.find { it.gym.id.toString() == selected }?.let { i -> { GymPinCard(i, i.gym.openStatusNow(), onOpenGym, pin) } }, clustered = true
     ) {
         when {
             state.loading && state.all.isEmpty() -> skeletonCards()

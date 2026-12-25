@@ -80,6 +80,9 @@ class PinMapState {
     /** Lo último que la pantalla ha pedido encuadrar, se haya movido o no el mapa después. */
     internal var asked: GeoFrame? = null
 
+    /** Adónde se ha llevado el mapa (un punto tocado, dónde estoy), mientras nadie lo mueva: si cambia la parte libre, se vuelve ahí. */
+    internal var aim: CameraPosition? = null
+
     /** Lo que pide la pantalla. Si es lo que se está viendo y cambia (otro sitio libre), se encuadra ya lo nuevo. */
     internal fun ask(frame: GeoFrame) {
         if (holding != null && holding == asked) holding = frame
@@ -98,24 +101,33 @@ class PinMapState {
     fun around(lat: Double, lon: Double) = look(lat, lon, (asked?.let(::zoomFor) ?: AROUND_ZOOM.endInclusive).coerceIn(AROUND_ZOOM))
 
     private fun look(lat: Double, lon: Double, zoom: Double) {
+        aim = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).build()
+        aimAgain()
+    }
+
+    internal fun aimAgain() {
         val m = map ?: return
+        val at = aim ?: return
         holding = null
-        val target = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom)
+        val target = CameraPosition.Builder().target(at.target).zoom(at.zoom)
             .padding(paddingPx.map { it.toDouble() }.toDoubleArray()).build()
         runCatching { m.animateCamera(CameraUpdateFactory.newCameraPosition(target), 400) }
     }
 
     fun zoomIn(lat: Double, lon: Double, by: Double = 2.0) {
         val m = map ?: return
-        holding = null
+        letGo()
         runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), m.cameraPosition.zoom + by), 400) }
     }
 
     /** Los botones + y −: acerca o aleja sin mover el centro. */
     fun zoomBy(delta: Double) {
-        holding = null
+        letGo()
         runCatching { map?.animateCamera(CameraUpdateFactory.zoomBy(delta), 250) }
     }
+
+    /** El mapa ya no enseña lo que se le pidió: lo ha movido alguien. */
+    internal fun letGo() { holding = null; aim = null }
 
     /** A qué zoom quedaría [frame] encuadrado; null si el mapa aún no está. */
     fun zoomFor(frame: GeoFrame): Double? = map?.let { m ->
@@ -128,6 +140,7 @@ class PinMapState {
     fun fit(frame: GeoFrame, animate: Boolean = true) {
         val m = map ?: return
         holding = frame
+        aim = null
         runCatching {
             val (l, t, r, b) = paddingPx
             val update = CameraUpdateFactory.newLatLngBounds(bounds(frame), l, t, r, b)

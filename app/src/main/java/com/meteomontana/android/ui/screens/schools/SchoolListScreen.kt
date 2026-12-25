@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.PermissionsGate
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.model.gym.Gym
 import com.meteomontana.android.ui.components.LocalFeatureFlags
 import com.meteomontana.android.ui.components.floating.rememberMapTrayState
 import com.meteomontana.android.ui.components.pinmap.rememberPinMapState
@@ -33,6 +34,7 @@ import com.meteomontana.android.ui.onboarding.OnboardingOverlay
 import com.meteomontana.android.ui.onboarding.UsernameGate
 import com.meteomontana.android.ui.onboarding.isOnboardingDone
 import com.meteomontana.android.ui.onboarding.markOnboardingDone
+import com.meteomontana.android.ui.screens.gyms.GymReportSheet
 import com.meteomontana.android.ui.screens.gyms.GymsViewModel
 import com.meteomontana.android.ui.screens.gyms.NewGymSheet
 import com.meteomontana.android.ui.screens.gyms.SchoolsLayer
@@ -43,6 +45,7 @@ import com.meteomontana.android.ui.screens.schools.explore.GymsFilterSheet
 import com.meteomontana.android.ui.screens.schools.explore.LinesFilterSheet
 import com.meteomontana.android.ui.screens.schools.explore.LinesOpenState
 import com.meteomontana.android.ui.screens.schools.explore.LocationAccess
+import com.meteomontana.android.ui.screens.schools.explore.PinActions
 import com.meteomontana.android.ui.screens.schools.explore.SchoolsFilterSheet
 import com.meteomontana.android.ui.screens.schools.explore.SchoolsFloatingHeader
 import com.meteomontana.android.ui.screens.schools.explore.SchoolsHeaderActions
@@ -81,6 +84,8 @@ fun SchoolListScreen(
     /** Avisa de si se enseña la bienvenida, que tapa la barra de pestañas y la burbuja. */
     onOnboardingActive: (Boolean) -> Unit = {},
     onGymClick: (Long) -> Unit = {},
+    /** Es lo que se está viendo: ni otra pestaña ni algo abierto encima. */
+    visible: Boolean = true,
     /** Una vía o bloque concreto: abre su escuela en él. */
     onViaHit: (schoolId: String, viaId: String?, viaName: String?) -> Unit = { s, _, _ -> onSchoolClick(s) },
     viewModel: SchoolListViewModel = hiltViewModel(),
@@ -115,7 +120,8 @@ fun SchoolListScreen(
 
     LinkExploreToFilters(viewModel, explore)
     LaunchedEffect(volverArribaSignal) { if (volverArribaSignal > 0) { tray.mapOnly = false; map.home(); tray.list.animateScrollToItem(0) } }
-    BackHandler(enabled = tray.mapOnly) { tray.mapOnly = false }
+    BackHandler(enabled = visible && tray.mapOnly) { tray.mapOnly = false }
+    BackHandler(enabled = visible && selected != null) { selected = null }
 
     val setTab: (SchoolsTab) -> Unit = { next ->
         if (next != tab) {
@@ -131,14 +137,16 @@ fun SchoolListScreen(
         openSchool = { closeKeyboard(); onSchoolClick(it) },
         openLine = { school, line, name -> closeKeyboard(); onViaHit(school, line, name) },
         showGyms = if (gymsOn) ({ setTab(SchoolsTab.GYMS) }) else null,
-        requestLocation = access::request
+        requestLocation = access::request,
+        pin = PinActions(close = { selected = null }, fix = { sheet = Sheet.Contribute })
     )
     val content = when (tab) {
         SchoolsTab.SCHOOLS -> rememberSchoolsTab(viewModel, selected, access.granted, actions)
         SchoolsTab.LINES -> rememberLinesTab(viewModel, explore, selected, access.granted, openLines, actions) { sheet = Sheet.Filters(it) }
         SchoolsTab.GYMS -> rememberGymsTab(
             gyms, location?.lat, location?.lon, selected, access.granted, access::request,
-            onOpenGym = { closeKeyboard(); onGymClick(it) }, onAddWall = { sheet = Sheet.NewWall }
+            onOpenGym = { closeKeyboard(); onGymClick(it) }, onAddWall = { sheet = Sheet.NewWall },
+            pin = PinActions(close = { selected = null }) { gymsState.items.find { it.gym.id.toString() == selected }?.let { sheet = Sheet.FixGym(it.gym) } }
         )
     }
     Box(Modifier.fillMaxSize()) {
@@ -146,8 +154,11 @@ fun SchoolListScreen(
             tab = tab, content = content, tray = tray, map = map, location = location,
             search = rememberSearchRow(tab, viewModel, explore, gyms) { sheet = Sheet.Filters(null) },
             gymsEnabled = gymsOn, refreshing = refreshing || (tab == SchoolsTab.GYMS && gymsState.loading && gymsState.all.isNotEmpty()),
-            onRefresh = { if (tab == SchoolsTab.GYMS) gyms.refresh() else viewModel.refresh() }, onTab = setTab,
-            onPin = { id -> selected = id; if (tab == SchoolsTab.LINES && id !in openLines.schools) openLines.toggleSchool(id) },
+            onRefresh = {
+                if (tab == SchoolsTab.GYMS) gyms.refresh() else viewModel.refresh()
+                if (tab == SchoolsTab.LINES) explore.retry()
+            },
+            onTab = setTab, onPin = { selected = it },
             onRequestLocation = access::request,
             header = {
                 SchoolsFloatingHeader(SchoolsHeaderActions(onSearchUsers, onChats, onNotifications) { sheet = Sheet.Contribute }, unread, chatUnread, tab)
@@ -173,6 +184,7 @@ fun SchoolListScreen(
             schools = viewModel.catalogoCompleto(), near = location, seedStore = viewModel.photoSeed,
             onOpenSchool = { id -> sheet = null; onSchoolClick(id) }, onDismiss = { sheet = null }
         )
+        is Sheet.FixGym -> GymReportSheet(s.gym, onDismiss = { sheet = null })
         Sheet.NewWall -> NewGymSheet(
             lat = map.center?.first ?: location?.lat ?: MADRID_LAT, lon = map.center?.second ?: location?.lon ?: MADRID_LON, onDismiss = { sheet = null }
         )
@@ -185,6 +197,7 @@ private sealed interface Sheet {
     data object Contribute : Sheet
     data object StonePhoto : Sheet
     data object NewWall : Sheet
+    data class FixGym(val gym: Gym) : Sheet
 }
 
 /** «Vías y bloques» comparte con Escuelas los filtros comunes, la ubicación y la nota de cada escuela. */

@@ -30,6 +30,19 @@ class MapTrayGeometryTest {
         assertEquals(-48f, g.mapShift(1f))
     }
 
+    @Test fun `la tarjeta de un punto se apoya en el borde del mapa`() {
+        assertEquals(200f + 226f - 116f, g.cardTop(card = 116f, minMap = 96f, limit = 700f))
+    }
+
+    @Test fun `si la tarjeta es alta deja sitio al punto y monta sobre la lista`() {
+        assertEquals(296f, g.cardTop(card = 180f, minMap = 96f, limit = 700f))
+    }
+
+    @Test fun `la tarjeta nunca acaba bajo las pestanas`() {
+        assertEquals(250f, g.cardTop(card = 180f, minMap = 96f, limit = 430f))
+        assertEquals(200f, g.cardTop(card = 400f, minMap = 96f, limit = 430f))
+    }
+
     @Test fun `sin nada que plegar cuenta como plegado`() {
         assertEquals(1f, g.copy(shrink = 0f).progress(0f))
     }
