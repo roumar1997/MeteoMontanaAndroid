@@ -1461,7 +1461,7 @@
 "pr_fix_name_note" = "Si está mal escrito o es otro.";
 "pr_fix_place" = "Su sitio en el mapa";
 "pr_fix_place_name" = "Su nombre";
-"pr_fix_place_note" = "La mueves a donde está de verdad.";
+"pr_fix_place_note" = "Si está puesto donde no es.";
 "pr_fix_position" = "Mover algo de sitio";
 "pr_fix_style" = "Qué se escala aquí";
 "pr_fix_style_note" = "Bloque, vía o las dos cosas.";

@@ -558,7 +558,7 @@
     <string name="pr_same_no">No, es otra</string>
     <string name="pr_whats_wrong">¿Qué está mal?</string>
     <string name="pr_fix_place">Su sitio en el mapa</string>
-    <string name="pr_fix_place_note">La mueves a donde está de verdad.</string>
+    <string name="pr_fix_place_note">Si está puesto donde no es.</string>
     <string name="pr_fix_lines">Sus líneas y sus fotos</string>
     <string name="pr_fix_lines_note">Grados, nombres, el dibujo, o añadir más.</string>
     <string name="pr_fix_place_name">Su nombre</string>
