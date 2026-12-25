@@ -9,8 +9,8 @@ struct TabRoom<Content: View>: UIViewControllerRepresentable {
     let bottom: CGFloat
     @ViewBuilder let content: () -> Content
 
-    /// Lo del entorno que no llega solo a otro controlador. El resto (tema, tamaño de letra) lo pasa UIKit.
-    struct Passed: Equatable { let phase: ScenePhase; let locale: Locale }
+    /// Lo del entorno que no llega solo a otro controlador. También el tema y la letra: la copia del entorno pisa los que pondría UIKit.
+    struct Passed: Equatable { let phase: ScenePhase; let locale: Locale; let scheme: ColorScheme; let type: DynamicTypeSize }
     final class Coordinator { var passed: Passed? }
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -27,7 +27,7 @@ struct TabRoom<Content: View>: UIViewControllerRepresentable {
 
     private func update(_ host: UIHostingController<AnyView>, _ context: Context) {
         let env = context.environment
-        let passed = Passed(phase: env.scenePhase, locale: env.locale)
+        let passed = Passed(phase: env.scenePhase, locale: env.locale, scheme: env.colorScheme, type: env.dynamicTypeSize)
         // Solo si cambia algo que la pantalla lee: volver a poner la raíz la recalcula entera.
         if context.coordinator.passed != passed {
             context.coordinator.passed = passed

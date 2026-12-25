@@ -366,7 +366,7 @@
     <string name="pr_only_this">Ocultar las demás</string>
     <string name="pr_clear_line">Borrar línea</string>
     <string name="pr_draw_help_join">Pasa el dedo por encima de otra línea, o tócala en dos sitios, y compartirán ese tramo. Para seguir esta, arrastra desde su final.</string>
-    <string name="pr_draw_help">Arrastra un punto para moverlo, o desde el final para seguirla. Con dos dedos, amplías.</string>
+    <string name="pr_draw_help">Arrastra la línea para corregirla, o su final para seguirla. Si empiezas lejos de ella, se traza de nuevo. Con dos dedos, amplías.</string>
     <string name="pr_shape">En el mapa es…</string>
     <string name="pr_shape_stone">Una piedra</string>
     <string name="contribute_wall_hint">Un rocódromo o un muro de calle que no está</string>

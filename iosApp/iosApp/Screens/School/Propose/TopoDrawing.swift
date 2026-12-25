@@ -19,6 +19,8 @@ final class TopoDrawing: ObservableObject {
     var canUndo: Bool { sketch.canUndo }
     var hasOthers: Bool { sketch.hasOthers }
     var joined: Set<Int> { Set(sketch.joined.map(\.intValue)) }
+    /// La elegida ya tiene línea.
+    var drawn: Bool { sketch.isDrawn(line: sketch.selected) }
     /// La siguiente sin dibujar.
     var next: Int? { sketch.nextUndrawn()?.intValue }
     var current: [CGPoint] { lines.indices.contains(selected) ? lines[selected] : [] }

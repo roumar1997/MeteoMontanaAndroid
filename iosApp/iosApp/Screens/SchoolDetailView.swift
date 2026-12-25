@@ -298,7 +298,8 @@ struct SchoolDetailView: View {
         guard let via = pendingVia, let found = data.resolve(via) else { return }
         pendingVia = nil
         map.goTo(found.stone, blocks: data.blocks)
-        open(found.stone, line: found.line)
+        // La escuela puede estar entrando todavía: apilar dos cosas a la vez pierde la segunda.
+        after { open(found.stone, line: found.line) }
     }
 
     func refresh() async {
@@ -331,20 +332,24 @@ struct SchoolDetailView: View {
     }
 }
 
-/// Lo que se pide al entrar.
+/// Lo que se pide al entrar, una vez. Con `.task` se cancelaría al abrir una piedra, que se apila encima, y se repetiría al volver.
 private struct SchoolDetailLoading: ViewModifier {
     let screen: SchoolDetailView
+    @State private var started = false
     func body(content: Content) -> some View {
-        let id = screen.school.id
-        content
-            .task { await screen.vm.load(school: screen.school) }
-            .task { await screen.reloadStones() }
-            .task { await screen.data.loadAdminFlag() }
-            .task { await screen.data.loadOrientations(schoolId: id) }
-            .task { await screen.presence.load(quiet: true) }
-            .task { await screen.restrictions.load(schoolId: id) }
-            .task { await screen.sectorHours.load(schoolId: id) }
-            .task { screen.approaches.load(schoolId: id) }
+        content.onAppear {
+            guard !started else { return }
+            started = true
+            let s = screen, id = screen.school.id
+            Task { await s.vm.load(school: s.school) }
+            Task { await s.reloadStones() }
+            Task { await s.data.loadAdminFlag() }
+            Task { await s.data.loadOrientations(schoolId: id) }
+            Task { await s.presence.load(quiet: true) }
+            Task { await s.restrictions.load(schoolId: id) }
+            Task { await s.sectorHours.load(schoolId: id) }
+            s.approaches.load(schoolId: id)
+        }
     }
 }
 

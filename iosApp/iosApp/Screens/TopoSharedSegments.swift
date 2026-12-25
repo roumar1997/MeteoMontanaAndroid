@@ -159,7 +159,9 @@ extension TopoShared {
     }
 
     static func cgpoints(_ pts: [KotlinPair<KotlinFloat, KotlinFloat>]) -> [CGPoint] {
-        pts.map { CGPoint(x: CGFloat(truncating: $0.first ?? 0), y: CGFloat(truncating: $0.second ?? 0)) }
+        // Al volver de Float salen colas (0,10000000149): sin quitarlas, una línea sin tocar parecería cambiada.
+        func clean(_ v: KotlinFloat?) -> CGFloat { CGFloat(((v?.doubleValue ?? 0) * 1_000_000).rounded() / 1_000_000) }
+        return pts.map { CGPoint(x: clean($0.first), y: clean($0.second)) }
     }
 
     /// Cada línea con los vértices de las demás que caen sobre ella: así un camino compartido tiene los mismos tramos en todas.

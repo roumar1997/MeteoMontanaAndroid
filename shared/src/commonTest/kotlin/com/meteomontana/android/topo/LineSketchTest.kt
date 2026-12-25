@@ -58,6 +58,20 @@ class LineSketchTest {
         assertEquals(listOf(0.5f to 0.9f, 0.5f to 0.3f), one.current)
     }
 
+    @Test fun `coger la linea por en medio la dobla sin borrarla`() {
+        val s = sketch(listOf(0.5f to 0.9f, 0.5f to 0.5f, 0.5f to 0.1f))
+        s.drag(0.5f to 0.7f, 0.6f to 0.7f, 0.7f to 0.7f)
+        assertEquals(listOf(0.5f to 0.9f, 0.7f to 0.7f, 0.5f to 0.5f, 0.5f to 0.1f), s.current)
+        s.undo()
+        assertEquals(3, s.current.size)
+    }
+
+    @Test fun `empezar lejos de la linea la traza de nuevo`() {
+        val s = sketch(listOf(0.5f to 0.9f, 0.5f to 0.5f, 0.5f to 0.1f))
+        s.drag(0.1f to 0.9f, 0.1f to 0.5f, 0.1f to 0.1f)
+        assertEquals(0.1f, s.current.first().first, 0.01f)
+    }
+
     @Test fun `arrastrar el final hacia atras lo acorta`() {
         val d = sketch(line)
         d.drag(0.1f to 0.1f, 0.1f to 0.2f, 0.1f to 0.3f)
@@ -97,6 +111,14 @@ class LineSketchTest {
         on.drag(*beside.toTypedArray())
         assertEquals(line, on.current)
         assertEquals(setOf(0, 1, 2), on.joined)
+    }
+
+    @Test fun `a mitad de un trazo nada cambia de sitio`() {
+        val s = sketch(emptyList(), emptyList())
+        s.strokeStart(0.1f, 0.9f); s.strokePoint(0.1f, 0.5f); s.strokePoint(0.1f, 0.1f)
+        assertEquals(false, s.isDrawn(0))
+        s.strokeEnd()
+        assertEquals(true, s.isDrawn(0))
     }
 
     @Test fun `la siguiente sin dibujar`() {

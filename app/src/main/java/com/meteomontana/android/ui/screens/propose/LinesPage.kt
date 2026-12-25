@@ -201,7 +201,7 @@ private fun DrawScope.drawPoints(drawing: TopoDrawing, zoom: Float) {
     points.forEachIndexed { i, p ->
         val at = Offset(p.x * size.width, p.y * size.height)
         // El principio y el final ya llevan su marca, que se arrastra igual.
-        if (points.size > 2 && (i == 0 || i == points.lastIndex)) { last = at; return@forEachIndexed }
+        if (points.size > 1 && (i == 0 || i == points.lastIndex)) { last = at; return@forEachIndexed }
         // Las líneas antiguas traen cientos de puntos: pintados todos, tapan la línea.
         if (i !in joined && last?.let { (it - at).getDistance() < 18f * u } == true) return@forEachIndexed
         last = at
@@ -213,11 +213,13 @@ private fun DrawScope.drawPoints(drawing: TopoDrawing, zoom: Float) {
 
 @Composable
 private fun DrawingTools(drawing: TopoDrawing, lines: Int, number: (Int) -> Int, onChanged: () -> Unit) {
-    val drawn = drawing.points(drawing.selected).size >= 2
-    val next = drawing.next
+    val drawn = drawing.drawn
+    val next = drawing.next?.takeIf { it != drawing.selected }
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Con los datos de todas ya puestos, se dibujan seguidas.
-        if (drawn && next != null) WideButton(stringResource(R.string.pr_draw_next, number(next)), { drawing.selected = next }, Modifier.fillMaxWidth(), icon = CumbreIcons.Pencil)
+        // Con los datos de todas ya puestos, se dibujan seguidas. Está desde el principio: si saliera al dibujar, encogería la foto.
+        if (next != null) WideButton(
+            stringResource(R.string.pr_draw_next, number(next)), { drawing.selected = next }, Modifier.fillMaxWidth(), enabled = drawn, icon = CumbreIcons.Pencil
+        )
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (drawing.hasOthers) Toggle(stringResource(R.string.pr_join), drawing.joins) { drawing.joins = it }
             if (lines > 1) Toggle(stringResource(R.string.pr_only_this), drawing.onlySelected) { drawing.onlySelected = it }

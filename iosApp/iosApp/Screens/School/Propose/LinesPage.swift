@@ -137,13 +137,15 @@ struct LinesBoard<Strip: View>: View {
 
     private var help: String {
         if drawing.hasOthers, drawing.joins { return L("pr_draw_help_join") }
-        return drawing.current.count < 2 ? L("pr_draw_now", number(drawing.selected)) : L("pr_draw_help")
+        return drawing.drawn ? L("pr_draw_help") : L("pr_draw_now", number(drawing.selected))
     }
 
     private var tools: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Con los datos de todas ya puestos, se dibujan seguidas.
-            if drawing.current.count >= 2, let next = drawing.next { WideButton(L("pr_draw_next", number(next)), icon: "pencil") { drawing.selected = next } }
+            // Con los datos de todas ya puestos, se dibujan seguidas. Está desde el principio: si saliera al dibujar, encogería la foto.
+            if let next = drawing.next, next != drawing.selected {
+                WideButton(L("pr_draw_next", number(next)), enabled: drawing.drawn, icon: "pencil") { drawing.selected = next }
+            }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     if drawing.hasOthers { tool("pr_join", on: drawing.joins) { drawing.joins.toggle() }.accessibilityAddTraits(drawing.joins ? .isSelected : []) }
@@ -211,7 +213,7 @@ private struct DrawingPhoto: View {
         let joined = drawing.joined
         var out: [(at: CGPoint, joined: Bool)] = []
         var last: CGPoint?
-        let ends = drawing.current.count > 2 ? [0, drawing.current.count - 1] : []
+        let ends = drawing.current.count > 1 ? [0, drawing.current.count - 1] : []
         for (i, p) in drawing.current.enumerated() {
             // El principio y el final ya llevan su marca, que se arrastra igual.
             if ends.contains(i) { last = p; continue }

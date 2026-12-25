@@ -38,7 +38,9 @@ class LineSketch(initial: List<List<Pair<Float, Float>>>, first: Int = 0) {
     /** Lo que mide la foto en pantalla, en puntos. */
     fun sized(width: Float, height: Float) { if (width > 0 && height > 0) { this.width = width; this.height = height } }
 
-    fun isDrawn(line: Int): Boolean = lines.getOrNull(line).orEmpty().size >= 2
+    /** A mitad de un trazo cuenta lo que había antes: si los botones cambiaran entonces, la foto se movería bajo el dedo. */
+    fun isDrawn(line: Int): Boolean =
+        (if (drawing && line == selected) history.lastOrNull()?.second else lines.getOrNull(line)).orEmpty().size >= 2
 
     /** La siguiente sin dibujar, empezando por la de después de la elegida; null = están todas. */
     fun nextUndrawn(): Int? = (1..lines.size).map { (selected + it) % lines.size }.firstOrNull { !isDrawn(it) }
@@ -65,10 +67,27 @@ class LineSketch(initial: List<List<Pair<Float, Float>>>, first: Int = 0) {
         val at = join().grab(current, x to y)
         undecided = at != null && at == current.lastIndex
         // Con dos puntos aún se está dibujando: agarrar el primero estorbaría.
-        grabbed = at?.takeIf { !undecided && current.size >= 3 }
+        grabbed = at?.takeIf { !undecided && current.size >= 3 } ?: if (at == null) bend(x to y) else null
         kept = if (undecided) current else emptyList()
         drawn = if (undecided) emptyList() else listOf(x to y)
         if (grabbed == null && !undecided) put(drawn)
+    }
+
+    /** Coger la línea por en medio la dobla por ahí, en vez de borrarla: devuelve el punto nuevo. */
+    private fun bend(p: Pair<Float, Float>): Int? {
+        val line = current
+        val i = (0 until line.lastIndex).minByOrNull { toSegment(p, line[it], line[it + 1]) } ?: return null
+        if (toSegment(p, line[i], line[i + 1]) > reach) return null
+        put(line.take(i + 1) + p + line.drop(i + 1))
+        return i + 1
+    }
+
+    private fun toSegment(p: Pair<Float, Float>, a: Pair<Float, Float>, b: Pair<Float, Float>): Float {
+        val tall = height / width
+        val dx = b.first - a.first; val dy = (b.second - a.second) * tall
+        val length = dx * dx + dy * dy
+        val t = if (length == 0f) 0f else (((p.first - a.first) * dx + (p.second - a.second) * tall * dy) / length).coerceIn(0f, 1f)
+        return distance(p, a.first + t * (b.first - a.first) to a.second + t * (b.second - a.second))
     }
 
     fun strokePoint(x: Float, y: Float) {

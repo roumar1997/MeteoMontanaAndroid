@@ -365,7 +365,7 @@
     <string name="pr_only_this">Hide the others</string>
     <string name="pr_clear_line">Clear line</string>
     <string name="pr_draw_help_join">Run your finger over another line, or tap it in two places, and they will share that stretch. To continue this one, drag from its end.</string>
-    <string name="pr_draw_help">Drag a point to move it, or drag from the end to continue. Use two fingers to zoom.</string>
+    <string name="pr_draw_help">Drag the line to fix it, or its end to carry on. Start away from it to draw it again. Pinch to zoom.</string>
     <string name="pr_shape">On the map it’s…</string>
     <string name="pr_shape_stone">A boulder</string>
     <string name="contribute_wall_hint">A gym or a street wall that is missing</string>

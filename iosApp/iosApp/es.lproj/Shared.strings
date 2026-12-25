@@ -1449,7 +1449,7 @@
 "pr_done" = "Listo";
 "pr_draw" = "Dibujar líneas";
 "pr_draw_all" = "Dibujar las %1$@";
-"pr_draw_help" = "Arrastra un punto para moverlo, o desde el final para seguirla. Con dos dedos, amplías.";
+"pr_draw_help" = "Arrastra la línea para corregirla, o su final para seguirla. Si empiezas lejos de ella, se traza de nuevo. Con dos dedos, amplías.";
 "pr_draw_help_join" = "Pasa el dedo por encima de otra línea, o tócala en dos sitios, y compartirán ese tramo. Para seguir esta, arrastra desde su final.";
 "pr_draw_it" = "Dibujarla";
 "pr_draw_next" = "Dibujar la %1$@";

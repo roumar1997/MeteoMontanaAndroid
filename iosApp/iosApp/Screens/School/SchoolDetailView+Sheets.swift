@@ -15,6 +15,7 @@ struct SchoolDetailSheets: ViewModifier {
             // La piedra se apila: se vuelve también con el gesto de deslizar desde el borde.
             .navigationDestination(isPresented: s.stoneOpen) {
                 StoneStop(sheet: s.sheet) { s.sheetContent($0).environment(\.schoolRestrictions, s.restrictions.ui) }
+                    .toolbar(.hidden, for: .navigationBar)
                     .onDisappear { s.guide.refreshJournal(schoolId: s.school.id) }
             }
             .sheet(isPresented: s.$finder.showSheet) {
