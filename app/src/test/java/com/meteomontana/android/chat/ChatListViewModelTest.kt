@@ -130,9 +130,21 @@ class ChatListViewModelTest {
         val vm = vm(listOf(conv("c1", null, 100), conv("c2", null, 100)))
         advanceUntilIdle()
         assertEquals(2, vm.ui.value.rows.size)
-        vm.delete(vm.ui.value.rows.first { it.key == "c1" }); advanceUntilIdle()
+        vm.delete(vm.ui.value.rows.first { it.key == "c1" }) {}; advanceUntilIdle()
         assertEquals(listOf("c2"), vm.ui.value.rows.map { it.key })
         coVerify { chat.deleteConversation("c1") }
+    }
+
+    @Test fun `si no se puede borrar, la conversacion vuelve y se avisa`() = runTest {
+        coEvery { chat.deleteConversation("c1") } throws java.io.IOException()
+        val vm = vm(listOf(conv("c1", null, 100)))
+        advanceUntilIdle()
+        var failed = false
+        vm.delete(vm.ui.value.rows.single()) { failed = true }
+        assertTrue(vm.ui.value.rows.isEmpty())
+        advanceUntilIdle()
+        assertTrue(failed)
+        assertEquals(listOf("c1"), vm.ui.value.rows.map { it.key })
     }
 
     @Test fun `una conversacion ensena el nombre y el texto sin el enlace`() = runTest {
@@ -164,7 +176,7 @@ class ChatListViewModelTest {
         val row = vm.ui.value.rows.single()
         assertEquals(1L, row.unread)
         assertEquals("mio", row.last)
-        vm.delete(row); advanceUntilIdle()
+        vm.delete(row) {}; advanceUntilIdle()
         assertTrue(vm.ui.value.rows.isEmpty())
         assertTrue(log.all().isEmpty())
     }

@@ -7,7 +7,7 @@
   },
   "steps": [
     {
-      "name": "Rediseño flotante en Android e iOS con el «Proponer» nuevo (Android probado en emulador contra staging; iOS pendiente de TestFlight 384 y de probar en el iPhone; rama feature/rediseno-flotante, sin fusionar)",
+      "name": "Rediseño flotante en Android e iOS con el «Proponer» nuevo (Android probado en emulador contra staging; iOS pendiente de TestFlight 385 y de probar en el iPhone; rama feature/rediseno-flotante, sin fusionar)",
       "done": false
     },
     {
