@@ -48,3 +48,17 @@ aspecto, y en UN solo TestFlight. Marcar cada punto al terminarlo (hecho / proba
 ## R. Revisión
 - R1. Comparar main con esta rama, función a función, y recuperar lo que se haya perdido.
 - R2. Probarlo todo en Android; después TestFlight y iPhone.
+
+## V. Recuperado al comparar con la app publicada (sale de R1)
+- V1. (L) Mapa de Escuelas: al tocar un pin, «Cómo llegar» y «Corregir» en la tarjeta de la escuela elegida, como en main.
+- V2. (L) Limpiar filtros quita el límite de distancia también en iOS (volvía a 50 km). Vías y bloques: tirar para recargar repite la búsqueda en Android.
+- V3. (L) Comparar favoritas a mano sin tener que filtrar antes.
+- V4. (L) Estadísticas: tocar un día filtra el panel, filtro por grado y «Todo» (roca y rocódromo juntos).
+- V5. (L) Perfil propio: rocódromo habitual y racha, en una línea discreta.
+- V6. (L) Mapa de Quedadas: el pin dice cuántas hay si es más de una.
+- V7. (E) Tiempo de la escuela: vuelven las condiciones de ahora (nubes, rocío, probabilidad de lluvia).
+- V8. (E) Caminos a pie: acceso a la vista y «Comprobado / Sin comprobar» en cada uno.
+- V9. (E) Guía: «Ver en el mapa» y «Cómo llegar» en cada piedra.
+- V10. (E) Línea sin nombre: «Vía N», como en el diario.
+- V11. (E) El chat de la escuela se actualiza solo o deja recargar: comprobarlo.
+- Decisión pendiente de Álvaro: votar en contra un comentario (hoy solo hay corazón).
