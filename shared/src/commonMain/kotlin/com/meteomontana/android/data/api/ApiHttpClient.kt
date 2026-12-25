@@ -34,6 +34,9 @@ import kotlinx.serialization.json.Json
  */
 internal const val TOKEN_WAIT_MS = 1_500L
 
+/** Tras un 401 se espera más por el token, pero también con tope: sin él, la pantalla se quedaría cargando para siempre. */
+private const val TOKEN_RETRY_WAIT_MS = 10_000L
+
 /** Cabecera con las capacidades de esta app. Las versiones <= 7.2.2 no la mandan. */
 const val CLIENT_FEATURES_HEADER = "X-Client-Features"
 const val CLIENT_FEATURES = "gyms"
@@ -89,7 +92,7 @@ fun buildApiHttpClient(
             if (call.response.status == HttpStatusCode.Unauthorized &&
                 request.headers[HttpHeaders.Authorization] == null
             ) {
-                val token = runCatching { tokenProvider() }.getOrNull()
+                val token = runCatching { withTimeoutOrNull(TOKEN_RETRY_WAIT_MS) { tokenProvider() } }.getOrNull()
                 if (token != null) {
                     request.header(HttpHeaders.Authorization, "Bearer $token")
                     execute(request)

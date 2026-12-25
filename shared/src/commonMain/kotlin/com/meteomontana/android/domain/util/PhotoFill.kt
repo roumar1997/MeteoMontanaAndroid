@@ -7,8 +7,8 @@ data class PhotoSpot(val left: Double, val top: Double, val width: Double, val h
 object PhotoFill {
     /** Cuánto del hueco pueden ocupar las líneas para darlas por enteras. */
     private const val SAFE = 0.88
-    /** Lo más que ocupa una foto del alto de la pantalla: una vertical de móvil (3:4) cabe entera y aún se ven las líneas de debajo. */
-    private const val TALLEST = 0.62
+    /** Lo más que ocupa una foto del alto de la pantalla: debajo tienen que verse la orientación, el sol y las primeras líneas. */
+    private const val TALLEST = 0.52
 
     /**
      * La forma (ancho entre alto) del hueco de una foto a todo el ancho: la suya, salvo que sea tan alta que se coma la pantalla.
