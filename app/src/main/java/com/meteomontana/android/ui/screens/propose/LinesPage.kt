@@ -205,6 +205,8 @@ private fun DrawingTools(drawing: TopoDrawing, lines: Int, number: (Int) -> Int,
         Text(
             if (drawing.hasOthers && drawing.joins) stringResource(R.string.pr_draw_help_join)
             else if (drawn) stringResource(R.string.pr_draw_help) else stringResource(R.string.pr_draw_now, number(drawing.selected)), color = Soft,
+            // Las ayudas no miden lo mismo: con el hueco fijo, la foto no se mueve al empezar a dibujar.
+            minLines = 3,
             style = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 17.sp)
         )
     }

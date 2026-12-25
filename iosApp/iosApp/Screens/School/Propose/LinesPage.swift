@@ -135,8 +135,12 @@ struct LinesBoard<Strip: View>: View {
                     tool("pr_only_this", on: drawing.onlySelected) { drawing.onlySelected.toggle() }.accessibilityAddTraits(drawing.onlySelected ? .isSelected : [])
                 }
             }
-            Text(help).font(.system(size: 13)).foregroundStyle(soft)
-                .fixedSize(horizontal: false, vertical: true)
+            // Las ayudas no miden lo mismo: se reserva el hueco de la más larga para que la foto no se mueva al empezar a dibujar.
+            ZStack(alignment: .topLeading) {
+                ForEach(["pr_draw_help_join", "pr_draw_help"], id: \.self) { Text(L($0)).hidden().accessibilityHidden(true) }
+                Text(help).foregroundStyle(soft)
+            }
+            .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(Floating.side)
     }
