@@ -467,8 +467,20 @@ struct MapLibreView: UIViewRepresentable {
         }
 
         // Imagen del marcador por tipo (cacheada por firma de dibujo).
+        /// Dónde estoy va como vista, siempre por encima: las imágenes se tapan entre sí según su altura en la pantalla, y con una
+        /// piedra al lado el punto azul no se veía (Álvaro, 2026-12-26). No recoge toques: son de lo que tenga debajo.
+        func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
+            guard let a = annotation as? CumbreAnnotation, a.marker.id == "__USER__" else { return nil }
+            let image = MarkerRenderer.image(for: a.marker)
+            let view = MLNAnnotationView(annotation: annotation, reuseIdentifier: nil)
+            view.frame = CGRect(origin: .zero, size: image.size)
+            view.addSubview(UIImageView(image: image))
+            view.isUserInteractionEnabled = false
+            return view
+        }
+
         func mapView(_ mapView: MLNMapView, imageFor annotation: MLNAnnotation) -> MLNAnnotationImage? {
-            guard let a = annotation as? CumbreAnnotation else { return nil }
+            guard let a = annotation as? CumbreAnnotation, a.marker.id != "__USER__" else { return nil }
             let key = a.marker.drawSignature
             if let cached = mapView.dequeueReusableAnnotationImage(withIdentifier: key) { return cached }
             return MLNAnnotationImage(image: MarkerRenderer.image(for: a.marker),

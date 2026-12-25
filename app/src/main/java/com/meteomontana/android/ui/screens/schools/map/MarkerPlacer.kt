@@ -7,7 +7,6 @@ import com.meteomontana.android.ui.components.wallPointBitmap
 import com.meteomontana.android.ui.components.schoolBitmap
 import com.meteomontana.android.ui.components.blockBitmap
 import com.meteomontana.android.ui.components.blockKindBitmap
-import com.meteomontana.android.ui.components.userDotBitmap
 import com.meteomontana.android.util.AppText
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.size
@@ -34,6 +33,10 @@ internal class MarkerPlacer {
     private val markerBlockMap = mutableMapOf<Long, Block>()
     private val polylineBlockMap = mutableMapOf<Long, Block>()
 
+    private val userDot = UserDotLayer()
+
+    fun raiseUser(map: MapLibreMap) = userDot.raise(map)
+
     fun place(
         ctx: android.content.Context,
         map: MapLibreMap,
@@ -49,16 +52,6 @@ internal class MarkerPlacer {
         polylineBlockMap.clear()
     
         val iconFactory = IconFactory.getInstance(ctx)
-    
-        // Punto azul con la posición del usuario (si la tenemos): así se ve
-        // cómo de cerca estás de la escuela y sus sectores.
-        if (userLoc != null) {
-            map.addMarker(
-                MarkerOptions()
-                    .position(LatLng(userLoc.lat, userLoc.lon))
-                    .icon(cachedIcon(iconFactory, "user:${headingDeg ?: -1f}") { userDotBitmap(headingDeg) })
-            )
-        }
     
         // Orden de pintado: piedras primero, PARKING/ZONE/SCHOOL después → los
         // sectores no quedan tapados por las piedras.
@@ -138,6 +131,8 @@ internal class MarkerPlacer {
             }
         }
     
+        userDot.show(map, userLoc, headingDeg)
+
         map.setOnMarkerClickListener { marker ->
             markerBlockMap[marker.id]?.let { onBlockTap(it) }
             true

@@ -33,8 +33,10 @@ object SchoolMapFrame {
         val west = core.minOf { it.lon }
         val east = core.maxOf { it.lon }
         // Un marcador mide más que un punto: sin aire, los de los bordes (Canarias) quedaban pegados o cortados.
-        val pad = if (south == north && west == east) SINGLE_POINT_DEGREES
-        else maxOf(north - south, east - west) * EDGE_MARGIN
+        // Y nunca más cerca que para un punto solo: con uno al lado de la escuela, el mapa se metía entre las piedras y la nota
+        // quedaba debajo de los botones (Álvaro, 2026-12-26).
+        val span = maxOf(north - south, east - west)
+        val pad = maxOf(span * EDGE_MARGIN, SINGLE_POINT_DEGREES - span / 2)
         return GeoFrame(south - pad, west - pad, north + pad, east + pad)
     }
 }

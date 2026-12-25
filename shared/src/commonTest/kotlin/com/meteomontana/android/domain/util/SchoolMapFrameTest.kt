@@ -29,5 +29,11 @@ class SchoolMapFrameTest {
         assertTrue(f.west > 2.0 && height(f) > 0.0)
     }
 
+    @Test fun standingNextToTheOnlySchoolIsNotCloserThanTheSchoolAlone() {
+        val alone = assertNotNull(SchoolMapFrame.of(listOf(near), null, null, null))
+        val beside = assertNotNull(SchoolMapFrame.of(listOf(near, GeoSpot(near.lat + 0.002, near.lon + 0.004)), null, null, null))
+        assertTrue(height(beside) > height(alone) * 0.9)
+    }
+
     @Test fun nothingToShow() = assertNull(SchoolMapFrame.of(emptyList(), null, null, 50.0))
 }

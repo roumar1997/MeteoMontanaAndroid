@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -88,7 +89,13 @@ internal fun SchoolMapCanvas(
         }
     }
 
-    LaunchedEffect(state.map, state.proposal.ghost, markers, wall, user, heading) { state.map?.let(::paint) }
+    var styles by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state.map, state.proposal.ghost, markers, wall, user, heading, styles) {
+        val map = state.map ?: return@LaunchedEffect
+        paint(map)
+        delay(150)
+        placer.raiseUser(map)
+    }
     RepaintOnZoom(state.map, isEmpty = { scene.value.markers.isEmpty() }, paint = ::paint)
     MapViewLifecycleEffect(remember(state) { state.viewHolder() }) { state.map = null }
 
@@ -115,7 +122,7 @@ internal fun SchoolMapCanvas(
     ReframeOnFilterChange(state, blocks)
     FrameWhenStonesArrive(state, blocks, ready = framed)
     LaunchedEffect(state.style) {
-        state.map?.setStyle(Style.Builder().fromJson(styleJsonFor(state.style))) { state.map?.let(::paint) }
+        state.map?.setStyle(Style.Builder().fromJson(styleJsonFor(state.style))) { styles++ }
     }
     // Antes de que la punta mueva el mapa: hay que apuntar de dónde sale.
     LaunchedEffect(state.map, state.proposal.onMap, state.proposal.step is ProposeStep.Sent, state.proposal.open) { state.followPlacing() }

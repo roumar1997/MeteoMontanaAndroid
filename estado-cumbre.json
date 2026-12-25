@@ -7,7 +7,7 @@
   },
   "steps": [
     {
-      "name": "Tercera ronda del rediseño: proponer con guardado y sin conexión, fichas en los pines, filtros y encadenes (probado en el emulador de Android con tests en verde; falta probar en el iPhone, build 389, que lleva además sector y orientación arriba y el teclado que se quita al dibujar; dentro de feature/rediseno-flotante)",
+      "name": "Tercera ronda del rediseño: proponer con guardado y sin conexión, fichas en los pines, filtros y encadenes (probado en el emulador de Android con tests en verde; build 389 probada en el iPhone por Álvaro; falta probar en el iPhone la 390, con sus correcciones: foto confirmada en el mapa, viento pegado al suelo y unión de líneas; dentro de feature/rediseno-flotante)",
       "done": false
     },
     {
