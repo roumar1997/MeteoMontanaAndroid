@@ -7,6 +7,10 @@
   },
   "steps": [
     {
+      "name": "Panel de admin de iOS como la maqueta en todas sus pantallas y sin el «Algo ha fallado» falso (shared con tests; Swift sin compilar ni probar en el iPhone; rama feature/admin-flotante, sin fusionar)",
+      "done": false
+    },
+    {
       "name": "Chats silenciados también en el servidor: no avisan con el iPhone cerrado (con tests; servidor en staging; falta probar en el iPhone; dentro de feature/rediseno-flotante)",
       "done": false
     },

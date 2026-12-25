@@ -331,5 +331,59 @@ internal val HELP_ES: List<HelpTopic> = listOf(
                 icon = "info"
             )
         )
+    ),
+    // Panel de administración: solo existe en iOS.
+    HelpTopic(
+        "admin", "Admin",
+        "Lo que hay por revisar, cuánta gente entra y las herramientas del equipo.",
+        listOf(
+            HelpItem(
+                "Por revisar",
+                "Arriba, las propuestas; debajo, denuncias, sugerencias y rocódromos con lo que tienen pendiente.",
+                icon = "tick"
+            ),
+            HelpItem(
+                "Gente en la app",
+                "Pasa el dedo por la línea para ver cada hora, día o semana, y toca abajo para ver quiénes son.",
+                icon = "person"
+            )
+        )
+    ),
+    HelpTopic(
+        "proposals", "Propuestas",
+        "Lo que manda la gente para mejorar la guía.",
+        listOf(
+            HelpItem(
+                "Pendientes, aprobadas y rechazadas",
+                "Las tres se abren igual, con lo que cambia.",
+                icon = "tick"
+            ),
+            HelpItem(
+                "Por tipo",
+                "Las pastillas dejan solo piedras, cambios, sectores, parkings o escuelas.",
+                icon = "filter"
+            )
+        )
+    ),
+    HelpTopic(
+        "proposal", "Revisar una propuesta",
+        "Mira qué cambia antes de decidir.",
+        listOf(
+            HelpItem(
+                "Antes y ahora",
+                "En la foto, lo discontinuo es como estaba. Tócala para ampliarla.",
+                icon = "compare"
+            ),
+            HelpItem(
+                "Rechazar",
+                "Le llega el motivo a quien la mandó.",
+                icon = "info"
+            ),
+            HelpItem(
+                "Editar",
+                "Cambia tú lo que haga falta y apruébala así.",
+                icon = "edit"
+            )
+        )
     )
 )

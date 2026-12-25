@@ -62,8 +62,15 @@ final class ErrorPresenter {
     }
 }
 
+extension Error {
+    /// La tarea se ha cortado porque ya no hace falta (se sale de la pantalla, se vuelve a tirar para refrescar): no es un fallo.
+    var isCancellation: Bool { self is CancellationError || (self as? URLError)?.code == .cancelled }
+}
+
 /// Ejecuta una acción async que puede fallar; si falla, muestra el aviso con
-/// un mensaje amable y devuelve nil. Uso:
+/// un mensaje amable y devuelve nil. Una cancelación también devuelve nil, pero sin
+/// aviso: SwiftUI corta la carga al salir de la pantalla y salía «Algo ha fallado»
+/// sin que hubiera fallado nada (Álvaro, 2026-12-25). Uso:
 ///     if let created = await reporting("No se pudo enviar el comentario", {
 ///         try await container.addLineComment.invoke(...)
 ///     }) { comments.append(created) }
@@ -73,7 +80,7 @@ func reporting<T>(_ fallback: String, _ op: () async throws -> T) async -> T? {
     do {
         return try await op()
     } catch {
-        ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: fallback))
+        if !error.isCancellation && !Task.isCancelled { ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: fallback)) }
         return nil
     }
 }
