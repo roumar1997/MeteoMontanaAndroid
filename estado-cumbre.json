@@ -7,11 +7,11 @@
   },
   "steps": [
     {
-      "name": "Chats silenciados también en el servidor: no avisan con el iPhone cerrado (con tests; falta subir el servidor a staging, compilar iOS y probar en el iPhone; ramas feature/mute-push y feature/mute-push-app)",
+      "name": "Chats silenciados también en el servidor: no avisan con el iPhone cerrado (con tests; servidor en staging; falta probar en el iPhone; dentro de feature/rediseno-flotante)",
       "done": false
     },
     {
-      "name": "Rediseño flotante en Android e iOS con el «Proponer» nuevo (Android probado en emulador contra staging; iOS en TestFlight 385, pendiente de probar en el iPhone; rama feature/rediseno-flotante, sin fusionar)",
+      "name": "Rediseño flotante en Android e iOS con el «Proponer» nuevo (Android probado en emulador contra staging; iOS en TestFlight 386 con las correcciones de la primera prueba, pendiente de probar en el iPhone; rama feature/rediseno-flotante, sin fusionar)",
       "done": false
     },
     {
