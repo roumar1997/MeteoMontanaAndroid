@@ -172,7 +172,7 @@ internal fun BoardFields(d: BoardDraft, vm: WorkoutViewModel, suggestions: List<
     if (!fixed) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         BoardKind.selectable.forEach { b -> BoardChoice(b, b == d.board, Modifier.weight(1f)) { d.choose(b); vm.onNameChanged(b, d.name) } }
     }
-    SheetField(d.name, { d.name = it.take(BoardProblems.MAX_NAME); vm.onNameChanged(d.board, d.name) }, stringResource(R.string.wk_board_name), Modifier.fillMaxWidth(), onCard = true)
+    SheetField(d.name, { d.name = it.take(BoardProblems.MAX_NAME); vm.onNameChanged(d.board, d.name) }, stringResource(R.string.wk_board_name), Modifier.fillMaxWidth(), onCard = true, properName = true)
     if (d.name.isNotBlank() && suggestions.isNotEmpty()) MenuCard {
         suggestions.forEachIndexed { i, s ->
             if (i > 0) MenuLine()

@@ -118,7 +118,7 @@ fun NewGymSheet(lat: Double, lon: Double, onDismiss: () -> Unit, viewModel: GymR
             SheetNote(stringResource(R.string.gym_new_place_note))
         }
         FieldLabel(stringResource(R.string.gym_new_name))
-        SheetField(name, { name = it }, stringResource(R.string.gym_new_name_hint))
+        SheetField(name, { name = it }, stringResource(R.string.gym_new_name_hint), properName = true)
         FieldLabel(stringResource(R.string.sb_gym_kind))
         Pills {
             ChoicePill(stringResource(R.string.gym_new_kind_free), kind == GymKind.FREE, { kind = GymKind.FREE })

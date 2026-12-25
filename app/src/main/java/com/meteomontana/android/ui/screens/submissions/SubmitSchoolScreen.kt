@@ -80,7 +80,7 @@ fun SubmitSchoolScreen(onBack: () -> Unit, onMyProposals: () -> Unit, viewModel:
             )
         }
     }) {
-        PageCard(stringResource(R.string.submit_school_name)) { SheetField(name, { name = it }, stringResource(R.string.submit_school_screen_v2_ej_la_pedriza)) }
+        PageCard(stringResource(R.string.submit_school_name)) { SheetField(name, { name = it }, stringResource(R.string.submit_school_screen_v2_ej_la_pedriza), properName = true) }
         PlaceCard(lat, lon) { la, lo -> lat = la; lon = lo }
         PageCard(stringResource(R.string.pr_fix_style)) {
             Pills { CATALOG_STYLES.forEach { s -> ChoicePill(styleLabel(s), s in styles, { styles = if (s in styles) styles - s else styles + s }) } }

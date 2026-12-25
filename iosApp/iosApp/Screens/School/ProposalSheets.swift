@@ -273,7 +273,7 @@ struct PlaceDetailsSheet: View {
         FloatingSheet(title: L(parking ? "pr_new_parking" : "pr_new_sector"), subtitle: parking ? nil : L("pr_sector_hint")) {
             PlaceRow(at: at, onChange: onChangePlace)
             FieldLabel(L(parking ? "pr_name_optional" : "pr_name"))
-            SheetField(L(parking ? "pr_parking_example" : "pr_sector_example"), text: $name)
+            SheetField(L(parking ? "pr_parking_example" : "pr_sector_example"), text: $name).autocorrectionDisabled()
             FieldLabel(L("pr_notes"))
             SheetField(L(parking ? "pr_parking_notes_example" : "pr_sector_notes_example"), text: $notes, maxLines: 5)
         } footer: {
@@ -308,7 +308,7 @@ struct NameSheet: View {
         FloatingSheet(title: L(block == nil ? "pr_fix_name" : "pr_fix_place_name")) {
             NowText(current.isEmpty ? L("pr_unknown") : current)
             FieldLabel(L("pr_proposed"))
-            SheetField(L("pr_name"), text: $name)
+            SheetField(L("pr_name"), text: $name).autocorrectionDisabled()
         } footer: {
             SendFooter(sending: sending, enabled: !clean.isEmpty && clean != current) {
                 let request = block.map { proposal("BLOCK_NAME_CORRECTION", at: .init(latitude: $0.lat, longitude: $0.lon), name: name, targetId: $0.id) }

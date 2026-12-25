@@ -400,7 +400,7 @@
     <string name="pr_trace_title">Trace the wall</string>
     <string name="pr_trace_note">Tap several points along the foot of the wall.</string>
     <string name="pr_which_school">Which school is it in?</string>
-    <string name="pr_which_school_note">The photo doesn’t say (WhatsApp removes it). You’ll set the exact spot on the map.</string>
+    <string name="pr_which_school_note">We don’t know which school the photo was taken at. You’ll set the exact spot on the map.</string>
     <plurals name="pr_points">
         <item quantity="one">%1$d point</item>
         <item quantity="other">%1$d points</item>

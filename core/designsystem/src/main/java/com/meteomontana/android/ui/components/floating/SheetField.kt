@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,10 +18,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.ui.theme.Sans
 
-/** Campo de texto en píldora, como todos los de las hojas. */
+/** Campo de texto en píldora, como todos los de las hojas. [properName]: un nombre propio, que el corrector no debe tocar. */
 @Composable
 fun SheetField(
-    value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, maxLines: Int = 1, onCard: Boolean = false,
+    value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, maxLines: Int = 1, onCard: Boolean = false, properName: Boolean = false,
     leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null
 ) {
     val ink = MaterialTheme.colorScheme.onBackground
@@ -31,7 +32,7 @@ fun SheetField(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         leading?.invoke()
-        CumbreTextField(value, onChange, hint, style, Modifier.weight(1f).padding(vertical = 10.dp), maxLines)
+        CumbreTextField(value, onChange, hint, style, Modifier.weight(1f).padding(vertical = 10.dp), maxLines, keyboardOptions = KeyboardOptions(autoCorrectEnabled = if (properName) false else null))
         trailing?.invoke()
     }
 }

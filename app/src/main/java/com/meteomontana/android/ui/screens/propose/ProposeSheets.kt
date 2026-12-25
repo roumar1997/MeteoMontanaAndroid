@@ -213,7 +213,7 @@ internal fun PlaceDetailsSheet(state: ProposalState, step: ProposeStep.PlaceDeta
     ) {
         PlaceRow(step.lat, step.lon, state::changePlace)
         FieldLabel(stringResource(if (parking) R.string.pr_name_optional else R.string.pr_name))
-        SheetField(state.placeName, { state.placeName = it }, stringResource(if (parking) R.string.pr_parking_example else R.string.pr_sector_example))
+        SheetField(state.placeName, { state.placeName = it }, stringResource(if (parking) R.string.pr_parking_example else R.string.pr_sector_example), properName = true)
         FieldLabel(stringResource(R.string.pr_notes))
         SheetField(
             state.placeNotes, { state.placeNotes = it }, stringResource(if (parking) R.string.pr_parking_notes_example else R.string.pr_sector_notes_example), maxLines = 5
@@ -252,7 +252,7 @@ internal fun NameSheet(title: String, current: String, sending: Sending, onSend:
     var name by remember { mutableStateOf(current) }
     val changed = name.isNotBlank() && name.trim() != current.trim()
     FloatingSheet(title, onDismiss, footer = { SendFooter(sending, changed, { onSend(name) }) }) {
-        NowAndProposed(current.ifBlank { stringResource(R.string.pr_unknown) }) { SheetField(name, { name = it }, stringResource(R.string.pr_name)) }
+        NowAndProposed(current.ifBlank { stringResource(R.string.pr_unknown) }) { SheetField(name, { name = it }, stringResource(R.string.pr_name), properName = true) }
     }
 }
 

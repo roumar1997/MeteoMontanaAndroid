@@ -73,7 +73,7 @@ struct StoneLineSummary: View {
         let shown = line.name.trimmingCharacters(in: .whitespaces)
         if writing, let name {
             TextField("", text: name, prompt: Text(L("pp_line_name")).foregroundStyle(Cumbre.ink3))
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).textInputAutocapitalization(.sentences).submitLabel(.done)
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).textInputAutocapitalization(.sentences).autocorrectionDisabled().submitLabel(.done)
                 .focused($naming).padding(.top, 8).padding(.bottom, 5).padding(.trailing, 4)
                 .overlay(alignment: .bottom) { Rectangle().fill(Cumbre.terra).frame(height: 1) }
         } else {
@@ -133,7 +133,7 @@ struct StoneLineForm: View {
             }
             if withName {
                 FieldLabel(L("pr_name_optional"))
-                SheetField(L("pp_line_name"), text: $line.name)
+                SheetField(L("pp_line_name"), text: $line.name).autocorrectionDisabled()
             }
             if more {
                 FieldLabel(L("pr_variant"))

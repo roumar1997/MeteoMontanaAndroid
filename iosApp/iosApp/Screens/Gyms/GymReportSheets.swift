@@ -60,7 +60,7 @@ struct GymNewSheet: View {
                 }
                 .padding(.vertical, 4)
                 FieldLabel(L("gym_new_name"))
-                SheetField(L("gym_new_name_hint"), text: $name)
+                SheetField(L("gym_new_name_hint"), text: $name).autocorrectionDisabled()
                 FieldLabel(L("sb_gym_kind"))
                 FlowLayoutView(spacing: 6) {
                     ChoicePill(L("gym_new_kind_free"), kind == .free) { kind = .free }

@@ -71,7 +71,7 @@ struct SubmitSchoolView: View {
         FullPage(title: L("submit_school_title"), onClose: { dismiss() }) {
             EmptyView()
         } content: {
-            PageCard(L("submit_school_name")) { SheetField(L("submit_school_screen_v2_ej_la_pedriza"), text: $vm.name) }
+            PageCard(L("submit_school_name")) { SheetField(L("submit_school_screen_v2_ej_la_pedriza"), text: $vm.name).autocorrectionDisabled() }
             SchoolPlaceCard(at: $vm.at)
             PageCard(L("pr_fix_style")) {
                 FlowLayoutView(spacing: 6) {

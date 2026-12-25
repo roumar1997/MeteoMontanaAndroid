@@ -106,7 +106,7 @@ private fun NameInPlace(name: String, onChange: (String) -> Unit, focus: Boolean
             name, onChange, stringResource(R.string.pp_line_name),
             TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground),
             Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 5.dp).focusRequester(requester),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done)
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false, imeAction = ImeAction.Done)
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.primary)
     }

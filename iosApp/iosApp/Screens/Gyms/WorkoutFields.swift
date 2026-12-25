@@ -128,7 +128,7 @@ struct BoardFields: View {
                 ForEach(Array(BoardStyle.all.enumerated()), id: \.offset) { _, b in choice(b).rowWeight(1) }
             }
         }
-        SheetField(L("wk_board_name"), text: name, onCard: true)
+        SheetField(L("wk_board_name"), text: name, onCard: true).autocorrectionDisabled()
         if !d.name.trimmingCharacters(in: .whitespaces).isEmpty && !vm.suggestions.isEmpty { suggestions }
         if !d.tilts.isEmpty {
             FieldTitle(L("bd_angle"))

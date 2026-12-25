@@ -1641,7 +1641,7 @@
 "pr_wall_note" = "Sale como una línea y sus líneas se numeran en este sentido.";
 "pr_whats_wrong" = "¿Qué está mal?";
 "pr_which_school" = "¿En qué escuela está?";
-"pr_which_school_note" = "La foto no lo dice (WhatsApp borra ese dato). El sitio exacto lo pones en el mapa.";
+"pr_which_school_note" = "No sabemos en qué escuela se hizo la foto. El sitio exacto lo pones en el mapa.";
 "pr_which_sector" = "Sector";
 "pr_without_photo" = "Seguir sin foto";
 "pr_zoom_in" = "Acércate más con dos dedos para afinar el sitio.";
