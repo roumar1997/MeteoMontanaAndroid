@@ -193,28 +193,6 @@ fun dropRetrace(points: List<Pair<Float, Float>>): List<Pair<Float, Float>> {
     return points.subList(best.first, best.second + 1).toList()
 }
 
-/**
- * ABANICO de badges: cuando varias vías empiezan/acaban en el MISMO punto,
- * sus badges se despliegan lado a lado en vez de apilarse. Devuelve, para
- * cada vía, el desplazamiento X en px de su badge (0 si no hay coincidencia).
- * [anchors] = punto (normalizado) del badge de cada vía, null si no tiene.
- */
-fun fanOffsets(anchors: List<Pair<Float, Float>?>, spacingPx: Float): List<Float> {
-    val groups = HashMap<String, MutableList<Int>>()
-    anchors.forEachIndexed { idx, p ->
-        if (p != null) groups.getOrPut(pointKey(p)) { mutableListOf() }.add(idx)
-    }
-    val out = MutableList(anchors.size) { 0f }
-    groups.values.forEach { members ->
-        if (members.size > 1) {
-            members.forEachIndexed { k, idx ->
-                out[idx] = (k - (members.size - 1) / 2f) * spacingPx
-            }
-        }
-    }
-    return out
-}
-
 /** Etiqueta corta (tres letras: más no caben en la bolita) de la marca de salida dibujada sobre la foto, o null si el tipo no se reconoce. */
 fun startBadgeLabel(startType: String?, english: Boolean = false): String? = when (startType?.uppercase()) {
     "PIE", "STAND"  -> if (english) "STD" else "PIE"
@@ -291,14 +269,11 @@ fun renderTopo(
         .let { clean -> clean.zip(withSharedVertices(clean.map { it.points })) { line, points -> line.copy(points = points) } }
     // Tramos compartidos: segmento → vías que lo comparten (franjas alternas).
     val shared = sharedSegmentLines(lines)
-    // Abanico de badges: cuando varios inicios/finales coinciden en el mismo
-    // punto, cada badge se desplaza en X para no taparse.
-    val startFan = fanOffsets(
-        lines.map { it.points.firstOrNull() },
-        fanSpacingPx?.first ?: (badgeR.first * 2f + 4f))
-    val endFan = fanOffsets(
-        lines.map { it.points.lastOrNull() },
-        fanSpacingPx?.second ?: (startR.first * 2f + 4f))
+    // Los números y las salidas, repartidos para que ninguno tape a otro.
+    val places = placeBadges(
+        lines.map { BadgeLine(it.points, number = !it.muted, start = !it.muted && startBadgeLabel(it.startType) != null) }, w, h,
+        numberSpacing = fanSpacingPx?.first ?: (badgeR.first * 2f + 4f), startSpacing = fanSpacingPx?.second ?: (startR.first * 2f + 4f)
+    )
 
     lines.forEachIndexed { idx, line ->
         if (line.points.isEmpty()) return@forEachIndexed
@@ -360,19 +335,17 @@ fun renderTopo(
             }
         }
 
-        // Badge numérico en el punto de inicio (desplazado si hay abanico)
-        val (fx0, fy) = pts.first()
-        val fx = fx0 + startFan[idx]
-        if (line.muted) return@forEachIndexed   // apagada: sin número ni etiqueta
+        // Badge numérico en el punto de inicio (al lado si ahí ya hay otro). Apagada: sin número ni etiqueta.
+        val (fx, fy) = places[idx].number ?: return@forEachIndexed
         badgeOps += DrawOp.FilledCircle(fx, fy, badgeR.first, 0xFFFFFFFFL)
         badgeOps += DrawOp.FilledCircle(fx, fy, badgeR.second, strokeArgb)
         badgeOps += DrawOp.TextLabel(fx, fy, "${firstNumber + idx * numberStep}", textArgb, badgeTextPx.first, bold = true, badgeTextPx.second)
 
-        // Badge de tipo de inicio en el punto final (desplazado si hay abanico)
+        // Badge de tipo de inicio en el punto final (al lado si ahí ya hay otro)
         val label = startBadgeLabel(line.startType, english)
-        if (label != null) {
-            val (lx0, ly) = pts.last()
-            val lx = lx0 + endFan[idx]
+        val end = places[idx].start
+        if (label != null && end != null) {
+            val (lx, ly) = end
             val haloArgb = if (dark) 0xFF000000L else 0xFFFFFFFFL
             badgeOps += DrawOp.FilledCircle(lx, ly, startR.first, haloArgb)
             badgeOps += DrawOp.FilledCircle(lx, ly, startR.second, strokeArgb)

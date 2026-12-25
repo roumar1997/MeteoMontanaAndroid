@@ -2,7 +2,6 @@ package com.meteomontana.android.topo
 
 import com.meteomontana.android.domain.model.DrawOp
 import com.meteomontana.android.domain.util.TopoLineData
-import com.meteomontana.android.domain.util.fanOffsets
 import com.meteomontana.android.domain.util.renderTopo
 import com.meteomontana.android.domain.util.sharedSegmentKeys
 import com.meteomontana.android.domain.util.simplifyStroke
@@ -71,15 +70,6 @@ class SharedSegmentsTest {
         assertEquals(noisy.first(), out.first())
         assertEquals(noisy.last(), out.last())
         assertTrue(out.contains(0.30f to 0.10f), "Debe conservar la esquina")
-    }
-
-    @Test fun `fanOffsets separa badges que coinciden y no toca el resto`() {
-        val p = 0.5f to 0.5f
-        val offsets = fanOffsets(listOf(p, p, 0.9f to 0.9f, p), 30f)
-        // Los tres coincidentes se reparten alrededor del punto; el suelto queda a 0.
-        assertEquals(0f, offsets[2])
-        assertEquals(3, listOf(offsets[0], offsets[1], offsets[3]).distinct().size)
-        assertEquals(0f, offsets[0] + offsets[1] + offsets[3], 0.001f) // centrados
     }
 
     @Test fun `sin tramos compartidos renderTopo pinta como siempre`() {

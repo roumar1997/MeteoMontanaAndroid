@@ -1,6 +1,5 @@
 package com.meteomontana.android.domain.model
 
-import com.meteomontana.android.domain.util.GradeRange
 import com.meteomontana.android.domain.util.gradeScore
 import kotlinx.serialization.Serializable
 
@@ -80,16 +79,19 @@ data class MeetupDraft(
 
     /**
      * Toque en la escalera de grados: nada, ese grado suelto; otro, rango ordenado de fácil a difícil; el ya elegido
-     * lo quita; con un rango completo, empieza de nuevo (misma regla que [GradeRange.toggle]).
+     * lo quita; con un rango completo, empieza de nuevo. Aquí los dos extremos pueden estar lejos: es el nivel de la gente,
+     * no el grado de una vía ([GradeRange.toggle]).
      */
     fun toggleGrade(tapped: String): MeetupDraft {
-        val current = when {
-            gradeMin == null -> null
-            gradeMax == null || gradeMax.equals(gradeMin, ignoreCase = true) -> gradeMin
-            else -> "$gradeMin${GradeRange.SEP}$gradeMax"
+        val t = tapped.trim().lowercase()
+        val ends = listOfNotNull(gradeMin, gradeMax).map { it.lowercase() }.distinct()
+        val next = when {
+            t.isEmpty() -> ends
+            t in ends -> ends - t
+            ends.size == 1 -> (ends + t).sortedBy { gradeScore(it) ?: 0 }
+            else -> listOf(t)
         }
-        val parts = GradeRange.toggle(current, tapped)?.let { GradeRange.parts(it) }.orEmpty()
-        return copy(gradeMin = parts.firstOrNull()?.lowercase(), gradeMax = parts.lastOrNull()?.lowercase())
+        return copy(gradeMin = next.firstOrNull(), gradeMax = next.lastOrNull())
     }
 
     /** ¿Cae [grade] dentro del rango elegido (o es el grado suelto)? */

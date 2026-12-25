@@ -30,15 +30,54 @@ class LineSketchTest {
         assertTrue(d.current.isEmpty())
         d.undo()
         assertEquals(line, d.current)
+    }
+
+    @Test fun `deshacer va toque a toque hasta vaciar la linea`() {
+        val d = sketch(emptyList())
+        listOf(0.9f, 0.6f, 0.3f).forEach { d.tap(0.5f, it) }
+        listOf(2, 1, 0).forEach { left -> assertTrue(d.canUndo); d.undo(); assertEquals(left, d.current.size) }
         assertFalse(d.canUndo)
+        d.undo()
+        assertTrue(d.current.isEmpty())
+    }
+
+    @Test fun `un trazo seguido se deshace de una vez y los toques que lo siguen uno a uno`() {
+        val d = sketch(emptyList())
+        d.drag(0.5f to 0.9f, 0.7f to 0.7f, 0.5f to 0.5f)
+        val stroke = d.current
+        d.tap(0.5f, 0.3f); d.tap(0.5f, 0.1f)
+        d.undo(); d.undo()
+        assertEquals(stroke, d.current)
+        d.undo()
+        assertTrue(d.current.isEmpty())
+    }
+
+    @Test fun `una linea que ya venia dibujada se deshace punto a punto`() {
+        val d = sketch(line)
+        d.tap(0.5f, 0.1f)
+        d.undo()
+        assertEquals(line, d.current)
+        d.undo()
+        assertEquals(line.dropLast(1), d.current)
+        d.undo(); d.undo()
+        assertTrue(d.current.isEmpty())
+        assertFalse(d.canUndo)
+    }
+
+    @Test fun `en una antigua con cientos de puntos cada paso se nota`() {
+        val d = sketch(List(200) { 0.5f to it / 200f })
+        d.undo()
+        assertTrue(d.current.size < 40)
     }
 
     @Test fun `ampliar con dos dedos deja la linea como estaba y no cuenta para deshacer`() {
         val d = sketch(line)
         d.strokeStart(0.7f, 0.7f); d.strokePoint(0.8f, 0.6f); d.strokeCancel()
         assertEquals(line, d.current)
-        assertFalse(d.canUndo)
         assertFalse(d.drawing)
+        // El paso anterior sigue siendo el último punto, no el gesto cancelado.
+        d.undo()
+        assertEquals(line.dropLast(1), d.current)
     }
 
     @Test fun `empezar sobre un punto lo mueve sin borrar la linea`() {
@@ -82,15 +121,20 @@ class LineSketchTest {
         val d = sketch(line)
         d.drag(0.1f to 0.1f, 0.101f to 0.101f)
         assertEquals(line, d.current)
+        d.undo()
+        assertEquals(2, d.current.size, "ese gesto no puede costar un deshacer")
     }
 
-    @Test fun `deshacer vuelve a la linea en la que se dibujo`() {
-        val d = sketch(emptyList(), line)
+    @Test fun `deshacer solo toca la linea elegida`() {
+        val d = sketch(emptyList(), emptyList())
         d.tap(0.5f, 0.5f)
         d.selected = 1
+        assertFalse(d.canUndo)
+        d.tap(0.2f, 0.2f)
+        d.selected = 0
         d.undo()
-        assertEquals(0, d.selected)
         assertTrue(d.current.isEmpty())
+        assertEquals(1, d.lines[1].size)
     }
 
     @Test fun `una linea antigua con cientos de puntos se limpia al corregirla`() {

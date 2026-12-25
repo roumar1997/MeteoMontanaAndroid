@@ -28,7 +28,8 @@ class LineSketch(initial: List<List<Pair<Float, Float>>>, first: Int = 0) {
     /** El trazo sale del final de la línea: falta saber si la alarga o si echa ese final hacia atrás. */
     private var undecided = false
 
-    val canUndo: Boolean get() = history.isNotEmpty()
+    /** Mientras a la elegida le quede algo que quitar o que recuperar. */
+    val canUndo: Boolean get() = current.isNotEmpty() || history.any { it.first == selected }
     val current: List<Pair<Float, Float>> get() = lines.getOrNull(selected).orEmpty()
     /** Los puntos de la elegida que van por otra línea. */
     val joined: Set<Int> get() = if (drawing) emptySet() else joinedIndices(current, others())
@@ -124,6 +125,8 @@ class LineSketch(initial: List<List<Pair<Float, Float>>>, first: Int = 0) {
             kept.isNotEmpty() && drawn.isNotEmpty() -> put(kept + join().stroke(listOf(kept.last()) + drawn).drop(1))
             drawn.size >= 2 -> put(join().stroke(drawn))
         }
+        // Un gesto que lo deja todo igual no puede costar un «Deshacer» que no hace nada.
+        if (history.lastOrNull()?.second == current) history.removeLastOrNull()
         finish()
     }
 
@@ -142,10 +145,17 @@ class LineSketch(initial: List<List<Pair<Float, Float>>>, first: Int = 0) {
         put(emptyList())
     }
 
+    /**
+     * Un paso atrás en la línea elegida, sin tocar las demás. Un toque es un paso (su punto); un trazo seguido o mover un punto,
+     * otro; borrarla, otro, y así se recupera. En una que ya venía dibujada, de lo de antes se quita el último punto, uno a uno,
+     * hasta vaciarla.
+     */
     fun undo() {
-        val (line, before) = history.removeLastOrNull() ?: return
-        put(before, line)
-        selected = line
+        if (drawing) return
+        val at = history.indexOfLast { it.first == selected }
+        if (at >= 0) { put(history.removeAt(at).second); return }
+        // Una antigua, trazada a mano, tiene cientos de puntos pegados: quitarlos de uno en uno no se notaría.
+        put((if (current.size > DENSE) simplifyStroke(current) else current).dropLast(1))
     }
 
     private fun distance(a: Pair<Float, Float>, b: Pair<Float, Float>) = hypot(a.first - b.first, (a.second - b.second) * height / width)
