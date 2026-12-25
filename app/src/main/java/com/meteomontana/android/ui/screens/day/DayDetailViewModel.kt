@@ -76,6 +76,6 @@ class DayDetailViewModel @Inject constructor(savedStateHandle: SavedStateHandle,
         val day = forecast.days[index]
         val hours = DayHours.of(forecast.hours, day.date)
         val now = nowInSpain()
-        return DayDetailUiState.Loaded(forecast.schoolName.takeIf { schoolId != null }, forecast, index, DayView(day, hours, DayHours.best(hours, now), now))
+        return DayDetailUiState.Loaded(forecast.schoolName.takeIf { schoolId != null }, forecast, index, DayView(day, hours, DayHours.best(hours, now, forecast.lat, forecast.lon), now))
     }
 }

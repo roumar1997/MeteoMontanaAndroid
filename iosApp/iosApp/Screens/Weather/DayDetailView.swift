@@ -34,7 +34,7 @@ struct DayDetailView: View {
         let day = forecast.days[index]
         let now = DayHoursKt.nowInSpain()
         let hours = DayHours.shared.of(hours: forecast.hours, date: day.date)
-        let best = DayHours.shared.best(hours: hours, now: now)
+        let best = DayHours.shared.best(hours: hours, now: now, lat: forecast.lat, lon: forecast.lon)
         strip
         DayCard(day: day, index: index, hours: hours, best: best, now: now) { hour in
             flashed = hour

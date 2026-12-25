@@ -55,7 +55,7 @@ struct WeatherScreen<Header: View>: View {
         let frame: GeoFrame? = vm.place == nil
             ? vm.me.map { WeatherFrames.shared.aroundMe(lat: $0.lat, lon: $0.lon) }
             : school.map { WeatherFrames.shared.aroundSchool(lat: $0.lat, lon: $0.lon, stones: vm.stones) }
-        return PinMap(pins: WeatherPins.weather(vm.onMap, stones: vm.stones, selected: vm.place?.id), paint: WeatherPins.paint, state: map,
+        return PinMap(pins: WeatherPins.weather(vm.onMap.withScoreOf(id: vm.place?.id, forecast: vm.forecast), stones: vm.stones, selected: vm.place?.id), paint: WeatherPins.paint, state: map,
                       user: vm.me.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) },
                       frame: top > 0 && card > 0 ? frame : nil, frameKey: "\(vm.place?.id ?? "")|\(vm.place != nil && !vm.stones.isEmpty)", padding: padding,
                       onSelect: tapped)

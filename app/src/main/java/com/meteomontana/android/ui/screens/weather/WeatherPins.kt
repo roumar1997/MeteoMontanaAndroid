@@ -23,7 +23,8 @@ internal object WeatherPins {
     /** Las escuelas con su nota y, si hay una elegida, lo que tiene: de cerca sus piedras ocupan el sitio de su nota. */
     fun weather(state: WeatherUiState): List<MapPin> {
         val stones = state.stones
-        val schools = SchoolsPins.schools(state.onMap.schools, state.onMap::score, state.onMap::isWet, state.place?.id)
+        val onMap = state.onMap.withScoreOf(state.place?.id, state.forecast)
+        val schools = SchoolsPins.schools(onMap.schools, onMap::score, onMap::isWet, state.place?.id)
             .map { if (it.id == state.place?.id && stones.isNotEmpty()) it.copy(closeImage = "") else it }
         return schools + stones.map(::stone)
     }

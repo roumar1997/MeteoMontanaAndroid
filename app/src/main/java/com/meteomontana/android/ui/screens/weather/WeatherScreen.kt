@@ -128,7 +128,7 @@ internal fun LiftBubble(height: Dp?) {
 private fun WeatherMap(state: WeatherUiState, map: PinMapState, top: Dp, bottom: Dp, ready: Boolean, onPin: (String) -> Unit) {
     val context = LocalContext.current
     val painter = remember(context) { WeatherPinPainter(context) }
-    val pins = remember(state.onMap, state.stones, state.place) { WeatherPins.weather(state) }
+    val pins = remember(state.onMap, state.stones, state.place, state.forecast) { WeatherPins.weather(state) }
     val place = state.place
     val school = place?.let { p -> state.onMap.schools.firstOrNull { it.id == p.id } }
     val frame = remember(place, school, state.stones, state.me) {

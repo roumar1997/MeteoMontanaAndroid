@@ -28,7 +28,6 @@ val HourForecast.hourOfDay: Int get() = time.drop(11).take(2).toIntOrNull() ?: 0
 
 /** Una hora de un día, vista desde ahora. */
 object DayHours {
-    private val CLIMBING_HOURS = 8..20
     private const val NEARLY_AS_GOOD = 8
 
     /** Las horas del día [date] (AAAA-MM-DD). */
@@ -38,12 +37,12 @@ object DayHours {
     fun isPast(hour: HourForecast, now: String): Boolean = hour.time.take(HOUR_CHARS) < now.take(HOUR_CHARS)
 
     /**
-     * Lo mejor de un día: el tramo seguido alrededor de la hora con más nota en el que casi no baja. Se mira de día y lo que
-     * queda por delante; si ya no queda día, las horas que falten. Null si ninguna llega a [GOOD_SCORE].
+     * Lo mejor de un día: el tramo seguido alrededor de la hora con más nota en el que casi no baja. Se mira con luz de
+     * sol en [lat], [lon] y lo que queda por delante; si ya es de noche, las horas que falten. Null si ninguna llega a [GOOD_SCORE].
      */
-    fun best(hours: List<HourForecast>, now: String): HourRun? {
+    fun best(hours: List<HourForecast>, now: String, lat: Double, lon: Double): HourRun? {
         val ahead = hours.filterNot { isPast(it, now) }
-        val pool = ahead.filter { it.hourOfDay in CLIMBING_HOURS }.ifEmpty { ahead }
+        val pool = ahead.filterNot { Daylight.isNight(it.time, lat, lon) }.ifEmpty { ahead }
         val top = pool.maxOfOrNull { it.score } ?: return null
         if (top < GOOD_SCORE) return null
         val floor = maxOf(top - NEARLY_AS_GOOD, GOOD_SCORE)
