@@ -6,7 +6,10 @@ import com.meteomontana.android.domain.model.SchoolStats
 import com.meteomontana.android.domain.usecase.schools.SchoolLinesExplorer
 
 /** Lo que se ha elegido para mirar el diario. Vacío = todo. */
-data class DiaryFilter(val query: String = "", val grades: Set<String> = emptySet(), val onsight: Boolean = false, val flash: Boolean = false)
+data class DiaryFilter(val query: String = "", val grades: Set<String> = emptySet(), val onsight: Boolean = false, val flash: Boolean = false) {
+    /** Con algo puesto se enseñan las líneas que casan en vez de los sectores. */
+    val active: Boolean get() = query.isNotBlank() || grades.isNotEmpty() || onsight || flash
+}
 
 /** Un mes («2026-11») con lo hecho en él, lo más reciente primero. */
 data class DiaryMonth(val month: String, val entries: List<JournalSession>)

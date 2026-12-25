@@ -32,7 +32,6 @@
     <string name="dy_schools_empty">No schools yet</string>
     <string name="dy_school_empty">Nothing logged at this school</string>
     <string name="dy_no_sector">No sector</string>
-    <string name="dy_all_sectors">Everything at this school</string>
     <string name="dy_school_missing">No school</string>
     <string name="dy_gym_empty">Nothing logged at a gym</string>
     <string name="dy_gym_empty_own">Tap “Session” on your profile to log the first one.</string>

@@ -61,7 +61,7 @@ internal data class DiaryOpening(val tab: DiaryTab? = null, val hardest: Boolean
 
 internal const val DIARY_HARDEST = "grade-max"
 
-private val FilterSaver = listSaver<DiaryFilter, Any>(
+internal val FilterSaver = listSaver<DiaryFilter, Any>(
     save = { listOf(it.query, it.grades.toList(), it.onsight, it.flash) },
     restore = { @Suppress("UNCHECKED_CAST") DiaryFilter(it[0] as String, (it[1] as List<String>).toSet(), it[2] as Boolean, it[3] as Boolean) }
 )
@@ -114,7 +114,7 @@ private fun DiaryState.here(opening: DiaryOpening): List<JournalSession> {
     return if (opening.sector == null) there else Diary.inSector(there, info, opening.sector)
 }
 
-private fun LazyListScope.diaryMonths(
+internal fun LazyListScope.diaryMonths(
     rows: List<JournalSession>, state: DiaryState, withSchool: Boolean, go: (Destination) -> Unit, onMore: ((JournalSession) -> Unit)?
 ) = Diary.months(rows).forEach { month ->
     cardOf(month.month, month.entries, { it.id }, header = { GroupTitle(monthName(month.month), month.entries.size) }) { e ->
@@ -139,7 +139,7 @@ private fun DiaryTabs(done: List<JournalSession>, gym: GymDiary?, tab: DiaryTab,
 
 /** Buscar por nombre, escuela, sector o número de piedra, y elegir grados (varios a la vez) y cómo salió. */
 @Composable
-private fun DiaryFilters(entries: List<JournalSession>, state: DiaryState, filter: DiaryFilter, onChange: (DiaryFilter) -> Unit) {
+internal fun DiaryFilters(entries: List<JournalSession>, state: DiaryState, filter: DiaryFilter, onChange: (DiaryFilter) -> Unit) {
     val grades = remember(entries, state.info) { Diary.grades(entries, state.info) }
     androidx.compose.foundation.layout.Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SheetField(filter.query, { onChange(filter.copy(query = it)) }, stringResource(R.string.dy_search), Modifier.fillMaxWidth().testTag("diary_search"), leading = {

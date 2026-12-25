@@ -90,4 +90,11 @@ class DiaryTest {
         assertEquals(listOf(3, 2, 1, 2, 1), listOf(stats.blockCount, stats.boulderCount, stats.routeCount, stats.schoolCount, stats.projectCount))
         assertEquals(listOf("6c", "7a", "7a"), listOf(stats.maxBoulderGrade, stats.maxRouteGrade, stats.maxGrade))
     }
+
+    @Test fun `sin nada elegido no hay filtro`() {
+        assertEquals(false, DiaryFilter(query = "  ").active)
+        assertEquals(true, DiaryFilter(query = "pla").active)
+        assertEquals(true, DiaryFilter(grades = setOf("6a")).active)
+        assertEquals(true, DiaryFilter(flash = true).active)
+    }
 }

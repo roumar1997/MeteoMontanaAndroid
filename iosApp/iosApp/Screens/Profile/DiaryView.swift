@@ -33,11 +33,7 @@ struct DiaryView: View {
     @StateObject private var gym = ProfileClimbModel()
     @ObservedObject private var flags = FeatureFlagsModel.shared
     @State private var picked: DiaryTab?
-    @FocusState private var searching: Bool
-    @State private var query = ""
-    @State private var grades = Set<String>()
-    @State private var onsight = false
-    @State private var flash = false
+    @State private var filter = DiaryChoice()
     @State private var selected: JournalSession?
     @State private var nav: ProfileRoute?
 
@@ -52,7 +48,6 @@ struct DiaryView: View {
     private var s: ProfileJournalState { vm.state }
     private var own: Bool { uid == nil }
     private var gymsOn: Bool { opening.school == nil && flags.flags.isGymsEnabled }
-    private var filter: DiaryFilter { DiaryFilter(query: query, grades: grades, onsight: onsight, flash: flash) }
 
     /// Lo hecho que toca enseñar: todo, o solo lo de esa escuela y ese sector.
     private var here: [JournalSession] {
@@ -89,7 +84,7 @@ struct DiaryView: View {
         guard opening.hardest, picked == nil,
               let top = s.done.max(by: { rank($0) < rank($1) }) else { return }
         picked = Diary.shared.isRoute(e: top) ? .routes : .boulders
-        if let g = s.gradeOf(e: top)?.lowercased().split(separator: "/").last { grades = [String(g)] }
+        if let g = s.gradeOf(e: top)?.lowercased().split(separator: "/").last { filter.grades = [String(g)] }
     }
 
     private func rank(_ e: JournalSession) -> Int { Int(JournalStatsCalculator.shared.gradeRank(grade: s.gradeOf(e: e) ?? "")) }
@@ -99,40 +94,18 @@ struct DiaryView: View {
         var segments = [FloatingSegment(DiaryTab.boulders, L("dy_count", L("pf_boulders"), here.count - routes)),
                         FloatingSegment(DiaryTab.routes, L("dy_count", L("pf_routes"), routes))]
         if gymsOn { segments.append(FloatingSegment(DiaryTab.gym, L("dy_count", L("pf_gym"), gym.loaded && gym.summaryKnown ? "\(gym.summary.ascents)" : "—"))) }
-        return FloatingSegmented(segments: segments, selected: tab) { picked = $0; grades = [] }.padding(.bottom, 10)
+        return FloatingSegmented(segments: segments, selected: tab) { picked = $0; filter.grades = [] }.padding(.bottom, 10)
     }
 
     @ViewBuilder private func rock(_ list: [JournalSession], _ tab: DiaryTab) -> some View {
-        let rows = Diary.shared.filter(entries: list, info: s.info, f: filter)
-        if !list.isEmpty { filters(list) }
+        let rows = Diary.shared.filter(entries: list, info: s.info, f: filter.shared)
+        if !list.isEmpty { DiaryFilters(entries: list, info: s.info, filter: $filter) }
         if rows.isEmpty {
             if !list.isEmpty { EmptyNotice(icon: "magnifyingglass", title: L("dy_nothing_match")) } else {
                 DiaryNotice(state: s, icon: "book", title: L(tab == .routes ? "dy_empty_routes" : "dy_empty_boulders"), note: own ? L("dy_empty_own") : nil) { await load() }
             }
         }
-        ForEach(Diary.shared.months(entries: rows), id: \.month) { month in
-            ListCard(rows: month.entries, id: { $0.id }) { GroupTitle(title: monthName(month.month), count: month.entries.count) } row: { e in
-                DiaryRow(e: e, info: s.info[e.id], withSchool: opening.school == nil, go: { nav = $0 }, onMore: own ? { selected = $0 } : nil)
-            }
-        }
-    }
-
-    /// Buscar por nombre, escuela, sector o número de piedra, y elegir grados (varios a la vez) y cómo salió.
-    private func filters(_ list: [JournalSession]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            FloatingSearchField(text: $query, placeholder: L("dy_search"), focused: $searching)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ChoicePill(L("dy_all_count", list.count), grades.isEmpty && !onsight && !flash) { grades = []; onsight = false; flash = false }
-                    ForEach(Diary.shared.grades(entries: list, info: s.info).compactMap { p in (p.first as? String).map { ($0, p.second?.intValue ?? 0) } }, id: \.0) { g, n in
-                        GradeFilterPill(grade: g, label: "\(g.uppercased()) · \(n)", selected: grades.contains(g)) { grades.formSymmetricDifference([g]) }
-                    }
-                    if flash || list.contains(where: { $0.alFlash }) { ChoicePill(L("dy_flash"), flash) { flash.toggle() } }
-                    if onsight || list.contains(where: { $0.aVista }) { ChoicePill(L("dy_onsight"), onsight) { onsight.toggle() } }
-                }
-            }
-        }
-        .padding(.bottom, 10)
+        DiaryMonths(entries: rows, info: s.info, withSchool: opening.school == nil, go: { nav = $0 }, onMore: own ? { selected = $0 } : nil)
     }
 }
 
@@ -163,11 +136,12 @@ struct DiarySchoolsView: View {
     }
 }
 
-/// Lo hecho en una escuela, por sectores; lo que no tiene sector sale suelto debajo.
+/// Lo hecho en una escuela: por sectores (lo que no tiene, suelto debajo) o, al buscar o elegir grado, las líneas que casan.
 struct DiarySectorsView: View {
     let uid: String?
     let school: String
     @StateObject private var vm = ProfileJournalModel()
+    @State private var filter = DiaryChoice()
     @State private var selected: JournalSession?
     @State private var nav: ProfileRoute?
 
@@ -183,7 +157,8 @@ struct DiarySectorsView: View {
                 // Hasta saber de qué sector es cada cosa no se enseña nada: si no, saldría todo como «Sin sector» y se movería.
                 ProgressView().tint(Cumbre.terra).padding(.top, 60)
             } else {
-                sectors(here, s)
+                DiaryFilters(entries: here, info: s.info, filter: $filter)
+                if filter.shared.active { matching(here, s) } else { sectors(here, s) }
             }
         })
         .diaryEntryActions($selected, vm)
@@ -191,13 +166,16 @@ struct DiarySectorsView: View {
         .task { await vm.load(uid: uid) }
     }
 
+    @ViewBuilder private func matching(_ here: [JournalSession], _ s: ProfileJournalState) -> some View {
+        let rows = Diary.shared.filter(entries: here, info: s.info, f: filter.shared)
+        if rows.isEmpty { EmptyNotice(icon: "magnifyingglass", title: L("dy_nothing_match")) }
+        DiaryMonths(entries: rows, info: s.info, withSchool: false, go: { nav = $0 }, onMore: uid == nil ? { selected = $0 } : nil)
+    }
+
     @ViewBuilder private func sectors(_ here: [JournalSession], _ s: ProfileJournalState) -> some View {
         let sectors = Diary.shared.sectors(entries: here, info: s.info)
         let top = sectors.map { Int($0.count) }.max() ?? 1
         let loose = Diary.shared.withoutSector(entries: here, info: s.info)
-        if sectors.count > 1 {
-            MenuCard { MenuRow(icon: "list.bullet", label: L("dy_all_sectors"), detail: "\(here.count)") { nav = .diary(filter: "school:\(school)", uid: uid) } }.padding(.bottom, 10)
-        }
         ListCard(rows: sectors, id: { $0.name }) { x in
             CountedRow(name: x.name, count: Int(x.count), top: top, maxGrade: x.maxGrade, onTap: { nav = .diary(filter: "school:\(school)|sector:\(x.name)", uid: uid) }) {
                 LineThumb(photoUrl: x.photoUrl, linePath: x.linePath, grade: x.maxGrade, side: 46)
