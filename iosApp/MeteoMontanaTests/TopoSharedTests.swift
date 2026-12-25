@@ -35,6 +35,22 @@ final class TopoSharedTests: XCTestCase {
         XCTAssertEqual(TopoShared.sharedSegmentLines(TopoShared.withSharedVertices([wall, line])).count, 1)
     }
 
+    // ── De arriba abajo (puente a TopoRenderer.kt) ─────────────────────────
+
+    /// Dibujada como se escala, el número saldría abajo y «SIT» arriba.
+    func testALineDrawnUpwardsIsTurnedAround() {
+        let up = existing, down = Array(existing.reversed())
+        XCTAssertEqual(TopoShared.fromTopToStart(up, startType: "SIT").first?.y ?? 0, 0.30, accuracy: 0.0001)
+        XCTAssertEqual(TopoShared.fromTopToStart(down, startType: "SIT").first?.y ?? 0, 0.30, accuracy: 0.0001)
+        XCTAssertEqual(TopoShared.fromTopToStart(up, startType: nil).last?.y ?? 0, 0.90, accuracy: 0.0001)
+    }
+
+    func testATraverseAndAnAlmostFlatLineStayAsTheyWereDrawn() {
+        XCTAssertEqual(TopoShared.fromTopToStart(existing, startType: "TRAV").first?.y ?? 0, 0.90, accuracy: 0.0001)
+        let flat = [CGPoint(x: 0.1, y: 0.52), CGPoint(x: 0.9, y: 0.50)]
+        XCTAssertEqual(TopoShared.fromTopToStart(flat, startType: nil).first?.x ?? 0, 0.1, accuracy: 0.0001)
+    }
+
     // ── Reparto de los círculos (puente a TopoBadges.kt) ───────────────────
 
     func testBadgesThatShareTheirStartAreReadSideBySide() {

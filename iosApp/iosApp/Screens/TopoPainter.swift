@@ -133,7 +133,7 @@ enum TopoPainter {
         var puntos: [[CGPoint]] = []
         var origen: [Int] = []
         for (i, v) in vias.enumerated() {
-            let limpia = TopoShared.dropRetrace(v.points)
+            let limpia = TopoShared.fromTopToStart(TopoShared.dropRetrace(v.points), startType: v.startType)
             if !limpia.isEmpty { puntos.append(limpia); origen.append(i) }
         }
         puntos = TopoShared.withSharedVertices(puntos)

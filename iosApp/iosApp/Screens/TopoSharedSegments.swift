@@ -147,6 +147,11 @@ extension TopoShared {
         return pts.map { CGPoint(x: clean($0.first), y: clean($0.second)) }
     }
 
+    /// De arriba abajo: el número va en la primera punta y la salida en la última, aunque se dibujara como se escala.
+    static func fromTopToStart(_ points: [CGPoint], startType: String?) -> [CGPoint] {
+        points.count < 2 ? points : cgpoints(TopoRendererKt.fromTopToStart(points: kpoints(points), startType: startType))
+    }
+
     /// Cada línea con los vértices de las demás que caen sobre ella: así un camino compartido tiene los mismos tramos en todas.
     static func withSharedVertices(_ lines: [[CGPoint]]) -> [[CGPoint]] {
         lines.count < 2 ? lines : TopoJoinKt.withSharedVertices(lines: lines.map(kpoints)).map(cgpoints)
