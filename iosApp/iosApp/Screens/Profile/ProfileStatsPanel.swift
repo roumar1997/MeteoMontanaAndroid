@@ -112,12 +112,22 @@ struct ProfileStatsPanel: View {
     /// Bloques o vías, de qué año, y a la derecha qué se puede tocar.
     private func filters(hint: String?) -> some View {
         let inYear = ui.inYear(m.journal.done)
-        return HStack(spacing: 6) {
+        let pills = Group {
             ForEach([(ProfileStatsChoice.boulder, "pf_boulders_n"), (ProfileStatsChoice.route, "pf_routes_n")], id: \.0) { d, label in
                 ChoicePill(L(label, inYear.filter { $0.discipline == d }.count), ui.discipline == d) { ui.choose(d) }
             }
             YearPill(years: years, ui: $ui)
-            if let hint { HintText(L(hint)) } else { Spacer(minLength: 0) }
+        }
+        // Si la pista no cabe al lado no se corta: baja a su propia línea.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                pills
+                if let hint { HintText(L(hint)) } else { Spacer(minLength: 0) }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                FlowLayoutView(spacing: 6) { pills }
+                if let hint { HintText(L(hint)) }
+            }
         }
         .padding(.top, 11)
     }
@@ -222,7 +232,8 @@ struct HintText: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.system(size: 12.5)).foregroundStyle(Cumbre.ink2).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
+        Text(text).font(.system(size: 12.5)).foregroundStyle(Cumbre.ink2).multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .trailing)
     }
 }
 

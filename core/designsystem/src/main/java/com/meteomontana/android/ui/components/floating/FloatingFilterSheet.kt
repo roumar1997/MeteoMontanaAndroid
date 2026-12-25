@@ -120,8 +120,13 @@ fun FloatingFilterSheet(
     }
 }
 
-/** Sección de la hoja: rótulo y sus pastillas, que saltan de línea si no caben. */
+/** Pastillas seguidas que saltan de línea si no caben. */
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PillFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+
+/** Sección de la hoja: rótulo y sus pastillas, que saltan de línea si no caben. */
 @Composable
 fun FilterSheetScope.FilterSection(id: String, title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().onGloballyPositioned { positions[id] = it.positionInParent().y }.padding(top = 14.dp)) {
@@ -129,7 +134,7 @@ fun FilterSheetScope.FilterSection(id: String, title: String, content: @Composab
             title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Sans, fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp, modifier = Modifier.padding(bottom = 7.dp)
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+        PillFlow(content = content)
     }
 }
 
