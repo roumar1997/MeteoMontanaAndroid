@@ -131,7 +131,7 @@ func contributionPolylines(_ c: Contribution, blocks: [Block]) -> [CumbrePolylin
 struct ContributionMiniMap: View {
     let contribution: Contribution
     let blocks: [Block]
-    @State private var style: MapStyleKind = .topo
+    @State private var style: MapStyleKind = .satellite
     private var proposed: [CumbreMarker] { contributionMarkers(contribution, blocks: blocks) }
     var body: some View {
         MapLibreView(
@@ -148,7 +148,7 @@ struct ContributionMiniMap: View {
 /// y resalta lo que cambia (✕ viejo / ★ nuevo, o piedra + sector viejo/nuevo).
 struct ContributionMapSheet: View {
     let contribution: Contribution
-    @State private var style: MapStyleKind = .topo
+    @State private var style: MapStyleKind = .satellite
     @State private var blocks: [Block] = []
     @State private var loaded = false
 

@@ -89,7 +89,7 @@ struct AdminStonesMap: View {
     @ObservedObject var loader: AdminLoader<[Block]>
     @State private var moving: Block?
     @State private var editing: Block?
-    @State private var style: MapStyleKind = .topo
+    @State private var style: MapStyleKind = .satellite
     @State private var busy = false
 
     init(school: School, loader: AdminLoader<[Block]>, moving: Block?) {

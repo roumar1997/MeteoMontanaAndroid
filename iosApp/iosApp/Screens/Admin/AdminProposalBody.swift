@@ -101,7 +101,7 @@ struct AdminProposalBody: View {
                 .sheet(isPresented: $map) { ContributionMapSheet(contribution: c) }
             }
         } else {
-            MapLibreView(center: proposal.place, zoom: 13, markers: [CumbreMarker(id: "new", coordinate: proposal.place, title: proposal.name, name: proposal.name)])
+            AdminSchoolMap(at: proposal.place, name: proposal.name)
                 .aspectRatio(1.1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: Floating.cardRadius, style: .continuous))
         }
     }
@@ -118,6 +118,20 @@ struct AdminProposalBody: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 4).floatingCard()
         }
+    }
+}
+
+/// La escuela propuesta con el mismo punto que tendrá en Escuelas, sobre el satélite.
+private struct AdminSchoolMap: View {
+    let at: CLLocationCoordinate2D
+    let name: String
+    @StateObject private var map = PinMapState()
+
+    var body: some View {
+        PinMap(pins: [MapPin(id: "new", lat: at.latitude, lon: at.longitude, image: PinKey.school(nil, wet: false, selected: true),
+                             labelled: PinKey.school(nil, wet: false, selected: true, label: name))],
+               paint: PinImages.paint, state: map, frame: WeatherFrames.shared.aroundMe(lat: at.latitude, lon: at.longitude),
+               frameKey: "\(at.latitude),\(at.longitude)", onSelect: { _ in })
     }
 }
 
