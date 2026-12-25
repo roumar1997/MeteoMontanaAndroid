@@ -115,6 +115,33 @@ struct PhotoFill: View {
     }
 }
 
+/// Las veces que se ha pedido una foto y si la última no ha llegado: sin esto, el hueco gris se quedaba para siempre.
+struct PhotoAttempt {
+    private(set) var failed = false
+    private var count = 0
+    /// Cambia al reintentar, y con ello se vuelve a lanzar la carga.
+    func key(_ path: String) -> String { "\(count)|\(path)" }
+    /// Salir de la pantalla también corta la carga, y eso no es un fallo.
+    mutating func fail() { if !Task.isCancelled { failed = true } }
+    mutating func again() { failed = false; count += 1 }
+}
+
+/// En el hueco de una foto que no ha llegado: tocarlo la vuelve a pedir.
+struct PhotoRetry: View {
+    var tint: Color = Cumbre.ink2
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: "arrow.clockwise").font(.system(size: 22))
+                Text(L("esc_photo_failed")).font(.system(size: 13.5)).multilineTextAlignment(.center)
+            }
+            .foregroundStyle(tint).padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// Una foto con sus líneas pintadas encima. Dice su proporción al cargar para que el marco se ajuste a ella y los trazos
 /// (0–1 sobre la foto) caigan en su sitio.
 struct TopoFill: View {
@@ -122,6 +149,7 @@ struct TopoFill: View {
     let vias: [TopoVia]
     let onRatio: (CGFloat) -> Void
     @State private var image: UIImage?
+    @State private var attempt = PhotoAttempt()
 
     var body: some View {
         ZStack {
@@ -135,14 +163,14 @@ struct TopoFill: View {
                             }
                         }
                 }
-            }
+            } else if attempt.failed { PhotoRetry { attempt.again() } }
         }
-        .task(id: photo) {
+        .task(id: attempt.key(photo)) {
             let limit = ImageCache.displayMaxPixel
             let loaded = ImageCache.cached(photo, maxPixel: limit)
             let picture: UIImage?
             if let loaded { picture = loaded } else { picture = await ImageCache.image(photo, maxPixel: limit) }
-            guard let picture, picture.size.height > 0 else { return }
+            guard let picture, picture.size.height > 0 else { return attempt.fail() }
             onRatio(picture.size.width / picture.size.height)
             image = picture
         }

@@ -327,6 +327,7 @@ struct FullScreenPhotoView: View {
     let onDismiss: () -> Void
 
     @State private var image: UIImage? = nil
+    @State private var attempt = PhotoAttempt()
     @State private var scale: CGFloat = 1
     @State private var lastScale: CGFloat = 1
 
@@ -346,6 +347,8 @@ struct FullScreenPhotoView: View {
                             }
                             .onEnded { _ in lastScale = scale }
                     )
+            } else if attempt.failed {
+                PhotoRetry(tint: .white) { attempt.again() }
             } else {
                 ProgressView().tint(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -362,6 +365,9 @@ struct FullScreenPhotoView: View {
             .buttonStyle(.plain)
             .padding(12)
         }
-        .task(id: photoUrl) { image = await ImageCache.image(photoUrl) }
+        .task(id: attempt.key(photoUrl)) {
+            image = await ImageCache.image(photoUrl)
+            if image == nil { attempt.fail() }
+        }
     }
 }

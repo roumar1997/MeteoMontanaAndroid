@@ -4,7 +4,7 @@ import Shared
 
 /// La hoja abierta en la ficha de una escuela. Una sola a la vez: pasar de una a otra es cambiar este valor.
 enum SchoolSheet: Identifiable {
-    case menu, grade, layers, aspect, people, approaches, search, help, processionary, restrictions, propose, share
+    case offline, grade, layers, aspect, people, approaches, search, help, processionary, restrictions, propose, share
     case place(Block), stone(Block, line: String?), editLines(Block, line: String?, photos: [StoneShot] = []), assignSector(Block), manage(Block), delete(Block)
     case placeDetails(SchoolPlacing.Kind, CLLocationCoordinate2D), stonePhoto, stonePhotos, stoneForm, schoolName, schoolStyle, sent(queued: Bool, stone: Bool)
     case same(CLLocationCoordinate2D, [Block]), fix(Block), fixSchool, placeName(Block)
@@ -12,7 +12,7 @@ enum SchoolSheet: Identifiable {
 
     var id: String {
         switch self {
-        case .menu: return "menu"
+        case .offline: return "offline"
         case .grade: return "grade"
         case .layers: return "layers"
         case .aspect: return "aspect"
@@ -47,31 +47,27 @@ enum SchoolSheet: Identifiable {
     }
 }
 
-/// Todo lo que se puede hacer con la escuela y no está a la vista.
-struct SchoolMenuSheet: View {
+/// Qué hay guardado de la escuela, traer las fotos que falten o quitarla del móvil.
+struct OfflineSheet: View {
     let school: School
     @ObservedObject var vm: SchoolDetailViewModel
-    @ObservedObject var presence: PlacePresenceModel
-    let approaches: Int
-    let onChat: () -> Void
-    let onSheet: (SchoolSheet?) -> Void
-    let onHelp: () -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        FloatingSheet(title: school.name) {
-            SheetAction(icon: "bubble.left.and.bubble.right", label: L("fl_menu_chat")) { onSheet(nil); onChat() }
-            SheetAction(icon: "mappin", label: L(presence.here ? "fl_menu_leave" : "fl_menu_here"),
-                        detail: presence.people.isEmpty ? nil : L("fl_here_now", presence.people.count)) { onSheet(nil); presence.tap() }
-            SheetAction(icon: "arrow.triangle.turn.up.right.diamond", label: L("fl_menu_directions")) { onSheet(nil); openDirections(lat: school.lat, lon: school.lon) }
-            if approaches > 0 { SheetAction(icon: "figure.walk", label: L("fl_menu_approaches"), detail: "\(approaches)") { onSheet(.approaches) } }
-            SheetAction(icon: "square.and.arrow.up", label: L("fl_menu_share")) { onSheet(.share) }
-            SheetAction(icon: vm.isSaved ? "checkmark.circle" : "arrow.down.to.line", label: L(vm.isSaved ? "fl_menu_saved" : "fl_menu_save")) {
-                onSheet(nil)
-                Task { if vm.isSaved { await vm.removeOffline(schoolId: school.id) } else { await vm.saveOffline(school: school) } }
+        FloatingSheet(title: L("fl_menu_saved")) {
+            SheetNote(L("esc_saved_note"))
+            if let progress = vm.photoProgress {
+                SheetNote("\(L("fotos_offline_dialogs_v2_guardando_las_fotos")) · \(Int(progress * 100)) %").padding(.top, 8)
+                ProgressView(value: min(max(progress, 0), 1)).tint(Cumbre.terra).padding(.vertical, 12)
+            } else {
+                if let missing = vm.missingPhotos {
+                    SheetNote(missing == 0 ? L("esc_photos_saved") : LP("esc_photos_missing", missing)).padding(.top, 6)
+                    if missing > 0 {
+                        SheetAction(icon: "arrow.down.to.line", label: L("esc_download_photos")) { dismiss(); Task { await vm.downloadPhotos(schoolId: school.id) } }
+                    }
+                }
+                SheetAction(icon: "trash", label: L("esc_remove_saved"), tint: Cumbre.bad) { dismiss(); Task { await vm.removeOffline(schoolId: school.id) } }
             }
-            SheetAction(icon: "ant", label: L(vm.processionaryAlertActive ? "fl_menu_caterpillar_alert" : "fl_menu_caterpillar"),
-                        tint: vm.processionaryAlertActive ? Cumbre.bad : Cumbre.terra) { onSheet(.processionary) }
-            SheetAction(icon: "questionmark.circle", label: L("fl_help"), action: onHelp)
         }
     }
 }
@@ -87,7 +83,7 @@ struct ApproachListSheet: View {
     var body: some View {
         FloatingSheet(title: L("fl_menu_approaches")) {
             ForEach(loader.approaches, id: \.id) { a in
-                SheetAction(icon: "figure.walk", label: a.name ?? L("approaches_default_name"), detail: a.summary, action: { onFollow(a) }) {
+                SheetAction(icon: "figure.walk", label: a.name ?? L("approaches_default_name"), detail: [L(a.isVerified ? "apr_verified" : "apr_unverified"), a.summary].filter { !$0.isEmpty }.joined(separator: " · "), action: { onFollow(a) }) {
                     if isAdmin {
                         Button { deleting = a } label: {
                             Image(systemName: "trash").foregroundStyle(Cumbre.bad).frame(width: 44, height: 44).contentShape(Rectangle())

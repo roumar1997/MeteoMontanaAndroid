@@ -31,6 +31,7 @@ struct LineActions {
 
 /// Una línea de la ficha: número, nombre, grado que se vota, el ✓ y, debajo, estrellas y herramientas. Gemela de `StoneLineRow.kt`.
 struct StoneLineRow: View {
+    let title: String
     let item: StoneLine
     let marks: LineMarks
     let selected: Bool
@@ -47,7 +48,7 @@ struct StoneLineRow: View {
                     HStack(spacing: 10) {
                         LineNumber(number: item.number, grade: line.grade)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(line.name.isEmpty ? L("fl_unnamed") : line.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
+                            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
                             facts
                         }
                         .multilineTextAlignment(.leading)

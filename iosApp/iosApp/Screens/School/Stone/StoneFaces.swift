@@ -7,6 +7,8 @@ struct StoneLine: Identifiable {
     let number: Int
     let indexInFace: Int
     var id: String { line.id }
+    /// Su nombre; sin él, «Vía N» con su posición en la foto, que es como sale en el diario.
+    var title: String { line.name.trimmingCharacters(in: .whitespaces).isEmpty ? L("esc_line_n", indexInFace + 1) : line.name }
 }
 
 /// Una foto de la piedra (o las líneas que no tienen ninguna) con sus líneas ya numeradas.
@@ -41,6 +43,12 @@ extension Block {
             return StoneFace(id: f, photo: photo, lines: lines, step: step)
         }
         .filter { $0.photo != nil || !$0.lines.isEmpty }
+    }
+
+    /// El nombre de una línea en la ficha; sin él, «Vía N».
+    func lineTitle(_ line: BlockLine) -> String {
+        let position = facesOrDerived().compactMap { f in f.lines.firstIndex { $0.id == line.id } }.first ?? 0
+        return StoneLine(line: line, number: position + 1, indexInFace: position).title
     }
 
     /// Una línea por su id o, en enlaces antiguos, por su nombre.
@@ -87,14 +95,16 @@ struct TopoZoom: View {
     let vias: [TopoVia]
     let onRatio: (CGFloat) -> Void
     @State private var image: UIImage?
+    @State private var attempt = PhotoAttempt()
 
     var body: some View {
         ZStack {
             Cumbre.paper
             if let image { WholePhoto(image: image) { TopoCanvas(image: image, scene: TopoScene(vias: vias)) } }
+            else if attempt.failed { PhotoRetry { attempt.again() } }
         }
-        .task(id: photo) {
-            guard let picture = await ImageCache.image(photo, maxPixel: ImageCache.editorMaxPixel), picture.size.height > 0 else { return }
+        .task(id: attempt.key(photo)) {
+            guard let picture = await ImageCache.image(photo, maxPixel: ImageCache.editorMaxPixel), picture.size.height > 0 else { return attempt.fail() }
             onRatio(picture.size.width / picture.size.height)
             image = picture
         }

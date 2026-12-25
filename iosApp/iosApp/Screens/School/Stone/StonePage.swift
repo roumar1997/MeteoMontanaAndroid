@@ -61,29 +61,29 @@ struct StonePage: View {
                     RestrictionBanner(items: restrictions?.forBlockId(block.id) ?? []).clipShape(RoundedRectangle(cornerRadius: Floating.cardRadius, style: .continuous))
                     StonePhotos(faces: faces, page: $page, selected: selected).guideTarget("detail_stone.photo").id("photo")
                     StonePlaceRow(block: block, school: school, sector: sector, rock: rock, onSchool: { dismiss() }, onShowOnMap: host.onShowOnMap)
+                    StoneAspectCard(photo: viewed(faces), votes: votes) { sheet = .aspect(viewed(faces)) }
+                        .task(id: viewed(faces)) { if let photo = viewed(faces) { await votes.loadSun(blockId: block.id, photoIndex: photo) } }
                     if !block.lines.isEmpty { lines(faces, proxy) }
                     StoneAbout(block: block, videos: links(of: nil).count) {
                         sheet = .videos(VideosOf(line: nil, title: stoneName(block.name), photo: faces.withPhoto.first?.photo))
                     }
-                    StoneAspectCard(photos: faces.withPhoto.count, votes: votes) { photo in
-                        sheet = .aspect(photo)
-                        Task { await votes.loadSun(blockId: block.id, photoIndex: photo) }
-                    }
                 }
-                .padding(.horizontal, Floating.side).padding(.top, 6).padding(.bottom, 24)
+                .padding(.horizontal, Floating.side).padding(.top, 6).padding(.bottom, Floating.bubbleRoom)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) { header }
         .background(Cumbre.bg.ignoresSafeArea())
         .guideHost("detail_stone")
-        // Cada línea lleva sus botones en el borde derecho: el círculo tapaba el ✓ y compartir.
-        .assistantRoom(hidden: true)
+        .assistantRoom()
         .sheet(item: $sheet) { content($0) }
         .sheet(item: $sharing) { s in StoneSharePage(s) { sharing = nil }.risen() }
         .modifier(AscentHost(flow: ascents))
         .onAppear(perform: enter)
         .task { await load() }
     }
+
+    /// La foto que se está viendo; con una sola, manda la piedra entera.
+    private func viewed(_ faces: [StoneFace]) -> Int? { faces.withPhoto.count > 1 ? page : nil }
 
     private func enter() {
         ascents.onChanged = { Task { await journal.load(block, server: nil) } }
@@ -162,10 +162,10 @@ struct StonePage: View {
 
     private func row(_ item: StoneLine, _ face: StoneFace, _ faces: [StoneFace], _ proxy: ScrollViewProxy) -> some View {
         let line = item.line
-        let of = VideosOf(line: line, title: line.name.isEmpty ? stoneName(block.name) : line.name, photo: face.photo)
+        let of = VideosOf(line: line, title: item.title, photo: face.photo)
         let marks = marks(line)
         return StoneLineRow(
-            item: item, marks: marks, selected: line.id == selected, dimmed: matching.map { !$0.contains(line.id) } ?? false, guided: item.number == 1,
+            title: item.title, item: item, marks: marks, selected: line.id == selected, dimmed: matching.map { !$0.contains(line.id) } ?? false, guided: item.number == 1,
             actions: LineActions(
                 onSelect: { selected = line.id; go(to: faces.page(of: line.id), proxy) },
                 onVote: { Task { await votes.loadGrade(lineId: line.id) }; sheet = .vote(line) },
@@ -197,7 +197,7 @@ struct StonePage: View {
     /// La línea tal como la necesita el diario («Vía N» si no tiene nombre).
     private func ref(_ item: StoneLine) -> JournalLineRef {
         JournalLineRef(schoolId: block.schoolId, schoolName: school, sectorName: sector, discipline: block.discipline, blockId: block.id, lineId: item.line.id,
-                       viaName: item.line.name.isEmpty ? L("Vía %@", item.indexInFace + 1) : item.line.name, grade: item.line.grade)
+                       viaName: item.title, grade: item.line.grade)
     }
 
     private func tick(_ item: StoneLine, _ face: StoneFace, _ marks: LineMarks) {
@@ -247,11 +247,11 @@ struct StonePage: View {
 
     @ViewBuilder private func content(_ which: StoneSheet) -> some View {
         switch which {
-        case .vote(let line): GradeVoteSheet(line: line, canVote: journal.done.contains(line.id) || journal.projects.contains(line.id), store: votes)
-        case .comments(let line): LineCommentsSheet(line: line, blockId: block.id, comments: comments(of: line.id), store: comments)
+        case .vote(let line): GradeVoteSheet(line: line, name: block.lineTitle(line), canVote: journal.done.contains(line.id) || journal.projects.contains(line.id), store: votes)
+        case .comments(let line): LineCommentsSheet(line: line, title: block.lineTitle(line), blockId: block.id, comments: comments(of: line.id), store: comments)
         case .videos(let of): LineVideosSheet(of: of, links: links(of: of.line?.id), store: links) { swap(.addVideo(of)) }
         case .addVideo(let of): AddVideoSheet(of: of, blockId: block.id, store: links) { swap(.videos(of)) }
-        case .aspect(let photo): OrientationVoteSheet(store: votes, blockId: block.id, photoIndex: photo)
+        case .aspect(let photo): OrientationVoteSheet(store: votes, blockId: block.id, photos: block.stoneFaces.withPhoto.count, photoIndex: photo)
         case .delete:
             ConfirmSheet(title: L("¿Borrar «%@»?", stoneName(block.name)), text: L("Esta acción no se puede deshacer."), confirm: L("Borrar")) { host.onDelete?() }
         }

@@ -135,11 +135,17 @@ struct FeedPostPhoto: View {
 private struct RatioPhoto: View {
     let path: String
     @State private var image: UIImage?
+    @State private var attempt = PhotoAttempt()
     var body: some View {
         Group {
-            if let image { Image(uiImage: image).resizable().scaledToFit() } else { Cumbre.paper.aspectRatio(4 / 3, contentMode: .fit) }
+            if let image { Image(uiImage: image).resizable().scaledToFit() } else {
+                Cumbre.paper.aspectRatio(4 / 3, contentMode: .fit).overlay { if attempt.failed { PhotoRetry { attempt.again() } } }
+            }
         }
         .frame(maxWidth: .infinity)
-        .task(id: path) { image = await ImageCache.image(path, maxPixel: ImageCache.displayMaxPixel) }
+        .task(id: attempt.key(path)) {
+            image = await ImageCache.image(path, maxPixel: ImageCache.displayMaxPixel)
+            if image == nil { attempt.fail() }
+        }
     }
 }

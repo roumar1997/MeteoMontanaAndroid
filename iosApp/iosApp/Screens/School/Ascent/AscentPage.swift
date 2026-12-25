@@ -14,7 +14,8 @@ struct AscentPage: View {
     @State private var vote: String?
     @State private var previousVote: String?
     @State private var voteTouched = false
-    @State private var share: Bool
+    /// Siempre empieza apagado: solo se publica lo que se enciende aquí.
+    @State private var share = false
     @State private var caption = ""
     @State private var askHeight = false
     @State private var saving = false
@@ -26,8 +27,6 @@ struct AscentPage: View {
         self.flow = flow
         _day = State(initialValue: ascent.entry.flatMap { IsoDay.date($0.date) } ?? Date())
         _style = State(initialValue: ascent.entry?.styleAttempts() ?? StyleAttempts(flash: false, attempts: nil, onsight: false))
-        // Al corregir no se vuelve a compartir si no se pide.
-        _share = State(initialValue: ascent.entry == nil && FeedSharePref.enabled)
     }
 
     private var editing: Bool { ascent.entry != nil }
@@ -66,12 +65,8 @@ struct AscentPage: View {
         .guideHost("ascent")
         .interactiveDismissDisabled(saving)
         .task { await load() }
-        .onChange(of: photos.image(for: ascent.id)) { old, new in
-            // Una foto solo se guarda en el feed: ponerla es querer compartir.
-            if old == nil, new != nil, canPublish { share = true }
-        }
         .sheet(isPresented: $removing) {
-            UnmarkSheet {
+            UnmarkSheet(times: flow.times(ascent.ref)) {
                 flow.unmark(ascent.ref)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dismiss() }
             }
@@ -113,7 +108,6 @@ struct AscentPage: View {
             let ok = await flow.save(ascent, choice)
             saving = false
             guard ok else { ErrorPresenter.shared.show(L("fl_ascent_save_failed")); return }
-            if !editing, canPublish { FeedSharePref.enabled = share }
             CapturedPhotoStore.forget()
             dismiss()
         }
@@ -127,7 +121,7 @@ private struct AscentLineCard: View {
         HStack(spacing: 12) {
             LineThumb(photoUrl: ascent.photo, linePath: ascent.linePath, grade: ascent.ref.grade, side: 56)
             VStack(alignment: .leading, spacing: 2) {
-                Text(ascent.lineName ?? L("fl_unnamed")).font(Cumbre.serif(17, .bold)).foregroundStyle(Cumbre.ink)
+                Text(ascent.lineName ?? ascent.ref.viaName).font(Cumbre.serif(17, .bold)).foregroundStyle(Cumbre.ink)
                 MutedText([ascent.ref.schoolName, ascent.stoneName].compactMap { $0 }.joined(separator: " · "), lines: 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -64,41 +64,42 @@ struct StoneAbout: View {
     }
 }
 
-/// La orientación de la piedra entera y, si tiene varias fotos, la de cada una; debajo, el sol de hoy.
+/// Una línea con hacia dónde mira la foto que se está viendo y, debajo, el sol de hoy en ella.
 struct StoneAspectCard: View {
-    let photos: Int
+    /// La foto que se ve; nil si solo hay una.
+    let photo: Int?
     @ObservedObject var votes: CommunityVoteStore
-    let onVote: (Int?) -> Void
+    let onVote: () -> Void
 
     var body: some View {
+        let shown = StoneAspects.shared.shown(all: votes.orientation, photo: photo.map { KotlinInt(int: Int32($0)) })
+        // Si esa foto no tiene orientación propia, vale el sol de la piedra entera.
+        let own = votes.sunByPhoto[photo ?? -1].flatMap { $0.hours.isEmpty ? nil : $0 }
+        let sun = own ?? (shown?.photoIndex == nil ? votes.sunByPhoto[-1] : nil)
         VStack(alignment: .leading, spacing: 0) {
-            row(L("fl_whole_stone"), nil)
-            if photos > 1 {
-                ForEach(0..<photos, id: \.self) { i in
-                    Rectangle().fill(Cumbre.rule).frame(height: 1)
-                    row(L("fl_photo_number", i + 1), i)
-                }
-            }
-            if let sun = votes.sunByPhoto[-1], !sun.hours.isEmpty { SunStripView(sun: sun).padding(.top, 6).padding(.bottom, 10) }
+            row(shown)
+            if let sun, !sun.hours.isEmpty { SunStripView(sun: sun).padding(.bottom, 8) }
         }
-        .padding(.horizontal, 14).padding(.vertical, 6).floatingCard()
+        .padding(.horizontal, 14).padding(.vertical, 2).floatingCard()
     }
 
-    private func row(_ what: String, _ photo: Int?) -> some View {
-        let summary = votes.summaryFor(photo)
-        let count = summary?.votes.values.reduce(0) { $0 + $1.intValue } ?? 0
-        return Button { onVote(photo) } label: {
+    private func row(_ shown: OrientationSummary?) -> some View {
+        let count = shown?.votes.values.reduce(0) { $0 + $1.intValue } ?? 0
+        let ofPhoto = photo.flatMap { shown?.photoIndex?.intValue == $0 ? L("fl_photo_number", $0 + 1) : nil }
+        let detail = [ofPhoto, count > 0 ? LP("fl_votes", count) : nil].compactMap { $0 }.joined(separator: " · ")
+        let aspect = Text(shown?.consensus.map { L("fl_looks_to", aspectLabel($0)) } ?? L("fl_looks_unknown")).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink)
+        let rest = Text(detail).font(.system(size: 12.5)).foregroundStyle(Cumbre.ink2)
+        return Button(action: onVote) {
             HStack(spacing: 12) {
                 Image(systemName: "safari").font(.system(size: 18)).foregroundStyle(Cumbre.ink2).frame(width: 24)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(summary?.consensus.map { L("fl_looks_to", aspectLabel($0)) } ?? L("fl_looks_unknown")).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink)
-                    Text([what, count > 0 ? LP("fl_votes", count) : nil].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12.5)).foregroundStyle(Cumbre.ink2)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { aspect.lineLimit(1); rest.lineLimit(1) }
+                    VStack(alignment: .leading, spacing: 1) { aspect; rest }
                 }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 Text(L("fl_vote_verb")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Cumbre.terra)
             }
-            .padding(.vertical, 6).frame(minHeight: 46).contentShape(Rectangle())
+            .padding(.vertical, 4).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

@@ -4,6 +4,7 @@ import SwiftUI
 /// Votar el grado: lo que ha votado la gente, tu altura (una sola vez) y la rejilla. Dudar entre dos = tocar también el de al lado.
 struct GradeVoteSheet: View {
     let line: BlockLine
+    let name: String
     let canVote: Bool
     @ObservedObject var store: CommunityVoteStore
     @Environment(\.dismiss) private var dismiss
@@ -18,7 +19,7 @@ struct GradeVoteSheet: View {
     var body: some View {
         let enabled = canVote && store.myHeight != nil
         FloatingSheet(title: L("fl_which_grade")) {
-            SheetNote(L(canVote ? "fl_grade_vote_note" : "fl_grade_vote_locked", line.name.isEmpty ? L("fl_unnamed") : line.name,
+            SheetNote(L(canVote ? "fl_grade_vote_note" : "fl_grade_vote_locked", name,
                         (summary?.displayedGrade ?? line.grade)?.uppercased() ?? "?"))
             if let summary { VotesSoFar(summary: summary) }
             if canVote {

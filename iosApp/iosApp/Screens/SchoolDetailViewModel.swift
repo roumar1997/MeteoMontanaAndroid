@@ -37,7 +37,10 @@ final class SchoolDetailViewModel: ObservableObject {
     @Published var savingOffline = false
     /// Si != nil, hay que preguntar al usuario si baja las fotos de la escuela.
     @Published var ofertaFotos: OfertaFotosOffline?
-    @Published var descargandoFotos = false
+    /// Por dónde va la descarga de las fotos (0–1); nil = no se están bajando.
+    @Published private(set) var photoProgress: Double?
+    /// Cuántas fotos de la escuela guardada faltan en el móvil; nil = sin mirar.
+    @Published private(set) var missingPhotos: Int?
     @Published var offlineForecast = false  // previsión mostrada desde caché (sin red)
     @Published var offlineSince: Int64?      // epoch ms de la última actualización cacheada
     /// Procesionaria: ¿alguna vez confirmó alguien haberla visto aquí? Para
@@ -134,17 +137,37 @@ final class SchoolDetailViewModel: ObservableObject {
         guard let blocks = try? await getBlocks.invoke(schoolId: school.id), !blocks.isEmpty else { return }
         try? await repo.saveOffline(school: school, blocks: blocks, forecast: f)
         await ImageCache.prefetch(FotosDeEscuela.shared.urlsParaGuardar(blocks: blocks))
+        await countMissingPhotos(schoolId: school.id)
     }
 
     func checkSaved(schoolId: String) async {
         guard let repo = savedSchools else { return }
         isSaved = (try? await repo.loadOffline(id: schoolId)) != nil
+        await countMissingPhotos(schoolId: schoolId)
+    }
+
+    /// Las fotos que tiene la escuela según lo guardado.
+    private func savedPhotos(schoolId: String) async -> [String] {
+        guard let saved = try? await savedSchools?.loadOffline(id: schoolId) else { return [] }
+        return FotosDeEscuela.shared.urlsParaGuardar(blocks: saved.blocks)
+    }
+
+    private func countMissingPhotos(schoolId: String) async {
+        guard isSaved else { missingPhotos = nil; return }
+        let photos = await savedPhotos(schoolId: schoolId)
+        missingPhotos = await ImageCache.missing(photos)
+    }
+
+    /// Trae las fotos que falten de una escuela ya guardada.
+    func downloadPhotos(schoolId: String) async {
+        let photos = await savedPhotos(schoolId: schoolId)
+        await download(photos, schoolId: schoolId)
     }
 
     /// Guarda la escuela para OFFLINE: detalle + bloques + vías + forecast. Las
     /// FOTOS se preguntan aparte (ver `ofertaFotos`).
     func saveOffline(school: School) async {
-        guard let repo = savedSchools else { return }
+        guard let repo = savedSchools, !savingOffline else { return }
         savingOffline = true
         // Sin las piedras no se da por guardada: dentro no habría mapa ni guía, y no se sabría hasta estar allí.
         let blocks: [Block]
@@ -163,6 +186,7 @@ final class SchoolDetailViewModel: ObservableObject {
         // El mapa general de la GUÍA (imagen), para verla entera sin conexión.
         _ = await GuideOverviewStore.generate(schoolId: school.id, blocks: blocks)
         isSaved = true; savingOffline = false
+        await countMissingPhotos(schoolId: school.id)
         ErrorPresenter.shared.show(L("fl_menu_saved"), error: false)
         // Las fotos se PREGUNTAN (paridad con Android; petición de Rodrigo
         // 2026-08-16: "que avise, así sienten que tienen el control"). Los datos
@@ -182,12 +206,18 @@ final class SchoolDetailViewModel: ObservableObject {
     /// botón del aviso SwiftUI cierra el alert y su Binding pone `ofertaFotos`
     /// a nil antes de que arranque esta tarea — con el guard de antes salía
     /// sin descargar nada ni enseñar la ruedecita (Álvaro, 2026-10-02).
-    func descargarFotosOffline(_ oferta: OfertaFotosOffline) async {
+    func descargarFotosOffline(_ oferta: OfertaFotosOffline, schoolId: String) async {
         ofertaFotos = nil
-        descargandoFotos = true
+        await download(oferta.urls, schoolId: schoolId)
+    }
+
+    private func download(_ urls: [String], schoolId: String) async {
+        guard photoProgress == nil else { return }
+        photoProgress = 0
         ErrorPresenter.shared.show(L("fotos_offline_dialogs_v2_guardando_las_fotos"), error: false)
-        let missing = await ImageCache.prefetch(oferta.urls)
-        descargandoFotos = false
+        let missing = await ImageCache.prefetch(urls) { [weak self] done in self?.photoProgress = done }
+        photoProgress = nil
+        await countMissingPhotos(schoolId: schoolId)
         if missing > 0 {
             ErrorPresenter.shared.show(missing == 1 ? L("fotos_offline_dialogs_v3_una_foto_no_se_pudo") : L("fotos_offline_dialogs_v3_fotos_no_se_pudieron_guardar", missing))
         }
@@ -195,9 +225,13 @@ final class SchoolDetailViewModel: ObservableObject {
 
     func removeOffline(schoolId: String) async {
         guard let repo = savedSchools else { return }
+        let photos = await savedPhotos(schoolId: schoolId)
         guard await reporting(L("error_unknown"), { try await repo.remove(id: schoolId) }) != nil else { return }
+        // Sus fotos se van con ella: son casi todo lo que ocupa.
+        photos.forEach(ImageCache.remove)
         OfflineTileManager.removeFor(schoolId: schoolId)
         isSaved = false
+        missingPhotos = nil
     }
 
     /// Stats mensuales (mejores meses del año). Cache-backed; null si no hay BD.

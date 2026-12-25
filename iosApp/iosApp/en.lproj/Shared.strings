@@ -1455,12 +1455,14 @@
 "pp_failed_rejected" = "The server did not accept it.";
 "pp_failed_unreadable" = "What was saved can't be read.";
 "pp_half" = "Unfinished";
-"pp_line_changed" = "“%1$@”: %2$@";
 "pp_line_name" = "Give it a name";
 "pp_more" = "Sector, aspect and shape";
 "pp_more_edit" = "What it is and its shape";
+"pp_moved" = "Moved %1$@ m";
+"pp_new_name" = "New name: %1$@";
 "pp_no_school" = "I can't find its crag. Open it from the map and tap “Propose”.";
 "pp_not_saved" = "Could not save it. Check that your phone has space left.";
+"pp_not_saved_photo" = "Could not save the photos. Check that your phone has space left and that the photo is still in your gallery.";
 "pp_open_failed" = "Could not open it. Try again.";
 "pp_photos_one" = "%1$@ photo";
 "pp_photos_other" = "%1$@ photos";
@@ -1469,7 +1471,6 @@
 "pp_rejected" = "The server did not accept it. Check it and try again: nothing has been lost.";
 "pp_saved" = "Saved in My proposals";
 "pp_saved_at" = "Saved %1$@";
-"pp_saved_partly" = "Saved in My proposals, but one photo is missing: it can no longer be read.";
 "pp_sent" = "Sent";
 "pp_waiting" = "Waiting for connection";
 "pp_waiting_note" = "It will be sent on its own as soon as there is a connection.";
@@ -1906,6 +1907,12 @@
 "tab_profile" = "Profile";
 "tab_radar" = "Radar";
 "tab_schools" = "Schools";
+"tc_compare_favs" = "Compare your favorites";
+"tc_fix" = "Fix";
+"tc_in_list" = "See in the list";
+"tc_open_gym" = "View gym";
+"tc_open_meetup" = "View meetup";
+"tc_open_school" = "View school";
 "tier_common" = "Common";
 "tier_epic" = "Epic";
 "tier_legendary" = "Legendary";

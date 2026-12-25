@@ -56,7 +56,7 @@ enum JournalTicker {
     static func unmarkDone(_ ref: JournalLineRef) async {
         JournalDoneStore.shared.remove(ref.key)
         JournalDoneStore.shared.remove(ref.legacyKey)
-        await removeEntry(ref, status: nil)
+        await removeAscents(ref)
     }
 
     /// Apunta la vía como PROYECTO (la estás probando).
@@ -78,6 +78,20 @@ enum JournalTicker {
         JournalProjectStore.shared.remove(ref.key)
         JournalProjectStore.shared.remove(ref.legacyKey)
         await removeEntry(ref, status: "PROJECT")
+    }
+
+    /// Borra todas las veces que está apuntada: quitar solo una dejaría el ✓ puesto. Lo que no se pueda borrar ahora queda en cola.
+    private static func removeAscents(_ ref: JournalLineRef) async {
+        let hadPending = ((try? await container.dequeueJournal(key: ref.key))?.boolValue) ?? false
+        guard let journal = try? await container.getMyJournal.invoke() else {
+            try? await container.enqueueJournalDelete(key: ref.key)
+            return
+        }
+        let entries = JournalEntries.shared.ofLine(journal: journal, schoolId: ref.schoolId, lineId: ref.lineId, viaName: ref.viaName, project: false)
+        if entries.isEmpty, !hadPending { try? await container.enqueueJournalDelete(key: ref.key) }
+        for e in entries where (try? await container.deleteJournalEntry.invoke(id: e.id)) == nil {
+            try? await container.enqueueJournalDelete(key: JournalKeysKt.journalViaKey(schoolId: e.schoolId, lineId: e.lineId, viaName: e.blockName))
+        }
     }
 
     /// Borra la entrada: si solo estaba ENCOLADA, cancela la creación; si está (o estará) en el servidor, la borra ya

@@ -180,17 +180,28 @@ struct VoteBars: View {
     }
 }
 
-/// Hacia dónde mira la piedra (o una de sus fotos) y cuándo le da el sol.
+/// Hacia dónde mira y cuándo le da el sol: de la piedra entera o, si tiene varias fotos, de la que se elija.
 struct OrientationVoteSheet: View {
     @ObservedObject var store: CommunityVoteStore
     let blockId: String
-    let photoIndex: Int?
+    let photos: Int
+    /// La foto de la que se habla; nil = la piedra entera.
+    @State var photoIndex: Int?
     /// Paso fino (2º): aquí se lee el número de grados, no basta con los 15º del cono de dirección del mapa.
     @StateObject private var compass = HeadingProvider(stepDegrees: 2)
 
     var body: some View {
         let summary = store.summaryFor(photoIndex)
-        FloatingSheet(title: L("fl_faces_to"), subtitle: photoIndex.map { L("fl_photo_number", $0 + 1) }) {
+        FloatingSheet(title: L("fl_faces_to")) {
+            if photos > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ChoicePill(L("fl_whole_stone"), photoIndex == nil) { photoIndex = nil }
+                        ForEach(0..<photos, id: \.self) { i in ChoicePill(L("fl_photo_number", i + 1), photoIndex == i) { photoIndex = i } }
+                    }
+                }
+                .padding(.top, 4)
+            }
             VStack(spacing: 10) {
                 if let summary, !summary.votes.isEmpty {
                     VoteBars(votes: summary.votes.mapValues { $0.intValue }, highlight: summary.consensus, myVote: summary.myVote)
@@ -219,6 +230,7 @@ struct OrientationVoteSheet: View {
         // La brújula solo mientras la hoja está abierta: el sensor gasta batería.
         .onAppear { compass.start() }
         .onDisappear { compass.stop() }
+        .task(id: photoIndex) { await store.loadSun(blockId: blockId, photoIndex: photoIndex) }
     }
 }
 

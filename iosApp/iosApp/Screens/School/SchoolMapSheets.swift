@@ -40,14 +40,15 @@ struct SchoolAspectSheet: View {
     }
 }
 
-/// Lo que quien administra puede hacer con un sector o un parking.
-struct PlaceAdmin {
+/// Corregir un sector o un parking. Quien administra lo cambia al momento y puede borrarlo; los demás lo proponen.
+struct PlaceEdits {
+    let direct: Bool
+    let onName: () -> Void
     let onMove: () -> Void
-    let onEdit: () -> Void
-    let onDelete: () -> Void
+    var onDelete: (() -> Void)?
 }
 
-/// Lo que hace falta saber de un sector o de un parking, y a dónde se puede ir desde él.
+/// Tarjeta corta de un sector o un parking: cómo llegar y corregir su nombre o su sitio.
 struct SchoolPlaceSheet: View {
     let place: Block
     let blocks: [Block]
@@ -56,25 +57,19 @@ struct SchoolPlaceSheet: View {
     let approach: Approach?
     @ObservedObject var state: SchoolMapState
     let onFollow: (Approach) -> Void
-    let admin: PlaceAdmin?
+    let edits: PlaceEdits
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let stones = blocks.filter { $0.sectorBlockId == place.id && $0.isStone }
         FloatingSheet(title: place.placeName, subtitle: subtitle(stones.count)) {
-            ForEach(stones, id: \.id) { b in
-                SheetAction(icon: "mountain.2", label: stoneName(b.name), detail: lineCount(b.lines.count, b.discipline)) { state.tap(b, blocks: blocks) }
-            }
-            if let approach { SheetAction(icon: "figure.walk", label: L("map_card_follow_path")) { onFollow(approach) } }
             SheetAction(icon: "arrow.triangle.turn.up.right.diamond", label: L("map_card_directions")) {
                 dismiss()
                 openDirections(lat: place.lat, lon: place.lon)
             }
-            if place.type.uppercased() == "PARKING" {
-                ForEach(SectoresDesdeParking.shared.calcular(parking: place, todos: blocks), id: \.sector.id) { s in
-                    SheetAction(icon: "signpost.right", label: s.sector.placeName, detail: distance(Double(s.metros) / 1000)) { state.tap(s.sector, blocks: blocks) }
-                }
-            }
+            if let approach { SheetAction(icon: "figure.walk", label: L("map_card_follow_path")) { onFollow(approach) } }
+            SheetAction(icon: "pencil", label: L(edits.direct ? "Editar" : "esc_place_name"), action: edits.onName)
+            SheetAction(icon: "mappin", label: L(edits.direct ? "Mover" : "esc_place_move"), action: edits.onMove)
             if !stones.isEmpty {
                 let folded = state.collapsedSectors.contains(place.id)
                 SheetAction(icon: folded ? "eye" : "eye.slash", label: L(folded ? "map_card_show_stones" : "map_card_hide_stones")) {
@@ -82,11 +77,7 @@ struct SchoolPlaceSheet: View {
                     state.toggleSectorStones(place.id)
                 }
             }
-            if let admin {
-                SheetAction(icon: "arrow.up.and.down.and.arrow.left.and.right", label: L("Mover")) { admin.onMove() }
-                SheetAction(icon: "pencil", label: L("Editar")) { admin.onEdit() }
-                SheetAction(icon: "trash", label: L("Borrar"), tint: Cumbre.bad) { admin.onDelete() }
-            }
+            if let delete = edits.onDelete { SheetAction(icon: "trash", label: L("Borrar"), tint: Cumbre.bad, action: delete) }
         }
     }
 

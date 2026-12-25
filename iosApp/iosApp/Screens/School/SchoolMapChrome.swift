@@ -35,8 +35,7 @@ struct SchoolMapChips: View {
                         .accessibilityLabel(L("wind_map_toggle")).accessibilityAddTraits(windOn ? .isSelected : [])
                     }
                     if aspects {
-                        // Con su texto no cabía junto a «Proponer» y se quedaba cortado: solo la brújula hasta que se elige una.
-                        FloatingPill(aspect.map { aspectLabel($0) } ?? L("fl_orientation"), active: aspect != nil, leading: "safari", minHeight: chipHeight, iconOnly: aspect == nil) { onSheet(.aspect) }
+                        FloatingPill(aspect.map { L("esc_orientation_of", aspectLabel($0)) } ?? L("fl_orientation"), active: aspect != nil, leading: "safari", minHeight: chipHeight) { onSheet(.aspect) }
                             .guideTarget("detail_map.orientation")
                     }
                 }
@@ -58,7 +57,7 @@ struct SchoolMapChips: View {
     }
 }
 
-/// Sectores y parkings: tocar uno lleva el mapa allí. Cerca de la escuela van por cercanía; si no, por nombre.
+/// Parkings y sectores en una sola fila: tocar uno solo lleva el mapa allí. Cerca de la escuela van por cercanía; si no, por nombre.
 struct SchoolPlacesRows: View {
     let blocks: [Block]
     let user: CLLocationCoordinate2D?
@@ -69,20 +68,12 @@ struct SchoolPlacesRows: View {
     var body: some View {
         let sectors = ordered("ZONE"), parkings = ordered("PARKING")
         if !sectors.isEmpty || !parkings.isEmpty {
-            VStack(spacing: 0) {
-                if !sectors.isEmpty {
-                    row(sectors) { s in
-                        let count = blocks.filter { $0.sectorBlockId == s.id }.count
-                        HStack(spacing: 3) {
-                            pill(s, letter: "S", color: Color(red: 0.247, green: 0.42, blue: 0.29), radius: 10,
-                                 text: s.placeName + (count > 0 ? " · \(count)" : ""))
-                            if let marks = restrictions?.allInSector(s.id), !marks.isEmpty { RestrictionMarkButton(items: marks) }
-                        }
-                    }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(parkings, id: \.id) { p in pill(p, letter: "P", color: Color(red: 0.102, green: 0.337, blue: 0.859), radius: 5, text: p.placeName) }
+                    ForEach(sectors, id: \.id) { s in sector(s) }
                 }
-                if !parkings.isEmpty {
-                    row(parkings) { p in pill(p, letter: "P", color: Color(red: 0.102, green: 0.337, blue: 0.859), radius: 5, text: p.placeName) }
-                }
+                .padding(.horizontal, Floating.side).padding(.vertical, 3)
             }
             .guideTarget("detail_map.places")
         }
@@ -93,14 +84,16 @@ struct SchoolPlacesRows: View {
                                       userLat: user.map { KotlinDouble(double: $0.latitude) }, userLon: user.map { KotlinDouble(double: $0.longitude) })
     }
 
-    private func row<Pill: View>(_ places: [Block], @ViewBuilder pill: @escaping (Block) -> Pill) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) { ForEach(places, id: \.id) { pill($0) } }.padding(.horizontal, Floating.side).padding(.vertical, 3)
+    private func sector(_ s: Block) -> some View {
+        let count = blocks.filter { $0.sectorBlockId == s.id }.count
+        return HStack(spacing: 3) {
+            pill(s, letter: "S", color: Color(red: 0.247, green: 0.42, blue: 0.29), radius: 10, text: s.placeName + (count > 0 ? " · \(count)" : ""))
+            if let marks = restrictions?.allInSector(s.id), !marks.isEmpty { RestrictionMarkButton(items: marks) }
         }
     }
 
     private func pill(_ b: Block, letter: String, color: Color, radius: CGFloat, text: String) -> some View {
-        FloatingPill(label: text, active: lit == b.id, minHeight: 32) { onPlace(b) } badge: {
+        FloatingPill(label: text, active: lit == b.id, minHeight: 34) { onPlace(b) } badge: {
             Text(letter).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 20, height: 20).background(color, in: RoundedRectangle(cornerRadius: radius))
         }

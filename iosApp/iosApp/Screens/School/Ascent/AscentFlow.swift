@@ -13,6 +13,11 @@ struct PendingAscent: Identifiable {
     /// Lo que ya hay en el diario, si se está corrigiendo.
     let entry: JournalSession?
     var id: String { ref.lineId }
+
+    /// La misma línea, para apuntarla otra vez.
+    var again: PendingAscent {
+        PendingAscent(ref: ref, lineName: lineName, stoneName: stoneName, photo: photo, linePath: linePath, wasProject: false, entry: nil)
+    }
 }
 
 /// Lo elegido en la página «Hecho».
@@ -32,13 +37,9 @@ struct AscentChoice {
 /// acepta el voto de grado de quien ya la tiene en él) y luego el feed y el voto.
 @MainActor
 final class AscentFlow: ObservableObject {
-    struct Unmark: Identifiable {
-        let ref: JournalLineRef
-        var id: String { ref.lineId }
-    }
-
     @Published var pending: PendingAscent?
-    @Published var unmarking: Unmark?
+    /// Una ya hecha: primero se pregunta qué hacer con ella.
+    @Published var asking: PendingAscent?
     @Published private(set) var journal: [JournalSession] = []
     /// El diario del móvil ha cambiado.
     var onChanged: () -> Void = {}
@@ -59,9 +60,14 @@ final class AscentFlow: ObservableObject {
         return journal.filter { $0.status != "PROJECT" && $0.lineId == lineId }.max { $0.date < $1.date }
     }
 
-    /// Tocar el ✓: hecha y con su apunte, se corrige; hecha sin él (aún sin enviar), se ofrece quitarla; si no, se apunta.
+    /// Tocar el ✓: si ya está hecha, se corrige, se repite o se quita; si no, se apunta.
     func tap(_ ascent: PendingAscent, done: Bool) {
-        if done, ascent.entry == nil { unmarking = Unmark(ref: ascent.ref) } else { pending = ascent }
+        if done { asking = ascent } else { pending = ascent }
+    }
+
+    /// Cuántas veces está apuntada.
+    func times(_ ref: JournalLineRef) -> Int {
+        JournalEntries.shared.ofLine(journal: journal, schoolId: ref.schoolId, lineId: ref.lineId, viaName: ref.viaName, project: false).count
     }
 
     func toggleProject(_ ref: JournalLineRef, isProject: Bool) {
@@ -77,6 +83,8 @@ final class AscentFlow: ObservableObject {
             journal.removeAll { $0.lineId == ref.lineId && $0.status != "PROJECT" }
             onChanged()
             await loadJournal()
+            // Sin conexión se queda, y se puede borrar desde el feed.
+            _ = try? await container.removeAscentPosts.invoke(lineId: ref.lineId)
         }
     }
 
@@ -133,21 +141,51 @@ func ascentSummary(_ entry: JournalSession?) -> String {
     return [when, how].compactMap { $0 }.joined(separator: " · ")
 }
 
-/// Abre la página «Hecho» y la pregunta de quitar.
+/// Abre la página «Hecho» y la hoja de una que ya lo está.
 struct AscentHost: ViewModifier {
     @ObservedObject var flow: AscentFlow
     func body(content: Content) -> some View {
         content
             .sheet(item: $flow.pending) { a in AscentPage(ascent: a, flow: flow).risen() }
             .background {
-                Color.clear.sheet(item: $flow.unmarking) { u in UnmarkSheet { flow.unmark(u.ref) } }
+                Color.clear.sheet(item: $flow.asking) { a in DoneSheet(ascent: a, flow: flow) }
             }
     }
 }
 
+/// Tocar el ✓ de una hecha: corregirla, apuntar que se ha repetido o quitarla.
+struct DoneSheet: View {
+    let ascent: PendingAscent
+    let flow: AscentFlow
+    @State private var removing = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let times = flow.times(ascent.ref)
+        if removing {
+            UnmarkSheet(times: times) { flow.unmark(ascent.ref) }
+        } else {
+            FloatingSheet(title: ascent.lineName ?? ascent.ref.viaName,
+                          subtitle: [ascentSummary(ascent.entry), times > 1 ? L("esc_times", times) : nil].compactMap { $0 }.joined(separator: " · ")) {
+                SheetAction(icon: "trash", label: L("fl_ascent_remove"), tint: Cumbre.bad) { removing = true }
+                if ascent.entry != nil { SheetAction(icon: "pencil", label: L("esc_done_edit")) { open(ascent) } }
+                SheetAction(icon: "plus", label: L("esc_done_again")) { open(ascent.again) }
+            }
+        }
+    }
+
+    /// Una hoja no se abre mientras se cierra la otra.
+    private func open(_ next: PendingAscent) {
+        dismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { flow.pending = next }
+    }
+}
+
+/// Quitar borra del diario todas las veces que está apuntada: se pregunta.
 struct UnmarkSheet: View {
+    let times: Int
     let onConfirm: () -> Void
     var body: some View {
-        ConfirmSheet(title: L("sguide_unmark_title"), text: L("pf_unmark_note"), confirm: L("sguide_unmark"), onConfirm: onConfirm)
+        ConfirmSheet(title: L("sguide_unmark_title"), text: times > 1 ? L("esc_unmark_many", times) : L("esc_unmark_one"), confirm: L("sguide_unmark"), onConfirm: onConfirm)
     }
 }

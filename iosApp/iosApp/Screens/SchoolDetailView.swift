@@ -147,7 +147,8 @@ struct SchoolDetailView: View {
     private func top(_ safeTop: CGFloat) -> some View {
         VStack(spacing: Floating.gap) {
             VStack(spacing: Floating.gap) {
-                SchoolDetailHeader(school: school, vm: vm, finder: finder, onBack: { dismiss() }, onSheet: { sheet = $0 })
+                SchoolDetailHeader(school: school, vm: vm, presence: presence, finder: finder, hasApproaches: !approaches.approaches.isEmpty,
+                                   onBack: { dismiss() }, onChat: { showsChat = true }, onHelp: help, onSheet: { sheet = $0 })
                 FloatingSegmented(segments: SchoolTab.allCases.map { FloatingSegment($0, $0.label) }, selected: tab, onSelect: select)
                     .guideTarget("detail.tabs")
                 SchoolStaleBanner(vm: vm) { Task { await vm.load(school: school) } }
@@ -158,12 +159,21 @@ struct SchoolDetailView: View {
                     SchoolMapChips(filter: guide.stoneFilter, withBeta: guide.withBeta, grades: grades,
                                    people: presence.people.count, wind: vm.forecast?.current, windOn: $windOn,
                                    aspects: !data.orientations.isEmpty, aspect: data.aspect, onSheet: { sheet = $0 })
-                    SchoolPlacesRows(blocks: data.blocks, user: user, lit: map.litPlace) { map.tap($0, blocks: data.blocks) }
+                    SchoolPlacesRows(blocks: data.blocks, user: user, lit: map.litPlace) { place in
+                        // La tarjeta abierta del todo taparía el sitio al que se va.
+                        if stage == .full { stage = .hours }
+                        map.goTo(place, blocks: data.blocks)
+                    }
                 }
             }
         }
         .padding(.top, safeTop + 6)
         .readHeight { topHeight = $0 }
+    }
+
+    /// La primera vez cuenta la pantalla y sigue con la pestaña; luego, solo la pestaña.
+    private func help() {
+        if !GuideStore.shared.startScreenAndTab(screen: "detail", tab: tab.guideKey) { sheet = .help }
     }
 
     private func select(_ next: SchoolTab) {
@@ -233,6 +243,7 @@ struct SchoolDetailView: View {
                 else if let b = data.blocks.first(where: { $0.id == blockId }) { sheet = .stone(b, line: nil) }
             },
             onShowOnMap: showOnMap,
+            onDirections: { id in if let b = data.blocks.first(where: { $0.id == id }) { openDirections(lat: b.lat, lon: b.lon) } },
             onGrade: { sheet = .grade },
             onTick: tick,
             onProject: { h in ascents.toggleProject(lineRef(h), isProject: guide.projectIds.contains(h.lineId ?? "")) }
@@ -249,8 +260,11 @@ struct SchoolDetailView: View {
 
     /// La línea tal como la necesita el diario.
     private func lineRef(_ h: LineSearchHit) -> JournalLineRef {
-        JournalLineRef(schoolId: h.schoolId, schoolName: h.schoolName, sectorName: h.sectorName, discipline: h.discipline ?? "BOULDER",
-                       blockId: h.blockId, lineId: h.lineId ?? "", viaName: h.lineName ?? h.blockName, grade: h.grade)
+        // Sin nombre, «Vía N»: la misma con la que sale en su ficha y en el diario.
+        let stone = data.blocks.first { $0.id == h.blockId }
+        let title = stone?.lines.first { $0.id == h.lineId }.flatMap { stone?.lineTitle($0) }
+        return JournalLineRef(schoolId: h.schoolId, schoolName: h.schoolName, sectorName: h.sectorName, discipline: h.discipline ?? "BOULDER",
+                       blockId: h.blockId, lineId: h.lineId ?? "", viaName: title ?? h.lineName ?? h.blockName, grade: h.grade)
     }
 
     @ViewBuilder private func page(_ t: SchoolTab) -> some View {
@@ -306,6 +320,14 @@ struct SchoolDetailView: View {
         after { open(found.stone, line: found.line) }
     }
 
+    /// Han llegado las piedras y la que se buscaba no está: se dice, en vez de dejar esperando a quien venía a verla.
+    func giveUpPending() {
+        openPending()
+        guard pendingVia != nil else { return }
+        pendingVia = nil
+        ErrorPresenter.shared.show(L("esc_stone_gone"))
+    }
+
     func refresh() async {
         async let detail: Void = vm.load(school: school)
         async let people: Void = presence.load(quiet: true)
@@ -348,7 +370,7 @@ private struct SchoolDetailLoading: ViewModifier {
             started = true
             let s = screen, id = screen.school.id
             Task { await s.vm.load(school: s.school) }
-            Task { await s.reloadStones() }
+            Task { await s.reloadStones(); s.giveUpPending() }
             Task { await s.data.loadAdminFlag() }
             Task { await s.data.loadOrientations(schoolId: id) }
             Task { await s.presence.load(quiet: true) }
@@ -373,7 +395,10 @@ struct SchoolDetailLoaderView: View {
     var openVia: String?
     @State private var school: School?
     @State private var error: String?
+    @State private var attempt = 0
     @Environment(\.dismiss) private var dismiss
+    /// Lo que se espera al servidor antes de tirar de lo guardado o decir que no llega.
+    private static let limit: UInt64 = 12_000_000_000
 
     var body: some View {
         if let school {
@@ -385,7 +410,7 @@ struct SchoolDetailLoaderView: View {
                     Spacer(minLength: 0)
                 }
                 if let error {
-                    MessageCard(title: error, action: L("common_retry")) { Task { await load() } }
+                    MessageCard(title: error, action: L("common_retry")) { load() }
                     Spacer(minLength: 0)
                 } else {
                     SkeletonSchoolDetail()
@@ -394,17 +419,36 @@ struct SchoolDetailLoaderView: View {
             .padding(.horizontal, Floating.side)
             .background(Cumbre.bg.ignoresSafeArea())
             .navigationBarHidden(true)
-            .task { await load() }
+            // Una sola vez y sin atarla a la vista: con `.task`, apilar otra pantalla encima la cortaba a medias.
+            .onAppear { if attempt == 0 { load() } }
         }
     }
 
-    private func load() async {
+    private func load() {
+        attempt += 1
+        let mine = attempt
         error = nil
-        do {
-            school = try await AppDependencies.shared.container.getSchoolById.invoke(id: schoolId)
-            if school == nil { error = L("error_gone") }
-        } catch {
-            self.error = ErrorPresenter.friendly(error, fallback: L("error_unknown"))
+        Task {
+            do {
+                let found = try await AppDependencies.shared.container.getSchoolById.invoke(id: schoolId)
+                if let found { arrive(found) } else if mine == attempt, school == nil { error = L("error_gone") }
+            } catch {
+                await fallBack(mine, ErrorPresenter.friendly(error, fallback: L("error_unknown")))
+            }
         }
+        Task {
+            try? await Task.sleep(nanoseconds: Self.limit)
+            await fallBack(mine, L("error_slow"))
+        }
+    }
+
+    private func arrive(_ found: School) { if school == nil { school = found } }
+
+    /// El servidor falla o no contesta: la escuela tal como está en el móvil y, si no está, el aviso con su «Reintentar».
+    private func fallBack(_ mine: Int, _ message: String) async {
+        guard mine == attempt, school == nil, error == nil else { return }
+        let known = (try? await AppDependencies.shared.container.cachedSchools?.load()) ?? []
+        if let found = known.first(where: { $0.id == schoolId }) { arrive(found) }
+        else if mine == attempt, school == nil { error = message }
     }
 }

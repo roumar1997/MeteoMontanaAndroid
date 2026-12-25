@@ -1455,12 +1455,14 @@
 "pp_failed_rejected" = "El servidor no la ha aceptado.";
 "pp_failed_unreadable" = "No se puede leer lo que se guardó.";
 "pp_half" = "A medias";
-"pp_line_changed" = "«%1$@»: %2$@";
 "pp_line_name" = "Ponle nombre";
 "pp_more" = "Sector, orientación y forma";
 "pp_more_edit" = "Qué es y su forma";
+"pp_moved" = "Se mueve %1$@ m";
+"pp_new_name" = "Nuevo nombre: %1$@";
 "pp_no_school" = "No encuentro su escuela. Ábrela desde el mapa y toca «Proponer».";
 "pp_not_saved" = "No se ha podido guardar. Mira si queda sitio en el móvil.";
+"pp_not_saved_photo" = "No se han podido guardar las fotos. Mira si queda sitio en el móvil o si la foto sigue en la galería.";
 "pp_open_failed" = "No se ha podido abrir. Vuelve a probar.";
 "pp_photos_one" = "%1$@ foto";
 "pp_photos_other" = "%1$@ fotos";
@@ -1469,7 +1471,6 @@
 "pp_rejected" = "El servidor no la ha aceptado. Repásala y vuelve a probar: no se ha perdido nada.";
 "pp_saved" = "Guardada en Mis propuestas";
 "pp_saved_at" = "Guardada %1$@";
-"pp_saved_partly" = "Guardada en Mis propuestas, pero falta una foto que ya no se puede leer.";
 "pp_sent" = "Enviadas";
 "pp_waiting" = "Esperando conexión";
 "pp_waiting_note" = "Se enviará sola en cuanto haya conexión.";
@@ -1906,6 +1907,12 @@
 "tab_profile" = "Perfil";
 "tab_radar" = "Radar";
 "tab_schools" = "Escuelas";
+"tc_compare_favs" = "Comparar tus favoritas";
+"tc_fix" = "Corregir";
+"tc_in_list" = "Ver en la lista";
+"tc_open_gym" = "Ver rocódromo";
+"tc_open_meetup" = "Ver quedada";
+"tc_open_school" = "Ver escuela";
 "tier_common" = "Común";
 "tier_epic" = "Épico";
 "tier_legendary" = "Legendario";

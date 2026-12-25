@@ -15,6 +15,11 @@ struct SchoolWeatherTab: View {
                 HourStrip(forecast: forecast, compact: true).padding(.vertical, 8)
             }
             .floatingCard().guideTarget("detail_weather.heat")
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("esc_now")).font(Cumbre.serif(18, .bold)).foregroundStyle(Cumbre.ink).padding(.leading, 10).padding(.top, 12)
+                NowGrid(now: forecast.current, fill: .clear)
+            }
+            .padding(.horizontal, 4).floatingCard()
             WhyThisIndex(current: forecast.current, titleSize: 18, serif: true).padding(.horizontal, 14).floatingCard()
                 .guideTarget("detail_weather.now")
             MountainBulletinSection(lat: school.lat, lon: school.lon, country: school.country)

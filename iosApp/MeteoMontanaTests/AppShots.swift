@@ -66,7 +66,7 @@ private struct GuideSample: View {
     var body: some View {
         ScrollView {
             GuidePage(school: school, model: model, hours: { _ in nil },
-                      actions: GuideActions(onOpen: { _, _ in }, onShowOnMap: { _ in }, onGrade: {}, onTick: { _ in }, onProject: { _ in }))
+                      actions: GuideActions(onOpen: { _, _ in }, onShowOnMap: { _ in }, onDirections: { _ in }, onGrade: {}, onTick: { _ in }, onProject: { _ in }))
         }
         .background(Cumbre.paper)
     }

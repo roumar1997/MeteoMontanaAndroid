@@ -126,14 +126,7 @@ extension SchoolDetailView {
 
     @ViewBuilder func sheetContent(_ which: SchoolSheet) -> some View {
         switch which {
-        case .menu:
-            SchoolMenuSheet(school: school, vm: vm, presence: presence, approaches: approaches.approaches.count,
-                            onChat: { after { showsChat = true } },
-                            onSheet: { next in if let next { swap(next) } else { sheet = nil } },
-                            onHelp: {
-                                sheet = nil
-                                after { if !GuideStore.shared.startScreenAndTab(screen: "detail", tab: tab.guideKey) { sheet = .help } }
-                            })
+        case .offline: OfflineSheet(school: school, vm: vm)
         case .grade: SchoolGradeSheet(blocks: data.blocks, model: guide) { b, line in swap(.stone(b, line: line)) }
         case .layers: SchoolLayersSheet(state: map)
         case .aspect:
@@ -164,7 +157,7 @@ extension SchoolDetailView {
         case .propose: ProposeChooseSheet(hasDraft: draft != nil) { propose($0) }
         case .day(let day): if let f = vm.forecast { DayDetailView(forecast: f, place: school.name, day: day) }
         case .offlinePhotos(let offer):
-            OfflinePhotosSheet(offer: offer) { sheet = nil; Task { await vm.descargarFotosOffline(offer) } }
+            OfflinePhotosSheet(offer: offer) { sheet = nil; Task { await vm.descargarFotosOffline(offer, schoolId: school.id) } }
         case .place, .stone, .editLines, .assignSector, .manage, .delete: stoneContent(which)
         case .placeDetails, .stonePhoto, .stonePhotos, .stoneForm, .same, .fix, .fixSchool, .placeName, .schoolName, .schoolStyle, .sent: proposalContent(which)
         }
@@ -177,7 +170,9 @@ extension SchoolDetailView {
         case .place(let b):
             SchoolPlaceSheet(place: fresh(b), blocks: data.blocks, user: user, hours: sectorHours.sectors?.first { $0.sectorId == b.id },
                              approach: approaches.approach(to: b.id), state: map, onFollow: { a in follow(a) },
-                             admin: data.isAdmin ? PlaceAdmin(onMove: { startMoving(b) }, onEdit: { swap(.manage(b)) }, onDelete: { swap(.delete(b)) }) : nil)
+                             edits: PlaceEdits(direct: data.isAdmin, onName: { swap(data.isAdmin ? .manage(b) : .placeName(b)) },
+                                               onMove: { if data.isAdmin { startMoving(b) } else { sheet = nil; tab = .map; placing.move(b) } },
+                                               onDelete: data.isAdmin ? { swap(.delete(b)) } : nil))
         case .stone(let b, let line):
             StonePage(block: fresh(b), school: school.name, rock: school.rockType, sector: sectors.first { $0.id == fresh(b).sectorBlockId }?.name, openLine: line,
                       matching: guide.stoneFilter.picksLines ? Set(b.lines.filter { guide.stoneFilter.matches(block: b, line: $0) }.map(\.id)) : nil,

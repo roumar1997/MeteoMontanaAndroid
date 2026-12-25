@@ -168,8 +168,9 @@ struct StageArrow: View {
     }
 }
 
-private struct NowGrid: View {
+struct NowGrid: View {
     let now: Current
+    var fill: Color = Cumbre.paper
 
     var body: some View {
         let cells: [(String, String)] = [
@@ -192,7 +193,7 @@ private struct NowGrid: View {
                 }
             }
         }
-        .padding(.vertical, 6).background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(.vertical, 6).background(fill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private func mm(_ value: Double) -> String { "\(ForecastHours.decimal(value)) mm" }

@@ -3,12 +3,12 @@ import SwiftUI
 // Hojas del rediseño: la que mide lo que lleva dentro, sus filas, la de confirmar y la de filtros. Gemelo de
 // `FloatingSheet.kt`, `ConfirmSheet.kt`, `SheetField.kt` y `FloatingFilterSheet.kt`.
 
-private struct SheetHeightKey: PreferenceKey {
+struct SheetHeightKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value += nextValue() }
 }
 
-private extension View {
+extension View {
     /// Suma su alto al de la hoja.
     func countsForSheet() -> some View {
         background(GeometryReader { Color.clear.preference(key: SheetHeightKey.self, value: $0.size.height) })

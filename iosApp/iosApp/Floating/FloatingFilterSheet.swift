@@ -12,6 +12,7 @@ struct FloatingFilterSheet<Content: View>: View {
     var focus: String?
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,11 +26,11 @@ struct FloatingFilterSheet<Content: View>: View {
                     .buttonStyle(.plain)
                 }
             }
-            .frame(minHeight: 38).padding(.leading, 16).padding(.trailing, 8).padding(.top, 14).padding(.bottom, 4)
+            .frame(minHeight: 38).padding(.leading, 16).padding(.trailing, 8).padding(.top, 14).padding(.bottom, 4).countsForSheet()
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) { content() }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 8).countsForSheet()
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .task {
@@ -38,10 +39,10 @@ struct FloatingFilterSheet<Content: View>: View {
                     withAnimation { proxy.scrollTo(focus, anchor: .top) }
                 }
             }
-            WideButton(resultLabel) { dismiss() }.padding(.horizontal, 16).padding(.vertical, 12)
+            WideButton(resultLabel) { dismiss() }.padding(.horizontal, 16).padding(.vertical, 12).countsForSheet()
         }
-        .presentationDetents([.fraction(0.72), .large])
-        .presentationCornerRadius(24).presentationBackground(Cumbre.bg).presentationDragIndicator(.hidden)
+        // Tan alta como lo que lleva dentro; si no cabe en la pantalla, se desplaza.
+        .fittedSheet($height)
     }
 }
 

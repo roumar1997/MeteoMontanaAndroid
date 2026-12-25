@@ -5,6 +5,7 @@ import SwiftUI
 /// Los comentarios de una línea, los más votados primero, y el campo para escribir siempre a la vista. Gemela de `LineCommentsSheet.kt`.
 struct LineCommentsSheet: View {
     let line: BlockLine
+    let title: String
     let blockId: String
     let comments: [LineComment]
     @ObservedObject var store: LineCommentsStore
@@ -14,7 +15,7 @@ struct LineCommentsSheet: View {
     @State private var reporting: LineComment?
 
     var body: some View {
-        FloatingSheet(title: line.name.isEmpty ? L("fl_unnamed") : line.name) {
+        FloatingSheet(title: title) {
             if comments.isEmpty { SheetNote(L("fl_no_comments")).padding(.vertical, 12) }
             ForEach(comments, id: \.id) { c in row(c) }
         } footer: {

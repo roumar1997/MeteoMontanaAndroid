@@ -7,12 +7,13 @@ struct GuideActions {
     /// Línea (si se sabe) y piedra.
     let onOpen: (String?, String) -> Void
     let onShowOnMap: (String) -> Void
+    let onDirections: (String) -> Void
     let onGrade: () -> Void
     let onTick: (LineSearchHit) -> Void
     let onProject: (LineSearchHit) -> Void
 }
 
-/// ✓ relleno = hecha · ◐ = proyecto · hueco = sin hacer. Tocar una abre la página «Hecho», para apuntarla o corregirla.
+/// ✓ relleno = hecha · ◐ = proyecto · hueco = sin hacer. Tocar la apunta o, si ya está hecha, pregunta qué hacer con ella.
 /// Mantener pulsado = marcarla o quitarla como proyecto.
 struct TickButton: View {
     let hit: LineSearchHit

@@ -120,8 +120,8 @@ struct SchoolPhotoButton: View {
             Button { takePhoto() } label: { Label(L("Hacer una foto"), systemImage: "camera") }
             Button { pickPhoto() } label: { Label(L("Elegir de la galería"), systemImage: "photo.on.rectangle") }
         } label: {
-            Image(systemName: "camera").font(.system(size: 18)).foregroundStyle(Cumbre.ink)
-                .frame(width: 40, height: 44).contentShape(Rectangle())
+            Image(systemName: "camera").font(.system(size: 19)).foregroundStyle(Cumbre.ink2)
+                .frame(minWidth: 40, maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(L("¿Qué piedra es esta?"))
         .guideTarget("detail.photo")

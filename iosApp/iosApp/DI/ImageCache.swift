@@ -59,13 +59,16 @@ enum ImageCache {
             return fromDisk
         }
         // Sin copia en disco, o copia dañada (escritura a medias): se baja de nuevo y se sustituye.
-        guard let u = URL(string: url), let (fresh, _) = try? await URLSession.shared.data(from: u) else { return nil }
+        guard let u = URL(string: url), let (fresh, _) = try? await URLSession.shared.data(for: request(u)) else { return nil }
         let img = await Task.detached(priority: .userInitiated) { decode(fresh, maxPixel: maxPixel) }.value
         guard let img else { return nil }
         try? fresh.write(to: local, options: .atomic)
         memory.setObject(img, forKey: mk, cost: cost(img))
         return img
     }
+
+    /// Si el servidor calla más de esto, se da por perdida: quien la pide enseña el fallo y deja reintentar.
+    private static func request(_ url: URL) -> URLRequest { URLRequest(url: url, timeoutInterval: 20) }
 
     /// La copia en disco ya decodificada, o nil si no existe o no se puede leer como imagen.
     private static func diskImage(_ local: URL, maxPixel: Int?) -> UIImage? {
@@ -79,13 +82,18 @@ enum ImageCache {
         memory.removeObject(forKey: memoryKey(url, nil))
     }
 
+    /// Cuántas de estas fotos no están en el móvil.
+    static func missing(_ urls: [String]) async -> Int {
+        await Task.detached { urls.filter { !$0.isEmpty && !FileManager.default.fileExists(atPath: fileURL($0).path) }.count }.value
+    }
+
     /// Pre-descarga (al guardar offline) para que luego se vean sin red. Varias a la vez, con límite.
     /// Devuelve cuántas no se han podido bajar.
     @discardableResult
-    static func prefetch(_ urls: [String], parallel: Int = 4) async -> Int {
+    static func prefetch(_ urls: [String], parallel: Int = 4, onProgress: (@MainActor (Double) -> Void)? = nil) async -> Int {
         let pending = urls.filter { !$0.isEmpty && !FileManager.default.fileExists(atPath: fileURL($0).path) }
         return await withTaskGroup(of: Bool.self) { group in
-            var missing = 0
+            var missing = 0, tried = 0
             var it = pending.makeIterator()
             for _ in 0..<max(1, parallel) {
                 guard let u = it.next() else { break }
@@ -93,6 +101,8 @@ enum ImageCache {
             }
             while let saved = await group.next() {
                 if !saved { missing += 1 }
+                tried += 1
+                await onProgress?(Double(tried) / Double(pending.count))
                 if let u = it.next() { group.addTask { await download(u) } }
             }
             return missing
@@ -102,7 +112,7 @@ enum ImageCache {
     /// Solo baja el fichero al disco (sin decodificar): lo justo para tenerlo offline.
     private static func download(_ url: String) async -> Bool {
         let local = fileURL(url)
-        guard let u = URL(string: url), let (data, _) = try? await URLSession.shared.data(from: u),
+        guard let u = URL(string: url), let (data, _) = try? await URLSession.shared.data(for: request(u)),
               UIImage(data: data) != nil else { return false }
         return (try? data.write(to: local, options: .atomic)) != nil
     }

@@ -18,24 +18,27 @@ struct GuideStoneCard: View {
     var body: some View {
         let faces = stone.faces
         let lines = faces.flatMap(\.lines)
+        let positions = faces.flatMap { Array($0.lines.indices) }
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
                 Text(stoneName(stone.blockName)).font(Cumbre.serif(16, .bold)).foregroundStyle(Cumbre.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let restrictions { RestrictionMarkButton(items: restrictions.forBlockId(stone.blockId)) }
+                FloatingHeaderIcon(icon: "map", label: L("fl_see_on_map")) { actions.onShowOnMap(stone.blockId) }.frame(width: 40)
+                FloatingHeaderIcon(icon: "arrow.triangle.turn.up.right.diamond", label: L("fl_menu_directions")) { actions.onDirections(stone.blockId) }.frame(width: 40)
                 HStack(spacing: 3) {
                     Text(L("fl_open")).font(.system(size: 13, weight: .semibold))
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                 }
                 .foregroundStyle(Cumbre.terra)
             }
-            .padding(.vertical, 6).contentShape(Rectangle())
+            .contentShape(Rectangle())
             .onTapGesture { actions.onOpen(lines.first?.lineId, stone.blockId) }
             .accessibilityAddTraits(.isButton)
             photos(shots(faces))
             ForEach(Array(lines.enumerated()), id: \.offset) { i, h in
                 if i > 0 { Divider().overlay(Cumbre.rule) }
-                row(h, number: i + 1)
+                row(h, title: h.lineName?.nilIfBlank ?? L("esc_line_n", positions[i] + 1), number: i + 1)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10).floatingCard()
@@ -64,11 +67,11 @@ struct GuideStoneCard: View {
         }
     }
 
-    private func row(_ h: LineSearchHit, number: Int) -> some View {
+    private func row(_ h: LineSearchHit, title: String, number: Int) -> some View {
         HStack(spacing: 9) {
             LineNumber(number: number, grade: h.grade)
             VStack(alignment: .leading, spacing: 2) {
-                Text(h.lineName ?? stoneName(h.blockName)).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(2)
+                Text(title).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(2)
                 let facts = [startTypeLabel(h.startType), stars(h)].compactMap { $0 }.joined(separator: " · ")
                 if !facts.isEmpty { MutedText(facts) }
                 CommunityBadgesRow(hit: h)
