@@ -120,7 +120,7 @@
     <string name="fl_guide_all_stones">Todas las piedras</string>
     <string name="fl_done_of">%1$d de %2$d hechas</string>
     <string name="fl_done_none">Aún ninguna hecha</string>
-    <string name="fl_done_n">%1$d hechas</string>
+    <plurals name="fl_done_n"><item quantity="one">%1$d hecha</item><item quantity="other">%1$d hechas</item></plurals>
     <string name="fl_open">Abrir</string>
     <string name="fl_more_filters">Más filtros</string>
     <string name="fl_not_done">Solo lo que me falta</string>
@@ -255,7 +255,7 @@
     <string name="fl_meetups_next">La próxima: %1$s, %2$s</string>
     <string name="fl_meetups_create">Crear</string>
     <string name="fl_meetups_rope">Cordada</string>
-    <string name="fl_meetups_more_days">+%1$d días</string>
+    <plurals name="fl_meetups_more_days"><item quantity="one">+%1$d día</item><item quantity="other">+%1$d días</item></plurals>
     <string name="fl_meetups_who">Quién puede ir</string>
     <string name="fl_meetups_kind">Modalidad</string>
     <string name="fl_meetups_days">Días</string>

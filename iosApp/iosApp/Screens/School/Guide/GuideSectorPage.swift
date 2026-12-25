@@ -57,7 +57,7 @@ struct GuideSectorPage: View {
         let done = Int(sector.doneCount(doneIds: model.doneIds))
         return HStack(spacing: 10) {
             MutedText(sectorSummary(sector, hours), lines: 3).frame(maxWidth: .infinity, alignment: .leading)
-            if done > 0 { Text(L("fl_done_n", done)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ok) }
+            if done > 0 { Text(LP("fl_done_n", done)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ok) }
             FloatingHeaderIcon(icon: "map", label: L("fl_see_on_map"), action: showOnMap).frame(width: 44)
         }
         .padding(.leading, 4)

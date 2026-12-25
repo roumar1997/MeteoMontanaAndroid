@@ -24,7 +24,7 @@
     <string name="feed_time_now">now</string>
     <string name="feed_time_min">%d min ago</string>
     <string name="feed_time_hours">%d h ago</string>
-    <string name="feed_time_days">%d days ago</string>
+    <plurals name="feed_time_days"><item quantity="one">%d day ago</item><item quantity="other">%d days ago</item></plurals>
     <string name="feed_post_title">Post</string>
     <string name="feed_post_gone">This post no longer exists</string>
     <string name="feed_report_post">Report post</string>
@@ -497,7 +497,6 @@
     <string name="sguide_making_pdf">Preparing the PDF…</string>
     <string name="sguide_download_pdf">Download guide as PDF</string>
     <string name="sguide_pdf_failed">Could not create the PDF</string>
-    <string name="sguide_blocks">%1$d boulders</string>
     <string name="sguide_all_lines">ALL CLIMBS · TAP ONE TO JUMP TO ITS ROCK</string>
     <string name="sguide_stone">BOULDER %1$s</string>
     <string name="sguide_face_of">Side %1$d of %2$d</string>

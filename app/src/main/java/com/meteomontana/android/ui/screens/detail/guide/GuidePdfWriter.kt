@@ -222,7 +222,7 @@ internal class GuidePdfWriter(
         y += 14
         // Cifras del sector, a la derecha del título.
         val chips = listOf(
-            AppText.get(R.string.sguide_blocks, s.blocks.size),
+            AppText.plural(R.plurals.fl_stones, s.blocks.size, s.blocks.size),
             s.linesLabel(AppText.lang())
         )
         var cx = W - MARGIN

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -123,7 +124,7 @@ private fun MeetupPlaceRow(meetup: Meetup, distanceKm: Double?, score: (String) 
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             meetup.days.take(DAYS_ON_CARD).forEach { MeetupDay(it, score(it)) }
             val more = meetup.days.size - DAYS_ON_CARD
-            if (more > 0) Small(stringResource(R.string.fl_meetups_more_days, more))
+            if (more > 0) Small(pluralStringResource(R.plurals.fl_meetups_more_days, more, more))
         }
     }
 }

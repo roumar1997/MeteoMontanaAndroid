@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -95,7 +96,7 @@ private fun RowScope.ProjectsCard(m: ProfilePageModel, onClick: () -> Unit) {
     val cover = m.journal.projectCover()
     PhotoCard(cover, m, stringResource(R.string.pf_projects), onClick) {
         val count = m.stats?.projectCount ?: projects.size
-        CardTitle(if (count == 0) stringResource(R.string.pf_projects_none) else stringResource(R.string.pf_projects_open, count))
+        CardTitle(if (count == 0) stringResource(R.string.pf_projects_none) else pluralStringResource(R.plurals.pf_projects_open, count, count))
         BestToday(m)
     }
 }

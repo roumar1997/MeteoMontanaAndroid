@@ -28,7 +28,7 @@
     <string name="pf_gym">Gym</string>
     <string name="pf_schools">Schools</string>
     <string name="pf_projects">Projects</string>
-    <string name="pf_projects_open">%1$d open</string>
+    <plurals name="pf_projects_open"><item quantity="one">%1$d open</item><item quantity="other">%1$d open</item></plurals>
     <string name="pf_projects_none">None open</string>
     <string name="pf_school_today">%1$s today: %2$d</string>
     <string name="pf_latest">Latest</string>

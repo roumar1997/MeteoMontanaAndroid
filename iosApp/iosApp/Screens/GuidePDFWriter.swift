@@ -179,7 +179,7 @@ final class GuidePDFWriter {
         P.text(eyebrow, P.mono(9), P.terra, x: P.margin, y: y, width: 120)
         y += 14
         // Cifras del sector, a la derecha del título.
-        let chips = [L("%@ piedras", s.blocks.count), s.linesLabel(lang: LanguageManager.shared.effectiveCode)]
+        let chips = [LP("fl_stones", s.blocks.count), s.linesLabel(lang: LanguageManager.shared.effectiveCode)]
         var cx = P.page.width - P.margin
         for c in chips.reversed() {
             let size = P.pillSize(c, .systemFont(ofSize: 9.5, weight: .semibold), padH: 10, padV: 6)

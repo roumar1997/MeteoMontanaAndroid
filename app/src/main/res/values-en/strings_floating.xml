@@ -119,7 +119,7 @@
     <string name="fl_guide_all_stones">All boulders</string>
     <string name="fl_done_of">%1$d of %2$d done</string>
     <string name="fl_done_none">None done yet</string>
-    <string name="fl_done_n">%1$d done</string>
+    <plurals name="fl_done_n"><item quantity="one">%1$d done</item><item quantity="other">%1$d done</item></plurals>
     <string name="fl_open">Open</string>
     <string name="fl_more_filters">More filters</string>
     <string name="fl_not_done">Only what I haven\'t done</string>
@@ -254,7 +254,7 @@
     <string name="fl_meetups_next">Next: %1$s, %2$s</string>
     <string name="fl_meetups_create">Create</string>
     <string name="fl_meetups_rope">Rope team</string>
-    <string name="fl_meetups_more_days">+%1$d days</string>
+    <plurals name="fl_meetups_more_days"><item quantity="one">+%1$d day</item><item quantity="other">+%1$d days</item></plurals>
     <string name="fl_meetups_who">Who can go</string>
     <string name="fl_meetups_kind">Discipline</string>
     <string name="fl_meetups_days">Days</string>

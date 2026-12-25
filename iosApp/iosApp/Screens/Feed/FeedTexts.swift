@@ -19,7 +19,7 @@ func feedRelativeTime(_ createdAt: String) -> String {
     if minutes < 1 { return L("feed_time_now") }
     if minutes < 60 { return L("feed_time_min", minutes) }
     if minutes < 60 * 24 { return L("feed_time_hours", minutes / 60) }
-    return L("feed_time_days", minutes / (60 * 24))
+    return LP("feed_time_days", minutes / (60 * 24))
 }
 
 extension FeedPost {

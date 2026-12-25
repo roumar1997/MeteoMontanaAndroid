@@ -488,7 +488,8 @@
 "feed_tab_mine" = "Mine";
 "feed_tab_ranking" = "Ranking";
 "feed_take_photo" = "Take photo";
-"feed_time_days" = "%@ days ago";
+"feed_time_days_one" = "%@ day ago";
+"feed_time_days_other" = "%@ days ago";
 "feed_time_hours" = "%@ h ago";
 "feed_time_min" = "%@ min ago";
 "feed_time_now" = "now";
@@ -539,7 +540,8 @@
 "fl_distance" = "Distance";
 "fl_done" = "Sent";
 "fl_done_flash" = "flash";
-"fl_done_n" = "%1$@ done";
+"fl_done_n_one" = "%1$@ done";
+"fl_done_n_other" = "%1$@ done";
 "fl_done_none" = "None done yet";
 "fl_done_of" = "%1$@ of %2$@ done";
 "fl_done_on" = "Sent on %@";
@@ -633,7 +635,8 @@
 "fl_meetups_create" = "Create";
 "fl_meetups_days" = "Days";
 "fl_meetups_kind" = "Discipline";
-"fl_meetups_more_days" = "+%1$@ days";
+"fl_meetups_more_days_one" = "+%1$@ day";
+"fl_meetups_more_days_other" = "+%1$@ days";
 "fl_meetups_next" = "Next: %1$@, %2$@";
 "fl_meetups_none" = "No meetups";
 "fl_meetups_one" = "%1$@ meetup";
@@ -1356,7 +1359,8 @@
 "pf_projects_fallen_one" = "%1$@ project sent";
 "pf_projects_fallen_other" = "%1$@ projects sent";
 "pf_projects_none" = "None open";
-"pf_projects_open" = "%1$@ open";
+"pf_projects_open_one" = "%1$@ open";
+"pf_projects_open_other" = "%1$@ open";
 "pf_quarter" = "Q%1$@ '%2$@";
 "pf_quarters" = "Best per quarter";
 "pf_rather_not" = "I’d rather not say";
@@ -1783,7 +1787,6 @@
 "settings_home_gym_clear" = "Remove my gym";
 "settings_language" = "Language";
 "sguide_all_lines" = "ALL CLIMBS · TAP ONE TO JUMP TO ITS ROCK";
-"sguide_blocks" = "%1$@ boulders";
 "sguide_clear" = "Clear";
 "sguide_done" = "Done";
 "sguide_download_pdf" = "Download guide as PDF";

@@ -488,7 +488,8 @@
 "feed_tab_mine" = "Mías";
 "feed_tab_ranking" = "Ranking";
 "feed_take_photo" = "Hacer foto";
-"feed_time_days" = "hace %@ días";
+"feed_time_days_one" = "hace %@ día";
+"feed_time_days_other" = "hace %@ días";
 "feed_time_hours" = "hace %@ h";
 "feed_time_min" = "hace %@ min";
 "feed_time_now" = "ahora";
@@ -539,7 +540,8 @@
 "fl_distance" = "Distancia";
 "fl_done" = "Hecho";
 "fl_done_flash" = "al flash";
-"fl_done_n" = "%1$@ hechas";
+"fl_done_n_one" = "%1$@ hecha";
+"fl_done_n_other" = "%1$@ hechas";
 "fl_done_none" = "Aún ninguna hecha";
 "fl_done_of" = "%1$@ de %2$@ hechas";
 "fl_done_on" = "Hecho el %@";
@@ -633,7 +635,8 @@
 "fl_meetups_create" = "Crear";
 "fl_meetups_days" = "Días";
 "fl_meetups_kind" = "Modalidad";
-"fl_meetups_more_days" = "+%1$@ días";
+"fl_meetups_more_days_one" = "+%1$@ día";
+"fl_meetups_more_days_other" = "+%1$@ días";
 "fl_meetups_next" = "La próxima: %1$@, %2$@";
 "fl_meetups_none" = "Sin quedadas";
 "fl_meetups_one" = "%1$@ quedada";
@@ -1356,7 +1359,8 @@
 "pf_projects_fallen_one" = "%1$@ proyecto encadenado";
 "pf_projects_fallen_other" = "%1$@ proyectos encadenados";
 "pf_projects_none" = "Ninguno abierto";
-"pf_projects_open" = "%1$@ abiertos";
+"pf_projects_open_one" = "%1$@ abierto";
+"pf_projects_open_other" = "%1$@ abiertos";
 "pf_quarter" = "T%1$@ '%2$@";
 "pf_quarters" = "Máximo por trimestre";
 "pf_rather_not" = "Prefiero no decirlo";
@@ -1783,7 +1787,6 @@
 "settings_home_gym_clear" = "Quitar mi rocódromo";
 "settings_language" = "Idioma";
 "sguide_all_lines" = "TODOS LOS ASCENSOS · TOCA UNO PARA IR A SU PIEDRA";
-"sguide_blocks" = "%1$@ piedras";
 "sguide_clear" = "Quitar";
 "sguide_done" = "Hecha";
 "sguide_download_pdf" = "Descargar guía en PDF";

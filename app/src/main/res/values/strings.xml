@@ -39,7 +39,7 @@
     <string name="feed_time_now">ahora</string>
     <string name="feed_time_min">hace %d min</string>
     <string name="feed_time_hours">hace %d h</string>
-    <string name="feed_time_days">hace %d días</string>
+    <plurals name="feed_time_days"><item quantity="one">hace %d día</item><item quantity="other">hace %d días</item></plurals>
     <string name="feed_post_title">Publicación</string>
     <string name="feed_post_gone">La publicación ya no existe</string>
     <string name="feed_report_post">Denunciar publicación</string>
@@ -556,7 +556,6 @@
     <string name="sguide_making_pdf">Preparando el PDF…</string>
     <string name="sguide_download_pdf">Descargar guía en PDF</string>
     <string name="sguide_pdf_failed">No se ha podido crear el PDF</string>
-    <string name="sguide_blocks">%1$d piedras</string>
     <string name="sguide_all_lines">TODOS LOS ASCENSOS · TOCA UNO PARA IR A SU PIEDRA</string>
     <string name="sguide_stone">PIEDRA %1$s</string>
     <string name="sguide_face_of">Cara %1$d de %2$d</string>

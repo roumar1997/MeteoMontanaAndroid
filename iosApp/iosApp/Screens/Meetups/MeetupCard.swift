@@ -59,7 +59,7 @@ struct MeetupCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 4) {
                 ForEach(meetup.days.prefix(daysOnCard), id: \.self) { MeetupDay(iso: $0, score: score($0)) }
-                if more > 0 { MutedText(L("fl_meetups_more_days", more)) }
+                if more > 0 { MutedText(LP("fl_meetups_more_days", more)) }
             }
             .fixedSize()
         }

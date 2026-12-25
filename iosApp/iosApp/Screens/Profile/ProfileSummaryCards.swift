@@ -50,7 +50,7 @@ struct ProfileSummaryCards: View {
     private var projects: some View {
         let open = m.stats.map { Int($0.projectCount) } ?? m.journal.projects.count
         return PhotoCard(e: m.journal.projectCover(), journal: m.journal, label: L("pf_projects")) { go(.projects(uid: m.uid)) } content: {
-            CardTitle(open == 0 ? L("pf_projects_none") : L("pf_projects_open", open))
+            CardTitle(open == 0 ? L("pf_projects_none") : LP("pf_projects_open", open))
             // En lo mío, la escuela de mis proyectos con mejor nota hoy; en lo de otra persona, solo dónde los tiene.
             if let best = m.journal.bestProjectSchool() {
                 if m.person.own, let score = best.score?.intValue {

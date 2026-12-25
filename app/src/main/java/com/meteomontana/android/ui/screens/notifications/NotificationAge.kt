@@ -2,6 +2,7 @@ package com.meteomontana.android.ui.screens.notifications
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.screens.profile.shortDay
@@ -58,7 +59,7 @@ internal fun notificationDateLabel(createdAt: String): String {
         is NotificationAge.Minutes -> stringResource(R.string.feed_time_min, age.n)
         is NotificationAge.Hours -> stringResource(R.string.feed_time_hours, age.n)
         NotificationAge.Yesterday -> stringResource(com.meteomontana.android.feature.chat.R.string.chat_day_yesterday)
-        is NotificationAge.Days -> stringResource(R.string.feed_time_days, age.n)
+        is NotificationAge.Days -> pluralStringResource(R.plurals.feed_time_days, age.n.toInt(), age.n.toInt())
         is NotificationAge.Date -> shortDay(age.iso)
     }
 }

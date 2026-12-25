@@ -130,7 +130,7 @@ func notificationDateLabel(_ createdAt: String, now: Date = Date()) -> String {
     if minutes < 60 { return L("feed_time_min", minutes) }
     if days <= 0 { return L("feed_time_hours", minutes / 60) }
     if days == 1 { return L("chat_day_yesterday") }
-    if days < 7 { return L("feed_time_days", days) }
+    if days < 7 { return LP("feed_time_days", days) }
     let out = DateFormatter()
     out.locale = LanguageManager.shared.locale
     out.setLocalizedDateFormatFromTemplate("d MMM")
