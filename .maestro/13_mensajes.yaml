@@ -1,22 +1,23 @@
-# Mensajes: abre la bandeja, recorre los filtros Chats/Grupos/Todos y cierra (no se envía nada).
+# Mensajes: abre los chats, recorre los filtros y vuelve (no se envía nada).
 appId: com.meteomontana.android
 ---
 - launchApp:
     clearState: false
-- tapOn: "Escuelas"
 - extendedWaitUntil:
-    visible: "VER MAPA"
+    visible:
+      id: "schools_search"
     timeout: 20000
 - tapOn: "Mensajes"
 - extendedWaitUntil:
-    visible: "Buscar en tus conversaciones"
+    visible: "Chats"
     timeout: 15000
-- tapOn: "Grupos"
+- tapOn: "Sin leer.*"
 - waitForAnimationToEnd
-- tapOn: "Chats"
+- tapOn: "Quedadas y grupos"
 - waitForAnimationToEnd
 - tapOn: "Todos"
-- tapOn: "Cerrar"
+- tapOn: "Volver"
 - extendedWaitUntil:
-    visible: "VER MAPA"
+    visible:
+      id: "schools_search"
     timeout: 10000

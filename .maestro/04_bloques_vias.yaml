@@ -1,26 +1,34 @@
-# Bloques/vías: en Zarzalejo (tiene vías) abre una vía de la guía y ve su topo y detalle.
+# Bloques/vías: en Zarzalejo (tiene vías) abre una vía de la guía y ve su piedra, con sus líneas.
 appId: com.meteomontana.android
 ---
 - runFlow: comun/zarzalejo_guia.yaml
-# Los sectores empiezan cerrados (2026-11-13): se abre Alunecer desde el índice.
+# Los sectores se abren en su propia página.
+- scrollUntilVisible:
+    element:
+      text: "Alunecer"
+    direction: DOWN
+    timeout: 40000
 - tapOn:
     text: "Alunecer"
     index: 0
+- extendedWaitUntil:
+    notVisible: "Sectores"
+    timeout: 15000
 - scrollUntilVisible:
-    element: "Teléfono rojo"
+    element:
+      text: "Teléfono rojo"
     direction: DOWN
     timeout: 40000
-- tapOn: "Teléfono rojo"
+- tapOn:
+    text: "Teléfono rojo"
+    index: 0
 - extendedWaitUntil:
-    visible: "PIEDRA.*"
+    visible: "Compartir la piedra"
     timeout: 20000
-- assertVisible: "Ver foto en grande"
-# Topo a pantalla grande (opcional: depende de que el botón sea alcanzable)
-- runFlow:
-    when:
-      visible: "Ver foto en grande"
-    commands:
-      - tapOn: "Ver foto en grande"
-      - waitForAnimationToEnd
-      - back
-- assertVisible: "Volver"
+- assertVisible: "Teléfono rojo"
+- assertVisible: "Votar el grado"
+- assertVisible: "Marcar como hecha|Hecha"
+- tapOn: "Volver"
+- extendedWaitUntil:
+    notVisible: "Compartir la piedra"
+    timeout: 15000

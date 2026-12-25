@@ -1,26 +1,35 @@
-# Quedadas: abre filtros (modalidad, distancia, día), los cambia y los deja como estaban; abre una quedada si existe.
+# Quedadas: abre Filtros (modalidad, distancia), los cambia y los deja como estaban.
 appId: com.meteomontana.android
 ---
 - launchApp:
     clearState: false
 - tapOn: "Quedadas"
 - extendedWaitUntil:
-    visible: "Filtros"
+    visible: "Crear"
     timeout: 15000
+# Guía de la primera visita (opcional)
 - runFlow:
     when:
-      visible: "Entendido"
+      visible: "Salir"
     commands:
-      - tapOn: "Entendido"
+      - tapOn: "Salir"
 - tapOn: "Filtros"
 - extendedWaitUntil:
     visible: "Modalidad"
     timeout: 8000
 - tapOn: "Bloque"
+- scrollUntilVisible:
+    element:
+      text: "100 km"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "100 km"
 - waitForAnimationToEnd
 - tapOn: "Quitar todo"
-- tapOn: "Ver .*"
+- extendedWaitUntil:
+    notVisible: "Quitar todo"
+    timeout: 8000
+- tapOn: "Ver [0-9]+ quedadas?"
 # NOTA: abrir una quedada existente no se automatiza: en staging no hay ninguna activa.
 # El flujo 17 crea una, la abre y la elimina.
 - assertVisible: "Crear"

@@ -5,9 +5,12 @@ appId: com.meteomontana.android
     clearState: false
 - tapOn: "Perfil"
 - extendedWaitUntil:
-    visible: "ESTADÍSTICAS"
+    visible: "Estadísticas"
     timeout: 15000
 - tapOn: "Ajustes"
+- extendedWaitUntil:
+    visible: "Idioma"
+    timeout: 10000
 - tapOn: "Idioma"
 - tapOn: "English"
 - extendedWaitUntil:

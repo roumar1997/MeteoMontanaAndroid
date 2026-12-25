@@ -2,47 +2,79 @@
 appId: com.meteomontana.android
 ---
 - runFlow: comun/zarzalejo_guia.yaml
-# Los sectores empiezan cerrados (2026-11-13): se abre Alunecer desde el índice.
+# Los sectores se abren en su propia página.
+- scrollUntilVisible:
+    element:
+      text: "Alunecer"
+    direction: DOWN
+    timeout: 40000
 - tapOn:
     text: "Alunecer"
     index: 0
+- extendedWaitUntil:
+    notVisible: "Sectores"
+    timeout: 15000
 - scrollUntilVisible:
-    element: "Unos mecos bicho"
+    element:
+      text: "Unos mecos bicho"
     direction: DOWN
     timeout: 40000
-- tapOn: "Unos mecos bicho"
+- tapOn:
+    text: "Unos mecos bicho"
+    index: 0
 - extendedWaitUntil:
-    visible: "PIEDRA.*"
+    visible: "Compartir la piedra"
     timeout: 20000
-- scroll
-- tapOn: "Marcar como hecha"
+- scrollUntilVisible:
+    element:
+      text: "Unos mecos bicho"
+    direction: DOWN
+    timeout: 40000
+# Cada línea de la piedra tiene su ✓: el de esta es el que está a su derecha.
+- tapOn:
+    text: "Marcar como hecha"
+    rightOf: "Unos mecos bicho"
 - extendedWaitUntil:
-    visible: "GUARDAR EN MI DIARIO"
+    visible: "Guardar|Guardar y publicar"
     timeout: 10000
-# Guía de la primera vez (opcional)
+# Guía de la primera visita (opcional)
 - runFlow:
     when:
-      visible: "SALIR"
+      visible: "Salir"
     commands:
-      - tapOn: "SALIR"
-- tapOn: "GUARDAR EN MI DIARIO"
+      - tapOn: "Salir"
+# Sin publicar en el feed: si el interruptor viene encendido, se apaga.
+- runFlow:
+    when:
+      visible: "Guardar y publicar"
+    commands:
+      - tapOn: "Compartir en el feed"
+- tapOn: "Guardar"
+- extendedWaitUntil:
+    notVisible: "Guardar"
+    timeout: 10000
 - waitForAnimationToEnd:
     timeout: 5000
 # Comprobar en el diario
+- launchApp:
+    clearState: false
+    stopApp: true
 - tapOn: "Perfil"
 - extendedWaitUntil:
-    visible: "SEGUIDORES"
+    visible: "Estadísticas"
     timeout: 15000
 - tapOn:
     text: "BLOQUES"
     index: 0
 - extendedWaitUntil:
-    visible: "Mis bloques"
+    visible: "Diario"
     timeout: 15000
-- assertVisible: "Unos mecos bicho"
-# Limpieza: borrar la entrada recién creada (la primera, la más reciente)
+- extendedWaitUntil:
+    visible: "Unos mecos bicho"
+    timeout: 15000
+# Limpieza: borrar la entrada recién creada
 - tapOn:
-    text: "Más opciones"
+    text: "Más opciones de Unos mecos bicho"
     index: 0
 - tapOn: "Borrar del diario"
 - extendedWaitUntil:

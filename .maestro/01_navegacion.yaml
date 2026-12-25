@@ -7,17 +7,23 @@ appId: com.meteomontana.android
     visible: "Perfil"
     timeout: 20000
 - tapOn: "Radar"
-- assertVisible: "Radar"
+- extendedWaitUntil:
+    visible: "Tiempo"
+    timeout: 15000
 - tapOn: "Feed"
 - extendedWaitUntil:
     visible: "Explorar"
     timeout: 15000
 - tapOn: "Escuelas"
 - extendedWaitUntil:
-    visible: "VER MAPA"
-    timeout: 15000
+    visible:
+      id: "schools_search"
+    timeout: 20000
 - tapOn: "Quedadas"
+- extendedWaitUntil:
+    visible: "Crear"
+    timeout: 15000
 - tapOn: "Perfil"
 - extendedWaitUntil:
-    visible: "ESTADÍSTICAS"
+    visible: "Estadísticas"
     timeout: 15000

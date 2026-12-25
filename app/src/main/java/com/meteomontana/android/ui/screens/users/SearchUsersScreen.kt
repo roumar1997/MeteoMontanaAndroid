@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -34,7 +35,7 @@ fun SearchUsersScreen(onBack: () -> Unit, onUserClick: (String) -> Unit, viewMod
     }
     FloatingListPage(stringResource(R.string.ac_search_people), onBack) {
         item(key = "search") {
-            SheetField(state.query, viewModel::setQuery, stringResource(R.string.search_users_hint), Modifier.fillMaxWidth().padding(bottom = 10.dp), leading = { SearchIcon() })
+            SheetField(state.query, viewModel::setQuery, stringResource(R.string.search_users_hint), Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("people_search"), leading = { SearchIcon() })
         }
         if (state.searching) {
             val found = state.results

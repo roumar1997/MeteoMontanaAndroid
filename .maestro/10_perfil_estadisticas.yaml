@@ -1,22 +1,28 @@
-# Perfil: tarjeta de degradado -> Estadisticas (Todo / Roca / Rocodromo) -> volver; abre la lista BLOQUES del diario y busca.
+# Perfil: Resumen <-> Estadísticas (Roca / Rocódromo); abre los bloques del diario y busca.
 appId: com.meteomontana.android
 ---
 - launchApp:
     clearState: false
 - tapOn: "Perfil"
 - extendedWaitUntil:
-    visible: "VER TODO.*"
-    timeout: 15000
-- tapOn: "VER TODO.*"
-- extendedWaitUntil:
     visible: "Estadísticas"
     timeout: 15000
-- tapOn: "ROCÓDROMO"
+- tapOn: "Estadísticas"
+- extendedWaitUntil:
+    visible: "Grados"
+    timeout: 15000
+# Roca / Rocódromo solo salen con los rocódromos encendidos.
+- runFlow:
+    when:
+      visible: "Rocódromo · [0-9]+"
+    commands:
+      - tapOn: "Rocódromo · [0-9]+"
+      - waitForAnimationToEnd
+      - tapOn: "Roca · [0-9]+"
+      - waitForAnimationToEnd
+- tapOn: "Meses"
 - waitForAnimationToEnd
-- tapOn: "ROCA"
-- waitForAnimationToEnd
-- tapOn:
-    text: "Volver"
+- tapOn: "Resumen"
 - extendedWaitUntil:
     visible: "BLOQUES"
     timeout: 10000
@@ -24,12 +30,16 @@ appId: com.meteomontana.android
     text: "BLOQUES"
     index: 0
 - extendedWaitUntil:
-    visible: "Mis bloques"
+    visible: "Diario"
     timeout: 15000
-- tapOn: "Buscar por nombre, escuela o sector"
+- tapOn:
+    id: "diary_search"
 - inputText: "Zarzalejo"
 - waitForAnimationToEnd
-- assertVisible: ".*Zarzalejo.*"
+# El índice 0 es lo escrito en el buscador: tiene que haber además alguna fila.
+- assertVisible:
+    text: ".*Zarzalejo.*"
+    index: 1
 - hideKeyboard
 - tapOn: "Volver"
 - extendedWaitUntil:

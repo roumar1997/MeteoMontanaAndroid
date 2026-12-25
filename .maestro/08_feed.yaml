@@ -1,4 +1,4 @@
-# Feed: alterna Explorar, Siguiendo y Ranking; abre los comentarios de una publicación si existe.
+# Feed: alterna Explorar, Siguiendo, Mías y Ranking; abre los comentarios de una publicación si existe.
 appId: com.meteomontana.android
 ---
 - launchApp:
@@ -9,11 +9,11 @@ appId: com.meteomontana.android
     timeout: 15000
 - tapOn: "Siguiendo"
 - waitForAnimationToEnd
-- tapOn: "Explorar"
+- tapOn: "Mías"
 - waitForAnimationToEnd
 - tapOn: "Ranking"
 - extendedWaitUntil:
-    visible: "MAYORES CONTRIBUIDORES"
+    visible: ".*[0-9]+ aportes?.*|Aún no hay aportes"
     timeout: 15000
 - tapOn: "Explorar"
 - waitForAnimationToEnd

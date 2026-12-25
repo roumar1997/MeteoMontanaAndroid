@@ -1,14 +1,16 @@
-# Mapa de escuelas: VER MAPA, esperar a que cargue y OCULTAR MAPA.
+# Mapa de escuelas: «Ver solo el mapa» aparta la lista y «Volver a la lista» la trae.
 appId: com.meteomontana.android
 ---
 - runFlow: comun/escuelas_lista.yaml
-- tapOn: "VER MAPA"
+- tapOn: "Ver solo el mapa"
 - extendedWaitUntil:
-    visible: "OCULTAR MAPA"
+    visible: "Volver a la lista"
     timeout: 20000
 - waitForAnimationToEnd:
     timeout: 8000
-- tapOn: "OCULTAR MAPA"
+- tapOn: "Volver a la lista"
 - extendedWaitUntil:
-    visible: "VER MAPA"
+    visible: "Ver solo el mapa"
     timeout: 10000
+- assertVisible:
+    id: "school_card"
