@@ -42,6 +42,7 @@ import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.LineComment
 import com.meteomontana.android.ui.components.ModerationViewModel
 import com.meteomontana.android.ui.components.PersonAvatar
+import com.meteomontana.android.ui.components.rememberUserBadge
 import com.meteomontana.android.ui.components.ReportDialog
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetNote
@@ -73,7 +74,8 @@ internal fun LineCommentsSheet(line: BlockLine, blockId: String, comments: List<
 private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel, onDelete: () -> Unit, onReport: () -> Unit) {
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PersonAvatar(null, c.author, c.uid, 34.dp)
+        // El comentario solo sabe de quién es: la foto llega con su aureola.
+        PersonAvatar(rememberUserBadge(c.uid)?.photoUrl, c.author, c.uid, 34.dp)
         Column(Modifier.weight(1f)) {
             Text(
                 buildAnnotatedString {
