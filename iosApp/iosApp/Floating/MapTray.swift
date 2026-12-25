@@ -9,7 +9,7 @@ import UIKit
 /// Franjas del mapa tapadas por controles y lista: el encuadre se hace dentro de lo que queda.
 struct MapInsets: Equatable { var top: CGFloat = 0; var bottom: CGFloat = 0 }
 
-/// 0 = desplegada, 1 = plegada. Va aparte: al deslizar solo se rehace la cabecera, no la pantalla entera con sus tarjetas.
+/// 0 = desplegada, 1 = plegada. Va aparte: al deslizar solo se rehacen los botones del mapa, no la pantalla entera con sus tarjetas.
 @MainActor
 final class MapTrayFold: ObservableObject { @Published fileprivate(set) var progress: CGFloat = 0 }
 
@@ -17,13 +17,13 @@ final class MapTrayFold: ObservableObject { @Published fileprivate(set) var prog
 @MainActor
 final class MapTrayState: ObservableObject {
     @Published var mapOnly = false
-    /// Alto de los controles sin plegar, medido (cambia con el tamaño de letra y con lo que se despliegue).
+    /// Alto de los controles, medido (cambia con el tamaño de letra y con lo que se despliegue).
     @Published fileprivate(set) var controls: CGFloat = 0
     let fold = MapTrayFold()
     /// Dónde está cada tarjeta dentro de la lista (lo escribe `trayAnchor`).
     fileprivate var anchors: [String: CGFloat] = [:]
     fileprivate weak var scroll: UIScrollView?
-    fileprivate var geometry = MapTrayGeometry(controls: 0, header: 0, window: 0, shrink: 0, pill: 0)
+    fileprivate var geometry = MapTrayGeometry(controls: 0, window: 0, shrink: 0, pill: 0)
     var measured: Bool { controls > 0 }
     /// Cuántas tarjetas están creadas: crear cientos de golpe dejaba la app sin responder. Crece al acercarse al final.
     @Published private(set) var visibleRows = MapTrayState.page
@@ -56,7 +56,7 @@ final class MapTrayState: ObservableObject {
         // Un punto tocado puede acabar de desplegar su tarjeta: se espera a que la lista la haya colocado.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
             guard let self, let y = self.anchors[id] else { return }
-            self.move(to: y - self.geometry.clipTop(1) - gap)
+            self.move(to: y - self.geometry.clipTop - gap)
         }
     }
 
@@ -111,9 +111,8 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
     @ViewBuilder var map: (MapInsets) -> Map
     /// Columna de botones del mapa; recibe si la bandeja está plegada.
     @ViewBuilder var mapControls: (Bool) -> Controls
-    /// Se esconde al deslizar.
+    /// Cabecera y controles se quedan siempre a la vista (Álvaro, 2026-12-25); al deslizar solo se encoge el mapa.
     @ViewBuilder var header: () -> Header
-    /// Se queda.
     @ViewBuilder var controls: () -> Top
     /// Lo que queda de la lista con el mapa solo.
     @ViewBuilder var miniBar: () -> Mini
@@ -134,7 +133,7 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
             ZStack(alignment: .top) {
                 MapTrayLayers(state: state, geometry: geometry, bottom: bottom + Floating.bubbleRoom, onRefresh: onRefresh, map: map(insets), rows: rows())
                     .ignoresSafeArea()
-                TrayTopBar(state: state, fold: state.fold, safeTop: safeTop, geometry: geometry, header: header(), controls: controls(), mapControls: mapControls)
+                TrayTopBar(state: state, fold: state.fold, safeTop: safeTop, header: header(), controls: controls(), mapControls: mapControls)
                     .ignoresSafeArea(edges: .top)
                 if state.mapOnly {
                     VStack { Spacer(); miniBar() }
@@ -151,32 +150,24 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
 
 }
 
-/// Cabecera, controles y botones del mapa. Lo único que se rehace mientras se pliega.
+/// Cabecera, controles y botones del mapa.
 private struct TrayTopBar<Header: View, Top: View, Controls: View>: View {
     let state: MapTrayState
     @ObservedObject var fold: MapTrayFold
     let safeTop: CGFloat
-    let geometry: MapTrayGeometry
     let header: Header
     let controls: Top
     let mapControls: (Bool) -> Controls
 
     var body: some View {
-        let folded: CGFloat = state.mapOnly ? 0 : fold.progress
-        let fade: Double = max(0, 1 - Double(folded) * 1.4)
-        let headerRoom: CGFloat = geometry.header * (1 - folded)
-        return VStack(alignment: .trailing, spacing: 6) {
+        VStack(alignment: .trailing, spacing: 6) {
             VStack(spacing: 0) {
-                header
-                    .frame(height: Floating.headerHeight).padding(.bottom, Floating.gap)
-                    .opacity(fade).allowsHitTesting(folded < 0.6)
-                    .frame(height: headerRoom, alignment: .bottom)
+                header.padding(.bottom, Floating.gap)
                 controls
             }
             .padding(.horizontal, Floating.side).padding(.top, safeTop + 6)
             .background(GeometryReader { g in
-                // El alto SIN el pliegue: si no, plegar cambiaría la medida que decide el pliegue.
-                Color.clear.preference(key: ControlsHeightKey.self, value: g.size.height + geometry.header * folded)
+                Color.clear.preference(key: ControlsHeightKey.self, value: g.size.height)
             })
             mapControls(!state.mapOnly && fold.progress > 0.25).padding(.trailing, 10)
         }
@@ -249,7 +240,7 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
     private let rowsHost = UIHostingController(rootView: AnyView(EmptyView()))
     private let scroll = TrayScrollView()
     private let fade = CAGradientLayer()
-    private var geometry = MapTrayGeometry(controls: 0, header: 0, window: 0, shrink: 0, pill: 0)
+    private var geometry = MapTrayGeometry(controls: 0, window: 0, shrink: 0, pill: 0)
     private var top: NSLayoutConstraint?
     private var onRefresh: (() async -> Void)?
 
@@ -336,7 +327,7 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) { fold(); state.growIfNeeded() }
 
-    /// Coloca mapa y recorte según lo deslizado. No compone nada; a la cabecera solo le llega el progreso si cambia.
+    /// Coloca mapa y recorte según lo deslizado. No compone nada; a los botones del mapa solo les llega el progreso si cambia.
     private func fold() {
         let scrolled = min(geometry.travel, max(0, scroll.contentOffset.y))
         let k = geometry.progress(scrolled)
@@ -345,7 +336,7 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             // La máscara vive en coordenadas del contenido: se mueve con lo deslizado.
-            let clipTop = geometry.clipTop(k)
+            let clipTop = geometry.clipTop
             let h = max(1, scroll.bounds.height)
             fade.frame = CGRect(x: 0, y: scroll.contentOffset.y, width: scroll.bounds.width, height: h)
             fade.locations = [NSNumber(value: Double(clipTop / h)), NSNumber(value: Double((clipTop + 18) / h))]

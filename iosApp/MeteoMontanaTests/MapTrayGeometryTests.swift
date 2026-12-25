@@ -11,16 +11,16 @@ final class MapTrayGeometryTests: XCTestCase {
         XCTAssertEqual(MapTrayGeometry.fitting(height: 2000, controls: 0).window, 280)
     }
 
-    func testFoldingMovesHeaderAndWindow() {
+    func testFoldingShrinksOnlyTheMap() {
         XCTAssertEqual(g.progress(0), 0)
         XCTAssertEqual(g.progress(g.travel * 2), 1)
-        XCTAssertEqual(g.controlsBottom(1), 200 - g.header)
+        XCTAssertEqual(g.clipTop, 200 + g.window - g.shrink)
         XCTAssertEqual(g.mapShift(1), -g.travel / 2)
     }
 
     func testTouchesAboveTheFirstCardBelongToTheMap() {
         XCTAssertEqual(g.touchTop(0), g.listTop)
-        XCTAssertEqual(g.touchTop(10_000), g.clipTop(1))
+        XCTAssertEqual(g.touchTop(10_000), g.clipTop)
     }
 
     func testSharedTextsWinAndListsAreComplete() {

@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -75,7 +74,7 @@ class MapTrayState(val list: LazyListState, mapOnly: Boolean) {
     suspend fun reveal(index: Int, gapPx: Int = 0) {
         mapOnly = false
         val g = geometry ?: return
-        list.animateScrollToItem(index, (g.listTop - g.clipTop(1f)).roundToInt() - gapPx)
+        list.animateScrollToItem(index, (g.listTop - g.clipTop).roundToInt() - gapPx)
     }
 
     /** Pliega el mapa para dejar sitio a la lista (por ejemplo, al escribir en el buscador). */
@@ -107,7 +106,7 @@ data class MapInsets(val top: Dp, val bottom: Dp)
  *
  * - [map] ocupa la pantalla entera y se queda con los toques de la ventana libre: la lista solo responde desde su primer
  *   elemento (el recorte de la capa también recorta los toques).
- * - [header] se esconde al deslizar; [controls] se queda.
+ * - [header] y [controls] se quedan siempre a la vista (Álvaro, 2026-12-25); al deslizar solo se encoge el mapa.
  * - Con [MapTrayState.mapOnly] la lista desaparece y sale [miniBar].
  *
  * Todo se mide: con letra grande o en un móvil bajo cambian los altos y el reparto se recalcula.
@@ -136,7 +135,7 @@ fun MapTrayScaffold(
         val window = (full * 0.268f).coerceIn(150.dp, 280.dp)
         val geometry = with(density) {
             MapTrayGeometry(
-                controls = state.controlsPx.toFloat(), header = (Floating.HeaderHeight + Floating.Gap).toPx(),
+                controls = state.controlsPx.toFloat(),
                 window = window.toPx(), shrink = (window * 0.425f).toPx(), pill = 34.dp.toPx()
             )
         }
@@ -160,9 +159,9 @@ fun MapTrayScaffold(
         StatusBarShade()
         Column(Modifier.fillMaxWidth()) {
             Column(
-                Modifier.fillMaxWidth().onControlsMeasured(state, geometry.header, progress).statusBarsPadding().padding(top = 6.dp)
+                Modifier.fillMaxWidth().onControlsMeasured(state).statusBarsPadding().padding(top = 6.dp)
             ) {
-                Box(Modifier.collapsing(geometry.header) { if (state.mapOnly) 0f else progress() }.padding(horizontal = Floating.Side)) { header() }
+                Box(Modifier.padding(horizontal = Floating.Side).padding(bottom = Floating.Gap)) { header() }
                 Column(Modifier.fillMaxWidth().padding(horizontal = Floating.Side), content = controls)
             }
             Box(Modifier.align(Alignment.End).padding(end = 10.dp, top = 6.dp)) {
@@ -215,7 +214,7 @@ private fun TrayList(
                 .drawWithContent {
                     drawContent()
                     if (state.scrolled(geometry.travel) > 0f) {
-                        val top = geometry.clipTop(progress())
+                        val top = geometry.clipTop
                         drawRect(
                             Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = top, endY = top + fade),
                             topLeft = Offset(0f, top), size = Size(size.width, fade), blendMode = BlendMode.DstIn
@@ -239,21 +238,6 @@ private data class BelowShape(val top: Float) : Shape {
         Outline.Rectangle(Rect(0f, top.coerceIn(0f, size.height), size.width, size.height))
 }
 
-/** Pliega la cabecera sin volver a componer: solo cambia el alto que ocupa y su opacidad. */
-private fun Modifier.collapsing(height: Float, progress: () -> Float): Modifier = this
-    .graphicsLayer { alpha = (1f - progress() * 1.4f).coerceIn(0f, 1f) }
-    .layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        val k = progress()
-        val visible = (height * (1f - k)).roundToInt()
-        // Plegada no se coloca: así tampoco recibe toques.
-        layout(placeable.width, visible) { if (k < 0.6f) placeable.place(0, visible - height.roundToInt()) }
-    }
-
-/** Guarda el alto de los controles SIN el pliegue: si no, plegar cambiaría la medida que decide el pliegue. */
-private fun Modifier.onControlsMeasured(state: MapTrayState, header: Float, progress: () -> Float): Modifier =
-    this.onSizeChanged {
-        val k = if (state.mapOnly) 0f else progress()
-        val value = (it.height + header * k).roundToInt()
-        if (kotlin.math.abs(value - state.controlsPx) > 1) state.controlsPx = value
-    }
+/** Guarda el alto de los controles, que cambia con el tamaño de letra y con lo que se despliegue. */
+private fun Modifier.onControlsMeasured(state: MapTrayState): Modifier =
+    this.onSizeChanged { if (kotlin.math.abs(it.height - state.controlsPx) > 1) state.controlsPx = it.height }
