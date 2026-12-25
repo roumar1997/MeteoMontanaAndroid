@@ -22,19 +22,19 @@ class SchoolsFilterSummaryTest {
     @Test fun `con huecos es N DIAS`() = assertEquals("2 DÍAS", label(setOf(5, 7), 3))
 
     @Test fun `sin filtros tocados no hay ninguno activo`() {
-        assertEquals(0, activeFilterCount(SchoolFilters(), ExploreTab.Schools, null, null, emptySet(), ExploreSortBy.Distance))
+        assertEquals(0, activeFilterCount(SchoolFilters(), ExploreTab.Schools))
     }
 
     @Test fun `cada filtro movido cuenta uno`() {
         val moved = SchoolFilters(maxDistanceKm = 100.0, style = StyleFilter.Boulder, rockTypes = listOf("Granito"), onlyFavorites = true)
-        assertEquals(4, activeFilterCount(moved, ExploreTab.Schools, null, null, emptySet(), ExploreSortBy.Distance))
+        assertEquals(4, activeFilterCount(moved, ExploreTab.Schools))
     }
 
-    @Test fun `en Vias-Bloques cuentan grado, orientacion y orden`() {
-        assertEquals(3, activeFilterCount(SchoolFilters(), ExploreTab.Blocks, "6A", null, setOf("N"), ExploreSortBy.MostRepeated))
+    @Test fun `en Vias-Bloques cuentan grado, orientacion, orden, altura y video`() {
+        assertEquals(5, activeFilterCount(SchoolFilters(), ExploreTab.Blocks, true, setOf("N"), ExploreSortBy.MostRepeated, "TALL", true))
     }
 
     @Test fun `en Escuelas no cuentan los filtros de Vias-Bloques`() {
-        assertEquals(0, activeFilterCount(SchoolFilters(), ExploreTab.Schools, "6A", "7A", setOf("N"), ExploreSortBy.MostRepeated))
+        assertEquals(0, activeFilterCount(SchoolFilters(), ExploreTab.Schools, true, setOf("N"), ExploreSortBy.MostRepeated, "TALL", true))
     }
 }

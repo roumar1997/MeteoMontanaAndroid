@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -24,8 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -38,13 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,7 +47,6 @@ import com.meteomontana.android.ui.components.SheetSystemBars
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
-import com.meteomontana.android.ui.theme.Terra
 import com.meteomontana.android.ui.theme.terraFillColor
 import kotlin.math.roundToInt
 
@@ -152,48 +144,4 @@ fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
             style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, platformStyle = NoFontPadding)
         )
     }
-}
-
-/**
- * Tramo de grados con dos tiradores sobre la escala de colores de la app. [from] y [to] son posiciones de [colors]; lo de
- * fuera del tramo se apaga.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun GradeRangeBar(
-    colors: List<Color>,
-    from: Int,
-    to: Int,
-    onChange: (Int, Int) -> Unit,
-    descriptionFrom: String,
-    descriptionTo: String,
-    modifier: Modifier = Modifier
-) {
-    val last = colors.lastIndex.coerceAtLeast(1)
-    var range by remember(from, to) { mutableStateOf(from.toFloat()..to.toFloat()) }
-    val lo = range.start.roundToInt()
-    val hi = range.endInclusive.roundToInt()
-    RangeSlider(
-        value = range,
-        onValueChange = { range = it },
-        onValueChangeFinished = { onChange(lo, hi) },
-        valueRange = 0f..last.toFloat(),
-        steps = (last - 1).coerceAtLeast(0),
-        modifier = modifier.fillMaxWidth(),
-        startThumb = { Thumb(descriptionFrom) },
-        endThumb = { Thumb(descriptionTo) },
-        track = { _: RangeSliderState ->
-            Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))) {
-                colors.forEachIndexed { i, c -> Box(Modifier.weight(1f).height(10.dp).background(c.copy(alpha = if (i in lo..hi) 1f else 0.22f))) }
-            }
-        }
-    )
-}
-
-@Composable
-private fun Thumb(description: String) {
-    Box(
-        Modifier.size(28.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Terra).semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) { Box(Modifier.size(22.dp).clip(CircleShape).background(Color.White)) }
 }

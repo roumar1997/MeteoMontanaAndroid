@@ -30,7 +30,8 @@ import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.readPhotoLocation
 import com.meteomontana.android.ui.components.rememberSelectorDeFoto
-import com.meteomontana.android.ui.screens.detail.BoulderDraftStore
+import com.meteomontana.android.ui.screens.detail.BoulderDraft
+import com.meteomontana.android.ui.screens.detail.StoneDraftStore
 import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
 import com.meteomontana.android.ui.screens.detail.tieneContenido
 import com.meteomontana.android.ui.screens.propose.KeepDraftSheet
@@ -47,35 +48,41 @@ import com.meteomontana.android.ui.screens.propose.NameSheet
 import com.meteomontana.android.ui.screens.propose.SchoolStyleSheet
 import com.meteomontana.android.ui.screens.propose.Sending
 import com.meteomontana.android.ui.screens.propose.SentSheet
+import com.meteomontana.android.ui.screens.propose.SendResult
 import com.meteomontana.android.ui.screens.propose.contribution
+import com.meteomontana.android.ui.screens.propose.tellSaved
 import com.meteomontana.android.ui.screens.schools.rememberLocatedCamera
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** «Proponer», entero: cada paso con su hoja o su página. Lo que se hace sobre el mapa lo pinta la barra de colocar. */
 @Composable
 internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Block>, viewModel: SchoolDetailViewModel, onEdit: (Block, List<Uri>) -> Unit, onMyProposals: () -> Unit) {
     val context = LocalContext.current
     val sending = remember(viewModel) { Sending(viewModel.viewModelScope) }
-    val sender = remember(viewModel, context) { ProposalSender(viewModel, context) }
-    val drafts = remember(context) { BoulderDraftStore(context) }
-    var draft by remember(school.id) { mutableStateOf(drafts.load(school.id)) }
+    val sender = remember(viewModel) { ProposalSender(viewModel) }
+    val drafts = remember(context) { StoneDraftStore(context) }
     var leaving by remember { mutableStateOf(false) }
-    // Con foto desde «Aportar», se empieza solo: al elegirla ya se dijo lo que se quería.
-    LaunchedEffect(school.id) { viewModel.takePhotoSeed()?.let { state.startFromPhoto(PhotoSeed(Uri.parse(it.photoUri), it.lat, it.lon, it.aspect)) } }
+    // Con foto desde «Aportar» o siguiendo una a medias, se empieza solo: al elegirla ya se dijo lo que se quería.
+    LaunchedEffect(school.id) {
+        viewModel.takePhotoSeed()?.let { state.startFromPhoto(PhotoSeed(Uri.parse(it.photoUri), it.lat, it.lon, it.aspect), blocks) }
+        viewModel.draftToOpen?.takeUnless { it.edit }?.let { ref -> viewModel.draftOpened(); drafts.load(ref.id)?.let(state::resume) }
+    }
     LaunchedEffect((state.step as? ProposeStep.Sent)?.queued) { if ((state.step as? ProposeStep.Sent)?.queued == false) viewModel.showIfPublished() }
     // El fallo de un paso no puede salir en el siguiente.
     LaunchedEffect(state.step) { sending.error = null }
-    val photo = rememberStonePhoto(school, state::addPhoto)
+    val photo = rememberStonePhoto(school, onCancel = { if (state.photos.isNotEmpty()) state.cancelPhoto() }) { state.addPhoto(it, blocks) }
 
     when (val step = state.step) {
         ProposeStep.Choose -> ProposeChooseSheet(
             ProposeChoices(
-                onAdd = state::add, onResume = draft?.let { d -> { state.resume(d) } }, onCorrect = state::correct
+                onAdd = { state.add(it, blocks) }, drafts = remember(state.step) { drafts.all().filter { it.schoolId == school.id } }, onResume = state::resume, onCorrect = state::correct
             ), state::close
         )
         ProposeStep.Photo -> StonePhotoSheet(photo.camera, photo.gallery, (state::withoutPhoto).takeIf { state.photos.isEmpty() }, state::cancelPhoto)
-        ProposeStep.Photos -> StonePhotosSheet(state.photos.map { it.photoUri }, state::removePhoto, state::anotherPhoto, state::withPhotos, state::closePhotos)
+        ProposeStep.Photos -> StonePhotosSheet(state.photos.map { it.photoUri }, state::removePhoto, state::anotherPhoto, { state.withPhotos(blocks) }, state::closePhotos)
         is ProposeStep.Same -> SameStoneSheet(step, onThis = { block ->
-            val taken = state.stone.faces.mapNotNull { it.photoUri }
+            val taken = state.photos.map { it.photoUri }
             state.close()
             onEdit(block, taken)
         }, onAnother = state::itIsAnother, onDismiss = state::changePlace)
@@ -94,30 +101,34 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
             val request = {
                 contribution(if (step.kind == PlaceKind.PARKING) "PARKING" else "SECTOR", step.lat, step.lon, name = state.placeName, notes = state.placeNotes)
             }
-            PlaceDetailsSheet(
-                state, step, sending, onSend = { sending.run(state::sent) { sender.send(request()) } },
-                onSaveOffline = { sending.run(state::sent) { sender.saveForLater(request()) } }
-            )
+            PlaceDetailsSheet(state, step, sending, onSend = { sending.run(state::sent) { sender.send(request()) } })
         }
         is ProposeStep.Stone -> {
-            val done = { queued: Boolean -> drafts.clear(school.id); draft = null; state.sent(queued) }
+            val draft = { at: ProposeStep.Stone -> state.stone.toDraft(state.draftId, school, at) }
+            val keep = {
+                val d = draft(step)
+                tellSaved(context, drafts.save(d), d.faces.any { it.photoUri != null }, onSaved = state::close)
+            }
             NewStonePage(
                 state, step, remember(blocks) { blocks.filter { it.type == "ZONE" } }, sending,
-                onSend = { sending.run(done) { sender.sendStone(state.stone, step.lat, step.lon) } },
-                onSaveOffline = { sending.run(done) { sender.saveStoneForLater(state.stone, step.lat, step.lon) } },
-                onLeave = { if (state.stone.toDraft(school.id, step).tieneContenido()) leaving = true else state.close() }
+                onSend = {
+                    val id = state.draftId
+                    val stone = state.stone
+                    sending.run(state::sent) {
+                        // Aunque se salga de la escuela mientras se envía: lo enviado no puede quedarse también a medias.
+                        withContext(NonCancellable) { sender.sendStone(id, stone, step.lat, step.lon).also { if (it !is SendResult.Failed) drafts.clear(id) } }
+                    }
+                },
+                onKeep = keep,
+                onLeave = { if (draft(step).tieneContenido()) leaving = true else state.close() }
             )
             // Si el móvil cierra la app en segundo plano (una llamada, la cámara), lo hecho sigue ahí.
-            LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-                state.stone.toDraft(school.id, step).takeIf { it.tieneContenido() }?.let { drafts.save(it); draft = it }
-            }
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) { draft(step).takeIf { it.tieneContenido() }?.let(drafts::save) }
             // Ni cambiar de pestaña con la barra de abajo: si la escuela se cierra así, no llega a preguntar.
-            DisposableEffect(Unit) { onDispose {
-                (state.step as? ProposeStep.Stone)?.let { at -> state.stone.toDraft(school.id, at).takeIf { it.tieneContenido() }?.let(drafts::save) }
-            } }
+            DisposableEffect(Unit) { onDispose { (state.step as? ProposeStep.Stone)?.let(draft)?.takeIf { it.tieneContenido() }?.let(drafts::save) } }
             if (leaving) KeepDraftSheet(
-                onKeep = { state.stone.toDraft(school.id, step).let { drafts.save(it); draft = it }; leaving = false; state.close() },
-                onDiscard = { drafts.clear(school.id); draft = null; leaving = false; state.close() }, onDismiss = { leaving = false }
+                onKeep = { leaving = false; keep() },
+                onDiscard = { drafts.clear(state.draftId); leaving = false; state.close() }, onDismiss = { leaving = false }
             )
         }
         ProposeStep.SchoolName -> NameSheet(stringResource(R.string.pr_fix_name), school.name, sending, { name ->
@@ -134,9 +145,8 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
 /** Lo que hace el botón de la barra al mover algo de sitio. */
 @Composable
 internal fun rememberMoveSender(state: ProposalState, viewModel: SchoolDetailViewModel): Pair<Sending, () -> Unit> {
-    val context = LocalContext.current
     val sending = remember(viewModel) { Sending(viewModel.viewModelScope) }
-    val sender = remember(viewModel, context) { ProposalSender(viewModel, context) }
+    val sender = remember(viewModel) { ProposalSender(viewModel) }
     LaunchedEffect((state.step as? ProposeStep.Move)?.target) { sending.error = null }
     return sending to {
         (state.step as? ProposeStep.Move)?.let { s ->
@@ -151,7 +161,7 @@ private class StonePhoto(val camera: () -> Unit, val gallery: () -> Unit)
 
 /** Una foto hecha en esta escuela. Si no dice dónde se hizo, vale igual: el punto se pone a mano. */
 @Composable
-private fun rememberStonePhoto(school: School, onPhoto: (PhotoSeed) -> Unit): StonePhoto {
+private fun rememberStonePhoto(school: School, onCancel: () -> Unit, onPhoto: (PhotoSeed) -> Unit): StonePhoto {
     val context = LocalContext.current
     var problem by remember { mutableStateOf<String?>(null) }
     fun use(uri: Uri, where: PhotoLocation?) {
@@ -161,12 +171,12 @@ private fun rememberStonePhoto(school: School, onPhoto: (PhotoSeed) -> Unit): St
         else onPhoto(PhotoSeed(uri, where?.lat, where?.lon, PhotoPlacement.aspectFromCameraDirection(where?.cameraDegrees)))
     }
     val pick = rememberSelectorDeFoto(onError = { problem = context.getString(R.string.pr_photo_unreadable) }) { uri -> if (uri != null) use(uri, readPhotoLocation(context, uri)) }
-    val shoot = rememberLocatedCamera(onPhoto = ::use)
+    val shoot = rememberLocatedCamera(onPhoto = ::use, onCancel = onCancel, onFailed = {})
     problem?.let { text -> FloatingSheet(stringResource(R.string.pr_photo_bad), { problem = null }) { SheetNote(text) } }
     return StonePhoto(shoot, pick)
 }
 
-private fun com.meteomontana.android.ui.screens.detail.BoulderDraft.toDraft(schoolId: String, at: ProposeStep.Stone) = BoulderDraftStore.Draft(
-    schoolId = schoolId, lat = at.lat, lon = at.lon, name = name, discipline = discipline, geometry = geometry, direction = direction,
-    sectorBlockId = sectorBlockId, orientation = orientation, path = path, faces = faces, savedAt = System.currentTimeMillis(), photo = tour.resumeAt
+private fun BoulderDraft.toDraft(id: String, school: School, at: ProposeStep.Stone) = StoneDraftStore.Draft(
+    id = id, schoolId = school.id, schoolName = school.name, lat = at.lat, lon = at.lon, name = name, discipline = discipline, geometry = geometry,
+    direction = direction, sectorBlockId = sectorBlockId, orientation = orientation, path = path, faces = faces, savedAt = System.currentTimeMillis(), photo = tour.resumeAt
 )

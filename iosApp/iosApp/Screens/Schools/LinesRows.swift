@@ -85,28 +85,23 @@ struct LinesRows: View {
     }
 }
 
-/// Un chip por filtro, con lo elegido a la vista; cada uno abre la hoja en su sección.
+/// Un chip por filtro, con lo elegido a la vista; cada uno abre la hoja en su sección. «Con vídeo» se pone y se quita aquí mismo.
 private struct LineFilterChips: View {
     @ObservedObject var vm: SchoolListViewModel
     @ObservedObject var explore: ExploreLinesViewModel
     let onFilter: (FilterFocus) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                chip(grade ?? L("fl_grade"), grade != nil, .grade)
-                chip(vm.style.map { L($0 == "Bloque" ? "w_boulder" : "w_route") } ?? L("fl_both_kinds"), vm.style != nil, .what)
-                chip(rock ?? L("fl_rock_short"), rock != nil, .rock)
-                chip(explore.height.map { $0 == "TALL" ? "+1,70" : "−1,70" } ?? L("fl_height_short"), explore.height != nil, .height)
-                chip(explore.sortBy.label, explore.sortBy != .distance, .sort)
-            }
-            .padding(.horizontal, Floating.side).padding(.top, 2).padding(.bottom, 8)
+        FlowLayoutView(spacing: 6) {
+            chip(explore.grades.label ?? L("fl_grade"), explore.grades.active, .grade)
+            Button { explore.withVideo.toggle() } label: { face(L("fl_video_with"), explore.withVideo, opens: false) }
+                .buttonStyle(.plain).accessibilityAddTraits(explore.withVideo ? .isSelected : [])
+            chip(vm.style.map { L($0 == "Bloque" ? "w_boulder" : "w_route") } ?? L("fl_both_kinds"), vm.style != nil, .what)
+            chip(rock ?? L("fl_rock_short"), rock != nil, .rock)
+            chip(explore.height.map { $0 == "TALL" ? "+1,70" : "−1,70" } ?? L("fl_height_short"), explore.height != nil, .height)
+            chip(explore.sortBy.label, explore.sortBy != .distance, .sort)
         }
-    }
-
-    private var grade: String? {
-        guard explore.gradeMin != nil || explore.gradeMax != nil else { return nil }
-        return "\(explore.gradeMin ?? EXPLORE_GRADE_LADDER.first ?? "")–\(explore.gradeMax ?? EXPLORE_GRADE_LADDER.last ?? "")".uppercased()
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Floating.side).padding(.top, 2).padding(.bottom, 8)
     }
 
     private var rock: String? {
@@ -115,16 +110,17 @@ private struct LineFilterChips: View {
     }
 
     private func chip(_ label: String, _ active: Bool, _ focus: FilterFocus) -> some View {
-        Button { onFilter(focus) } label: {
-            HStack(spacing: 4) {
-                Text(label).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
-                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
-            }
-            .foregroundStyle(active ? Cumbre.bg : Cumbre.ink2).padding(.leading, 13).padding(.trailing, 10).frame(minHeight: 34)
-            .background(Capsule().fill(active ? Cumbre.ink : Cumbre.cardBg).shadow(color: .black.opacity(0.18), radius: 2, y: 1))
-            .contentShape(Capsule())
+        Button { onFilter(focus) } label: { face(label, active, opens: true) }.buttonStyle(.plain)
+    }
+
+    private func face(_ label: String, _ active: Bool, opens: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(label).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+            if opens { Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)) }
         }
-        .buttonStyle(.plain)
+        .foregroundStyle(active ? Cumbre.bg : Cumbre.ink2).padding(.leading, 13).padding(.trailing, opens ? 10 : 13).frame(minHeight: 34)
+        .background(Capsule().fill(active ? Cumbre.ink : Cumbre.cardBg).shadow(color: .black.opacity(0.18), radius: 2, y: 1))
+        .contentShape(Capsule())
     }
 }
 

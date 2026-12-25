@@ -207,13 +207,12 @@ private fun LinkExploreToFilters(viewModel: SchoolListViewModel, explore: Explor
 @Composable
 private fun schoolFilterCount(viewModel: SchoolListViewModel, explore: ExploreLinesViewModel, tab: SchoolsTab): Int {
     val filters by viewModel.filters.collectAsStateWithLifecycle()
-    val min by explore.gradeMin.collectAsStateWithLifecycle()
-    val max by explore.gradeMax.collectAsStateWithLifecycle()
+    val grades by explore.grades.collectAsStateWithLifecycle()
     val orientations by explore.orientations.collectAsStateWithLifecycle()
     val sort by explore.sortBy.collectAsStateWithLifecycle()
     val height by explore.height.collectAsStateWithLifecycle()
-    val lines = tab == SchoolsTab.LINES
-    return activeFilterCount(filters, if (lines) ExploreTab.Blocks else ExploreTab.Schools, min, max, orientations, sort) + if (lines && height != null) 1 else 0
+    val video by explore.withVideo.collectAsStateWithLifecycle()
+    return activeFilterCount(filters, if (tab == SchoolsTab.LINES) ExploreTab.Blocks else ExploreTab.Schools, grades.active, orientations, sort, height, video)
 }
 
 @Composable

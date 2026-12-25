@@ -105,9 +105,8 @@ internal fun MapChipsRow(state: MapChipsState, actions: MapChipsActions, leading
             }
             if (state.hasAspects) {
                 FloatingPill(
-                    // Con su texto no cabía junto a «Proponer» y se quedaba cortado: solo la brújula hasta que se elige una.
-                    state.aspect?.let(CatalogLabels::aspect) ?: stringResource(R.string.fl_orientation), actions.onAspect, Modifier.guideTarget("detail_map.orientation"),
-                    active = state.aspect != null, leading = Icons.Outlined.Explore, minHeight = CHIP, iconOnly = state.aspect == null
+                    state.aspect?.let { stringResource(R.string.esc_orientation_of, CatalogLabels.aspect(it)) } ?: stringResource(R.string.fl_orientation), actions.onAspect, Modifier.guideTarget("detail_map.orientation"),
+                    active = state.aspect != null, leading = Icons.Outlined.Explore, minHeight = CHIP
                 )
             }
         }
@@ -117,7 +116,7 @@ internal fun MapChipsRow(state: MapChipsState, actions: MapChipsActions, leading
 
 private val CHIP = 38.dp
 
-/** Una fila de sectores y otra de parkings: tocar uno lleva el mapa allí. */
+/** Parkings y sectores en una sola fila, para no comerse el mapa: tocar uno solo lleva el mapa allí. */
 @Composable
 internal fun MapPlacesRows(blocks: List<Block>, user: UserLocation?, lit: String?, onPlace: (Block) -> Unit) {
     val restrictions = LocalSchoolRestrictions.current
@@ -127,38 +126,25 @@ internal fun MapPlacesRows(blocks: List<Block>, user: UserLocation?, lit: String
     val stones = blocks.groupingBy { it.sectorBlockId }.eachCount()
     val sectorWord = stringResource(R.string.school_map_view_sector_fallback)
     val parkingWord = stringResource(R.string.school_map_view_parking_fallback)
-    Column(Modifier.guideTarget("detail_map.places")) {
-        PlacesRow(sectors, "S", SectorGreen, CircleShape, lit, onPlace,
-            label = { s -> s.name.ifBlank { sectorWord } + (stones[s.id]?.let { " · $it" } ?: "") },
-            mark = { s -> restrictions?.let { RestrictionMarkButton(it.allInSector(s.id)) } })
-        PlacesRow(parkings, "P", ParkingBlue, RoundedCornerShape(5.dp), lit, onPlace, label = { p -> p.name.ifBlank { parkingWord } })
-    }
-}
-
-@Composable
-private fun PlacesRow(
-    places: List<Block>,
-    letter: String,
-    color: Color,
-    shape: Shape,
-    lit: String?,
-    onPlace: (Block) -> Unit,
-    label: (Block) -> String,
-    mark: @Composable (Block) -> Unit = {}
-) {
-    if (places.isEmpty()) return
     LazyRow(
-        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().guideTarget("detail_map.places"), horizontalArrangement = Arrangement.spacedBy(6.dp),
         contentPadding = PaddingValues(horizontal = Floating.Side, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        items(places, key = { it.id }) { place ->
+        items(parkings, key = { it.id }) { p ->
+            PlacePill(p.name.ifBlank { parkingWord }, p.id == lit, "P", ParkingBlue, RoundedCornerShape(5.dp)) { onPlace(p) }
+        }
+        items(sectors, key = { it.id }) { s ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                FloatingPill(label(place), { onPlace(place) }, active = place.id == lit, minHeight = 32.dp, badge = { PlaceBadge(letter, color, shape) })
-                mark(place)
+                PlacePill(s.name.ifBlank { sectorWord } + (stones[s.id]?.let { " · $it" } ?: ""), s.id == lit, "S", SectorGreen, CircleShape) { onPlace(s) }
+                restrictions?.let { RestrictionMarkButton(it.allInSector(s.id)) }
             }
         }
     }
 }
+
+@Composable
+private fun PlacePill(label: String, lit: Boolean, letter: String, color: Color, shape: Shape, onClick: () -> Unit) =
+    FloatingPill(label, onClick, active = lit, minHeight = 34.dp, badge = { PlaceBadge(letter, color, shape) })
 
 @Composable
 private fun PlaceBadge(letter: String, color: Color, shape: Shape) {

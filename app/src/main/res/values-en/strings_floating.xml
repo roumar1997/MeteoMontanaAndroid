@@ -15,10 +15,8 @@
     <string name="fl_filters_clear">Clear all</string>
     <string name="fl_none_like_this">Nothing like that</string>
     <string name="fl_grade">Grade</string>
-    <string name="fl_grade_from">From</string>
-    <string name="fl_grade_to">to</string>
-    <string name="fl_grade_min">Lowest grade</string>
-    <string name="fl_grade_max">Highest grade</string>
+    <string name="fl_grade_hint">Tap one grade, or the first and the last.</string>
+    <string name="fl_video_with">With video</string>
     <string name="fl_grade_range">%1$s to %2$s</string>
     <string name="fl_what">What</string>
     <string name="fl_all_m">All</string>
@@ -283,7 +281,6 @@
     <string name="pr_ok">OK</string>
     <string name="pr_send_error">It couldn’t be sent. Check your connection and try again: nothing has been lost.</string>
     <string name="pr_not_sent">Not sent</string>
-    <string name="pr_save_offline">Save and send when online</string>
     <string name="pr_photo_lost">One of the photos can’t be read any more. Pick it again: the lines are still here.</string>
     <string name="pr_photo_not_uploaded">Photo %1$d couldn’t be uploaded. Try again: nothing has been lost.</string>
     <string name="pr_photo_unreadable">That photo couldn’t be read. Try another one.</string>
@@ -318,7 +315,6 @@
     <string name="pr_style_boulder">Boulder</string>
     <string name="pr_style_route">Route</string>
     <string name="pr_queued">Saved on your phone</string>
-    <string name="pr_queued_note">It will be sent as soon as you’re back online.</string>
     <string name="pr_published">Published</string>
     <string name="pr_published_note">It’s already in the school. Thanks for improving the guide.</string>
     <string name="pr_sent">Sent</string>
@@ -393,9 +389,6 @@
     <string name="pr_unsent_title">You have unsent changes</string>
     <string name="pr_unsent_note">You left this boulder half done last time.</string>
     <string name="pr_unsent_continue">Carry on</string>
-    <string name="pr_place_photo">Is it here?</string>
-    <string name="pr_place_photo_note">You took the photo here. If it is not the exact spot, move the map.</string>
-    <string name="pr_place_photo_unknown">The photo does not say where it was taken: move the map until the tip is on it.</string>
     <string name="pr_place_stone">Where is the boulder?</string>
     <string name="pr_place_parking">Where is the parking?</string>
     <string name="pr_place_sector">Where is the sector?</string>
@@ -574,7 +567,7 @@
     <string name="pr_review_new">How it will look</string>
     <string name="pr_review_edit">What you changed</string>
     <string name="pr_the_lines">The lines</string>
-    <string name="pr_review">Review</string>
+    <string name="pr_review">Continue</string>
     <string name="pr_add_line_short">+ Line</string>
     <string name="pr_draw_now">Draw line %1$d with one finger or tap point by point, from the start to the top. Zoom with two fingers.</string>
     <string name="pr_sector_guessed">Set from what is nearby. Change it if it is wrong.</string>

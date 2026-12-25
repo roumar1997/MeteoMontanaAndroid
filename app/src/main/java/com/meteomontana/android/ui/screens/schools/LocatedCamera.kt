@@ -16,7 +16,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.res.stringResource
+import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.PhotoLocation
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetNote
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -25,7 +29,7 @@ import kotlinx.coroutines.tasks.await
  * hace falta al fotografiar en la roca. Devuelve la función que la abre.
  */
 @Composable
-internal fun rememberLocatedCamera(onPhoto: (Uri, PhotoLocation?) -> Unit, onCancel: () -> Unit = {}): () -> Unit {
+internal fun rememberLocatedCamera(onPhoto: (Uri, PhotoLocation?) -> Unit, onCancel: () -> Unit = {}, onFailed: () -> Unit = onCancel): () -> Unit {
     val context = LocalContext.current
     val photo by rememberUpdatedState(onPhoto)
     var pending by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -37,6 +41,9 @@ internal fun rememberLocatedCamera(onPhoto: (Uri, PhotoLocation?) -> Unit, onCan
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         // El resultado se comprueba leyendo el permiso al pedir la ubicación.
     }
+
+    var failed by remember { mutableStateOf(false) }
+    if (failed) FloatingSheet(stringResource(R.string.pr_photo_bad), { failed = false; onFailed() }) { SheetNote(stringResource(R.string.pp_camera_failed)) }
 
     if (locating) {
         LaunchedEffect(pending) {
@@ -55,13 +62,19 @@ internal fun rememberLocatedCamera(onPhoto: (Uri, PhotoLocation?) -> Unit, onCan
     }
 
     return {
-        val dir = java.io.File(context.cacheDir, "propuesta-piedra").apply { mkdirs() }
+        // No en la caché: el sistema la vacía, y una foto recién hecha no está en ningún otro sitio.
+        val dir = java.io.File(context.filesDir, "propuesta-piedra").apply { mkdirs() }
+        dir.listFiles { f -> System.currentTimeMillis() - f.lastModified() > KEEP_MS }?.forEach { it.delete() }
         val file = java.io.File(dir, "foto-${System.currentTimeMillis()}.jpg")
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         pending = uri
-        runCatching { camera.launch(uri) }
+        // Sin aplicación de cámara, o con el permiso quitado, no se abre: se dice.
+        if (runCatching { camera.launch(uri) }.isFailure) failed = true
     }
 }
+
+/** Lo guardado a medias o por enviar tiene su propia copia; estas sobran a los pocos días. */
+private const val KEEP_MS = 7L * 24 * 60 * 60 * 1000
 
 internal fun hasLocationPermission(context: Context): Boolean =
     listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)

@@ -16,10 +16,8 @@
     <string name="fl_filters_clear">Quitar todo</string>
     <string name="fl_none_like_this">No hay ninguna así</string>
     <string name="fl_grade">Grado</string>
-    <string name="fl_grade_from">De</string>
-    <string name="fl_grade_to">a</string>
-    <string name="fl_grade_min">Grado mínimo</string>
-    <string name="fl_grade_max">Grado máximo</string>
+    <string name="fl_grade_hint">Toca un grado, o el primero y el último.</string>
+    <string name="fl_video_with">Con vídeo</string>
     <string name="fl_grade_range">%1$s a %2$s</string>
     <string name="fl_what">Qué</string>
     <string name="fl_all_m">Todo</string>
@@ -284,7 +282,6 @@
     <string name="pr_ok">Vale</string>
     <string name="pr_send_error">No se ha podido enviar. Mira la conexión y vuelve a probar: no se ha perdido nada.</string>
     <string name="pr_not_sent">No se ha enviado</string>
-    <string name="pr_save_offline">Guardar y enviar con cobertura</string>
     <string name="pr_photo_lost">Una de las fotos ya no se puede leer. Vuelve a elegirla: las líneas siguen aquí.</string>
     <string name="pr_photo_not_uploaded">La foto %1$d no se ha podido subir. Vuelve a probar: no se ha perdido nada.</string>
     <string name="pr_photo_unreadable">No se ha podido leer esa foto. Prueba con otra.</string>
@@ -319,7 +316,6 @@
     <string name="pr_style_boulder">Bloque</string>
     <string name="pr_style_route">Vía</string>
     <string name="pr_queued">Guardado en el móvil</string>
-    <string name="pr_queued_note">Se enviará solo en cuanto tengas cobertura.</string>
     <string name="pr_published">Publicado</string>
     <string name="pr_published_note">Ya se ve en la escuela. Gracias por mejorar la guía.</string>
     <string name="pr_sent">Enviado</string>
@@ -394,9 +390,6 @@
     <string name="pr_unsent_title">Tienes cambios sin enviar</string>
     <string name="pr_unsent_note">Dejaste esta piedra a medias la última vez.</string>
     <string name="pr_unsent_continue">Seguir con ellos</string>
-    <string name="pr_place_photo">¿Está aquí?</string>
-    <string name="pr_place_photo_note">Aquí hiciste la foto. Si no es el sitio exacto, mueve el mapa.</string>
-    <string name="pr_place_photo_unknown">La foto no dice dónde se hizo: mueve el mapa hasta dejar la punta encima.</string>
     <string name="pr_place_stone">¿Dónde está la piedra?</string>
     <string name="pr_place_parking">¿Dónde está el parking?</string>
     <string name="pr_place_sector">¿Dónde está el sector?</string>
@@ -575,7 +568,7 @@
     <string name="pr_review_new">Así se verá</string>
     <string name="pr_review_edit">Lo que has cambiado</string>
     <string name="pr_the_lines">Las líneas</string>
-    <string name="pr_review">Repasar</string>
+    <string name="pr_review">Seguir</string>
     <string name="pr_add_line_short">+ Línea</string>
     <string name="pr_draw_now">Dibuja la %1$d con un dedo o toca punto a punto, desde la salida hasta arriba. Con dos dedos, amplías.</string>
     <string name="pr_sector_guessed">Puesto por lo que hay cerca. Cámbialo si no es ese.</string>

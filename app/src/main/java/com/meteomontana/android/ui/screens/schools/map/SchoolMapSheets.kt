@@ -19,14 +19,13 @@ import com.meteomontana.android.domain.model.SectorHours
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.util.Aspect
 import com.meteomontana.android.domain.util.Geo
-import com.meteomontana.android.domain.util.SectoresDesdeParking
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.FilterSection
 import com.meteomontana.android.ui.components.floating.FloatingFilterSheet
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.SheetToggle
-import com.meteomontana.android.ui.components.stoneName
+import com.meteomontana.android.ui.screens.propose.MoveTarget
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.util.CatalogLabels
 
@@ -68,7 +67,7 @@ internal fun MapAspectSheet(orientations: Map<String, String>, selected: String?
     }
 }
 
-/** Lo que hace falta saber de un sector o de un parking, y a dónde se puede ir desde él. */
+/** Tarjeta corta de un sector o un parking: cómo llegar y corregir su nombre o su sitio. */
 @Composable
 internal fun MapPlaceSheet(
     state: SchoolMapState,
@@ -89,17 +88,15 @@ internal fun MapPlaceSheet(
     ).joinToString(" · ")
     val fallback = stringResource(if (place.type == "PARKING") R.string.school_map_view_parking_fallback else R.string.school_map_view_sector_fallback)
     FloatingSheet(place.name.ifBlank { fallback }, close, subtitle) {
-        stones.forEach { b ->
-            SheetAction(CumbreIcons.Mountain, stoneName(b.name), { close(); state.tap(b, blocks) }, detail = AppText.lineCount(b.lines.size, b.discipline))
-        }
+        SheetAction(CumbreIcons.Directions, stringResource(R.string.map_card_directions), { close(); openDirections(context, place.lat, place.lon) })
         if (approach != null) {
             SheetAction(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.map_card_follow_path), { close(); onFollow(approach) })
         }
-        SheetAction(CumbreIcons.Directions, stringResource(R.string.map_card_directions), { close(); openDirections(context, place.lat, place.lon) })
-        if (place.type == "PARKING") SectoresDesdeParking.calcular(place, blocks).forEach { s ->
-            SheetAction(Icons.Outlined.Signpost, s.sector.name.ifBlank { stringResource(R.string.school_map_view_sector_fallback) },
-                { state.tap(s.sector, blocks) }, detail = shortDistance(s.metros / 1000.0, AppText.lang()))
-        }
+        SheetAction(CumbreIcons.Pencil, stringResource(R.string.esc_place_name), { close(); state.proposal.correctPlaceName(place) })
+        SheetAction(CumbreIcons.Pin, stringResource(R.string.esc_place_move), {
+            close()
+            state.proposal.move(MoveTarget(place.id, place.name, place.lat, place.lon, place.type.uppercase()))
+        })
         if (stones.isNotEmpty()) {
             val folded = place.id in state.collapsedSectors
             SheetAction(

@@ -46,7 +46,7 @@ class ExploreLinesViewModelTest {
 
     @Test fun `fuera de la pestaña no se pide nada`() = runTest(dispatcher) {
         val vm = newVm()
-        vm.setGradeMin("6a")
+        vm.tapGrade("6a")
         advanceUntilIdle()
         coVerify(exactly = 0) { exploreLines(any()) }
     }
@@ -62,6 +62,33 @@ class ExploreLinesViewModelTest {
         assertEquals(listOf("Granito"), sent.captured.rockTypes)
         assertEquals(30.0, sent.captured.maxDistanceKm)
         assertEquals(1.0, sent.captured.lat)
+    }
+
+    @Test fun `video y altura son filtros aparte`() = runTest(dispatcher) {
+        val sent = mutableListOf<LineExploreCriteria>()
+        coEvery { exploreLines(capture(sent)) } returns emptyList()
+        val vm = newVm()
+        vm.setTab(ExploreTab.Blocks)
+        vm.setWithVideo(true)
+        advanceUntilIdle()
+        vm.setHeight("TALL")
+        advanceUntilIdle()
+        vm.setWithVideo(false)
+        advanceUntilIdle()
+        assertEquals(listOf("ANY", "TALL_VIDEO", "TALL"), sent.map { it.beta })
+    }
+
+    @Test fun `un grado tocado es minimo y maximo`() = runTest(dispatcher) {
+        val sent = slot<LineExploreCriteria>()
+        coEvery { exploreLines(capture(sent)) } returns emptyList()
+        val vm = newVm()
+        vm.setTab(ExploreTab.Blocks)
+        vm.tapGrade("6b")
+        advanceUntilIdle()
+        assertEquals("6b" to "6b", sent.captured.gradeMin to sent.captured.gradeMax)
+        vm.tapGrade("7a")
+        advanceUntilIdle()
+        assertEquals("6b" to "7a", sent.captured.gradeMin to sent.captured.gradeMax)
     }
 
     @Test fun `si falla con otros filtros no deja los resultados de los anteriores`() = runTest(dispatcher) {

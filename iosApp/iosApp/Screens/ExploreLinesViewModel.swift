@@ -40,20 +40,24 @@ final class ExploreLinesViewModel: ObservableObject {
 
     @Published var tab: Tab = .schools { didSet { search() } }
     /// Se recuerda el último grado usado (Álvaro: «que se te queden guardados los últimos que has utilizado»).
-    @Published var gradeMin: String? = UserDefaults.standard.string(forKey: ExploreLinesViewModel.gradeMinKey) {
-        didSet { UserDefaults.standard.set(gradeMin, forKey: Self.gradeMinKey); search() }
-    }
-    @Published var gradeMax: String? = UserDefaults.standard.string(forKey: ExploreLinesViewModel.gradeMaxKey) {
-        didSet { UserDefaults.standard.set(gradeMax, forKey: Self.gradeMaxKey); search() }
+    @Published var grades = GradeSpan(from: UserDefaults.standard.string(forKey: ExploreLinesViewModel.gradeMinKey),
+                                      to: UserDefaults.standard.string(forKey: ExploreLinesViewModel.gradeMaxKey)).on(ladder: EXPLORE_GRADE_LADDER) {
+        didSet {
+            UserDefaults.standard.set(grades.from, forKey: Self.gradeMinKey)
+            UserDefaults.standard.set(grades.to, forKey: Self.gradeMaxKey)
+            search()
+        }
     }
     private static let gradeMinKey = "explore_grade_min"
     private static let gradeMaxKey = "explore_grade_max"
     @Published var orientations: Set<String> = [] { didSet { search() } }
     @Published var sortBy: Sort = .distance { didSet { search() } }
-    /// ALTURA: nil = todas; "TALL" / "SHORT" = con vídeo de beta o hechas por gente de esa altura (el servidor, `beta=`).
+    /// ALTURA: nil = da igual; "TALL" / "SHORT" = las que van bien a gente de esa altura (`BetaQuery`).
     @Published var height: String? = nil { didSet { search() } }
-    /// Con altura elegida: "" = vídeo o encadenes, "_VIDEO" = solo vídeo, "_SENDS" = solo encadenes.
-    @Published var heightSource: String = "" { didSet { if height != nil { search() } } }
+    /// Solo las que tienen vídeo, sea cual sea la altura elegida.
+    @Published var withVideo = false { didSet { search() } }
+    /// Con altura y sin pedir vídeo: contar solo los encadenes.
+    @Published var sendsOnly = false { didSet { search() } }
     @Published var grouped = true
     /// Texto del buscador de la pestaña: filtra lo ya traído, sin volver al servidor.
     @Published var query = "" { didSet { if query != oldValue { arrange() } } }
@@ -82,7 +86,7 @@ final class ExploreLinesViewModel: ObservableObject {
 
     func toggleOrientation(_ o: String) { if orientations.contains(o) { orientations.remove(o) } else { orientations.insert(o) } }
 
-    func setGradeRange(_ min: String?, _ max: String?) { gradeMin = min; gradeMax = max }
+    func tapGrade(_ grade: String) { grades = grades.tap(grade: grade, ladder: EXPLORE_GRADE_LADDER) }
 
     /// Las notas solo cuentan con «Mejor nota»; si no, manda el orden del servidor.
     private func arrange() {
@@ -94,10 +98,10 @@ final class ExploreLinesViewModel: ObservableObject {
     }
 
     /// Quita grado y orientación (sin salir de la pestaña): lo usa el «sin resultados» para empezar de cero.
-    func clearCriteria() { gradeMin = nil; gradeMax = nil; orientations = [] }
+    func clearCriteria() { grades = GradeSpan(from: nil, to: nil); orientations = [] }
 
-    /// Botón BORRAR de la fila de filtros: además, altura y orden por defecto.
-    func clearAll() { clearCriteria(); height = nil; heightSource = ""; sortBy = .distance }
+    /// Botón BORRAR de la fila de filtros: además, altura, vídeo y orden por defecto.
+    func clearAll() { clearCriteria(); height = nil; withVideo = false; sendsOnly = false; sortBy = .distance }
 
     private var task: Task<Void, Never>?
 
@@ -111,7 +115,7 @@ final class ExploreLinesViewModel: ObservableObject {
             guard let self, !Task.isCancelled else { return }
             let c = self.context
             let criteria = LineExploreCriteria(
-                gradeMin: self.gradeMin, gradeMax: self.gradeMax,
+                gradeMin: self.grades.from, gradeMax: self.grades.to,
                 discipline: c.style.map { $0 == "Bloque" ? "BOULDER" : "ROUTE" },
                 rockTypes: c.rocks.isEmpty ? nil : c.rocks,
                 schoolIds: nil,
@@ -122,7 +126,7 @@ final class ExploreLinesViewModel: ObservableObject {
                 // «Mejores condiciones» no lo sabe el servidor (la nota del tiempo vive en la app): se pide por distancia
                 // y se reordena en groups/sortedHits. «Más repetidos» SÍ lo ordena el servidor (cuenta los diarios).
                 sort: self.sortBy == .mostRepeated ? "MOST_REPEATED" : "DISTANCE",
-                offset: 0, withRatings: false, beta: self.height.map { $0 + self.heightSource },
+                offset: 0, withRatings: false, beta: BetaQuery.shared.code(height: self.height, withVideo: self.withVideo, sendsOnly: self.sendsOnly),
                 startType: nil, withTopo: false,
                 // Siempre: cada resultado enseña quién la ha hecho (por altura) y sus vídeos de beta.
                 withRepetitions: true)

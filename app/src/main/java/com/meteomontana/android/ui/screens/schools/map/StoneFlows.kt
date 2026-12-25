@@ -12,6 +12,8 @@ import com.meteomontana.android.ui.screens.propose.ResumeDraftSheet
 import com.meteomontana.android.ui.screens.propose.SendResult
 import com.meteomontana.android.ui.screens.propose.Sending
 import com.meteomontana.android.ui.screens.propose.SentSheet
+import com.meteomontana.android.ui.screens.propose.contribution
+import com.meteomontana.android.ui.screens.propose.tellSaved
 import com.meteomontana.android.ui.screens.detail.ascent.AscentHost
 import com.meteomontana.android.ui.screens.detail.ascent.PendingAscent
 import androidx.compose.runtime.Composable
@@ -20,8 +22,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
@@ -38,7 +43,9 @@ import com.meteomontana.android.ui.screens.detail.stone.StonePlace
 import com.meteomontana.android.domain.util.StoneFilter
 import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
 import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Todo lo que se abre a partir de una PIEDRA: su ficha, «Hecho», añadir o corregir vías y el aviso de propuesta enviada.
@@ -56,6 +63,7 @@ internal fun StoneFlows(
 ) {
     val context = LocalContext.current
     OpenRequestedStone(state, blocks, viewModel)
+    OpenEditDraft(state, blocks, viewModel)
     var pendingTick by remember { mutableStateOf<PendingAscent?>(null) }
     var sent by remember { mutableStateOf<Boolean?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -77,32 +85,48 @@ internal fun StoneFlows(
     if (pending != null) ResumeDraftSheet(
         onResume = { state.edit.resume(pending); draft = null }, onDiscard = { EditBlockDraftStore.clear(context, pending.blockId); draft = null },
         onDismiss = { draft = null; state.closeEdit() }
-    ) else if (!state.edit.tracing) state.edit.target?.let { block -> StoneEditor(state, block, viewModel) { sent = it } }
+    ) else if (!state.edit.tracing) state.edit.target?.let { block -> StoneEditor(state, block, school, viewModel) { sent = it } }
     LaunchedEffect(sent) { if (sent == false) viewModel.showIfPublished() }
     sent?.let { queued -> SentSheet(queued, ContributionOutcome.publishedDirectly, { sent = null }) { sent = null; onMyProposals() } }
     if (failed) FloatingSheet(stringResource(R.string.pr_not_sent), { failed = false }) { SheetNote(stringResource(R.string.pr_send_error)) }
+}
+
+/** Los cambios de una piedra que se dejaron a medias y se quieren seguir, desde «Mis propuestas». */
+@Composable
+private fun OpenEditDraft(state: SchoolMapState, blocks: List<Block>, viewModel: SchoolDetailViewModel) {
+    val context = LocalContext.current
+    val settled by viewModel.settled.collectAsStateWithLifecycle()
+    LaunchedEffect(blocks, settled) {
+        val id = viewModel.draftToOpen?.takeIf { it.edit }?.id ?: return@LaunchedEffect
+        val block = blocks.firstOrNull { it.id == id }
+        if (block == null && !settled) return@LaunchedEffect
+        viewModel.draftOpened()
+        if (block == null) viewModel.requestedNotFound() else state.editStone(block, emptyList(), EditBlockDraftStore.load(context, id))
+    }
 }
 
 /** Piedras pedidas desde fuera (feed, diario, buscador, enlaces): por piedra o por vía. El id manda; el nombre es el respaldo. */
 @Composable
 private fun OpenRequestedStone(state: SchoolMapState, blocks: List<Block>, viewModel: SchoolDetailViewModel) {
     val blockId by viewModel.autoOpenBlockId.collectAsStateWithLifecycle()
-    LaunchedEffect(blocks, blockId) {
-        val target = blockId?.takeIf { it.isNotBlank() }?.let { id -> blocks.firstOrNull { it.id == id } } ?: return@LaunchedEffect
+    val settled by viewModel.settled.collectAsStateWithLifecycle()
+    LaunchedEffect(blocks, blockId, settled) {
+        val id = blockId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        val target = blocks.firstOrNull { it.id == id } ?: return@LaunchedEffect if (settled) viewModel.requestedNotFound() else Unit
         // Un parking o un sector no tienen ficha entera: se va a ellos en el mapa.
         if (target.isStone) state.stone = target else viewModel.focusBlock(target.id)
         viewModel.consumeAutoOpenBlock()
     }
     val lineName by viewModel.autoOpenVia.collectAsStateWithLifecycle()
     val lineId by viewModel.autoOpenViaId.collectAsStateWithLifecycle()
-    LaunchedEffect(blocks, lineName, lineId) {
+    LaunchedEffect(blocks, lineName, lineId, settled) {
         val id = lineId?.takeIf { it.isNotBlank() }
         val name = lineName?.takeIf { it.isNotBlank() }
         val byId = id?.let { blocks.firstOrNull { b -> b.lines.any { it.id == id } } }
         val target = byId
             ?: name?.let { n -> blocks.firstOrNull { b -> b.lines.any { it.name.equals(n, ignoreCase = true) } } }
             ?: name?.let { n -> blocks.firstOrNull { it.name.equals(n, ignoreCase = true) } }
-            ?: return@LaunchedEffect
+            ?: return@LaunchedEffect if (settled && (id != null || name != null)) viewModel.requestedNotFound() else Unit
         state.stoneLine = target.lines.firstOrNull { it.id == id }?.id ?: target.lines.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
         state.stone = target
         viewModel.consumeAutoOpenVia()
@@ -140,12 +164,9 @@ private fun OpenStone(
         onClose = close,
         onSchool = close,
         onShowOnMap = { close(); viewModel.focusBlock(block.id) },
-        onTick = { line, index, done ->
-            // Marcar abre siempre la página «Hecho», y tocar una hecha, la misma para corregirla; quitar va directo, que ya se ha preguntado.
-            if (done) onTick(PendingAscent(
-                block, line, index, school.name, sector, wasProject = line.id in journal.projects, entry = journal.ascents[line.id].takeIf { line.id in journal.done }
-            ))
-            else scope.launch { viewModel.toggleLine(block, line, index, school.name, sector, markDone = false) }
+        onTick = { line, index ->
+            val done = line.id in journal.done
+            onTick(PendingAscent(block, line, index, school.name, sector, wasProject = line.id in journal.projects, entry = journal.ascents[line.id].takeIf { done }, done = done))
         },
         onProject = { line, index, on -> scope.launch { viewModel.toggleProject(block, line, index, school.name, sector, markProject = on) } },
         onRate = { lineId, stars -> (if (stars > 0) viewModel.rateLine(block.id, lineId, stars) else viewModel.unrateLine(block.id, lineId)).getOrNull() },
@@ -159,9 +180,7 @@ private fun OpenStone(
         onAssignSector = if (sectors.isEmpty()) null else { sectorId ->
             close()
             scope.launch {
-                // Lo guarda él solo si no hay cobertura: entonces no está enviado, está esperando.
-                val online = viewModel.isOnline()
-                onSector(viewModel.submitAssignSectorContribution(block.id, block.lat, block.lon, sectorId).fold({ if (online) SendResult.Sent else SendResult.Queued }, { SendResult.Failed() }))
+                onSector(ProposalSender(viewModel).send(contribution("ASSIGN_SECTOR", block.lat, block.lon, name = block.name, targetId = block.id).copy(sectorBlockId = sectorId)))
             }
         }
     )
@@ -174,21 +193,37 @@ private class StoneToShare(val line: BlockLine?)
 
 /** Editar la piedra. Se esconde mientras se traza el muro en el mapa: lo editado vive en [SchoolMapState.edit]. */
 @Composable
-private fun StoneEditor(state: SchoolMapState, block: Block, viewModel: SchoolDetailViewModel, onSent: (queued: Boolean) -> Unit) {
+private fun StoneEditor(state: SchoolMapState, block: Block, school: School, viewModel: SchoolDetailViewModel, onSent: (queued: Boolean) -> Unit) {
     val context = LocalContext.current
     val edit = state.edit
     val sending = remember(block.id) { Sending(viewModel.viewModelScope) }
-    val sender = remember(viewModel, context) { ProposalSender(viewModel, context) }
+    val sender = remember(viewModel) { ProposalSender(viewModel) }
     var leaving by remember { mutableStateOf(false) }
+    val save = {
+        EditBlockDraftStore.save(
+            context,
+            EditBlockDraftStore.Draft(
+                block.id, edit.faces, System.currentTimeMillis(), edit.geometry, edit.direction, edit.tracedPath, edit.discipline, school.id, school.name, block.name
+            )
+        )
+    }
+    val keep = { tellSaved(context, save(), edit.faces.any { it.newPhotoUri != null }) { state.closeEdit() } }
     EditStonePage(
         edit, block, sending, onLeave = { if (edit.changed) leaving = true else state.closeEdit() },
-        onSend = { sending.run({ queued -> EditBlockDraftStore.clear(context, block.id); state.closeEdit(); onSent(queued) }) { sender.sendEdit(block, edit) } }
+        onSend = {
+            sending.run({ queued -> state.closeEdit(); onSent(queued) }) {
+                // Aunque se salga de la escuela mientras se envía: lo enviado no puede quedarse también a medias.
+                withContext(NonCancellable) { sender.sendEdit(block, edit).also { if (it !is SendResult.Failed) EditBlockDraftStore.clear(context, block.id) } }
+            }
+        },
+        onKeep = keep
     )
-    val keep = { EditBlockDraftStore.save(context, block.id, edit.faces, edit.geometry, edit.direction, edit.tracedPath, edit.discipline) }
-    // Con la barra de abajo se puede salir de la escuela sin pasar por la flecha: lo hecho se guarda igual.
-    DisposableEffect(block.id) { onDispose { if (edit.target?.id == block.id && edit.changed) keep() } }
+    // Si el móvil cierra la app en segundo plano, o se sale con la barra de abajo sin pasar por la flecha, lo hecho sigue ahí.
+    val current by rememberUpdatedState(save)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (edit.changed) current() }
+    DisposableEffect(block.id) { onDispose { if (edit.target?.id == block.id && edit.changed) current() } }
     if (leaving) KeepDraftSheet(
-        onKeep = { keep(); leaving = false; state.closeEdit() },
+        onKeep = { leaving = false; keep() },
         onDiscard = { EditBlockDraftStore.clear(context, block.id); leaving = false; state.closeEdit() }, onDismiss = { leaving = false }
     )
 }

@@ -5,13 +5,11 @@ import com.meteomontana.android.domain.util.LineRow
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ViewAgenda
@@ -30,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -37,8 +36,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.util.GeoSpot
 import com.meteomontana.android.domain.util.SchoolKind
+import com.meteomontana.android.ui.components.floating.PillFlow
 import com.meteomontana.android.ui.components.floating.floatingCardColor
-import com.meteomontana.android.ui.screens.schools.EXPLORE_GRADE_LADDER
 import com.meteomontana.android.ui.screens.schools.ExploreLinesViewModel
 import com.meteomontana.android.ui.screens.schools.SchoolListViewModel
 import com.meteomontana.android.ui.screens.schools.StyleFilter
@@ -122,18 +121,17 @@ internal fun rememberLinesTab(
     }
 }
 
-/** Un chip por filtro, con lo elegido a la vista; cada uno abre la hoja en su sección. */
+/** Un chip por filtro, con lo elegido a la vista; cada uno abre la hoja en su sección. «Con vídeo» se pone y se quita aquí mismo. */
 @Composable
 private fun LineFilterChips(vm: SchoolListViewModel, explore: ExploreLinesViewModel, onFilter: (FilterFocus) -> Unit) {
     val filters by vm.filters.collectAsStateWithLifecycle()
-    val min by explore.gradeMin.collectAsStateWithLifecycle()
-    val max by explore.gradeMax.collectAsStateWithLifecycle()
+    val grades by explore.grades.collectAsStateWithLifecycle()
+    val video by explore.withVideo.collectAsStateWithLifecycle()
     val height by explore.height.collectAsStateWithLifecycle()
     val sort by explore.sortBy.collectAsStateWithLifecycle()
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        val ladder = EXPLORE_GRADE_LADDER
-        val graded = min != null || max != null
-        LineChip(if (graded) "${min ?: ladder.first()}–${max ?: ladder.last()}".uppercase() else stringResource(R.string.fl_grade), graded) { onFilter(FilterFocus.GRADE) }
+    PillFlow(Modifier.padding(bottom = 8.dp)) {
+        LineChip(grades.label ?: stringResource(R.string.fl_grade), grades.active) { onFilter(FilterFocus.GRADE) }
+        LineChip(stringResource(R.string.fl_video_with), video, opens = false) { explore.setWithVideo(!video) }
         val style = filters.style
         LineChip(stringResource(if (style == StyleFilter.All) R.string.fl_both_kinds else style.labelRes), style != StyleFilter.All) { onFilter(FilterFocus.WHAT) }
         val rocks = filters.rockTypes
@@ -147,14 +145,16 @@ private fun LineFilterChips(vm: SchoolListViewModel, explore: ExploreLinesViewMo
 }
 
 @Composable
-private fun LineChip(label: String, active: Boolean, onClick: () -> Unit) {
+private fun LineChip(label: String, active: Boolean, opens: Boolean = true, onClick: () -> Unit) {
     val bg = if (active) MaterialTheme.colorScheme.onBackground else floatingCardColor()
     val fg = if (active) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.shadow(2.dp, CircleShape).clip(CircleShape).background(bg).clickable(onClick = onClick).defaultMinSize(minHeight = 34.dp).padding(start = 13.dp, end = 6.dp),
+        Modifier.shadow(2.dp, CircleShape).clip(CircleShape).background(bg)
+            .then(if (opens) Modifier.clickable(onClick = onClick) else Modifier.toggleable(active, role = Role.Switch) { onClick() })
+            .defaultMinSize(minHeight = 34.dp).padding(start = 13.dp, end = if (opens) 6.dp else 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, color = fg, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, maxLines = 1)
-        Icon(CumbreIcons.ChevronDown, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        if (opens) Icon(CumbreIcons.ChevronDown, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
     }
 }

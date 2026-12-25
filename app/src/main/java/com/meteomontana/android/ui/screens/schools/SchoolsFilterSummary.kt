@@ -9,11 +9,11 @@ package com.meteomontana.android.ui.screens.schools
 fun activeFilterCount(
     filters: SchoolFilters,
     tab: ExploreTab,
-    gradeMin: String?,
-    gradeMax: String?,
-    orientations: Set<String>,
-    exploreSort: ExploreSortBy,
-    defaultExploreSort: ExploreSortBy = ExploreSortBy.Distance
+    graded: Boolean = false,
+    orientations: Set<String> = emptySet(),
+    exploreSort: ExploreSortBy = ExploreSortBy.Distance,
+    height: String? = null,
+    withVideo: Boolean = false
 ): Int {
     var n = 0
     if (filters.maxDistanceKm != SchoolFilters().maxDistanceKm) n += 1
@@ -22,9 +22,11 @@ fun activeFilterCount(
     if (tab == ExploreTab.Schools) {
         if (filters.onlyFavorites || filters.onlySavedOffline) n += 1
     } else {
-        if (gradeMin != null || gradeMax != null) n += 1
+        if (graded) n += 1
         if (orientations.isNotEmpty()) n += 1
-        if (exploreSort != defaultExploreSort) n += 1
+        if (exploreSort != ExploreSortBy.Distance) n += 1
+        if (height != null) n += 1
+        if (withVideo) n += 1
     }
     return n
 }

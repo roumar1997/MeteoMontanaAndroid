@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.schools
 
+import com.meteomontana.android.domain.util.BetaQuery
+import com.meteomontana.android.domain.util.GradeSpan
 import com.meteomontana.android.domain.util.LineRows
 import com.meteomontana.android.domain.util.ExploreGroup
 import androidx.lifecycle.ViewModel
@@ -53,10 +55,8 @@ class ExploreLinesViewModel @Inject constructor(
     private val _tab = MutableStateFlow(ExploreTab.Schools)
     val tab: StateFlow<ExploreTab> = _tab.asStateFlow()
 
-    private val _gradeMin = MutableStateFlow(prefs.getString("grade_min", null))
-    val gradeMin: StateFlow<String?> = _gradeMin.asStateFlow()
-    private val _gradeMax = MutableStateFlow(prefs.getString("grade_max", null))
-    val gradeMax: StateFlow<String?> = _gradeMax.asStateFlow()
+    private val _grades = MutableStateFlow(GradeSpan(prefs.getString("grade_min", null), prefs.getString("grade_max", null)).on(EXPLORE_GRADE_LADDER))
+    val grades: StateFlow<GradeSpan> = _grades.asStateFlow()
 
     private val _orientations = MutableStateFlow<Set<String>>(emptySet())
     val orientations: StateFlow<Set<String>> = _orientations.asStateFlow()
@@ -64,13 +64,17 @@ class ExploreLinesViewModel @Inject constructor(
     private val _sortBy = MutableStateFlow(ExploreSortBy.Distance)
     val sortBy: StateFlow<ExploreSortBy> = _sortBy.asStateFlow()
 
-    /** ALTURA: null = todas; "TALL" / "SHORT" = con vídeo de beta o hechas por gente de esa altura (`beta=` del servidor). */
+    /** ALTURA: null = da igual; "TALL" / "SHORT" = las que van bien a gente de esa altura ([BetaQuery]). */
     private val _height = MutableStateFlow<String?>(null)
     val height: StateFlow<String?> = _height.asStateFlow()
 
-    /** QUÉ BUSCAS con la ALTURA: "" vídeo o encadenes, "_VIDEO" solo vídeo, "_SENDS" solo encadenes. */
-    private val _heightSource = MutableStateFlow("")
-    val heightSource: StateFlow<String> = _heightSource.asStateFlow()
+    /** Solo las que tienen vídeo, sea cual sea la altura elegida. */
+    private val _withVideo = MutableStateFlow(false)
+    val withVideo: StateFlow<Boolean> = _withVideo.asStateFlow()
+
+    /** Con altura y sin pedir vídeo: contar solo los encadenes. */
+    private val _sendsOnly = MutableStateFlow(false)
+    val sendsOnly: StateFlow<Boolean> = _sendsOnly.asStateFlow()
 
     private val _grouped = MutableStateFlow(true)
     val grouped: StateFlow<Boolean> = _grouped.asStateFlow()
@@ -99,19 +103,19 @@ class ExploreLinesViewModel @Inject constructor(
     private val _context = MutableStateFlow(ExploreContext())
 
     fun setTab(tab: ExploreTab) { _tab.value = tab; search() }
-    fun setGradeMin(g: String?) { _gradeMin.value = g; prefs.edit().putString("grade_min", g).apply(); search() }
-    fun setGradeMax(g: String?) { _gradeMax.value = g; prefs.edit().putString("grade_max", g).apply(); search() }
+    fun tapGrade(g: String) = setGrades(_grades.value.tap(g, EXPLORE_GRADE_LADDER))
+    private fun setGrades(span: GradeSpan) {
+        _grades.value = span
+        prefs.edit().putString("grade_min", span.from).putString("grade_max", span.to).apply()
+        search()
+    }
     fun toggleOrientation(o: String) { _orientations.update { if (o in it) it - o else it + o }; search() }
     /** «Más repetidos» cambia lo que se pide al servidor; los otros dos órdenes se resuelven aquí. */
     fun setSortBy(s: ExploreSortBy) { _sortBy.value = s; search() }
     fun setHeight(h: String?) { _height.value = h; search() }
-    fun setHeightSource(s: String) { _heightSource.value = s; search() }
+    fun setWithVideo(on: Boolean) { _withVideo.value = on; search() }
+    fun setSendsOnly(on: Boolean) { _sendsOnly.value = on; search() }
     fun clearOrientations() { _orientations.value = emptySet(); search() }
-    fun setGradeRange(min: String?, max: String?) {
-        _gradeMin.value = min; _gradeMax.value = max
-        prefs.edit().putString("grade_min", min).putString("grade_max", max).apply()
-        search()
-    }
     fun setQuery(q: String) { _query.value = q }
     fun toggleGrouped() { _grouped.value = !_grouped.value }
 
@@ -127,14 +131,13 @@ class ExploreLinesViewModel @Inject constructor(
 
     /** Quita grado y orientación (sin salir de la pestaña): lo usa el «sin resultados» para empezar de cero. */
     fun clearCriteria() {
-        _gradeMin.value = null; _gradeMax.value = null; _orientations.value = emptySet()
-        prefs.edit().remove("grade_min").remove("grade_max").apply()
-        search()
+        _orientations.value = emptySet()
+        setGrades(GradeSpan())
     }
 
-    /** Botón BORRAR de la fila de filtros: además de grado y orientación, altura y orden por defecto. */
+    /** Botón BORRAR de la fila de filtros: además de grado y orientación, altura, vídeo y orden por defecto. */
     fun clearAll() {
-        _height.value = null; _heightSource.value = ""; _sortBy.value = ExploreSortBy.Distance
+        _height.value = null; _withVideo.value = false; _sendsOnly.value = false; _sortBy.value = ExploreSortBy.Distance
         clearCriteria()
     }
 
@@ -149,7 +152,7 @@ class ExploreLinesViewModel @Inject constructor(
             delay(300)
             val c = _context.value
             val criteria = LineExploreCriteria(
-                gradeMin = _gradeMin.value, gradeMax = _gradeMax.value,
+                gradeMin = _grades.value.from, gradeMax = _grades.value.to,
                 discipline = when (c.style) {
                     StyleFilter.Boulder -> "BOULDER"
                     StyleFilter.Via -> "ROUTE"
@@ -165,7 +168,7 @@ class ExploreLinesViewModel @Inject constructor(
                 sort = if (_sortBy.value == ExploreSortBy.MostRepeated) "MOST_REPEATED" else "DISTANCE",
                 // Siempre: cada resultado enseña quién la ha hecho (por altura) y sus vídeos de beta.
                 withRepetitions = true,
-                beta = _height.value?.let { it + _heightSource.value }
+                beta = BetaQuery.code(_height.value, _withVideo.value, _sendsOnly.value)
             )
             // Una búsqueda cancelada por otra más nueva NO escribe nada (antes vaciaba la lista y apagaba el spinner de la nueva).
             try {

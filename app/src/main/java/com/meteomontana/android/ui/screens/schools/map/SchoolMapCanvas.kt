@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.schools.map
 
-import com.meteomontana.android.domain.util.Geo
+import com.meteomontana.android.domain.util.CameraSpot
+import com.meteomontana.android.domain.util.StonePlace
 import com.meteomontana.android.domain.util.PlacePin
 import com.meteomontana.android.ui.screens.propose.ProposeStep
 import androidx.compose.ui.res.stringResource
@@ -114,7 +115,7 @@ internal fun SchoolMapCanvas(
     }
     // Antes de que la punta mueva el mapa: hay que apuntar de dónde sale.
     LaunchedEffect(state.map, state.proposal.onMap, state.proposal.step is ProposeStep.Sent, state.proposal.open) { state.followPlacing() }
-    PlaceUnderPin(state, school, user)
+    PlaceUnderPin(state, school, user, blocks)
 
     Box(modifier) {
         AndroidView(
@@ -139,19 +140,18 @@ internal fun placePinArt(pin: PlacePin): Int = when (pin) {
     PlacePin.SCHOOL -> R.drawable.ic_map_school
 }
 
-/** Más lejos de la escuela que esto, donde está la persona no dice dónde está la piedra. */
-private const val HERE_KM = 3.0
-
 /** Mientras se coloca algo, el centro del mapa es el sitio: se le cuenta a la propuesta y se va a donde ella pida. */
 @Composable
-private fun PlaceUnderPin(state: SchoolMapState, school: School, user: UserLocation?) {
+private fun PlaceUnderPin(state: SchoolMapState, school: School, user: UserLocation?, blocks: List<Block>) {
     val proposal = state.proposal
     fun report(map: MapLibreMap) { map.cameraPosition.target?.let { proposal.pointAt(it.latitude, it.longitude, map.cameraPosition.zoom) } }
     LaunchedEffect(state.map) { state.map?.let { map -> map.addOnCameraMoveListener { if (proposal.pinned) report(map) } } }
     LaunchedEffect(state.map, proposal.pinned) {
         val map = state.map ?: return@LaunchedEffect
         if (!proposal.pinned || proposal.aim != null) return@LaunchedEffect
-        if (user != null && Geo.haversineKm(user.lat, user.lon, school.lat, school.lon) <= HERE_KM) proposal.startAt(user.lat, user.lon) else report(map)
+        val at = map.cameraPosition
+        val center = at.target ?: return@LaunchedEffect
+        StonePlace.startingPoint(user, school, CameraSpot(center.latitude, center.longitude, at.zoom, at.bearing), blocks).let { proposal.startAt(it.lat, it.lon) }
     }
     LaunchedEffect(state.map, proposal.aim) {
         val map = state.map ?: return@LaunchedEffect

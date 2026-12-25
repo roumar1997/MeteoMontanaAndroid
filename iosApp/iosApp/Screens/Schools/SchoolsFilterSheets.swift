@@ -46,7 +46,11 @@ struct LinesFilterSheet: View {
             canClear: vm.commonFilterCount + explore.activeFilterCount > 0,
             onClear: { vm.clearFilters(); explore.clearAll() }, focus: focus?.rawValue
         ) {
-            GradeSection(min: explore.gradeMin, max: explore.gradeMax, onChange: explore.setGradeRange)
+            GradeSpanSection(id: FilterFocus.grade.rawValue, ladder: EXPLORE_GRADE_LADDER, span: explore.grades, onTap: explore.tapGrade)
+            FilterSection("video", L("fl_video")) {
+                ChoicePill(L("fl_height_any"), !explore.withVideo) { explore.withVideo = false }
+                ChoicePill(L("fl_video_with"), explore.withVideo) { explore.withVideo = true }
+            }
             WhatSection(style: $vm.style)
             RockSection(vm: vm)
             FilterSection(FilterFocus.height.rawValue, L("fl_height")) {
@@ -54,9 +58,10 @@ struct LinesFilterSheet: View {
                 ChoicePill(L("fl_height_tall"), explore.height == "TALL") { explore.height = "TALL" }
                 ChoicePill(L("fl_height_short_people"), explore.height == "SHORT") { explore.height = "SHORT" }
             }
-            if explore.height != nil {
+            if explore.height != nil && !explore.withVideo {
                 FilterSection("source", L("fl_beta_source")) {
-                    ForEach(betaSources, id: \.0) { key, label in ChoicePill(L(label), explore.heightSource == key) { explore.heightSource = key } }
+                    ChoicePill(L("filter_beta_any"), !explore.sendsOnly) { explore.sendsOnly = false }
+                    ChoicePill(L("filter_beta_sends"), explore.sendsOnly) { explore.sendsOnly = true }
                 }
             }
             DistanceSection(km: $vm.maxDistanceKm)
@@ -128,33 +133,6 @@ struct DistanceSection: View {
     }
 }
 
-/// Barra de grados. En los topes no se manda límite: así entran también los que no tienen grado.
-struct GradeSection: View {
-    let min: String?
-    let max: String?
-    let onChange: (String?, String?) -> Void
-
-    var body: some View {
-        let ladder = EXPLORE_GRADE_LADDER
-        let from = min.flatMap { ladder.firstIndex(of: $0) } ?? 0
-        let to = max.flatMap { ladder.firstIndex(of: $0) } ?? ladder.count - 1
-        VStack(alignment: .leading, spacing: 7) {
-            Text(L("fl_grade")).font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
-            HStack(spacing: 6) {
-                Text(L("fl_grade_from")).font(.system(size: 14)).foregroundStyle(Cumbre.ink)
-                GradePill(grade: ladder[from], large: true)
-                Spacer()
-                Text(L("fl_grade_to")).font(.system(size: 14)).foregroundStyle(Cumbre.ink)
-                GradePill(grade: ladder[to], large: true)
-            }
-            GradeRangeBar(colors: ladder.map { GradeColor.style($0).dark ? GradePill.easy : GradeColor.color($0) }, from: from, to: to) { a, b in
-                onChange(a > 0 ? ladder[a] : nil, b < ladder.count - 1 ? ladder[b] : nil)
-            }
-        }
-        .padding(.top, 14).id(FilterFocus.grade.rawValue)
-    }
-}
-
 extension SchoolListViewModel {
     /// Filtros que comparten «Escuelas» y «Vías y bloques».
     var commonFilterCount: Int { [maxDistanceKm != Self.defaultDistanceKm, style != nil, !rocks.isEmpty].filter { $0 }.count }
@@ -162,5 +140,5 @@ extension SchoolListViewModel {
 }
 
 extension ExploreLinesViewModel {
-    var activeFilterCount: Int { [gradeMin != nil || gradeMax != nil, !orientations.isEmpty, sortBy != .distance, height != nil].filter { $0 }.count }
+    var activeFilterCount: Int { [grades.active, !orientations.isEmpty, sortBy != .distance, height != nil, withVideo].filter { $0 }.count }
 }

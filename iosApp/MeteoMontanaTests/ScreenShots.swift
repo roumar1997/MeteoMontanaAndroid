@@ -67,7 +67,7 @@ private struct PiecesSample: View {
             HStack { ForEach([90, 74, 60, 45, 20], id: \.self) { s in Image(uiImage: PinImages.paint(PinKey.school(s, wet: s == 45, selected: s == 74, label: "La Pedriza")) ?? UIImage()) } }
             SheetAction(icon: "bell", label: "Notificaciones", detail: "3 nuevas") {}
             FlowLayoutView(spacing: 6) { ChoicePill("Granito", true) {}; ChoicePill("Caliza", false) {} }
-            GradeRangeBar(colors: ["5c", "6a", "6b", "6c", "7a", "7b", "8a"].map { GradeColor.chip($0) }, from: 1, to: 4) { _, _ in }
+            GradeSpanPicker(ladder: ["5", "6a", "6b", "6c", "7a", "7b", "8a"], span: GradeSpan(from: "6a", to: "7a")) { _ in }
             SheetField("Buscar escuela", text: .constant(""))
             WideButton("Ver 16 escuelas") {}
             WideButton("Borrar", look: .danger) {}
