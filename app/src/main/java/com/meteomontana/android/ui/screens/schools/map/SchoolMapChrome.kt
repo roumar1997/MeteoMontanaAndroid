@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CenterFocusWeak
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,7 +94,7 @@ internal fun MapChipsRow(state: MapChipsState, actions: MapChipsActions, leading
             if (state.peopleHere > 0) {
                 FloatingPill(stringResource(R.string.fl_here_now, state.peopleHere), actions.onPeople, leading = CumbreIcons.People, minHeight = CHIP)
             }
-            FloatingPill(state.gradeLabel, actions.onGrade, active = state.gradeActive, leading = CumbreIcons.Sliders, minHeight = CHIP)
+            FloatingPill(state.gradeLabel, actions.onGrade, active = state.gradeActive, minHeight = CHIP)
             state.wind?.windDirection?.let { from ->
                 FloatingPill(
                     stringResource(R.string.fl_kmh, state.wind.windSpeed.roundToInt()), actions.onWind, active = state.windOn, minHeight = CHIP,
@@ -106,7 +105,7 @@ internal fun MapChipsRow(state: MapChipsState, actions: MapChipsActions, leading
             if (state.hasAspects) {
                 FloatingPill(
                     state.aspect?.let { stringResource(R.string.esc_orientation_of, CatalogLabels.aspect(it)) } ?: stringResource(R.string.fl_orientation), actions.onAspect, Modifier.guideTarget("detail_map.orientation"),
-                    active = state.aspect != null, leading = Icons.Outlined.Explore, minHeight = CHIP
+                    active = state.aspect != null, minHeight = CHIP
                 )
             }
         }

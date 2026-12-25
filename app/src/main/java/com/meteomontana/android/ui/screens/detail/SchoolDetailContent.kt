@@ -119,6 +119,8 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     val bars = LocalSheetInsets.current
     val density = LocalDensity.current
     var topHeight by remember { mutableStateOf(0.dp) }
+    // Lo que tapan los chips de lado a lado; los botones redondos solo ocupan una esquina.
+    var chipsBottom by remember { mutableStateOf(0.dp) }
     var cardHeight by remember { mutableStateOf(0.dp) }
     var height by remember { mutableStateOf(0.dp) }
     val onMap = tab == SchoolTab.MAP
@@ -130,7 +132,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     Box(Modifier.fillMaxSize().onSizeChanged { height = with(density) { it.height.toDp() } }) {
         // Tapado por otra pestaña, el mapa ni se toca ni lo lee el lector de pantalla.
         Box(if (onMap) Modifier else Modifier.clearAndSetSemantics {}) {
-            SchoolMapCanvas(map, s.school, shown, user, MapInsets(if (topHeight == 0.dp || cardHeight == 0.dp || !onMap) 0.dp else topHeight, bars.bottom + cardHeight), Modifier.fillMaxSize())
+            SchoolMapCanvas(map, s.school, shown, user, MapInsets(if (chipsBottom == 0.dp || cardHeight == 0.dp || !onMap) 0.dp else chipsBottom, bars.bottom + cardHeight), Modifier.fillMaxSize())
             MapOverlays(map, s.forecast?.current?.takeIf { windOn && onMap && map.stone == null && !map.placing })
             StatusBarShade()
         }
@@ -146,7 +148,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
                 verticalArrangement = Arrangement.spacedBy(Floating.Gap)
             ) {
                 SchoolDetailTop(s, tab, ui, models, exits) { picked -> tab = picked }
-                if (onMap) SchoolMapTop(s, guide, ui, models, user, windOn, { windOn = !windOn }) { place ->
+                if (onMap) SchoolMapTop(s, guide, ui, models, user, windOn, { windOn = !windOn }, { chipsBottom = with(density) { it.toDp() } }) { place ->
                     if (stage == TodayStage.FULL) stage = TodayStage.HOURS
                     map.goTo(place, s.blocks)
                 }

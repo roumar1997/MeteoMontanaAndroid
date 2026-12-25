@@ -8,6 +8,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Image
 import android.annotation.SuppressLint
@@ -91,7 +93,8 @@ internal fun SchoolMapCanvas(
     MapViewLifecycleEffect(remember(state) { state.viewHolder() }) { state.map = null }
 
     val density = LocalDensity.current
-    val frame = with(density) { MapFrame(insets.top.roundToPx(), insets.bottom.roundToPx(), 40.dp.roundToPx()) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val frame = with(density) { MapFrame(insets.top.roundToPx(), insets.bottom.roundToPx(), 40.dp.roundToPx(), size.width, size.height, density.density) }
     var framed by remember(state.map) { mutableStateOf(false) }
     // Colocando algo, el mapa no se mueve solo: se perdería el sitio que se estaba mirando.
     LaunchedEffect(state.placing) { if (state.placing) state.handled = true }
@@ -102,7 +105,7 @@ internal fun SchoolMapCanvas(
         // El primer encuadre espera a que se sepa cuánto tapan los controles: si no, saldría descentrado.
         // Hasta que alguien toca algo se reajusta (el tiempo llega después y la tarjeta crece); luego, nunca más solo.
         // Si se llega ya colocando (con la foto hecha fuera), el mapa es de la punta: se encuadra al acabar.
-        if (frame.top == 0 || state.placing || (framed && state.handled)) return@LaunchedEffect
+        if (frame.top == 0 || size == IntSize.Zero || state.placing || (framed && state.handled)) return@LaunchedEffect
         fitSchoolBoundsCameraUpdate(scene.value.markers, scene.value.user, frame)?.let { runCatching { map.moveCamera(it) } }
         framed = true
     }
@@ -118,7 +121,7 @@ internal fun SchoolMapCanvas(
     LaunchedEffect(state.map, state.proposal.onMap, state.proposal.step is ProposeStep.Sent, state.proposal.open) { state.followPlacing() }
     PlaceUnderPin(state, school, user, blocks)
 
-    Box(modifier) {
+    Box(modifier.onSizeChanged { size = it }) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { c -> createMapView(c, state, school, onReady = ::paint) }

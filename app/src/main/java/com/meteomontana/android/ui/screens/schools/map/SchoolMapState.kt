@@ -64,8 +64,7 @@ internal class SchoolMapState {
         val at = map?.cameraPosition ?: return
         val now = at.target?.let { CameraSpot(it.latitude, it.longitude, at.zoom, at.bearing) }
         val back = before.update(proposal.onMap, proposal.open, proposal.step is ProposeStep.Sent, now) ?: return
-        val camera = CameraPosition.Builder(at).target(LatLng(back.lat, back.lon)).zoom(back.zoom).bearing(back.bearing).build()
-        runCatching { map?.animateCamera(CameraUpdateFactory.newCameraPosition(camera), FLIGHT_MS) }
+        runCatching { map?.animateCamera(flatCamera(back.lat, back.lon, back.zoom, back.bearing), FLIGHT_MS) }
     }
 
     /** Por dónde iba leyendo cada pestaña. */
@@ -114,7 +113,7 @@ internal class SchoolMapState {
         val m = map ?: return
         // El punto queda en medio de lo que se ve, no de la pantalla: abajo tapa la tarjeta y arriba los chips.
         val center = MapGeometry.centerForVisibleArea(GeoPoint(lat, lon), zoom, m.cameraPosition.bearing, (frame.bottom - frame.top) / 2.0 / (view?.resources?.displayMetrics?.density ?: 1f))
-        runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(center.lat, center.lon), zoom)) }
+        runCatching { m.animateCamera(flatCamera(center.lat, center.lon, zoom, m.cameraPosition.bearing)) }
     }
 
     /** Colocando, el sitio es el centro exacto de la pantalla: ahí está la punta. */
@@ -125,7 +124,7 @@ internal class SchoolMapState {
             override fun onCancel() = onDone()
             override fun onFinish() = onDone()
         }
-        runCatching { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(aim.lat, aim.lon), aim.zoom ?: m.cameraPosition.zoom), FLIGHT_MS, done) }.onFailure { onDone() }
+        runCatching { m.animateCamera(flatCamera(aim.lat, aim.lon, aim.zoom ?: m.cameraPosition.zoom, m.cameraPosition.bearing), FLIGHT_MS, done) }.onFailure { onDone() }
     }
 
     /** Nunca aleja: si ya se está más cerca, solo centra. */

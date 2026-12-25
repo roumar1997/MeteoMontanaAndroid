@@ -27,7 +27,7 @@ struct SchoolMapChips: View {
                 HStack(spacing: 6) {
                     if let restrictions, !restrictions.restrictions.active.isEmpty { RestrictionsPill(ui: restrictions) { onSheet(.restrictions) } }
                     if people > 0 { FloatingPill(L("fl_here_now", people), leading: "person.2", minHeight: chipHeight) { onSheet(.people) } }
-                    FloatingPill(gradeLabel, active: filter.isActive || withBeta, leading: "slider.horizontal.3", minHeight: chipHeight) { onSheet(.grade) }
+                    FloatingPill(gradeLabel, active: filter.isActive || withBeta, minHeight: chipHeight) { onSheet(.grade) }
                     if let wind, let from = wind.windDirection?.intValue {
                         FloatingPill(label: L("fl_kmh", Int(wind.windSpeed.rounded())), active: windOn, minHeight: chipHeight) { windOn.toggle() } badge: {
                             Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).rotationEffect(.degrees(Double(from) + 180))
@@ -35,7 +35,7 @@ struct SchoolMapChips: View {
                         .accessibilityLabel(L("wind_map_toggle")).accessibilityAddTraits(windOn ? .isSelected : [])
                     }
                     if aspects {
-                        FloatingPill(aspect.map { L("esc_orientation_of", aspectLabel($0)) } ?? L("fl_orientation"), active: aspect != nil, leading: "safari", minHeight: chipHeight) { onSheet(.aspect) }
+                        FloatingPill(aspect.map { L("esc_orientation_of", aspectLabel($0)) } ?? L("fl_orientation"), active: aspect != nil, minHeight: chipHeight) { onSheet(.aspect) }
                             .guideTarget("detail_map.orientation")
                     }
                 }

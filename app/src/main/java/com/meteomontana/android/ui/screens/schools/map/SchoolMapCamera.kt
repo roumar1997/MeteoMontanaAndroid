@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.usecase.map.GeoBounds
+import com.meteomontana.android.domain.usecase.map.MapFrameRoom
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -46,7 +48,14 @@ internal const val ZOOM_SECTOR = 16.5
 internal const val ZOOM_PIEDRA = 17.0
 
 /** Lo que tapan arriba y abajo las piezas flotantes, y el aire a los lados. En píxeles. */
-internal data class MapFrame(val top: Int = 0, val bottom: Int = 0, val side: Int = 100)
+internal data class MapFrame(val top: Int = 0, val bottom: Int = 0, val side: Int = 100, val width: Int = 0, val height: Int = 0, val density: Float = 1f) {
+    /** Lo mismo en puntos, con aire alrededor. Si entre lo de arriba y lo de abajo no queda sitio, se encuadra en el mapa entero. */
+    fun room(): MapFrameRoom {
+        val free = height - top - bottom > 120 * density
+        fun dp(px: Int) = (px / density).toDouble()
+        return MapFrameRoom(dp(width), dp(height), if (free) dp(top) + 20 else 60.0, if (free) dp(bottom) + 40 else 60.0, dp(side))
+    }
+}
 
 /**
  * Encuadre del mapa: SOLO las piedras/muros visibles,
@@ -79,13 +88,23 @@ internal fun fitSchoolBoundsCameraUpdate(
             boundsBuilder.include(LatLng(userLoc.lat, userLoc.lon))
         }
     }
-    return try {
-        CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), frame.side, frame.top + frame.side / 2, frame.side, frame.bottom + frame.side)
-    } catch (_: Exception) {
-        // Un único punto (o todos coincidentes) → bounds degenerado, cae a zoom fijo.
-        CameraUpdateFactory.newLatLngZoom(LatLng(points.first().first, points.first().second), ZOOM_SECTOR)
-    }
+    val bounds = boundsBuilder.build()
+    // La cámara se calcula aquí, sin márgenes: los de `newLatLngBounds` se quedan puestos y descentran lo que se mire después.
+    val fit = com.meteomontana.android.domain.usecase.map.MapGeometry.cameraToFit(
+        GeoBounds(south = bounds.latitudeSouth, west = bounds.longitudeWest, north = bounds.latitudeNorth, east = bounds.longitudeEast), frame.room()
+    )
+    val single = fit == null || (bounds.latitudeSpan < SAME_SPOT && bounds.longitudeSpan < SAME_SPOT)
+    return if (single) flatCamera(points.first().first, points.first().second, ZOOM_SECTOR)
+    else flatCamera(fit!!.center.lat, fit.center.lon, fit.zoom)
 }
+
+/** Una cámara mirando al norte y sin márgenes: el punto queda en el centro exacto de la pantalla. */
+internal fun flatCamera(lat: Double, lon: Double, zoom: Double, bearing: Double = 0.0): org.maplibre.android.camera.CameraUpdate =
+    CameraUpdateFactory.newCameraPosition(
+        org.maplibre.android.camera.CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).bearing(bearing).padding(0.0, 0.0, 0.0, 0.0).build()
+    )
+
+private const val SAME_SPOT = 0.00002
 
 /**
  * Al cambiar un filtro, vuelve a encuadrar (con animación) las piedras que quedan. Si no queda ninguna, no se mueve. La

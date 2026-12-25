@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -91,6 +93,8 @@ internal fun SchoolMapTop(
     user: UserLocation?,
     windOn: Boolean,
     onWind: () -> Unit,
+    /** Hasta dónde llegan los chips, en píxeles desde arriba. */
+    onChipsBottom: (Float) -> Unit,
     /** Va a un sector o parking; quien llama hace sitio para verlo. */
     onPlace: (Block) -> Unit
 ) {
@@ -98,7 +102,7 @@ internal fun SchoolMapTop(
     val aspects by models.aspects.orientations.collectAsStateWithLifecycle()
     val restrictions = LocalSchoolRestrictions.current
     val presence by models.presence.state.collectAsStateWithLifecycle()
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.onGloballyPositioned { onChipsBottom(it.boundsInRoot().bottom) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(Modifier.padding(horizontal = Floating.Side)) {
             MapChipsRow(
                 MapChipsState(gradeLabel(guide), guide.stoneFilter.isActive || guide.withBeta, s.forecast?.current, windOn, aspect, aspects.isNotEmpty(), presence.people.size),
