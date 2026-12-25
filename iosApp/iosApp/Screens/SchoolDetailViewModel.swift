@@ -148,8 +148,8 @@ final class SchoolDetailViewModel: ObservableObject {
 
     /// Las fotos que tiene la escuela según lo guardado.
     private func savedPhotos(schoolId: String) async -> [String] {
-        guard let saved = try? await savedSchools?.loadOffline(id: schoolId) else { return [] }
-        return FotosDeEscuela.shared.urlsParaGuardar(blocks: saved.blocks)
+        guard let repo = savedSchools, let saved = try? await repo.loadOffline(id: schoolId) else { return [] }
+        return FotosDeEscuela.shared.urlsParaGuardar(blocks: saved.blocks.map { repo.toBlock(entity: $0, lines: saved.lines, faces: saved.faces) })
     }
 
     private func countMissingPhotos(schoolId: String) async {

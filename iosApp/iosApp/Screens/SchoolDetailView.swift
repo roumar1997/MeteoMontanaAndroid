@@ -446,7 +446,7 @@ struct SchoolDetailLoaderView: View {
         Task {
             do {
                 let found = try await AppDependencies.shared.container.getSchoolById.invoke(id: schoolId)
-                if let found { arrive(found) } else if mine == attempt, school == nil { error = L("error_gone") }
+                arrive(found)
             } catch {
                 await fallBack(mine, ErrorPresenter.friendly(error, fallback: L("error_unknown")))
             }
