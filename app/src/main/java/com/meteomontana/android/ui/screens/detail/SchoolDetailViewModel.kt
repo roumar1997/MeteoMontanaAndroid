@@ -1,16 +1,22 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.R
+import com.meteomontana.android.util.AppText
 import com.meteomontana.android.util.toUserMessage
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.data.api.dto.ContributionRequest
+import com.meteomontana.android.data.outbox.QueuedStone
+import com.meteomontana.android.data.outbox.SendOutcome
 import com.meteomontana.android.data.stats.MonthlyStatsRepository
 import com.meteomontana.android.data.saved.SavedSchoolRepository
-import com.meteomontana.android.domain.model.FileRef
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.model.FileRef
 import com.meteomontana.android.domain.util.FotosDeEscuela
 import com.meteomontana.android.domain.model.Note
 import com.meteomontana.android.domain.model.School
@@ -38,7 +44,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class SchoolDetailViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val loader: SchoolDetailLoader,
     private val journal: JournalTickController,
     private val contributions: SchoolContributionSender,
@@ -52,7 +58,6 @@ class SchoolDetailViewModel @Inject constructor(
     private val cacheFotos: com.meteomontana.android.data.photos.CacheFotosOffline,
     private val outboxRepo: com.meteomontana.android.data.outbox.OutboxRepository,
     private val voteNoteUseCase: com.meteomontana.android.domain.usecase.notes.VoteNoteUseCase,
-    private val networkMonitor: com.meteomontana.android.domain.port.NetworkMonitor,
     private val rateLineUseCase: com.meteomontana.android.domain.usecase.blocks.RateLineUseCase,
     /** Foto de "Enviar piedra" a la espera de que se abra su escuela. */
     private val photoProposal: com.meteomontana.android.ui.screens.schools.PhotoProposalSeed,
@@ -70,6 +75,10 @@ class SchoolDetailViewModel @Inject constructor(
      */
     fun takePhotoSeed(): com.meteomontana.android.ui.screens.schools.PhotoProposalSeed.Seed? =
         photoProposal.take(schoolId)
+
+    /** Lo que se dejó a medias y se ha pedido seguir desde «Mis propuestas». Se abre una vez. */
+    val draftToOpen: DraftRef? get() = DraftRef.of(savedStateHandle["draft"])
+    fun draftOpened() { savedStateHandle["draft"] = null }
 
     // ── Deep-links ─────────────────────────────────────────────────────────
 
@@ -137,11 +146,22 @@ class SchoolDetailViewModel @Inject constructor(
         sessionDate: String? = null,
         aVista: Boolean = false,
         alFlash: Boolean = false,
-        attempts: Int? = null
+        attempts: Int? = null,
+        again: Boolean = false
     ): Result<Boolean> = journal.toggleLine(
         block, line, index, schoolName, sectorName, markDone,
-        doneViaKeys.value, projectViaKeys.value, sessionDate, aVista, alFlash, attempts
+        doneViaKeys.value, projectViaKeys.value, sessionDate, aVista, alFlash, attempts, again
     )
+
+    /** Cuántas veces está apuntada una línea. */
+    fun timesDone(block: Block, line: com.meteomontana.android.domain.model.BlockLine, index: Int): Int =
+        journal.timesDone(block.schoolId, line.id, line.name.ifBlank { "Vía ${index + 1}" }).size
+
+    /** Quita una línea hecha del diario y, si se compartió, su publicación del feed. */
+    suspend fun removeAscent(block: Block, line: com.meteomontana.android.domain.model.BlockLine, index: Int, schoolName: String, sectorName: String?) {
+        toggleLine(block, line, index, schoolName, sectorName, markDone = false)
+        tickFeed.removePosts(line.id)
+    }
 
     /** Cambia el día y cómo salió un ascenso ya apuntado. */
     suspend fun editAscent(
@@ -183,6 +203,17 @@ class SchoolDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<SchoolDetailUiState>(SchoolDetailUiState.Loading)
     val uiState: StateFlow<SchoolDetailUiState> = _uiState.asStateFlow()
 
+    private val _settled = MutableStateFlow(false)
+    /** Ya ha terminado la carga de verdad (no la copia de disco): lo que no esté aquí es que no está. */
+    val settled: StateFlow<Boolean> = _settled.asStateFlow()
+
+    /** Lo que se pidió abrir desde fuera ya no existe o ha cambiado: se dice en vez de quedarse esperando. */
+    fun requestedNotFound() {
+        consumeAutoOpenBlock()
+        consumeAutoOpenVia()
+        _notice.value = AppText.get(R.string.esc_stone_gone)
+    }
+
     init {
         refreshJournal()
         load()
@@ -209,8 +240,10 @@ class SchoolDetailViewModel @Inject constructor(
                 }
             }
             val result = loader.load(schoolId)
-            // Si la recarga falla y ya había ficha, se conserva en vez de sustituirla por el error.
-            _uiState.value = if (before != null && result.state !is SchoolDetailUiState.Success) before else result.state
+            // Si la carga falla y ya hay ficha (de antes o de disco), se conserva en vez de sustituirla por el error.
+            val shown = before ?: _uiState.value as? SchoolDetailUiState.Success
+            _uiState.value = if (shown != null && result.state !is SchoolDetailUiState.Success) shown else result.state
+            _settled.value = true
             val success = result.state as? SchoolDetailUiState.Success ?: return@launch
             if (!result.fromNetwork) return@launch  // snapshot offline: sin cargas extra
             viewModelScope.launch { loadMonthlyStats(success.school) }
@@ -297,6 +330,7 @@ class SchoolDetailViewModel @Inject constructor(
      */
     fun toggleSaveOffline() {
         val cur = _uiState.value as? SchoolDetailUiState.Success ?: return
+        if (cur.isSavingOffline || cur.descargaFotos != null) return
         viewModelScope.launch {
             if (cur.isSavedOffline) {
                 val fotos = FotosDeEscuela.urlsParaGuardar(cur.blocks)
@@ -307,11 +341,15 @@ class SchoolDetailViewModel @Inject constructor(
             } else {
                 // Los DATOS (piedras, vías, trazados) se guardan ya: pesan poco
                 // y son lo mínimo para que la escuela abra sin cobertura.
-                savedSchoolRepo.saveOffline(cur.school, cur.blocks, cur.forecast)
+                change { copy(isSavingOffline = true) }
+                runCatching { savedSchoolRepo.saveOffline(cur.school, cur.blocks, cur.forecast) }.onFailure {
+                    change { copy(isSavingOffline = false) }
+                    return@launch report(it)
+                }
                 runCatching { offlineTiles.downloadFor(cur.school.id, cur.school.lat, cur.school.lon) }
                 val fotos = FotosDeEscuela.urlsParaGuardar(cur.blocks)
                 change { copy(
-                    isSavedOffline = true,
+                    isSavedOffline = true, isSavingOffline = false,
                     // Las FOTOS se preguntan aparte: sin ellas el topo no sirve
                     // de nada en la roca, pero son casi todo el peso.
                     ofertaFotosOffline = fotos.takeIf { it.isNotEmpty() }
@@ -320,6 +358,9 @@ class SchoolDetailViewModel @Inject constructor(
             }
         }
     }
+
+    /** Cuántas fotos de la escuela no están guardadas en el móvil. */
+    suspend fun missingPhotos(blocks: List<Block>): Int = withContext(Dispatchers.IO) { FotosDeEscuela.urlsParaGuardar(blocks).count { cacheFotos.rutaLocal(it) == null } }
 
     /** El usuario dijo que sí a bajarse las fotos de la escuela guardada. */
     fun descargarFotosOffline() {
@@ -386,74 +427,13 @@ class SchoolDetailViewModel @Inject constructor(
 
     // ── Contribuciones (delegadas en SchoolContributionSender) ─────────────
 
-    suspend fun submitContribution(req: ContributionRequest): Result<Unit> =
-        contributions.submit(schoolId, req)
+    private val schoolName: String? get() = (_uiState.value as? SchoolDetailUiState.Success)?.school?.name
 
-    suspend fun queueContributionOffline(req: ContributionRequest) =
-        contributions.queueOffline(schoolId, req)
+    suspend fun submitContribution(req: ContributionRequest): SendOutcome = contributions.submit(schoolId, schoolName, req)
 
-    /** ¿Hay conexión ahora mismo? La pantalla de editar lo consulta para ofrecer
-     *  "guardar y enviar cuando haya cobertura" en vez de fallar. */
-    fun isOnline(): Boolean = networkMonitor.isOnline.value
-
-    suspend fun queueBlockEditOffline(
-        targetBlockId: String, lat: Double, lon: Double,
-        geometry: String, pathJson: String?, direction: String,
-        faces: List<com.meteomontana.android.data.outbox.QueuedEditFace>,
-        discipline: String? = null
-    ) = contributions.queueBlockEditOffline(
-        schoolId, targetBlockId, lat, lon, geometry, pathJson, direction, faces, discipline
-    )
-
-    suspend fun queueBoulderOffline(
-        lat: Double, lon: Double, name: String?,
-        sectorBlockId: String?, discipline: String, geometry: String,
-        pathJson: String?, direction: String,
-        faces: List<com.meteomontana.android.data.outbox.QueuedFace>,
-        orientationsJson: String? = null
-    ) = contributions.queueBoulderOffline(
-        schoolId, lat, lon, name, sectorBlockId, discipline, geometry,
-        pathJson, direction, faces, orientationsJson
-    )
-
-    suspend fun submitBoulderFacesContribution(
-        lat: Double, lon: Double,
-        name: String?,
-        faces: List<BoulderFaceForm>,
-        sectorBlockId: String? = null,
-        discipline: String = "BOULDER",
-        geometry: String = "POINT",
-        path: String? = null,
-        direction: String = "LTR",
-        blockOrientation: String? = null
-    ): Result<Unit> = contributions.submitBoulderFaces(
-        schoolId, lat, lon, name, faces, sectorBlockId, discipline, geometry, path, direction,
-        blockOrientation
-    )
-
-    suspend fun submitAssignSectorContribution(
-        targetBlockId: String,
-        targetLat: Double,
-        targetLon: Double,
-        sectorBlockId: String
-    ): Result<Unit> = contributions.submitAssignSector(schoolId, targetBlockId, targetLat, targetLon, sectorBlockId)
-
-    /** Sube una foto de piedra (cara nueva) y devuelve su URL. */
-    suspend fun uploadBoulderPhoto(ref: FileRef): Result<String> =
-        contributions.uploadBoulderPhoto(schoolId, ref)
-
-    suspend fun submitBoulderCorrections(
-        targetBlockId: String,
-        targetLat: Double,
-        targetLon: Double,
-        bloques: List<BoulderBloqueForm>,
-        geometry: String = "POINT",
-        path: String? = null,
-        direction: String = "LTR",
-        discipline: String? = null
-    ): Result<Unit> = contributions.submitBoulderCorrections(
-        schoolId, targetBlockId, targetLat, targetLon, bloques, geometry, path, direction, discipline
-    )
+    /** Una piedra nueva o cambiada: [stone] sin sus fotos, que van en [faces]. */
+    suspend fun submitStone(stone: QueuedStone, faces: List<FaceToSend>): SendOutcome =
+        contributions.submitStone(stone.copy(schoolId = schoolId, schoolName = schoolName), faces)
 
     /** Valora una vía (1-5 estrellas). Devuelve el resultado actualizado o null si falla. */
     suspend fun rateLine(blockId: String, lineId: String, stars: Int) = runCatching {

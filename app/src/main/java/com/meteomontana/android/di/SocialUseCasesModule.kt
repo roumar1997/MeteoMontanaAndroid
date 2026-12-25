@@ -105,6 +105,10 @@ object SocialUseCasesModule {
         com.meteomontana.android.domain.usecase.feed.DeleteFeedPostUseCase(repo)
 
     @Provides @Singleton
+    fun provideRemoveAscentPostsUseCase(repo: com.meteomontana.android.domain.repository.FeedRepository) =
+        com.meteomontana.android.domain.usecase.feed.RemoveAscentPostsUseCase(repo)
+
+    @Provides @Singleton
     fun provideLikeFeedPostUseCase(repo: com.meteomontana.android.domain.repository.FeedRepository) =
         com.meteomontana.android.domain.usecase.feed.LikeFeedPostUseCase(repo)
 

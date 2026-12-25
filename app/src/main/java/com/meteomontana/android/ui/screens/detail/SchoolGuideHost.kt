@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
+import com.meteomontana.android.ui.screens.schools.map.openDirections
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.LineSearchHit
@@ -37,6 +38,7 @@ internal fun rememberGuideActions(
     goToMap: () -> Unit
 ): GuideActions {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     // El diario (hechas / proyecto) lo vigila la ficha: la guía solo lo traduce a "qué vías de esta escuela".
     val done by viewModel.doneViaKeys.collectAsStateWithLifecycle()
@@ -47,7 +49,9 @@ internal fun rememberGuideActions(
     fun resolve(h: LineSearchHit): Triple<Block, BlockLine, Int>? {
         val b = blocks.firstOrNull { it.id == h.blockId } ?: return null
         val i = b.lines.indexOfFirst { it.id == h.lineId }.takeIf { it >= 0 } ?: return null
-        return Triple(b, b.lines[i], i)
+        // La posición dentro de su foto: es la de «Vía N» en el diario y en la ficha.
+        val inPhoto = b.facesOrDerived().firstNotNullOfOrNull { f -> f.lines.indexOfFirst { it.id == h.lineId }.takeIf { it >= 0 } }
+        return Triple(b, b.lines[i], inPhoto ?: i)
     }
 
     var ticking by remember { mutableStateOf<LineSearchHit?>(null) }
@@ -61,13 +65,8 @@ internal fun rememberGuideActions(
                 viewModel.focusBlock(blockId)
                 goToMap()
             },
+            onDirections = { blockId -> blocks.firstOrNull { it.id == blockId }?.let { openDirections(context, it.lat, it.lon) } },
             onTick = { h -> if (resolve(h) != null) ticking = h },
-            canEdit = { h -> blocks.firstOrNull { it.id == h.blockId }?.let { h.lineId in StoneDiary.lastAscents(it, viewModel.myJournal.value) } == true },
-            onUnmark = { h ->
-                resolve(h)?.let { (b, l, i) ->
-                    scope.launch { viewModel.toggleLine(b, l, i, school.name, h.sectorName, markDone = false) }
-                }
-            },
             onToggleProject = { h, mark ->
                 resolve(h)?.let { (b, l, i) ->
                     scope.launch { viewModel.toggleProject(b, l, i, school.name, h.sectorName, markProject = mark) }
@@ -81,8 +80,13 @@ internal fun rememberGuideActions(
     // La misma página «Hecho» que la ficha de la piedra.
     ticking?.let { h ->
         val (block, line, index) = resolve(h) ?: run { ticking = null; return actions }
-        val entry = if (h.lineId in blocksVm.state.value.doneIds) StoneDiary.lastAscents(block, viewModel.myJournal.value)[h.lineId] else null
-        AscentHost(PendingAscent(block, line, index, school.name, h.sectorName, wasProject = h.lineId in blocksVm.state.value.projectIds, entry = entry), viewModel) { ticking = null }
+        // Una vez, al abrir: marcarla cambia lo hecho mientras la hoja se cierra.
+        val pending = remember(h) {
+            val isDone = h.lineId in blocksVm.state.value.doneIds
+            val entry = if (isDone) StoneDiary.lastAscents(block, viewModel.myJournal.value)[h.lineId] else null
+            PendingAscent(block, line, index, school.name, h.sectorName, wasProject = h.lineId in blocksVm.state.value.projectIds, entry = entry, done = isDone)
+        }
+        AscentHost(pending, viewModel) { ticking = null }
     }
     return actions
 }

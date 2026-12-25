@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -164,8 +165,9 @@ private fun NextDays(days: List<DayForecast>, onDay: (Int) -> Unit) =
         }
     }
 
+/** Los ocho datos de ahora; los usa también la pestaña Tiempo de una escuela. */
 @Composable
-private fun NowGrid(c: Current) {
+internal fun NowGrid(c: Current, background: Color = MaterialTheme.colorScheme.surface) {
     val mm = { value: Double -> "${oneDecimal(value, AppText.lang())} mm" }
     val cells = listOf(
         stringResource(R.string.rt_humidity) to "${c.humidity.roundToInt()} %",
@@ -177,7 +179,7 @@ private fun NowGrid(c: Current) {
         stringResource(R.string.rt_rain_chance) to "${c.precipitationProbability} %",
         stringResource(R.string.rt_rock) to stringResource(if (c.dryRock) R.string.rt_dry else R.string.rt_wet)
     )
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface).padding(vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(background).padding(vertical = 6.dp)) {
         cells.chunked(4).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Min)) {
                 row.forEachIndexed { i, (label, value) ->

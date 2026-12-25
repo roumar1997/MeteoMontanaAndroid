@@ -39,7 +39,7 @@ Primero Android entero y luego iOS.
 | 4 | Viento | Siempre en movimiento |
 | 5 | Guía → sector | Primero el trozo de mapa con las piedras numeradas; tocar una baja hasta ella. Debajo, filtro por grado y las piedras con foto y su ✓ |
 | 6 | Piedra | Nada se despliega. Cada bloque en dos filas: nombre, grado (tocar = votar) y ✓; estrellas, vídeos, comentarios y proyecto. Tocar el nombre resalta su línea |
-| 7 | Hecho | Cabe sin deslizar, con «Guardar» fijo abajo. «Compartir en el feed» sale **apagado** y recuerda lo último. La altura solo se pregunta si falta |
+| 7 | Hecho | Cabe sin deslizar, con «Guardar» fijo abajo. «Compartir en el feed» sale **siempre apagado** (no recuerda lo último; Álvaro, 2026-12-25). La altura solo se pregunta si falta |
 | 8–9 | Vídeos | Miniaturas con filtro de altura y reproductor. Añadir: pegar enlace, vista previa y tres tarjetas de altura |
 | 10 | Compartir piedra | Tres imágenes: «Con mapa», «A toda foto» y «Clásica». Sin huecos negros: lo que sobra es mapa |
 | 11 | Feed | Compartir el encadene de otra persona, con o sin su nombre. En la app, **solo cuentas públicas** |

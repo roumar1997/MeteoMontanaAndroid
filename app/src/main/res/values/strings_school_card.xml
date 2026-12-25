@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ficha de escuela, de piedra y de un encadene (ronda 388). -->
+<resources>
+    <string name="esc_orientation_of">Orientación: %1$s</string>
+    <string name="esc_place_name">Corregir el nombre</string>
+    <string name="esc_place_move">Corregir el sitio en el mapa</string>
+    <string name="esc_saving">Guardando</string>
+    <string name="esc_saved_note">Las piedras, las líneas, el mapa y el tiempo están en el móvil: se abre sin cobertura.</string>
+    <string name="esc_photos_saved">Las fotos también están guardadas.</string>
+    <plurals name="esc_photos_missing"><item quantity="one">Falta %1$d foto por guardar.</item><item quantity="other">Faltan %1$d fotos por guardar.</item></plurals>
+    <string name="esc_download_photos">Descargar las fotos</string>
+    <string name="esc_remove_saved">Quitar del móvil</string>
+    <string name="esc_stone_gone">No encontramos la piedra que buscabas. Puede que la hayan borrado, o que aún no haya llegado al móvil: prueba otra vez con cobertura.</string>
+    <string name="esc_done_edit">Corregir fecha, intentos o grado</string>
+    <string name="esc_done_again">Apuntar que la has repetido</string>
+    <string name="esc_times">%1$d veces</string>
+    <string name="esc_unmark_one">Se borrará de tu diario y de tu perfil. Si la compartiste, también se borra del Feed.</string>
+    <string name="esc_unmark_many">Está apuntada %1$d veces: se borrarán todas de tu diario y de tu perfil. Si la compartiste, también se borra del Feed.</string>
+    <string name="esc_line_n">Vía %1$d</string>
+    <string name="esc_now">Ahora mismo</string>
+</resources>

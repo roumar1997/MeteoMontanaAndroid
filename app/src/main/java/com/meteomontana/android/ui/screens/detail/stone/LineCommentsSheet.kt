@@ -51,10 +51,10 @@ import com.meteomontana.android.ui.theme.Sans
 
 /** Los comentarios de una línea, los más votados primero, y el campo para escribir siempre a la vista. */
 @Composable
-internal fun LineCommentsSheet(line: BlockLine, blockId: String, comments: List<LineComment>, myUid: String?, vm: LineCommentsViewModel, moderation: ModerationViewModel, onDismiss: () -> Unit) {
+internal fun LineCommentsSheet(line: BlockLine, title: String, blockId: String, comments: List<LineComment>, myUid: String?, vm: LineCommentsViewModel, moderation: ModerationViewModel, onDismiss: () -> Unit) {
     var reporting by remember { mutableStateOf<LineComment?>(null) }
     var deleting by remember { mutableStateOf<LineComment?>(null) }
-    FloatingSheet(line.name.ifBlank { stringResource(R.string.fl_unnamed) }, onDismiss, footer = { CommentField(blockId, line.id, vm) }) {
+    FloatingSheet(title, onDismiss, footer = { CommentField(blockId, line.id, vm) }) {
         if (comments.isEmpty()) SheetNote(stringResource(R.string.fl_no_comments), Modifier.padding(vertical = 12.dp))
         comments.forEach { c -> CommentRow(c, mine = c.uid == myUid, vm, onDelete = { deleting = c }) { reporting = c } }
     }

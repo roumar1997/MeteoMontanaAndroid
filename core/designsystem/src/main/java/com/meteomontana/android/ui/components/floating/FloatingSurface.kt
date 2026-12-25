@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -99,11 +100,7 @@ fun FloatingHeaderIcon(
     badge: Long = 0,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    Box(
-        modifier.size(width = 40.dp, height = 44.dp).clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
+    FloatingHeaderButton(onClick, modifier) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(22.dp))
         if (badge > 0) CountBadge(
             if (badge > 9) "9+" else badge.toString(), MaterialTheme.colorScheme.primary, Color.White,
@@ -111,6 +108,12 @@ fun FloatingHeaderIcon(
         )
     }
 }
+
+/** El hueco de un icono de la cabecera con otra cosa dentro (un dibujo propio, un progreso); [content] lleva su descripción. */
+@Composable
+fun FloatingHeaderButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) = Box(
+    modifier.size(width = 40.dp, height = 44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center, content = content
+)
 
 @Composable
 private fun CountBadge(text: String, background: Color, content: Color, modifier: Modifier) {

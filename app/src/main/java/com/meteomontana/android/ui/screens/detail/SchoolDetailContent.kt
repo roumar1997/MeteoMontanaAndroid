@@ -63,7 +63,7 @@ import com.meteomontana.android.ui.screens.schools.map.StoneFlows
 import com.meteomontana.android.ui.screens.schools.map.rememberSchoolMapState
 
 /** Qué hoja hay abierta encima de la ficha. */
-internal enum class DetailSheet { MENU, GRADE, LAYERS, ASPECT, PEOPLE, APPROACHES, SEARCH, HELP, PROCESSIONARY, RESTRICTIONS }
+internal enum class DetailSheet { OFFLINE, GRADE, LAYERS, ASPECT, PEOPLE, APPROACHES, SEARCH, HELP, PROCESSIONARY, RESTRICTIONS }
 
 /** Lo que comparten las piezas de la ficha: pestaña, hoja abierta y viento. */
 @Stable
@@ -145,7 +145,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
                 Modifier.fillMaxWidth().onSizeChanged { topHeight = with(density) { it.height.toDp() } }.padding(top = bars.top + 6.dp),
                 verticalArrangement = Arrangement.spacedBy(Floating.Gap)
             ) {
-                SchoolDetailTop(s, tab, ui, models, exits.onBack) { picked -> tab = picked }
+                SchoolDetailTop(s, tab, ui, models, exits) { picked -> tab = picked }
                 if (onMap) SchoolMapTop(s, guide, ui, models, user, windOn, { windOn = !windOn }) { place ->
                     if (stage == TodayStage.FULL) stage = TodayStage.HOURS
                     map.goTo(place, s.blocks)
@@ -166,7 +166,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     StoneFlows(map, s.blocks, s.school, s.forecast?.current?.score, guide.stoneFilter, viewModel, exits.onMyProposals)
     val context = LocalContext.current
     ProposalFlow(map.proposal, s.school, s.blocks, viewModel, { block, photos -> map.editStone(block, photos, EditBlockDraftStore.load(context, block.id)) }, exits.onMyProposals)
-    SchoolDetailSheets(s, ui, models, tab, user, hours, exits)
+    SchoolDetailSheets(s, ui, models, user, hours, exits)
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     notice?.let { FloatingSheet(s.school.name, viewModel::dismissNotice) { SheetNote(it) } }
     ui.following?.let { a -> ApproachFollowScreen(approach = a, schoolName = s.school.name, onDismiss = { ui.following = null }) }

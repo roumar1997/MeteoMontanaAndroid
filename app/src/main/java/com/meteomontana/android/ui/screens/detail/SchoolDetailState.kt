@@ -5,7 +5,6 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.Forecast
 import com.meteomontana.android.domain.model.Note
 import com.meteomontana.android.domain.model.School
-import com.meteomontana.android.domain.journal.journalViaKey
 
 // Estado de la ficha de escuela, la oferta de fotos sin conexión y qué vías de una piedra tienes hechas.
 
@@ -22,6 +21,8 @@ sealed interface SchoolDetailUiState {
         val monthlyStats: MonthlyStats? = null,
         val monthlyLoading: Boolean = false,
         val isSavedOffline: Boolean = false,
+        /** Se están guardando sus datos y su mapa (las fotos llevan su propio progreso). */
+        val isSavingOffline: Boolean = false,
         /** Si !=null, los datos provienen del snapshot offline guardado en esa fecha (epoch ms). */
         val offlineSnapshotAt: Long? = null,
         /** Si !=null, el forecast viene de la caché local y se bajó en esa fecha (epoch ms). */

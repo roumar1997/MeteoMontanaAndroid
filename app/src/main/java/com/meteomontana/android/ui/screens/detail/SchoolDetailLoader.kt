@@ -18,6 +18,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import com.meteomontana.android.R
 
+/** Nada de la ficha se espera más que esto: pasado el plazo, lo guardado o un error con «Reintentar». */
+private const val LOAD_LIMIT_MS = 15_000L
+private const val BLOCKS_LIMIT_MS = 25_000L
+
 /**
  * Un reintento corto ante un fallo puntual de red (móvil cambiando de celda,
  * wifi que acaba de conectar). Nada más.
@@ -140,7 +144,7 @@ class SchoolDetailLoader @Inject constructor(
                 withTimeoutOrNull(8_000) { getSchoolById(schoolId) }
                     ?: error("Sin respuesta del servidor a tiempo")
             } else {
-                getSchoolById(schoolId)
+                withTimeoutOrNull(LOAD_LIMIT_MS) { getSchoolById(schoolId) } ?: error("Sin respuesta del servidor a tiempo")
             }
         }
         if (schoolFromNet.isFailure) {
@@ -175,8 +179,8 @@ class SchoolDetailLoader @Inject constructor(
             // al backend (~350 ms cada uno en remoto). runCatching dentro de
             // cada async evita que un fallo individual cancele al resto.
             coroutineScope {
-                val forecastD = async { runCatching { getForecast(schoolId) } }
-                val notesD = async { runCatching { getNotes(schoolId) }.getOrDefault(emptyList()) }
+                val forecastD = async { runCatching { withTimeoutOrNull(LOAD_LIMIT_MS) { getForecast(schoolId) } ?: error("Tiempo sin respuesta") } }
+                val notesD = async { runCatching { withTimeoutOrNull(LOAD_LIMIT_MS) { getNotes(schoolId) } }.getOrNull().orEmpty() }
                 val isFavD = async { isFavorite(schoolId) }
                 // Si los bloques FALLAN, no se pasa por "lista vacía" sin más:
                 // eso pinta la escuela como si no tuviera nada. Se reintenta y,
@@ -189,7 +193,7 @@ class SchoolDetailLoader @Inject constructor(
                     if (!networkMonitor.isOnline.value) {
                         offlineBlocks(schoolId)?.let { return@async it }
                     }
-                    val res = retryTwice { getBlocks(schoolId) }
+                    val res = withTimeoutOrNull(BLOCKS_LIMIT_MS) { retryTwice { getBlocks(schoolId) } } ?: Result.failure(OfflineException())
                     res.onSuccess {
                         android.util.Log.i("Cumbre", "getBlocks($schoolId) OK: ${it.size} bloques")
                     }
@@ -209,11 +213,11 @@ class SchoolDetailLoader @Inject constructor(
                 val isSavedD = async { runCatching { savedSchoolRepo.loadOffline(schoolId) != null }.getOrDefault(false) }
                 // Aproximaciones (parking → sector): lectura, admin-gated en
                 // la UI (docs/APPROACH_DESIGN.md §2.6/§10 — pendiente revisión legal).
-                val approachesD = async { runCatching { getApproaches(schoolId) }.getOrDefault(emptyList()) }
+                val approachesD = async { runCatching { withTimeoutOrNull(LOAD_LIMIT_MS) { getApproaches(schoolId) } }.getOrNull().orEmpty() }
                 // Boletín EN PARALELO con el resto — si se insertara tarde,
                 // recoloca la LazyColumn y Compose destruye el diálogo del
                 // deep-link del diario (bug del 2026-07-03).
-                val bulletinD = async { runCatching { getMountainBulletin(school.lat, school.lon) }.getOrNull() }
+                val bulletinD = async { runCatching { withTimeoutOrNull(LOAD_LIMIT_MS) { getMountainBulletin(school.lat, school.lon) } }.getOrNull() }
                 val forecastResult = forecastD.await()
                 // Forecast fresco → a la caché. Si la red falló → último
                 // forecast cacheado, marcando su antigüedad para que la UI

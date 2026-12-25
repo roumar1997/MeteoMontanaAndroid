@@ -61,7 +61,7 @@ import java.io.File
 @Composable
 internal fun AscentFeedCard(form: AscentForm, canShare: Boolean, offMessage: String?, onChange: (AscentForm) -> Unit) {
     Column(Modifier.fillMaxWidth().floatingCard().guideTarget("ascent.share").padding(horizontal = 14.dp, vertical = 4.dp)) {
-        PhotoRow(form.photo) { onChange(form.withPhoto(it, canShare)) }
+        PhotoRow(form.photo) { onChange(form.copy(photo = it)) }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         Row(
             Modifier.fillMaxWidth().toggleable(form.share, enabled = canShare, role = Role.Switch) { onChange(form.copy(share = it)) }.defaultMinSize(minHeight = 50.dp),

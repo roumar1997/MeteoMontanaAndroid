@@ -26,7 +26,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil.compose.AsyncImage
 
 /**
  * Visor de foto a pantalla completa (fondo negro, ✕ para cerrar) con zoom
@@ -59,10 +58,10 @@ fun FullScreenPhotoDialog(
                     }
                 }
         ) {
-            AsyncImage(
+            RetryImage(
                 model = photoUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.Fit, failedModifier = Modifier.fillMaxSize(), tint = Color.White,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     scaleX = scale; scaleY = scale
                     translationX = offsetX; translationY = offsetY

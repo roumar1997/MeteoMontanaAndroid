@@ -7,6 +7,7 @@ import com.meteomontana.android.domain.model.FileRef
 import com.meteomontana.android.domain.port.FileReader
 import com.meteomontana.android.domain.usecase.feed.FeedKind
 import com.meteomontana.android.domain.usecase.feed.PublishFeedPostUseCase
+import com.meteomontana.android.domain.usecase.feed.RemoveAscentPostsUseCase
 import com.meteomontana.android.domain.usecase.feed.UploadFeedPhotoUseCase
 import javax.inject.Inject
 
@@ -18,8 +19,12 @@ import javax.inject.Inject
 class TickFeedPublisher @Inject constructor(
     private val publishFeedPost: PublishFeedPostUseCase,
     private val uploadFeedPhoto: UploadFeedPhotoUseCase,
-    private val fileReader: FileReader
+    private val fileReader: FileReader,
+    private val removeAscentPosts: RemoveAscentPostsUseCase
 ) {
+    /** El ascenso ya no está en el diario: fuera su publicación. Sin conexión se queda, y se puede borrar desde el feed. */
+    suspend fun removePosts(lineId: String) { runCatching { removeAscentPosts(lineId) } }
+
     /**
      * kind = PROJECT_DONE si la vía estaba en proyectos y pasa a hecha; TICK en
      * el resto. Los ids del backend son VARCHAR (UUID) → se mandan como String

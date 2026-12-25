@@ -1,7 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
 import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.screens.detail.ascent.UnmarkDialog
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,10 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,20 +34,14 @@ import com.meteomontana.android.ui.theme.Warn
 
 /** Lo que hace falta para pintar y tocar los ✓ de una lista. */
 @Stable
-internal class GuideTicks(val done: Set<String>, val projects: Set<String>, val actions: GuideActions, val askUnmark: (LineSearchHit) -> Unit)
+internal class GuideTicks(val done: Set<String>, val projects: Set<String>, val actions: GuideActions)
 
-/** Los ✓ de la guía; quitar uno pide confirmación. */
 @Composable
-internal fun rememberTicks(state: SchoolBlocksViewModel.UiState, actions: GuideActions): GuideTicks {
-    var unmarking by remember { mutableStateOf<LineSearchHit?>(null) }
-    unmarking?.let { h ->
-        UnmarkDialog(onConfirm = { unmarking = null; actions.onUnmark(h) }) { unmarking = null }
-    }
-    return remember(state.doneIds, state.projectIds, actions) { GuideTicks(state.doneIds, state.projectIds, actions) { unmarking = it } }
-}
+internal fun rememberTicks(state: SchoolBlocksViewModel.UiState, actions: GuideActions): GuideTicks =
+    remember(state.doneIds, state.projectIds, actions) { GuideTicks(state.doneIds, state.projectIds, actions) }
 
 /**
- * ✓ relleno = hecha · ◐ = proyecto · hueco = sin hacer. Tocar una abre la página «Hecho», para apuntarla o corregirla. Mantener pulsado = marcarla o quitarla como proyecto.
+ * ✓ relleno = hecha · ◐ = proyecto · hueco = sin hacer. Tocar la apunta o, si ya está hecha, pregunta qué hacer con ella. Mantener pulsado = marcarla o quitarla como proyecto.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -64,7 +54,7 @@ internal fun TickButton(h: LineSearchHit, ticks: GuideTicks) {
         Modifier.size(36.dp).clip(CircleShape).background(if (done) Ok else Color.Transparent)
             .border(1.5.dp, if (done) Ok else if (project) Warn else MaterialTheme.colorScheme.outline, CircleShape)
             .combinedClickable(
-                onClick = { if (done && !ticks.actions.canEdit(h)) ticks.askUnmark(h) else ticks.actions.onTick(h) },
+                onClick = { ticks.actions.onTick(h) },
                 onLongClick = {
                     if (!done) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)

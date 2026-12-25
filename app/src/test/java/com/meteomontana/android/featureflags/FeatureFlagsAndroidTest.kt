@@ -25,7 +25,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -88,7 +87,7 @@ class FeatureFlagsAndroidTest {
         val publish = mockk<PublishFeedPostUseCase>()
         coEvery { publish(any(), any(), any(), any(), any()) } throws
             FeatureDisabledException(FeatureKey.FEED_PUBLISH, "Comunidad en pausa")
-        val publisher = TickFeedPublisher(publish, mockk(relaxed = true), mockk(relaxed = true))
+        val publisher = TickFeedPublisher(publish, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
         val block = mockk<Block>(relaxed = true)
         val line = mockk<BlockLine>(relaxed = true) { every { id } returns "l1" }
         var offMessage: String? = null

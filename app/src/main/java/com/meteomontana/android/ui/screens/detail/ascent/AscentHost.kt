@@ -5,21 +5,38 @@ import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
-import com.meteomontana.android.data.local.FeedSharePref
 import com.meteomontana.android.ui.components.CommunityVoteViewModel
 import com.meteomontana.android.ui.components.showFeatureOffToast
 import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
 import com.meteomontana.android.util.AppText
 import kotlinx.coroutines.launch
 
-/** La página «Hecho» con lo que hace falta para guardar. Es la misma desde la ficha de una piedra y desde la guía. */
+private enum class AscentStep { ASK, EDIT, REPEAT }
+
+/** Lo que pasa al tocar un ✓: si ya está hecha, qué se quiere hacer con ella; si no, la página «Hecho». Es lo mismo desde la ficha de una piedra y desde la guía. */
 @Composable
 internal fun AscentHost(ascent: PendingAscent, viewModel: SchoolDetailViewModel, onClose: () -> Unit) {
+    var step by remember(ascent) { mutableStateOf(if (ascent.done) AscentStep.ASK else AscentStep.EDIT) }
+    val times = remember(ascent) { viewModel.timesDone(ascent.block, ascent.line, ascent.index) }
+    val remove: () -> Unit = {
+        onClose()
+        viewModel.viewModelScope.launch { viewModel.removeAscent(ascent.block, ascent.line, ascent.index, ascent.schoolName, ascent.sectorName) }
+    }
+    if (step == AscentStep.ASK) DoneSheet(ascent, times, onEdit = { step = AscentStep.EDIT }, onRepeat = { step = AscentStep.REPEAT }, onRemove = remove, onDismiss = onClose)
+    else AscentEditor(if (step == AscentStep.REPEAT) ascent.copy(entry = null, wasProject = false) else ascent, times, viewModel, remove, onClose)
+}
+
+/** La página «Hecho» con lo que hace falta para guardar. */
+@Composable
+private fun AscentEditor(ascent: PendingAscent, times: Int, viewModel: SchoolDetailViewModel, onRemove: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val votes: CommunityVoteViewModel = hiltViewModel()
     val myHeight by votes.myHeight.collectAsStateWithLifecycle()
@@ -31,16 +48,12 @@ internal fun AscentHost(ascent: PendingAscent, viewModel: SchoolDetailViewModel,
     }
     AscentPage(
         ascent, myVote = summary?.takeIf { it.lineId == ascent.line.id }?.myVote,
-        height = AscentHeight(myHeight, askHeight, votes::setMyHeight), initialShare = FeedSharePref.enabled(context),
+        height = AscentHeight(myHeight, askHeight, votes::setMyHeight), times = times,
         onSave = { form ->
-            if (!ascent.editing) FeedSharePref.set(context, form.share)
             onClose()
             viewModel.viewModelScope.launch { save(ascent, form, viewModel, votes, context.applicationContext) }
         },
-        onRemove = {
-            onClose()
-            viewModel.viewModelScope.launch { viewModel.toggleLine(ascent.block, ascent.line, ascent.index, ascent.schoolName, ascent.sectorName, markDone = false) }
-        },
+        onRemove = onRemove,
         onDismiss = onClose
     )
 }
@@ -52,7 +65,7 @@ private suspend fun save(ascent: PendingAscent, form: AscentForm, viewModel: Sch
     val saved = if (entry != null) viewModel.editAscent(entry, date, form.style).isSuccess
     else viewModel.toggleLine(
         ascent.block, ascent.line, ascent.index, ascent.schoolName, ascent.sectorName, markDone = true,
-        sessionDate = date, aVista = form.style.onsight, alFlash = form.style.flash, attempts = form.style.attempts
+        sessionDate = date, aVista = form.style.onsight, alFlash = form.style.flash, attempts = form.style.attempts, again = ascent.done
     ).getOrNull() == true
     if (!saved) {
         toast(context, R.string.fl_ascent_save_failed)

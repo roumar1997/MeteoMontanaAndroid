@@ -6,11 +6,9 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.gym.StyleAttempts
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -26,25 +24,26 @@ class AscentFormTest {
         createdByUid = "", createdAt = "", lines = listOf(line("a", "La ola"), line("c", "La ola"))
     )
 
-    @Test fun aNewAscentIsTodayAndRemembersTheFeed() {
-        val form = AscentForm.of(PendingAscent(block, block.lines[0], 0, "Z", null, false), today, share = true)
+    @Test fun aNewAscentIsTodayAndIsNotShared() {
+        val form = AscentForm.of(PendingAscent(block, block.lines[0], 0, "Z", null, false), today)
         assertEquals(today, form.date)
-        assertTrue(form.share)
+        assertFalse(form.share)
         assertEquals(StyleAttempts(false, null), form.style)
     }
 
     @Test fun correctingStartsFromWhatWasSavedAndDoesNotPublish() {
-        val form = AscentForm.of(PendingAscent(block, block.lines[0], 0, "Z", null, false, entry("e", "a", attempts = 3)), today, share = true)
+        val form = AscentForm.of(PendingAscent(block, block.lines[0], 0, "Z", null, false, entry("e", "a", attempts = 3)), today)
         assertEquals(LocalDate.of(2026, 11, 12), form.date)
         assertEquals(3, form.style.attempts)
         assertFalse(form.share)
     }
 
-    @Test fun aPhotoTurnsTheFeedOnOnlyIfPublishingIsAllowed() {
-        val form = AscentForm(today)
-        assertTrue(form.withPhoto(mockk(), canShare = true).share)
-        assertFalse(form.withPhoto(mockk(), canShare = false).share)
-        assertFalse(form.withPhoto(null, canShare = true).share)
+    @Test fun repeatingAnAscentStartsClean() {
+        val again = PendingAscent(block, block.lines[0], 0, "Z", null, false, entry("e", "a", attempts = 3), done = true).copy(entry = null)
+        val form = AscentForm.of(again, today)
+        assertFalse(again.editing)
+        assertEquals(today, form.date)
+        assertNull(form.style.attempts)
     }
 
     @Test fun nearGradesAreTheOneItHasAndItsNeighbours() {

@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,14 +30,11 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.SectorHours
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.util.StoneFilter
-import com.meteomontana.android.ui.assistant.photo.SchoolPhotoButton
 import com.meteomontana.android.ui.assistant.photo.SchoolPhotoFinderViewModel
 import com.meteomontana.android.ui.assistant.photo.SchoolPhotoSheet
 import com.meteomontana.android.ui.components.LocalSchoolRestrictions
 import com.meteomontana.android.ui.components.RestrictionsPill
-import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.Floating
-import com.meteomontana.android.ui.components.floating.FloatingHeader
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.components.floating.FloatingSegment
 import com.meteomontana.android.ui.components.floating.FloatingSegmented
@@ -51,9 +45,7 @@ import com.meteomontana.android.ui.screens.schools.map.MapChipsRow
 import com.meteomontana.android.ui.screens.schools.map.MapChipsState
 import com.meteomontana.android.ui.screens.schools.map.MapPlacesRows
 import com.meteomontana.android.ui.screens.schools.map.SchoolMapControls
-import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Sans
-import com.meteomontana.android.ui.theme.Serif
 
 @Composable
 internal fun BackIcon(onBack: () -> Unit) =
@@ -66,25 +58,11 @@ internal fun SchoolDetailTop(
     tab: SchoolTab,
     ui: SchoolDetailUi,
     models: SchoolDetailModels,
-    onBack: () -> Unit,
+    exits: SchoolDetailExits,
     onTab: (SchoolTab) -> Unit
 ) {
     val finder: SchoolPhotoFinderViewModel = hiltViewModel()
-    FloatingHeader(Modifier.padding(horizontal = Floating.Side)) {
-        BackIcon(onBack)
-        Box(Modifier.weight(1f).padding(end = 6.dp)) {
-            FitText(s.school.name, MaterialTheme.colorScheme.onBackground,
-                TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, platformStyle = NoFontPadding))
-        }
-        FloatingHeaderIcon(
-            if (s.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-            stringResource(if (s.isFavorite) R.string.fl_unfavorite else R.string.fl_favorite), models.detail::toggleFavorite,
-            tint = if (s.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        FloatingHeaderIcon(CumbreIcons.Search, stringResource(R.string.fl_search), { ui.sheet = DetailSheet.SEARCH })
-        SchoolPhotoButton(s.school, finder, Modifier.guideTarget("detail.photo"))
-        FloatingHeaderIcon(CumbreIcons.More, stringResource(R.string.fl_menu), { ui.sheet = DetailSheet.MENU }, Modifier.testTag("detail_menu"))
-    }
+    SchoolHeader(s, tab, ui, models, finder, exits)
     SchoolPhotoSheet(finder, s.school.name) { blockId -> finder.cancel(); models.detail.openBlock(blockId) }
     FloatingSegmented(
         listOf(

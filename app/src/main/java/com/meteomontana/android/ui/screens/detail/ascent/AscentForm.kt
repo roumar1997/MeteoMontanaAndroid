@@ -11,7 +11,9 @@ import java.time.LocalDate
 /** La línea que se va a apuntar o, con [entry], la que ya estaba apuntada y se corrige. [index] es su posición dentro de su foto. */
 internal data class PendingAscent(
     val block: Block, val line: BlockLine, val index: Int, val schoolName: String, val sectorName: String?,
-    val wasProject: Boolean, val entry: JournalSession? = null
+    val wasProject: Boolean, val entry: JournalSession? = null,
+    /** Ya está hecha: primero se pregunta qué se quiere. [entry] puede faltar si aún no se ha enviado. */
+    val done: Boolean = false
 ) {
     val editing: Boolean get() = entry != null
 }
@@ -21,18 +23,15 @@ internal data class AscentForm(
     val date: LocalDate, val style: StyleAttempts = StyleAttempts(flash = false, attempts = null),
     /** null = aún no se ha tocado el grado (se enseña el voto que hubiera). */
     val vote: Vote? = null,
+    /** Siempre empieza apagado: solo se publica lo que se enciende aquí. */
     val share: Boolean = false, val caption: String = "", val photo: Uri? = null
 ) {
     /** El grado que se vota; [grade] null = quitar la elección. */
     data class Vote(val grade: String?)
 
-    /** Una foto solo existe en el feed: ponerla enciende «Compartir», si se puede publicar. */
-    fun withPhoto(uri: Uri?, canShare: Boolean) = copy(photo = uri, share = share || (uri != null && canShare))
-
     companion object {
-        fun of(ascent: PendingAscent, today: LocalDate, share: Boolean): AscentForm {
-            val entry = ascent.entry ?: return AscentForm(today, share = share)
-            // Al corregir, el feed sale apagado: ya se decidió en su día.
+        fun of(ascent: PendingAscent, today: LocalDate): AscentForm {
+            val entry = ascent.entry ?: return AscentForm(today)
             return AscentForm(entry.day() ?: today, entry.styleAttempts())
         }
     }

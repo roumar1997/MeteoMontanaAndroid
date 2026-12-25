@@ -1,9 +1,7 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
 import com.meteomontana.android.ui.components.BubbleRoom
-import com.meteomontana.android.ui.components.hidesBubble
 import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.screens.detail.ascent.UnmarkDialog
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.screens.detail.BackIcon
@@ -33,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,7 +88,7 @@ internal data class StoneJournal(val done: Set<String>, val projects: Set<String
 /** Lo que la piedra pide a la escuela. [onTick] y [onProject] reciben la posición de la línea dentro de su foto. */
 internal class StoneHost(
     val onClose: () -> Unit, val onSchool: () -> Unit, val onShowOnMap: () -> Unit,
-    val onTick: (BlockLine, Int, Boolean) -> Unit, val onProject: (BlockLine, Int, Boolean) -> Unit,
+    val onTick: (BlockLine, Int) -> Unit, val onProject: (BlockLine, Int, Boolean) -> Unit,
     val onRate: suspend (String, Int) -> RatingResult?,
     /** null = la piedra entera, con todas sus líneas. */
     val onShare: (BlockLine?) -> Unit,
@@ -104,7 +103,6 @@ private sealed interface StoneSheet {
     data class Videos(val of: VideosOf) : StoneSheet
     data class AddVideo(val of: VideosOf) : StoneSheet
     data class Aspect(val photo: Int?) : StoneSheet
-    data class Unmark(val line: BlockLine, val index: Int) : StoneSheet
     data object Sector : StoneSheet
 }
 
@@ -121,6 +119,9 @@ internal fun StonePage(
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val community = rememberStoneCommunity(block)
+    // La foto que se está viendo; con una sola, lo que cuenta es la piedra entera.
+    val viewed = pager.currentPage.takeIf { pages > 1 }
+    LaunchedEffect(block.id, viewed) { if (viewed != null) community.votes.loadSun(block.id, viewed) }
     val bars = LocalSheetInsets.current
     BackHandler(onBack = host.onClose)
     fun goTo(page: Int?) = scope.launch {
@@ -128,8 +129,7 @@ internal fun StonePage(
         scroll.animateScrollTo(0)
     }
 
-    // La burbuja tapaba el ✓ y el compartir de las líneas (Álvaro, 2026-12-25).
-    Box(Modifier.fillMaxSize().hidesBubble().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}) {
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Floating.Side)
                 .padding(top = bars.top + Floating.HeaderHeight + 14.dp, bottom = bars.bottom + BubbleRoom),
@@ -138,18 +138,18 @@ internal fun StonePage(
             StoneRestriction(block)
             Box(Modifier.guideTarget("detail_stone.photo")) { StonePhotos(faces, pager, selected) }
             StonePlaceRow(block, place, host)
+            StoneAspectCard(viewed, community) { sheet = StoneSheet.Aspect(viewed) }
             if (block.lines.isNotEmpty()) StoneLines(
                 block, faces, selected, matching, journal, community, host,
                 onSelect = { selected = it; goTo(faces.pageOf(it)) }, onFace = { goTo(it) }, onSheet = { sheet = it }
             )
             val title = stoneName(block.name)
             StoneAbout(block, community.linksOf(null)) { sheet = StoneSheet.Videos(VideosOf(null, title, faces.firstOrNull()?.photo)) }
-            StoneAspectCard(pages, community.aspects, community.sun) { sheet = StoneSheet.Aspect(it); community.votes.loadSun(block.id, it) }
         }
         Box(Modifier.fillMaxWidth().height(bars.top + 6.dp + Floating.HeaderHeight / 2).background(MaterialTheme.colorScheme.background))
         StoneHeader(block, sectors, host, Modifier.padding(top = bars.top + 6.dp).padding(horizontal = Floating.Side), onEdit = { host.onEdit(block.lines.firstOrNull { it.id == selected }) }) { sheet = StoneSheet.Sector }
     }
-    StoneSheets(sheet, block, sectors, journal, community, host) { sheet = it }
+    StoneSheets(sheet, block, pages, sectors, journal, community, host) { sheet = it }
 }
 
 @Composable
@@ -232,13 +232,13 @@ private fun StoneLines(
             face.lines.forEachIndexed { i, item ->
                 if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outline)
                 val line = item.line
-                val videos = VideosOf(line, line.name.ifBlank { stoneName(block.name) }, face.photo)
+                val videos = VideosOf(line, lineTitle(block, line), face.photo)
                 val stars = ratings[line.id] ?: LineStars(line.avgStars, line.myStars ?: 0)
                 val marks = community.marks(line, journal, stars)
-                StoneLineRow(item, marks, line.id == selected, dimmed = matching != null && line.id !in matching, guided = item.number == 1, LineActions(
+                StoneLineRow(lineTitle(block, line), item, marks, line.id == selected, dimmed = matching != null && line.id !in matching, guided = item.number == 1, LineActions(
                     onSelect = { onSelect(line.id) },
                     onVote = { community.votes.loadGrade(line.id); onSheet(StoneSheet.Vote(line)) },
-                    onTick = { if (marks.done && marks.ascent == null) onSheet(StoneSheet.Unmark(line, item.indexInFace)) else host.onTick(line, item.indexInFace, true) },
+                    onTick = { host.onTick(line, item.indexInFace) },
                     onRate = { n ->
                         ratings[line.id] = LineStars(stars.average ?: n.toFloat(), n)
                         scope.launch { ratings[line.id] = host.onRate(line.id, n)?.let { LineStars(it.avgStars, it.myStars) } ?: stars }
@@ -285,18 +285,17 @@ private fun StoneAbout(block: Block, links: List<BetaLink>, onVideos: () -> Unit
 }
 
 @Composable
-private fun StoneSheets(sheet: StoneSheet?, block: Block, sectors: List<Block>, journal: StoneJournal, community: StoneCommunity, host: StoneHost, show: (StoneSheet?) -> Unit) {
+private fun StoneSheets(sheet: StoneSheet?, block: Block, faces: Int, sectors: List<Block>, journal: StoneJournal, community: StoneCommunity, host: StoneHost, show: (StoneSheet?) -> Unit) {
     val close = { show(null) }
     when (sheet) {
         null -> Unit
-        is StoneSheet.Vote -> GradeVoteSheet(sheet.line, canVote = sheet.line.id in journal.done || sheet.line.id in journal.projects, community.votes, close)
-        is StoneSheet.Comments -> LineCommentsSheet(sheet.line, block.id, community.commentsOf(sheet.line.id), community.myUid, community.comments, community.moderation, close)
+        is StoneSheet.Vote -> GradeVoteSheet(sheet.line, lineTitle(block, sheet.line), canVote = sheet.line.id in journal.done || sheet.line.id in journal.projects, community.votes, close)
+        is StoneSheet.Comments -> LineCommentsSheet(sheet.line, lineTitle(block, sheet.line), block.id, community.commentsOf(sheet.line.id), community.myUid, community.comments, community.moderation, close)
         is StoneSheet.Videos -> LineVideosSheet(sheet.of, community.linksOf(sheet.of.line?.id), community.myUid, community.links, community.moderation, onAdd = { show(StoneSheet.AddVideo(sheet.of)) }, close)
         is StoneSheet.AddVideo -> AddVideoSheet(sheet.of, onAdd = { url, height, author, done ->
             community.links.add(block.id, sheet.of.line?.id, url, height, author) { ok -> done(ok); if (ok) show(StoneSheet.Videos(sheet.of)) }
         }, close)
-        is StoneSheet.Aspect -> AspectVoteSheet(sheet.photo, community.aspects.firstOrNull { it.photoIndex == sheet.photo }, community.sunOf(sheet.photo), { community.votes.voteOrientation(block.id, sheet.photo, it) }, close)
-        is StoneSheet.Unmark -> UnmarkDialog(onConfirm = { close(); host.onTick(sheet.line, sheet.index, false) }, close)
+        is StoneSheet.Aspect -> AspectVoteSheet(sheet.photo, faces, community, onPhoto = { show(StoneSheet.Aspect(it)); community.votes.loadSun(block.id, it) }, onVote = { community.votes.voteOrientation(block.id, sheet.photo, it) }, close)
         StoneSheet.Sector -> BlockSectorPickerDialog(block, sectors, onPick = { close(); host.onAssignSector?.invoke(it) }, onDismiss = close)
     }
 }

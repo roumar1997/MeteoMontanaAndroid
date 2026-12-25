@@ -74,7 +74,7 @@ internal class LineActions(
 
 /** Una línea en dos filas: qué es, su grado y el ✓; debajo, estrellas, vídeos, comentarios, proyecto y compartir. Nada se despliega. */
 @Composable
-internal fun StoneLineRow(item: StoneLine, marks: LineMarks, selected: Boolean, dimmed: Boolean, guided: Boolean, actions: LineActions) {
+internal fun StoneLineRow(title: String, item: StoneLine, marks: LineMarks, selected: Boolean, dimmed: Boolean, guided: Boolean, actions: LineActions) {
     val line = item.line
     val bar = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
     Column(
@@ -90,7 +90,7 @@ internal fun StoneLineRow(item: StoneLine, marks: LineMarks, selected: Boolean, 
                 LineNumber(item.number, line.grade)
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
-                        line.name.ifBlank { stringResource(R.string.fl_unnamed) }, color = MaterialTheme.colorScheme.onBackground,
+                        title, color = MaterialTheme.colorScheme.onBackground,
                         style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 18.sp)
                     )
                     LineFacts(line, marks)

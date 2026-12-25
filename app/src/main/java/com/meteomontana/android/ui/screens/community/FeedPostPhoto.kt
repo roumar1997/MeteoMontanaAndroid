@@ -34,6 +34,7 @@ import coil.compose.AsyncImage
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.FeedPost
 import com.meteomontana.android.ui.components.FullScreenPhotoDialog
+import com.meteomontana.android.ui.components.RetryImage
 import com.meteomontana.android.ui.components.TopoFill
 import com.meteomontana.android.ui.components.TopoLine
 import com.meteomontana.android.ui.components.parseLineStroke
@@ -71,9 +72,9 @@ internal fun FeedPostPhoto(post: FeedPost, onOpenStone: () -> Unit) {
             }
         }
     } else if (own != null) {
-        AsyncImage(
+        RetryImage(
             rememberListImageRequest(own), stringResource(R.string.feed_celebration_photo), contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth().clickable { zoomed = own }
+            modifier = Modifier.fillMaxWidth().clickable { zoomed = own }, failedModifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)
         )
     }
     zoomed?.let { FullScreenPhotoDialog(photoUrl = it, onDismiss = { zoomed = null }) }

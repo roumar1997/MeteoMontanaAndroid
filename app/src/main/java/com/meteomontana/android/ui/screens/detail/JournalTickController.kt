@@ -7,6 +7,7 @@ import com.meteomontana.android.data.outbox.OutboxRepository
 import com.meteomontana.android.data.outbox.OutboxType
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
+import com.meteomontana.android.domain.journal.JournalEntries
 import com.meteomontana.android.domain.journal.journalViaKey
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.gym.StyleAttempts
@@ -50,6 +51,13 @@ class JournalTickController @Inject constructor(
     /** Diario del usuario (para marcar las vías ya hechas con ✓ persistente). */
     private val _myJournal = MutableStateFlow<List<JournalSession>>(emptyList())
     val myJournal: StateFlow<List<JournalSession>> = _myJournal.asStateFlow()
+
+    /** Ya se sabe qué hay en el servidor. */
+    private var loaded = false
+
+    /** Las entradas de una línea hecha, repeticiones incluidas. */
+    fun timesDone(schoolId: String, lineId: String, viaName: String): List<JournalSession> =
+        JournalEntries.ofLine(_myJournal.value, schoolId, lineId, viaName)
 
     /**
      * Claves "escuela|vía" de las vías HECHAS, combinando el diario (ya subidas)
@@ -112,6 +120,7 @@ class JournalTickController @Inject constructor(
     suspend fun refresh() {
         val net = runCatching { getMyJournal() }.getOrNull() ?: return
         _myJournal.value = net
+        loaded = true
         val all = outboxRepo.all()
         val pendingRequests = all
             .filter { it.type == OutboxType.JOURNAL }
@@ -167,7 +176,9 @@ class JournalTickController @Inject constructor(
         sessionDate: String? = null,
         aVista: Boolean = false,
         alFlash: Boolean = false,
-        attempts: Int? = null
+        attempts: Int? = null,
+        /** Se ha vuelto a hacer: se apunta otra vez aunque ya esté hecha. */
+        again: Boolean = false
     ): Result<Boolean> = runCatching {
         val viaName = line.name.ifBlank { "Vía ${index + 1}" }
         // Clave por lineId (aguanta homónimas). La clave por NOMBRE se sigue
@@ -175,7 +186,7 @@ class JournalTickController @Inject constructor(
         val key = entryKey(block.schoolId, line.id.takeIf { it.isNotBlank() }, viaName)
         val legacyKey = viaKey(block.schoolId, viaName)
         val alreadyDone = doneKeys.contains(key) || doneKeys.contains(legacyKey)
-        if (markDone == true && alreadyDone) {
+        if (markDone == true && alreadyDone && !again) {
             // Idempotente: ya estaba hecha (el diario llegó tarde a la ficha).
             journalDoneStore.add(key)
             return@runCatching true
@@ -189,7 +200,9 @@ class JournalTickController @Inject constructor(
             // 1) Si solo estaba ENCOLADA (marcada offline, sin subir) → cancela la
             //    creación y listo (no hay nada en el servidor que borrar).
             val hadPendingCreate = removeOutboxByKey(OutboxType.JOURNAL, key)
-            if (!hadPendingCreate) {
+            // Todas las veces que está apuntada: quitar solo una dejaría el ✓ puesto.
+            val entries = timesDone(block.schoolId, line.id, viaName)
+            if (!hadPendingCreate || entries.isNotEmpty() || !loaded) {
                 // 2) Está (o estará) en el servidor: borra ya si hay red; si no,
                 //    ENCOLA el borrado para que se aplique al volver la conexión.
                 //    La entrada se localiza POR lineId; solo si no hay ninguna con
@@ -199,17 +212,12 @@ class JournalTickController @Inject constructor(
                 // red) para calcular la clave de borrado correcta (por lineId); solo
                 // BORRAMOS directo si hay red — si no, se encola CON esa clave, que
                 // es la que el flusher usará para reencontrarla al reconectar.
-                val entry = _myJournal.value.firstOrNull {
-                    (line.id.isNotBlank() && it.lineId == line.id) ||
-                        (it.lineId == null && viaKey(it.schoolId, it.blockName) == legacyKey)
-                }
                 val online = networkMonitor.isOnline.value
-                val deleted = online && entry != null &&
-                    runCatching { deleteJournalEntry(entry.id) }.isSuccess
-                if (!deleted) {
-                    // El payload del borrado pendiente usa la clave de LA ENTRADA
-                    // encontrada (id o legado) para que el filtrado offline case.
-                    val delKey = entry?.let { entryKey(it.schoolId, it.lineId, it.blockName) } ?: key
+                val left = entries.filterNot { online && runCatching { deleteJournalEntry(it.id) }.isSuccess }
+                // El payload del borrado pendiente usa la clave de LA ENTRADA
+                // encontrada (id o legado) para que el filtrado offline case.
+                val pendingKeys = if (entries.isEmpty()) setOf(key) else left.map { entryKey(it.schoolId, it.lineId, it.blockName) }.toSet()
+                pendingKeys.forEach { delKey ->
                     removeOutboxByKey(OutboxType.JOURNAL_DELETE, delKey)
                     outboxRepo.enqueue(OutboxType.JOURNAL_DELETE, block.schoolId, delKey)
                 }

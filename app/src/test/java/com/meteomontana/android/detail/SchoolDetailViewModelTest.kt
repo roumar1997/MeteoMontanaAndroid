@@ -4,6 +4,9 @@ import com.meteomontana.android.EsTextSource
 import com.meteomontana.android.util.toUserMessage
 import androidx.lifecycle.SavedStateHandle
 import com.meteomontana.android.data.api.dto.ContributionRequest
+import com.meteomontana.android.data.outbox.QueuedStone
+import com.meteomontana.android.data.outbox.SendState
+import com.meteomontana.android.ui.screens.detail.FaceToSend
 import com.meteomontana.android.domain.model.FavoriteSchool
 import com.meteomontana.android.domain.model.Contribution
 import com.meteomontana.android.domain.model.Current
@@ -150,12 +153,17 @@ class SchoolDetailViewModelTest {
             outboxRepo, networkMonitor
         )
         val contributions = com.meteomontana.android.ui.screens.detail.SchoolContributionSender(
-            submitContribution, photoUploader, fileReader, outboxRepo, networkMonitor
+            com.meteomontana.android.data.outbox.ContributionQueue(
+                null, mockk(relaxed = true), { networkMonitor.isOnline.value }, { school, req -> submitContribution(school, req) },
+                { bytes, school -> photoUploader.uploadBoulderPhoto(bytes, "image/jpeg", school) }
+            ),
+            mockk(relaxed = true)
         )
         val tickFeed = com.meteomontana.android.ui.screens.detail.TickFeedPublisher(
             mockk(relaxed = true),  // publishFeedPost (feed Comunidad)
             mockk(relaxed = true),  // uploadFeedPhoto (foto de celebración)
-            fileReader
+            fileReader,
+            mockk(relaxed = true)  // removeAscentPosts
         )
         return SchoolDetailViewModel(
             savedState(), loader, journal, contributions, tickFeed,
@@ -164,7 +172,6 @@ class SchoolDetailViewModelTest {
             mockk(relaxed = true),  // cacheFotos — fotos de la escuela guardada
             outboxRepo,
             mockk<com.meteomontana.android.domain.usecase.notes.VoteNoteUseCase>(relaxed = true),
-            networkMonitor,
             mockk(relaxed = true),  // rateLineUseCase
             com.meteomontana.android.ui.screens.schools.PhotoProposalSeed(),
             com.meteomontana.android.ui.screens.detail.ProcessionaryActions(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
@@ -303,54 +310,54 @@ class SchoolDetailViewModelTest {
             correctionReason = null, targetBlockId = null,
             photoUrl = null, bloquesJson = null, topoLinesJson = null
         )
-        coEvery { submitContribution(schoolId, req) } returns dummyContribution()
-
-        val vm = newVm()
-        advanceUntilIdle()
-
-        val result = vm.submitContribution(req)
-        assertTrue(result.isSuccess)
-        coVerify { submitContribution(schoolId, req) }
-    }
-
-    @Test fun `submitBoulderFacesContribution sin foto no llama a storage`() = runTest {
         val captured = slot<ContributionRequest>()
         coEvery { submitContribution(eq(schoolId), capture(captured)) } returns dummyContribution()
 
         val vm = newVm()
         advanceUntilIdle()
 
-        val bloques = listOf(BoulderBloqueForm(name = "Directa", grade = "6c", startType = "PIE"))
-        val result = vm.submitBoulderFacesContribution(
-            lat = 40.0, lon = -3.0, name = "La Piedra", faces = listOf(com.meteomontana.android.ui.screens.detail.BoulderFaceForm(bloques = bloques))
-        )
+        assertEquals(SendState.SENT, vm.submitContribution(req).state)
+        assertNotNull("sin ella, un reenvío sería otra propuesta", captured.captured.clientKey)
+        assertEquals(req, captured.captured.copy(clientKey = null))
+    }
 
-        assertTrue(result.isSuccess)
+    @Test fun `una piedra sin foto no llama a storage`() = runTest {
+        val captured = slot<ContributionRequest>()
+        coEvery { submitContribution(eq(schoolId), capture(captured)) } returns dummyContribution()
+
+        val vm = newVm()
+        advanceUntilIdle()
+
+        val lines = listOf(BoulderBloqueForm(name = "Directa", grade = "6c", startType = "PIE"))
+        val result = vm.submitStone(QueuedStone(lat = 40.0, lon = -3.0, name = "La Piedra", clientKey = "k1"), listOf(FaceToSend(null, null, lines)))
+
+        assertEquals(SendState.SENT, result.state)
         coVerify(exactly = 0) { photoUploader.uploadBoulderPhoto(any(), any(), any()) }
         assertEquals("BOULDER", captured.captured.type)
         assertEquals("La Piedra", captured.captured.name)
+        assertEquals("k1", captured.captured.clientKey)
         assertNull(captured.captured.photoUrl)
         assertNotNull(captured.captured.bloquesJson)
     }
 
-    @Test fun `submitBoulderCorrections incluye targetBlockId y omite foto`() = runTest {
+    @Test fun `los cambios de una piedra dicen cual es y no llevan portada`() = runTest {
         val captured = slot<ContributionRequest>()
         coEvery { submitContribution(eq(schoolId), capture(captured)) } returns dummyContribution()
 
         val vm = newVm()
         advanceUntilIdle()
 
-        val bloques = listOf(BoulderBloqueForm(name = "Variante", grade = "7a", startType = "SIT"))
-        val result = vm.submitBoulderCorrections(
-            targetBlockId = "b1", targetLat = 40.0, targetLon = -3.0, bloques = bloques, discipline = "ROUTE"
+        val lines = listOf(BoulderBloqueForm(name = "Variante", grade = "7a", startType = "SIT", existingLineId = "l1"))
+        val result = vm.submitStone(
+            QueuedStone(lat = 40.0, lon = -3.0, targetBlockId = "b1", discipline = "ROUTE"), listOf(FaceToSend(null, "https://p/1.jpg", lines))
         )
 
-        assertTrue(result.isSuccess)
-        coVerify(exactly = 0) { photoUploader.uploadBoulderPhoto(any(), any(), any()) }
+        assertEquals(SendState.SENT, result.state)
         assertEquals("ROUTE", captured.captured.discipline)
         assertEquals("b1", captured.captured.targetBlockId)
         assertNull(captured.captured.photoUrl)
-        assertEquals("BOULDER", captured.captured.type)
+        assertTrue(captured.captured.bloquesJson!!.contains("https://p/1.jpg"))
+        assertTrue(captured.captured.bloquesJson!!.contains("\"targetLineId\":\"l1\""))
     }
 
     private fun dummyContribution() = Contribution(

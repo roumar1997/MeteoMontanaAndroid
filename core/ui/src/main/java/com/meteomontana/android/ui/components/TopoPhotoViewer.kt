@@ -92,7 +92,7 @@ fun TopoFill(
                 Modifier.offset(at.left.toDp(), at.top.toDp()).wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(at.width.toDp(), at.height.toDp())
             }
         ) {
-            AsyncImage(
+            RetryImage(
                 model = photoUrl, contentDescription = stringResource(R.string.topo_photo_viewer_v2_foto_de_la_piedra),
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                 onSuccess = { state -> topoAspectRatio(state.result.drawable.intrinsicWidth, state.result.drawable.intrinsicHeight).let { ratio = it; onRatio(it) } }

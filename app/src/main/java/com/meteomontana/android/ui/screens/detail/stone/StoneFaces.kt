@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.util.LineNumbering
@@ -7,6 +11,13 @@ import com.meteomontana.android.ui.components.CarouselPhoto
 
 /** Una línea de la piedra: su número en toda la piedra y su posición dentro de su foto (la que usa el diario si no tiene nombre). */
 internal data class StoneLine(val line: BlockLine, val number: Int, val indexInFace: Int)
+
+/** El nombre de una línea en la ficha; sin él, «Vía N» con su posición en la foto, que es como sale en el diario. */
+@Composable
+internal fun lineTitle(block: Block, line: BlockLine): String = line.name.ifBlank {
+    val position = remember(block, line.id) { block.facesOrDerived().firstNotNullOfOrNull { f -> f.lines.indexOfFirst { it.id == line.id }.takeIf { it >= 0 } } ?: 0 }
+    stringResource(R.string.esc_line_n, position + 1)
+}
 
 /** Una foto de la piedra (o las líneas que no tienen ninguna) con sus líneas ya numeradas. */
 internal data class StoneFace(val photo: String?, val lines: List<StoneLine>, val step: Int = 1)

@@ -34,7 +34,11 @@ import com.meteomontana.android.ui.components.LineThumb
 import com.meteomontana.android.ui.components.LocalFeatureFlags
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
+import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.SheetNote
+import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.ui.screens.detail.stone.lineTitle
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.guide.GuideHost
 import com.meteomontana.android.ui.screens.FullPage
@@ -51,14 +55,14 @@ internal class AscentHeight(val mine: HeightGroup?, val ask: Boolean, val onSet:
 /** Apuntar un ascenso o corregirlo: cuándo, cómo salió, qué grado le das, foto y feed. Todo cabe y «Guardar» no se mueve. */
 @Composable
 internal fun AscentPage(
-    ascent: PendingAscent, myVote: String?, height: AscentHeight, initialShare: Boolean,
+    ascent: PendingAscent, myVote: String?, height: AscentHeight, times: Int,
     onSave: (AscentForm) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit
 ) {
     val today = remember { LocalDate.now() }
     // Si el servidor ha puesto en pausa publicar, el interruptor no se enciende; el diario sigue igual.
     val flags = LocalFeatureFlags.current
     val canShare = flags.isEnabled(FeatureKey.FEED_PUBLISH)
-    var form by remember { mutableStateOf(AscentForm.of(ascent, today, initialShare && canShare)) }
+    var form by remember { mutableStateOf(AscentForm.of(ascent, today)) }
     val vote = form.vote.let { if (it != null) it.grade else myVote }
     // Un voto cuenta en el grupo de tu altura: sin saberla no se puede guardar (vale «prefiero no decirlo»).
     val needsHeight = height.ask && form.vote?.grade != null
@@ -86,7 +90,7 @@ internal fun AscentPage(
             }
         }
     }
-    if (removing) UnmarkDialog(onConfirm = { removing = false; onRemove() }) { removing = false }
+    if (removing) UnmarkDialog(times, onConfirm = { removing = false; onRemove() }) { removing = false }
 }
 
 /** Qué línea es: su recorte, su nombre, dónde está y su grado. */
@@ -97,7 +101,7 @@ private fun AscentLine(ascent: PendingAscent) {
     Row(Modifier.fillMaxWidth().floatingCard().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         LineThumb(photo, line.linePath, line.grade, side = 56.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(line.name.ifBlank { stringResource(R.string.fl_unnamed) }, color = MaterialTheme.colorScheme.onBackground, style = rowTitle(17))
+            Text(lineTitle(ascent.block, line), color = MaterialTheme.colorScheme.onBackground, style = rowTitle(17))
             Text("${ascent.schoolName} · ${stoneName(ascent.block.name)}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 13.sp))
         }
         line.grade?.takeIf { it.isNotBlank() }?.let { GradePill(it) }
@@ -119,7 +123,22 @@ private fun HeightCard(height: AscentHeight, needed: Boolean) {
     }
 }
 
-/** Quitar un «Hecho» borra esa entrada del diario: se pregunta. */
+/** Quitar un «Hecho» borra del diario todas las veces que está apuntada: se pregunta. */
 @Composable
-internal fun UnmarkDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) =
-    ConfirmSheet(stringResource(R.string.sguide_unmark_title), stringResource(R.string.pf_unmark_note), stringResource(R.string.sguide_unmark), onConfirm, onDismiss)
+internal fun UnmarkDialog(times: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) = ConfirmSheet(
+    stringResource(R.string.sguide_unmark_title), if (times > 1) stringResource(R.string.esc_unmark_many, times) else stringResource(R.string.esc_unmark_one),
+    stringResource(R.string.sguide_unmark), onConfirm, onDismiss
+)
+
+/** Tocar el ✓ de una hecha: corregirla, apuntar que se ha repetido o quitarla. */
+@Composable
+internal fun DoneSheet(ascent: PendingAscent, times: Int, onEdit: () -> Unit, onRepeat: () -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
+    var removing by remember { mutableStateOf(false) }
+    if (removing) return UnmarkDialog(times, onRemove, onDismiss)
+    val summary = listOfNotNull(ascentSummary(ascent.entry), stringResource(R.string.esc_times, times).takeIf { times > 1 }).joinToString(" · ")
+    FloatingSheet(lineTitle(ascent.block, ascent.line), onDismiss, subtitle = summary) {
+        SheetAction(CumbreIcons.Trash, stringResource(R.string.fl_ascent_remove), { removing = true }, tint = MaterialTheme.colorScheme.error)
+        if (ascent.entry != null) SheetAction(CumbreIcons.Pencil, stringResource(R.string.esc_done_edit), onEdit)
+        SheetAction(CumbreIcons.Plus, stringResource(R.string.esc_done_again), onRepeat)
+    }
+}

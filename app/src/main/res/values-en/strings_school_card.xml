@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ficha de escuela, de piedra y de un encadene (ronda 388). -->
+<resources>
+    <string name="esc_orientation_of">Orientation: %1$s</string>
+    <string name="esc_place_name">Correct the name</string>
+    <string name="esc_place_move">Correct its place on the map</string>
+    <string name="esc_saving">Saving</string>
+    <string name="esc_saved_note">The boulders, lines, map and forecast are on your phone: it opens with no signal.</string>
+    <string name="esc_photos_saved">The photos are saved too.</string>
+    <plurals name="esc_photos_missing"><item quantity="one">%1$d photo still to save.</item><item quantity="other">%1$d photos still to save.</item></plurals>
+    <string name="esc_download_photos">Download the photos</string>
+    <string name="esc_remove_saved">Remove from phone</string>
+    <string name="esc_stone_gone">We can\'t find the boulder you were looking for. It may have been deleted, or it may not be on your phone yet: try again with signal.</string>
+    <string name="esc_done_edit">Correct date, attempts or grade</string>
+    <string name="esc_done_again">Log that you repeated it</string>
+    <string name="esc_times">%1$d times</string>
+    <string name="esc_unmark_one">It will be deleted from your diary and profile. If you shared it, it is deleted from the Feed too.</string>
+    <string name="esc_unmark_many">It is logged %1$d times: all of them will be deleted from your diary and profile. If you shared it, it is deleted from the Feed too.</string>
+    <string name="esc_line_n">Route %1$d</string>
+    <string name="esc_now">Right now</string>
+</resources>

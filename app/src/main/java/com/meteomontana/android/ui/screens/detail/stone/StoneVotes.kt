@@ -5,22 +5,24 @@ import com.meteomontana.android.util.CatalogLabels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +49,7 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.domain.model.GradeSummary
 import com.meteomontana.android.domain.model.OrientationSummary
-import com.meteomontana.android.domain.model.SunHours
+import com.meteomontana.android.domain.util.StoneAspects
 import com.meteomontana.android.domain.util.gradeArgb
 import com.meteomontana.android.ui.components.CommunityVoteViewModel
 import com.meteomontana.android.ui.components.HeightPromptCard
@@ -55,6 +57,7 @@ import com.meteomontana.android.ui.components.HeightVoteGroups
 import com.meteomontana.android.ui.components.OrientationVoteContent
 import com.meteomontana.android.ui.components.SunStrip
 import com.meteomontana.android.ui.components.VoteBars
+import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.FloatingTextButton
 import com.meteomontana.android.ui.components.floating.SheetNote
@@ -67,7 +70,7 @@ import com.meteomontana.android.ui.theme.Sans
 
 /** Votar el grado: lo que ha votado la gente, tu altura (una sola vez) y la rejilla. Dudar entre dos = tocar también el de al lado. */
 @Composable
-internal fun GradeVoteSheet(line: BlockLine, canVote: Boolean, votes: CommunityVoteViewModel, onDismiss: () -> Unit) {
+internal fun GradeVoteSheet(line: BlockLine, name: String, canVote: Boolean, votes: CommunityVoteViewModel, onDismiss: () -> Unit) {
     val summary = votes.grade.collectAsStateWithLifecycle().value?.takeIf { it.lineId == line.id }
     val myHeight by votes.myHeight.collectAsStateWithLifecycle()
     var picked by remember(summary?.myVote) { mutableStateOf(summary?.myVote) }
@@ -86,7 +89,6 @@ internal fun GradeVoteSheet(line: BlockLine, canVote: Boolean, votes: CommunityV
             )
         }
     }) {
-        val name = line.name.ifBlank { stringResource(R.string.fl_unnamed) }
         SheetNote(stringResource(if (canVote) R.string.fl_grade_vote_note else R.string.fl_grade_vote_locked, name, (summary?.displayedGrade ?: line.grade)?.uppercase() ?: "?"))
         summary?.let { VotesSoFar(it) }
         if (!canVote) return@FloatingSheet
@@ -142,46 +144,49 @@ internal fun GradeGrid(picked: String?, enabled: Boolean, onPick: (String) -> Un
     }
 }
 
-/** Hacia dónde mira la piedra (o una de sus fotos) y cuándo le da el sol. */
+/** Hacia dónde mira y cuándo le da el sol: de la piedra entera o, si tiene varias fotos, de la que se elija. */
 @Composable
-internal fun AspectVoteSheet(photoIndex: Int?, summary: OrientationSummary?, sun: SunHours?, onVote: (String) -> Unit, onDismiss: () -> Unit) {
-    FloatingSheet(
-        stringResource(R.string.fl_faces_to), onDismiss, subtitle = photoIndex?.let { stringResource(R.string.fl_photo_number, it + 1) }
-    ) {
-        OrientationVoteContent(summary, onVote)
-        sun?.takeIf { it.hours.isNotEmpty() }?.let { SunStrip(it, Modifier.padding(top = 14.dp)) }
-    }
-}
-
-/** Tarjeta con la orientación de la piedra entera y, si tiene varias fotos, la de cada una; debajo, el sol de hoy. */
-@Composable
-internal fun StoneAspectCard(faces: Int, aspects: List<OrientationSummary>, sun: SunHours?, onVote: (Int?) -> Unit) {
-    Column(Modifier.fillMaxWidth().floatingCard().padding(horizontal = 14.dp, vertical = 6.dp)) {
-        AspectRow(stringResource(R.string.fl_whole_stone), aspects.firstOrNull { it.photoIndex == null }) { onVote(null) }
-        if (faces > 1) repeat(faces) { i ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            AspectRow(stringResource(R.string.fl_photo_number, i + 1), aspects.firstOrNull { it.photoIndex == i }) { onVote(i) }
+internal fun AspectVoteSheet(photo: Int?, faces: Int, community: StoneCommunity, onPhoto: (Int?) -> Unit, onVote: (String) -> Unit, onDismiss: () -> Unit) {
+    FloatingSheet(stringResource(R.string.fl_faces_to), onDismiss) {
+        if (faces > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChoicePill(stringResource(R.string.fl_whole_stone), photo == null, { onPhoto(null) })
+            repeat(faces) { i -> ChoicePill(stringResource(R.string.fl_photo_number, i + 1), photo == i, { onPhoto(i) }) }
         }
-        sun?.takeIf { it.hours.isNotEmpty() }?.let { SunStrip(it, Modifier.padding(top = 6.dp, bottom = 10.dp)) }
+        OrientationVoteContent(community.aspects.firstOrNull { it.photoIndex == photo }, onVote)
+        community.sunOf(photo)?.takeIf { it.hours.isNotEmpty() }?.let { SunStrip(it, Modifier.padding(top = 14.dp)) }
     }
 }
 
+/** Una línea con hacia dónde mira la foto que se está viendo ([photo]; null si solo hay una) y, debajo, el sol de hoy en ella. */
 @Composable
-private fun AspectRow(what: String, summary: OrientationSummary?, onClick: () -> Unit) {
+internal fun StoneAspectCard(photo: Int?, community: StoneCommunity, onVote: () -> Unit) {
+    val shown = StoneAspects.shown(community.aspects, photo)
+    // Si esa foto no tiene orientación propia, vale el sol de la piedra entera.
+    val sun = community.sunOf(photo)?.takeIf { it.hours.isNotEmpty() } ?: community.sun.takeIf { shown?.photoIndex == null }
+    Column(Modifier.fillMaxWidth().floatingCard().padding(horizontal = 14.dp, vertical = 2.dp)) {
+        AspectRow(photo?.takeIf { shown?.photoIndex == it }?.let { stringResource(R.string.fl_photo_number, it + 1) }, shown, onVote)
+        sun?.takeIf { it.hours.isNotEmpty() }?.let { SunStrip(it, Modifier.padding(bottom = 8.dp)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AspectRow(what: String?, summary: OrientationSummary?, onClick: () -> Unit) {
     val votes = summary?.votes?.values?.sum() ?: 0
     val aspect = summary?.consensus
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 46.dp).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 44.dp).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(Icons.Outlined.Explore, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (aspect != null) stringResource(R.string.fl_looks_to, CatalogLabels.aspect(aspect)) else stringResource(R.string.fl_looks_unknown),
                 color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
             )
-            Text(
-                listOfNotNull(what, votes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.fl_votes, it, it) }).joinToString(" · "),
+            val detail = listOfNotNull(what, votes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.fl_votes, it, it) }).joinToString(" · ")
+            if (detail.isNotEmpty()) Text(
+                detail,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFamily = Sans, fontSize = 12.5.sp)
             )
         }

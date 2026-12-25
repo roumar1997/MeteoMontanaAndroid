@@ -47,6 +47,7 @@ import com.meteomontana.android.ui.components.LocalSchoolRestrictions
 import com.meteomontana.android.ui.components.PhotoCarousel
 import com.meteomontana.android.ui.components.RestrictionMarkButton
 import com.meteomontana.android.ui.components.TopoLine
+import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.components.parseLineStroke
 import com.meteomontana.android.ui.components.startTypeLabel
@@ -66,16 +67,19 @@ internal fun StoneCard(stone: GuideBlock, grade: String?, ticks: GuideTicks, act
     val lines = remember(faces) { faces.flatMap { it.lines } }
     val open = { actions.onOpen(lines.firstOrNull()?.lineId, stone.blockId) }
     Column(Modifier.fillMaxWidth().floatingCard().padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = open).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = open), verticalAlignment = Alignment.CenterVertically) {
             Text(stoneName(stone.blockName), Modifier.weight(1f), style = rowTitle(16))
             LocalSchoolRestrictions.current?.let { RestrictionMarkButton(it.forBlockId(stone.blockId)) }
+            FloatingHeaderIcon(CumbreIcons.Map, stringResource(R.string.fl_see_on_map), { actions.onShowOnMap(stone.blockId) })
+            FloatingHeaderIcon(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), { actions.onDirections(stone.blockId) })
             Text(stringResource(R.string.fl_open), color = MaterialTheme.colorScheme.primary, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp))
             Icon(CumbreIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
         StonePhotos(faces, stoneName(stone.blockName)) { face -> actions.onOpen(face.lines.firstOrNull()?.lineId, stone.blockId) }
+        val positions = remember(faces) { faces.flatMap { f -> f.lines.indices.toList() } }
         lines.forEachIndexed { i, h ->
             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            StoneLineRow(h, i + 1, ticks, dimmed = grade != null && (h.grade ?: "?") != grade) { actions.onOpen(h.lineId, h.blockId) }
+            StoneLineRow(h, h.lineName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.esc_line_n, positions[i] + 1), i + 1, ticks, dimmed = grade != null && (h.grade ?: "?") != grade) { actions.onOpen(h.lineId, h.blockId) }
         }
     }
 }
@@ -102,7 +106,7 @@ private fun StonePhotos(faces: List<GuideFace>, name: String, onOpen: (GuideFace
 }
 
 @Composable
-private fun StoneLineRow(h: LineSearchHit, number: Int, ticks: GuideTicks, dimmed: Boolean, onOpen: () -> Unit) {
+private fun StoneLineRow(h: LineSearchHit, title: String, number: Int, ticks: GuideTicks, dimmed: Boolean, onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().alpha(if (dimmed) 0.35f else 1f).clickable(onClick = onOpen).padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -110,7 +114,7 @@ private fun StoneLineRow(h: LineSearchHit, number: Int, ticks: GuideTicks, dimme
         LineNumber(number, h.grade)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                h.lineName ?: stoneName(h.blockName), color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                title, color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
             )
             val stars = h.rating?.takeIf { (h.ratingCount ?: 0) > 0 }?.let { "★ ${oneDecimal(it, AppText.lang())}" }
