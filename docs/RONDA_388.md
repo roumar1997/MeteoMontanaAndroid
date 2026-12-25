@@ -50,11 +50,11 @@ aspecto, y en UN solo TestFlight. Marcar cada punto al terminarlo (hecho / proba
 - R2. Probarlo todo en Android; después TestFlight y iPhone.
 
 ## V. Recuperado al comparar con la app publicada (sale de R1)
-- V1. (L) Mapa de Escuelas: al tocar un pin, «Cómo llegar» y «Corregir» en la tarjeta de la escuela elegida, como en main.
+- V1. (L) Mapas de Escuelas, Vías y bloques y Rocódromos: al tocar un pin sale allí mismo, sobre el mapa, una tarjeta corta (nombre, índice y lo esencial) con «Ver escuela» (o «Ver rocódromo»), «Cómo llegar» y «Corregir». La lista no se desliza sola. Se cierra tocando el mapa o con la X; otro pin la cambia; el pin elegido se queda a la vista. Quedadas, igual, con «Ver quedada».
 - V2. (L) Limpiar filtros quita el límite de distancia también en iOS (volvía a 50 km). Vías y bloques: tirar para recargar repite la búsqueda en Android.
 - V3. (L) Comparar favoritas a mano sin tener que filtrar antes.
 - V4. (L) Estadísticas: tocar un día filtra el panel, filtro por grado y «Todo» (roca y rocódromo juntos).
-- V5. (L) Perfil propio: rocódromo habitual y racha, en una línea discreta.
+- V5. Descartado por Álvaro (2026-12-25): el rocódromo habitual no hace falta en el perfil. La racha sigue en Estadísticas.
 - V6. (L) Mapa de Quedadas: el pin dice cuántas hay si es más de una.
 - V7. (E) Tiempo de la escuela: vuelven las condiciones de ahora (nubes, rocío, probabilidad de lluvia).
 - V8. (E) Caminos a pie: acceso a la vista y «Comprobado / Sin comprobar» en cada uno.
