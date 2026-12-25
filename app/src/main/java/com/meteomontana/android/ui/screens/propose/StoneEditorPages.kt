@@ -122,7 +122,7 @@ internal fun EditorPage(title: String, onLeave: () -> Unit, onKeep: (() -> Unit)
 @Composable
 private fun KeepButton(onClick: () -> Unit) = Text(
     stringResource(R.string.pr_keep),
-    Modifier.clip(CircleShape).background(softTerraColor()).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+    Modifier.padding(end = 6.dp).clip(CircleShape).background(softTerraColor()).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
     color = onSoftTerraColor(), style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
 )
 

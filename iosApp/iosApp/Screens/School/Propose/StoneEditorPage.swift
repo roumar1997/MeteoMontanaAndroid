@@ -221,7 +221,7 @@ struct EditStonePage: View {
     let onClose: () -> Void
     let onSent: (Bool) -> Void
 
-    init(block: Block, schoolName: String, line: String?, photos: [StoneShot] = [], resuming: Bool = false, context: [CumbreMarker] = [], onClose: @escaping () -> Void, onSent: @escaping (Bool) -> Void) {
+    init(block: Block, schoolName: String? = nil, line: String?, photos: [StoneShot] = [], resuming: Bool = false, context: [CumbreMarker] = [], onClose: @escaping () -> Void, onSent: @escaping (Bool) -> Void) {
         _editor = StateObject(wrappedValue: StoneEditor(editing: block, schoolName: schoolName, line: line, photos: photos, resuming: resuming))
         self.context = context
         self.onClose = onClose
