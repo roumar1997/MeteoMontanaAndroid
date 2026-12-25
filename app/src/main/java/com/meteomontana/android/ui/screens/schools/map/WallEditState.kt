@@ -42,21 +42,22 @@ internal class WallEditState {
         direction = block.side()
         discipline = block.kind()
         openLineId = lineId
-        openFace = null
+        newPhoto = null
         tracedPath = null; tracing = false; preview = emptyList()
         target = block
     }
 
-    /** Foto por la que se abre, si se viene a añadir una. */
-    var openFace: Int? = null
-        private set
+    private var newPhoto: Int? = null
+
+    /** La primera de las fotos que se acaban de añadir: por ella se empieza. Solo la primera vez que se pregunta. */
+    fun takeNewPhoto(): Int? = newPhoto.also { newPhoto = null }
 
     /** Una foto más de esta piedra; si no tenía ninguna, la primera. */
     fun addPhoto(photo: Uri) {
         val empty = faces.indexOfFirst { it.photoModel == null }
         faces = if (empty >= 0) faces.mapIndexed { i, f -> if (i == empty) f.copy(newPhotoUri = photo) else f }
         else faces + EditFace(null, photo, listOf(BoulderBloqueForm()))
-        openFace = if (empty >= 0) empty else faces.lastIndex
+        if (newPhoto == null) newPhoto = if (empty >= 0) empty else faces.lastIndex
     }
 
     fun before(lineId: String?): BoulderBloqueForm? = lineId?.let { id -> original.firstNotNullOfOrNull { f -> f.bloques.firstOrNull { it.existingLineId == id } } }
@@ -81,9 +82,6 @@ internal class WallEditState {
             faces.map { f -> f.copy(bloques = f.bloques.filterNot { l -> l.isBlank }) } != original || geometry != it.shape() || direction != it.side() ||
                 discipline != it.kind() || tracedPath != null
         } ?: false
-
-    /** Se viene de trazar el muro: se sigue en el repaso, no dibujando. */
-    val changedShape: Boolean get() = tracedPath != null
 
     /** El trazado que se manda; null si no es un muro. */
     val pathJson: String? get() = if (geometry != "LINE") null else tracedPath?.toPathJson() ?: target?.path

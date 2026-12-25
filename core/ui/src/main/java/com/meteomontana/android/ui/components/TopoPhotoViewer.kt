@@ -52,7 +52,7 @@ fun TopoPhotoViewer(
     onRatio: (Float) -> Unit = {}
 ) {
     TopoZoomBox(modifier, editable = false) { camera ->
-        TopoFill(photoUrl, lines, Modifier.fillMaxSize(), focusedIndex, firstNumber, numberStep, zoom = { camera.strokeFactor() }, onRatio = onRatio)
+        TopoFill(photoUrl, lines, Modifier.fillMaxSize(), focusedIndex, firstNumber, numberStep, zoom = { camera.strokeFactor() }, whole = true, onRatio = onRatio)
     }
 }
 
@@ -70,6 +70,8 @@ fun TopoFill(
     numberStep: Int = 1,
     /** Cuánto se encoge el trazo por la ampliación (1 = sin ampliar). */
     zoom: () -> Float = { 1f },
+    /** Entera aunque el hueco no tenga su forma: mirando una piedra no se recorta nada. */
+    whole: Boolean = false,
     /** Ancho entre alto de la foto, en cuanto se sabe. */
     onRatio: (Float) -> Unit = {}
 ) {
@@ -77,7 +79,11 @@ fun TopoFill(
     val points = remember(lines) { lines.flatMap { it.points } }
     BoxWithConstraints(modifier.clipToBounds().background(MaterialTheme.colorScheme.surface)) {
         val density = LocalDensity.current
-        val place = ratio?.let { placePhoto(Size(it, 1f), with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }, 0f, points, whole = false) }
+        val place = ratio?.let {
+            val box = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
+            val sameShape = kotlin.math.abs(box.width / box.height - it) < 0.01f * it
+            placePhoto(Size(it, 1f), box, 0f, points, whole = whole && !sameShape)
+        }
         if (place?.whole == true) BlurredBackdrop(photoUrl)
         val at = place?.rect
         Box(

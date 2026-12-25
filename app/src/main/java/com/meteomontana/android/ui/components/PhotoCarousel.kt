@@ -1,6 +1,9 @@
 package com.meteomontana.android.ui.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.platform.LocalConfiguration
+import com.meteomontana.android.domain.util.PhotoFill
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Stable
@@ -62,39 +65,42 @@ class PhotoRatios {
     operator fun get(page: Int): Float = known[page] ?: UNKNOWN_RATIO
     operator fun set(page: Int, ratio: Float) { known[page] = ratio }
 
-    /** La forma del hueco mientras se pasa de una a otra: crece o encoge con el dedo. */
-    fun between(page: Int, offset: Float): Float {
+    /** La forma del hueco mientras se pasa de una a otra: crece o encoge con el dedo. [frame] = el hueco que le toca a cada forma. */
+    fun between(page: Int, offset: Float, frame: (Float) -> Float = { it }): Float {
         val next = if (offset < 0) page - 1 else page + 1
-        val from = 1 / get(page)
-        return 1 / (from + (1 / get(next) - from) * abs(offset))
+        val from = 1 / frame(get(page))
+        return 1 / (from + (1 / frame(get(next)) - from) * abs(offset))
     }
 }
 
 /**
- * Las fotos de una piedra, a todo el ancho y cada una con su altura: ni se recortan ni llevan nada alrededor. Se pasan con el
- * dedo o tocando su miniatura, que dice qué líneas lleva. Con una sola, solo la foto.
+ * Las fotos de una piedra, a todo el ancho y cada una con su altura; una muy alta se queda en parte de la pantalla
+ * ([PhotoFill.frameRatio]). Se pasan con el dedo o tocando su miniatura, que dice qué líneas lleva y va encima: debajo de una foto
+ * alta no se vería. Con una sola, solo la foto.
  */
 @Composable
-fun PhotoCarousel(photos: List<CarouselPhoto>, pager: PagerState, modifier: Modifier = Modifier, ratios: PhotoRatios = remember(photos) { PhotoRatios() }, page: @Composable (Int) -> Unit) {
+fun PhotoCarousel(photos: List<CarouselPhoto>, pager: PagerState, modifier: Modifier = Modifier, ratios: PhotoRatios = remember(photos) { PhotoRatios() }, page: @Composable (Int) -> Unit) = BoxWithConstraints(modifier) {
+    val screen = LocalConfiguration.current.screenHeightDp
+    val frame = { ratio: Float -> PhotoFill.frameRatio(ratio.toDouble(), maxWidth.value.toDouble(), screen.toDouble()).toFloat() }
     if (photos.size == 1) {
-        Box(modifier.fillMaxWidth().aspectRatio(ratios[0]).clip(PhotoShape)) { page(0) }
-        return
+        Box(Modifier.fillMaxWidth().aspectRatio(frame(ratios[0])).clip(PhotoShape)) { page(0) }
+        return@BoxWithConstraints
     }
     val scope = rememberCoroutineScope()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.align(Alignment.CenterHorizontally).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            photos.forEachIndexed { i, photo -> CarouselThumb(photo, i == pager.currentPage) { scope.launch { pager.animateScrollToPage(i) } } }
+        }
         Box {
             HorizontalPager(
-                pager, Modifier.fillMaxWidth().aspectRatio(ratios.between(pager.currentPage, pager.currentPageOffsetFraction)).clip(PhotoShape),
+                pager, Modifier.fillMaxWidth().aspectRatio(ratios.between(pager.currentPage, pager.currentPageOffsetFraction, frame)).clip(PhotoShape),
                 pageSpacing = 8.dp, verticalAlignment = Alignment.Top
-            ) { i -> Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).fillMaxWidth().aspectRatio(ratios[i]).clip(PhotoShape)) { page(i) } }
+            ) { i -> Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).fillMaxWidth().aspectRatio(frame(ratios[i])).clip(PhotoShape)) { page(i) } }
             Text(
                 stringResource(R.string.fl_photo_n_of, pager.currentPage + 1, photos.size),
                 Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = 10.dp, vertical = 4.dp),
                 color = Color.White, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, platformStyle = NoFontPadding)
             )
-        }
-        Row(Modifier.align(Alignment.CenterHorizontally).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            photos.forEachIndexed { i, photo -> CarouselThumb(photo, i == pager.currentPage) { scope.launch { pager.animateScrollToPage(i) } } }
         }
     }
 }

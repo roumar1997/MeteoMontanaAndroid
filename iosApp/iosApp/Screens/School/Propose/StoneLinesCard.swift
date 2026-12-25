@@ -11,7 +11,7 @@ struct StoneLinesCard: View {
             if editor.isWall, lines.count > 1 { SheetNote(L(editor.descending ? "pr_numbered_rtl" : "pr_numbered_ltr")) }
             ForEach(Array(lines.enumerated()), id: \.element.id) { i, line in
                 StoneLineSummary(number: editor.number(i), line: line, hasPhoto: editor.faces[editor.face].hasPhoto,
-                                 change: editor.block == nil ? nil : lineChange(editor.before(line), line)) { editor.openLine = line.id }
+                                 change: editor.block == nil ? nil : lineChange(editor.before(line), line), onOpen: { editor.show(line.id) })
                 if i < lines.count - 1 { Rectangle().fill(Cumbre.rule).frame(height: 1) }
             }
             WideButton(L("pr_add_line"), look: .soft, icon: "plus") { editor.addLine() }
@@ -29,51 +29,15 @@ func lineChange(_ before: BoulderBlockForm?, _ now: BoulderBlockForm) -> String?
     return old.isEmpty ? nil : L("pr_before", old.joined(separator: " · "))
 }
 
-/// Los datos de una línea, en su hoja. Vale igual desde el repaso que dibujando.
-struct StoneLineSheet: View {
-    @ObservedObject var editor: StoneEditor
-    let id: UUID
-    /// Pedir que se confirme borrarla.
-    let onDelete: (BoulderBlockForm) -> Void
-
-    var body: some View {
-        let face = editor.faces[editor.face]
-        if let i = face.blocks.firstIndex(where: { $0.id == id }) {
-            let line = face.blocks[i]
-            FloatingSheet(title: L("pr_line_n", editor.number(i))) {
-                StoneLineForm(line: binding(line),
-                              // Una línea que ya está publicada tiene detrás el diario de la gente: borrarla se confirma.
-                              onDelete: { if line.isBlank { editor.delete(line) } else { editor.openLine = nil; onDelete(line) } },
-                              onUp: i > 0 ? { move(i, -1) } : nil, onDown: i < face.blocks.count - 1 ? { move(i, 1) } : nil)
-            } footer: {
-                let undrawn = face.blocks.filter { $0.line.count < 2 }
-                WeightedRow(spacing: 8) {
-                    // Se meten los datos de todas y se dibujan al final.
-                    WideButton(L("pr_another_line"), look: .soft, enabled: !line.isBlank, icon: "plus") { editor.addLine() }.rowWeight(1)
-                    if face.hasPhoto, line.line.count < 2 {
-                        WideButton(undrawn.count > 1 ? L("pr_draw_all", undrawn.count) : L("pr_draw_it"), icon: "pencil") { editor.draw(undrawn.first?.id) }.rowWeight(1.2)
-                    } else { WideButton(L("pr_line_ready")) { editor.closeLine() }.rowWeight(1.2) }
-                }
-            }
-        }
-    }
-
-    private func move(_ i: Int, _ step: Int) { editor.faces[editor.face].blocks.swapAt(i, i + step) }
-
-    /// Por su id y no por su posición: al borrar o mover, un campo aún enfocado escribiría en otra línea.
-    private func binding(_ line: BoulderBlockForm) -> Binding<BoulderBlockForm> {
-        Binding(get: { editor.faces.lazy.flatMap(\.blocks).first { $0.id == line.id } ?? line }, set: { new in
-            for f in editor.faces.indices { if let i = editor.faces[f].blocks.firstIndex(where: { $0.id == line.id }) { editor.faces[f].blocks[i] = new } }
-        })
-    }
-}
-
-/// Línea plegada: número, nombre, salida, si está dibujada y su grado. Tocarla la abre.
+/// Una línea en una fila: número, nombre, salida, si está dibujada y su grado. Tocarla la abre; en la lista que se despliega,
+/// `expanded` dice si lo está y `onDelete` la borra desde aquí.
 struct StoneLineSummary: View {
     let number: Int
     let line: BoulderBlockForm
     let hasPhoto: Bool
     var change: String?
+    var expanded: Bool?
+    var onDelete: (() -> Void)?
     let onOpen: () -> Void
 
     var body: some View {
@@ -81,21 +45,31 @@ struct StoneLineSummary: View {
         let facts = [line.variant.trimmingCharacters(in: .whitespaces), startTypeLabel(line.startType) ?? "", hasPhoto ? L(drawn ? "pr_drawn" : "pr_not_drawn") : ""]
             .filter { !$0.isEmpty }
         let name = line.name.trimmingCharacters(in: .whitespaces)
-        Button(action: onOpen) {
-            HStack(spacing: 10) {
-                LineNumber(number: number, grade: line.grade)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name.isEmpty ? L("fl_unnamed") : name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
-                    if !facts.isEmpty { Text(facts.joined(separator: " · ")).font(.system(size: 12.5)).foregroundStyle(drawn ? Cumbre.ok : Cumbre.ink2) }
-                    if let change { Text(change).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.onSoftTerra) }
+        HStack(spacing: 0) {
+            Button(action: onOpen) {
+                HStack(spacing: 10) {
+                    LineNumber(number: number, grade: line.grade)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name.isEmpty ? L("fl_unnamed") : name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
+                        if !facts.isEmpty { Text(facts.joined(separator: " · ")).font(.system(size: 12.5)).foregroundStyle(drawn ? Cumbre.ok : Cumbre.ink2) }
+                        if let change { Text(change).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.onSoftTerra) }
+                    }
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    if let grade = line.grade { GradePill(grade: grade) }
+                    if onDelete == nil { arrow }
                 }
-                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                if let grade = line.grade { GradePill(grade: grade) }
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .medium)).foregroundStyle(Cumbre.ink2)
+                .frame(minHeight: 50).contentShape(Rectangle())
             }
-            .frame(minHeight: 50).contentShape(Rectangle())
+            .buttonStyle(.plain).accessibilityHint(L("pr_edit_line"))
+            if let onDelete {
+                FloatingHeaderIcon(icon: "trash", label: L("pr_delete_line"), tint: Cumbre.bad, action: onDelete).frame(width: 44)
+                Button(action: onOpen) { arrow.frame(minWidth: 20, minHeight: 50).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityHidden(true)
+            }
         }
-        .buttonStyle(.plain).accessibilityHint(L("pr_edit_line"))
+    }
+
+    private var arrow: some View {
+        Image(systemName: expanded.map { $0 ? "chevron.up" : "chevron.down" } ?? "chevron.right").font(.system(size: 13, weight: .medium)).foregroundStyle(Cumbre.ink2)
     }
 }
 

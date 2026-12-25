@@ -2,6 +2,7 @@ package com.meteomontana.android.ui.screens.schools.map
 
 import com.meteomontana.android.domain.util.Geo
 import com.meteomontana.android.domain.util.PlacePin
+import com.meteomontana.android.ui.screens.propose.ProposeStep
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
@@ -111,6 +112,8 @@ internal fun SchoolMapCanvas(
     LaunchedEffect(state.style) {
         state.map?.setStyle(Style.Builder().fromJson(styleJsonFor(state.style))) { state.map?.let(::paint) }
     }
+    // Antes de que la punta mueva el mapa: hay que apuntar de dónde sale.
+    LaunchedEffect(state.map, state.proposal.onMap, state.proposal.step is ProposeStep.Sent, state.proposal.open) { state.followPlacing() }
     PlaceUnderPin(state, school, user)
 
     Box(modifier) {

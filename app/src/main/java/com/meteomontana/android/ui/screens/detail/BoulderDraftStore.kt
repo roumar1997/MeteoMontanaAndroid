@@ -64,7 +64,9 @@ class BoulderDraftStore(private val context: Context) {
         val path: List<Pair<Double, Double>>,
         val faces: List<BoulderFaceForm>,
         /** Cuándo se guardó, para poder decir "hace 2 días". */
-        val savedAt: Long
+        val savedAt: Long,
+        /** La foto por la que se iba; null = ya se estaba repasando, o es de antes de guardarlo. */
+        val photo: Int? = null
     )
 
     fun save(draft: Draft) {
@@ -96,6 +98,7 @@ class BoulderDraftStore(private val context: Context) {
         put("sectorBlockId", d.sectorBlockId ?: JSONObject.NULL)
         put("orientation", d.orientation ?: JSONObject.NULL)
         put("savedAt", d.savedAt)
+        put("photo", d.photo ?: JSONObject.NULL)
         put("path", JSONArray().apply {
             d.path.forEach { put(JSONArray().put(it.first).put(it.second)) }
         })
@@ -169,7 +172,8 @@ class BoulderDraftStore(private val context: Context) {
             orientation = o.textoONull("orientation"),
             path = path,
             faces = caras,
-            savedAt = o.optLong("savedAt", 0L)
+            savedAt = o.optLong("savedAt", 0L),
+            photo = o.optInt("photo", -1).takeIf { it >= 0 }
         )
     }
 }

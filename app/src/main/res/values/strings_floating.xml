@@ -341,7 +341,6 @@
     <string name="pr_variant_hint">Ej: directa, extensión</string>
     <string name="pr_description">Descripción</string>
     <string name="pr_description_hint">Ej: salida en la regleta doble</string>
-    <string name="pr_line_ready">Listo</string>
     <string name="pr_photos">Fotos</string>
     <string name="pr_photo_of">Foto %1$d de %2$d</string>
     <string name="pr_photo_earlier">Poner antes</string>
@@ -552,6 +551,12 @@
     <string name="pr_correct_note">Tocas en el mapa lo que está mal.</string>
     <string name="pr_photo_first">La foto</string>
     <string name="pr_photo_first_note">Que se vea la piedra entera. Luego puedes añadir más fotos.</string>
+    <string name="pr_photos_ready">¿Empezamos con las líneas?</string>
+    <string name="pr_photos_ready_note">Si la piedra tiene más caras, añade ahora sus fotos: luego irás foto a foto.</string>
+    <string name="pr_start_lines">Empezar con las líneas</string>
+    <string name="pr_next_photo">Siguiente foto</string>
+    <string name="pr_skip_photo">Saltar esta foto</string>
+    <string name="pr_photo_lines_note">Pon los datos de cada línea y luego dibújalas todas seguidas.</string>
     <string name="pr_without_photo">Seguir sin foto</string>
     <string name="pr_same">¿Es la misma piedra?</string>
     <string name="pr_same_note">Ya hay piedras en la guía justo ahí.</string>
@@ -565,7 +570,6 @@
     <string name="pr_fix_place_name">Su nombre</string>
     <string name="pr_another">Otra piedra aquí al lado</string>
     <string name="pr_before">Antes: %1$s</string>
-    <string name="pr_line_n">Línea %1$d</string>
     <string name="pr_draw_it">Dibujarla</string>
     <string name="pr_more_data">Variante y descripción</string>
     <string name="pr_review_new">Así se verá</string>

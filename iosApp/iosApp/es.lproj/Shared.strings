@@ -1474,10 +1474,8 @@
 "pr_keep_note" = "Se queda en este móvil, con sus fotos, y sigues cuando quieras.";
 "pr_keep_title" = "¿Lo guardas para luego?";
 "pr_kind" = "Qué es";
-"pr_line_n" = "Línea %1$@";
 "pr_line_name" = "Nombre";
 "pr_line_new" = "Línea nueva";
-"pr_line_ready" = "Listo";
 "pr_lines" = "Líneas";
 "pr_lines_count_one" = "%@ línea";
 "pr_lines_count_other" = "%@ líneas";
@@ -1496,6 +1494,7 @@
 "pr_name_optional" = "Nombre (si tiene)";
 "pr_new_parking" = "Parking nuevo";
 "pr_new_sector" = "Sector nuevo";
+"pr_next_photo" = "Siguiente foto";
 "pr_no_changes" = "Aquí corriges las líneas, añades más y pones o cambias fotos.";
 "pr_no_sector" = "Sin sector";
 "pr_not_drawn" = "sin dibujar";
@@ -1514,6 +1513,7 @@
 "pr_photo_first" = "La foto";
 "pr_photo_first_note" = "Que se vea la piedra entera. Luego puedes añadir más fotos.";
 "pr_photo_later" = "Poner después";
+"pr_photo_lines_note" = "Pon los datos de cada línea y luego dibújalas todas seguidas.";
 "pr_photo_lost" = "Una de las fotos ya no se puede leer. Vuelve a elegirla: las líneas siguen aquí.";
 "pr_photo_not_uploaded" = "La foto %1$@ no se ha podido subir. Vuelve a probar: no se ha perdido nada.";
 "pr_photo_of" = "Foto %1$@ de %2$@";
@@ -1522,6 +1522,8 @@
 "pr_photo_replaced" = "Foto nueva: mira si las líneas siguen en su sitio.";
 "pr_photo_unreadable" = "No se ha podido leer esa foto. Prueba con otra.";
 "pr_photos" = "Fotos";
+"pr_photos_ready" = "¿Empezamos con las líneas?";
+"pr_photos_ready_note" = "Si la piedra tiene más caras, añade ahora sus fotos: luego irás foto a foto.";
 "pr_pick_note" = "Toca en el mapa la piedra, el parking o el sector.";
 "pr_pick_school" = "Es algo de la escuela";
 "pr_pick_title" = "¿Qué está mal?";
@@ -1572,7 +1574,9 @@
 "pr_shape_note" = "Sale como un punto.";
 "pr_shape_stone" = "Una piedra";
 "pr_shape_wall" = "Un muro";
+"pr_skip_photo" = "Saltar esta foto";
 "pr_start" = "Cómo se sale";
+"pr_start_lines" = "Empezar con las líneas";
 "pr_stone" = "Piedra";
 "pr_style_boulder" = "Bloque";
 "pr_style_note" = "Marca todo lo que haya.";

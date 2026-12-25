@@ -2,7 +2,7 @@ import XCTest
 import SwiftUI
 @testable import MeteoMontana
 
-/// TopoSharedSegments.swift (tramos compartidos + abanico) es
+/// TopoSharedSegments.swift (tramos compartidos) es
 /// un ESPEJO MANUAL de TopoRenderer.kt. Estos tests reproducen los MISMOS casos
 /// que SharedSegmentsTest.kt de Android: si un espejo diverge del Kotlin, la
 /// paridad del editor de topos se rompe y aquí salta en rojo.
@@ -35,14 +35,16 @@ final class TopoSharedTests: XCTestCase {
         XCTAssertEqual(TopoShared.sharedSegmentLines(TopoShared.withSharedVertices([wall, line])).count, 1)
     }
 
-    // ── Abanico de badges ──────────────────────────────────────────────────
+    // ── Reparto de los círculos (puente a TopoBadges.kt) ───────────────────
 
-    func testFanOffsetsSeparatesCoincidentAnchorsCentered() {
-        let p = CGPoint(x: 0.5, y: 0.5)
-        let offsets = TopoShared.fanOffsets([p, p, CGPoint(x: 0.9, y: 0.9)], spacing: 10)
-        // Los dos que coinciden se reparten centrados: -5 y +5; el tercero 0.
-        XCTAssertEqual(offsets[0], -5, accuracy: 0.001)
-        XCTAssertEqual(offsets[1], 5, accuracy: 0.001)
-        XCTAssertEqual(offsets[2], 0, accuracy: 0.001)
+    func testBadgesThatShareTheirStartAreReadSideBySide() {
+        let a = [CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.2, y: 0.9)]
+        let b = [CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.8, y: 0.9)]
+        let places = TopoShared.badges([(points: a, number: true, start: true), (points: b, number: true, start: false)],
+                                       size: CGSize(width: 300, height: 300), numberSpacing: 22, startSpacing: 25)
+        let first = places[0].number!, second = places[1].number!
+        XCTAssertGreaterThanOrEqual(hypot(first.x - second.x, first.y - second.y), 21)
+        XCTAssertNotNil(places[0].start)
+        XCTAssertNil(places[1].start)
     }
 }

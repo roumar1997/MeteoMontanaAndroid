@@ -45,4 +45,15 @@ class GradeRangeTest {
         assertEquals(gradeScore("7a"), gradeScore("7a/7a+"))
         assertEquals(gradeArgb("7a"), gradeArgb("7a/7a+"))
     }
+
+    @Test fun `solo hacen pareja dos grados seguidos`() {
+        assertEquals("6A+/6B", GradeRange.toggle("6A+", "6b"))
+        assertEquals("5+/6A", GradeRange.toggle("6a", "5+"))
+        assertEquals("8C+/9A", GradeRange.toggle("8C+", "9a"))
+        // El caso que se colaba: una vía «entre 6A+ y 8B».
+        assertEquals("6A+", GradeRange.toggle("8B", "6a+"))
+        assertEquals("6B", GradeRange.toggle("6A", "6b"))
+        assertEquals("PROY", GradeRange.toggle("9A", "PROY"))
+        assertEquals("6A", GradeRange.toggle("PROY", "6a"))
+    }
 }

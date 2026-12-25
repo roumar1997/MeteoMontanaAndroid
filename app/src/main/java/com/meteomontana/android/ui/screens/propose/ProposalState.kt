@@ -10,6 +10,7 @@ import com.meteomontana.android.domain.util.Geo
 import com.meteomontana.android.domain.util.PlacePin
 import com.meteomontana.android.domain.util.PlacePins
 import com.meteomontana.android.domain.util.StonePlace
+import com.meteomontana.android.domain.util.StoneTour
 import com.meteomontana.android.ui.screens.detail.BoulderDraft
 import com.meteomontana.android.ui.screens.detail.BoulderDraftStore
 import com.meteomontana.android.ui.screens.detail.BoulderFaceForm
@@ -34,6 +35,8 @@ internal sealed interface ProposeStep {
     data object Choose : ProposeStep
     /** La foto de la piedra, lo primero: si dice dónde se hizo, la coloca sola. */
     data object Photo : ProposeStep
+    /** Las fotos elegidas hasta ahora: empezar con las líneas o añadir otra. */
+    data object Photos : ProposeStep
     /** Señalar el sitio: se mueve el mapa bajo una punta fija. [close] = se ve lo bastante cerca como para afinar. */
     data class Place(
         val kind: PlaceKind, val lat: Double? = null, val lon: Double? = null, val fromPhoto: Boolean = false, val close: Boolean = true
@@ -69,6 +72,9 @@ internal class ProposalState {
     var step by mutableStateOf<ProposeStep?>(null)
         private set
     var stone by mutableStateOf(BoulderDraft())
+        private set
+    /** Las fotos de la piedra nueva, antes de colocarla. */
+    var photos by mutableStateOf<List<PhotoSeed>>(emptyList())
         private set
     var placeName by mutableStateOf("")
     var placeNotes by mutableStateOf("")
@@ -121,6 +127,7 @@ internal class ProposalState {
 
     fun add(kind: PlaceKind) {
         stone = BoulderDraft()
+        photos = emptyList()
         placeName = ""; placeNotes = ""
         sectorByHand = false
         filling = null; aim = null; lastStone = null; travelling = false
@@ -134,15 +141,30 @@ internal class ProposalState {
         lastStone = at
     }
 
-    /** La foto entra como primera foto de la piedra, y el mapa va a donde se hizo si ella lo dice. */
-    fun startFromPhoto(photo: PhotoSeed) {
+    /** Se llega con la foto ya hecha. */
+    fun startFromPhoto(photo: PhotoSeed) { add(PlaceKind.STONE); addPhoto(photo) }
+
+    /** Una foto más; tras cada una se pregunta si empezar ya o añadir otra. */
+    fun addPhoto(photo: PhotoSeed) { photos = photos + photo; step = ProposeStep.Photos }
+
+    fun removePhoto(index: Int) {
+        photos = photos.filterIndexed { i, _ -> i != index }
+        if (photos.isEmpty()) step = ProposeStep.Photo
+    }
+
+    fun anotherPhoto() { step = ProposeStep.Photo }
+
+    /** Cerrar la hoja de elegir foto: si ya había alguna, se vuelve a ellas. */
+    fun cancelPhoto() { if (photos.isEmpty()) close() else step = ProposeStep.Photos }
+
+    /** Con las fotos puestas, el sitio: el de la primera que diga dónde se hizo. */
+    fun withPhotos() {
         stone = BoulderDraft().apply {
-            faces = listOf(BoulderFaceForm(photoUri = photo.photoUri, orientation = photo.aspect))
-            orientation = photo.aspect
+            faces = photos.map { BoulderFaceForm(photoUri = it.photoUri, orientation = it.aspect) }
+            orientation = photos.firstNotNullOfOrNull { it.aspect }
+            tour = StoneTour.start(faces.size)
         }
-        sectorByHand = false
-        filling = null
-        placeStone(photo.lat?.let { lat -> photo.lon?.let { lat to it } })
+        placeStone(photos.firstNotNullOfOrNull { p -> p.lat?.let { lat -> p.lon?.let { lat to it } } })
     }
 
     fun withoutPhoto() = placeStone(null)
@@ -273,6 +295,7 @@ internal class ProposalState {
         step = null
         filling = null; aim = null; lastStone = null
         stone = BoulderDraft()
+        photos = emptyList()
         placeName = ""; placeNotes = ""
     }
 

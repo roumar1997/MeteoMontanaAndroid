@@ -48,6 +48,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
+import android.net.Uri
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import com.meteomontana.android.ui.components.MiniSatellite
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.FloatingSheet
@@ -95,14 +103,43 @@ private fun RowScope.Tile(icon: ImageVector, label: String, onClick: () -> Unit)
 
 /** La foto, lo primero: coloca la piedra y encima se dibujan sus líneas. También se puede sin ella. */
 @Composable
-internal fun StonePhotoSheet(onCamera: () -> Unit, onGallery: () -> Unit, onWithout: () -> Unit, onDismiss: () -> Unit) =
-    FloatingSheet(stringResource(R.string.pr_photo_first), onDismiss, subtitle = stringResource(R.string.pr_photo_first_note)) {
+internal fun StonePhotoSheet(onCamera: () -> Unit, onGallery: () -> Unit, onWithout: (() -> Unit)?, onDismiss: () -> Unit) =
+    FloatingSheet(stringResource(if (onWithout == null) R.string.pr_add_photo else R.string.pr_photo_first), onDismiss, subtitle = stringResource(R.string.pr_photo_first_note)) {
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OptionCard(CumbreIcons.Camera, stringResource(R.string.photo_source_camera), onClick = onCamera)
             OptionCard(CumbreIcons.Photos, stringResource(R.string.photo_source_gallery), onClick = onGallery)
-            WideButton(stringResource(R.string.pr_without_photo), onWithout, Modifier.fillMaxWidth(), WideButtonLook.Soft)
+            onWithout?.let { WideButton(stringResource(R.string.pr_without_photo), it, Modifier.fillMaxWidth(), WideButtonLook.Soft) }
         }
     }
+
+/** Las fotos elegidas: se ponen todas y luego se va foto a foto. Con una, es solo decir «empezar». */
+@Composable
+internal fun StonePhotosSheet(photos: List<Uri>, onRemove: (Int) -> Unit, onAnother: () -> Unit, onStart: () -> Unit, onDismiss: () -> Unit) = FloatingSheet(
+    stringResource(R.string.pr_photos_ready), onDismiss, subtitle = stringResource(R.string.pr_photos_ready_note),
+    footer = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            WideButton(stringResource(R.string.pr_start_lines), onStart, Modifier.fillMaxWidth())
+            WideButton(stringResource(R.string.pr_add_photo), onAnother, Modifier.fillMaxWidth(), WideButtonLook.Soft, icon = CumbreIcons.Plus)
+        }
+    }
+) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        photos.forEachIndexed { i, photo ->
+            Box(Modifier.size(104.dp)) {
+                AsyncImage(photo, stringResource(R.string.fl_photo_number, i + 1), Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(44.dp).clickable(onClickLabel = stringResource(R.string.pr_photo_remove), role = Role.Button) { onRemove(i) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        CumbreIcons.Close, stringResource(R.string.pr_photo_remove), Modifier.size(26.dp).background(Color.Black.copy(alpha = 0.62f), CircleShape).padding(5.dp),
+                        tint = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
 
 /** Ya hay piedras ahí mismo. Solo pregunta: se puede seguir igual. */
 @Composable

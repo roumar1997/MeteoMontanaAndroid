@@ -33,10 +33,12 @@ struct SchoolDetailView: View {
     @State var showsChat = false
     @State var chatWith: PersonTarget?
     @State var following: Approach?
-    /// La foto con la que empieza una piedra nueva, y por qué no vale la elegida.
+    /// Las fotos con las que empieza una piedra nueva, y por qué no vale la última elegida.
     @StateObject var shooter = StoneShooter()
-    @State var shot: StoneShot?
+    @State var shots: [StoneShot] = []
     @State var photoProblem: String?
+    /// Se acaba de enviar lo editado: el aviso sale sobre la ficha de la piedra. `true` = se queda en el móvil hasta que haya cobertura.
+    @State var editSent: Bool?
     /// La última piedra enviada: la siguiente estará al lado.
     @State var lastStone: CLLocationCoordinate2D?
     @State var showsProposals = false
@@ -328,7 +330,8 @@ struct SchoolDetailView: View {
         guard let taken = seeds.take(schoolId: school.id) else { return }
         lastStone = nil
         select(.map)
-        placeStone(taken)
+        shots = [taken]
+        after { sheet = .stonePhotos }
     }
 }
 

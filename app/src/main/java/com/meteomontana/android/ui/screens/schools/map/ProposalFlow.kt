@@ -1,12 +1,14 @@
 package com.meteomontana.android.ui.screens.schools.map
 
 import com.meteomontana.android.ui.screens.propose.StonePhotoSheet
+import com.meteomontana.android.ui.screens.propose.StonePhotosSheet
 import com.meteomontana.android.ui.screens.propose.SameStoneSheet
 import com.meteomontana.android.ui.screens.propose.MoveTarget
 import com.meteomontana.android.ui.screens.propose.FixSheet
 import com.meteomontana.android.ui.screens.propose.FixSchoolSheet
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +52,7 @@ import com.meteomontana.android.ui.screens.schools.rememberLocatedCamera
 
 /** «Proponer», entero: cada paso con su hoja o su página. Lo que se hace sobre el mapa lo pinta la barra de colocar. */
 @Composable
-internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Block>, viewModel: SchoolDetailViewModel, onEdit: (Block, Uri?) -> Unit, onMyProposals: () -> Unit) {
+internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Block>, viewModel: SchoolDetailViewModel, onEdit: (Block, List<Uri>) -> Unit, onMyProposals: () -> Unit) {
     val context = LocalContext.current
     val sending = remember(viewModel) { Sending(viewModel.viewModelScope) }
     val sender = remember(viewModel, context) { ProposalSender(viewModel, context) }
@@ -62,7 +64,7 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
     LaunchedEffect((state.step as? ProposeStep.Sent)?.queued) { if ((state.step as? ProposeStep.Sent)?.queued == false) viewModel.showIfPublished() }
     // El fallo de un paso no puede salir en el siguiente.
     LaunchedEffect(state.step) { sending.error = null }
-    val photo = rememberStonePhoto(school, state::startFromPhoto)
+    val photo = rememberStonePhoto(school, state::addPhoto)
 
     when (val step = state.step) {
         ProposeStep.Choose -> ProposeChooseSheet(
@@ -70,15 +72,16 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
                 onAdd = state::add, onResume = draft?.let { d -> { state.resume(d) } }, onCorrect = state::correct
             ), state::close
         )
-        ProposeStep.Photo -> StonePhotoSheet(photo.camera, photo.gallery, state::withoutPhoto, state::close)
+        ProposeStep.Photo -> StonePhotoSheet(photo.camera, photo.gallery, (state::withoutPhoto).takeIf { state.photos.isEmpty() }, state::cancelPhoto)
+        ProposeStep.Photos -> StonePhotosSheet(state.photos.map { it.photoUri }, state::removePhoto, state::anotherPhoto, state::withPhotos, state::close)
         is ProposeStep.Same -> SameStoneSheet(step, onThis = { block ->
-            val taken = state.stone.faces.firstOrNull()?.photoUri
+            val taken = state.stone.faces.mapNotNull { it.photoUri }
             state.close()
             onEdit(block, taken)
         }, onAnother = state::itIsAnother, onDismiss = state::changePlace)
         is ProposeStep.Fix -> FixSheet(
             step.block, onMove = { step.block.let { b -> state.move(MoveTarget(b.id, b.name, b.lat, b.lon, b.type.uppercase())) } },
-            onLines = { state.close(); onEdit(step.block, null) }, onName = { state.correctPlaceName(step.block) }, onDismiss = state::correct
+            onLines = { state.close(); onEdit(step.block, emptyList()) }, onName = { state.correctPlaceName(step.block) }, onDismiss = state::correct
         )
         ProposeStep.SchoolFix -> FixSchoolSheet(
             school.name, onMove = { state.move(MoveTarget(null, school.name, school.lat, school.lon, "SCHOOL")) }, onName = state::correctName, onStyle = state::correctStyle,
@@ -108,6 +111,10 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
                 state.stone.toDraft(school.id, step).takeIf { it.tieneContenido() }?.let { drafts.save(it); draft = it }
             }
+            // Ni cambiar de pestaña con la barra de abajo: si la escuela se cierra así, no llega a preguntar.
+            DisposableEffect(Unit) { onDispose {
+                (state.step as? ProposeStep.Stone)?.let { at -> state.stone.toDraft(school.id, at).takeIf { it.tieneContenido() }?.let(drafts::save) }
+            } }
             if (leaving) KeepDraftSheet(
                 onKeep = { state.stone.toDraft(school.id, step).let { drafts.save(it); draft = it }; leaving = false; state.close() },
                 onDiscard = { drafts.clear(school.id); draft = null; leaving = false; state.close() }, onDismiss = { leaving = false }
@@ -161,5 +168,5 @@ private fun rememberStonePhoto(school: School, onPhoto: (PhotoSeed) -> Unit): St
 
 private fun com.meteomontana.android.ui.screens.detail.BoulderDraft.toDraft(schoolId: String, at: ProposeStep.Stone) = BoulderDraftStore.Draft(
     schoolId = schoolId, lat = at.lat, lon = at.lon, name = name, discipline = discipline, geometry = geometry, direction = direction,
-    sectorBlockId = sectorBlockId, orientation = orientation, path = path, faces = faces, savedAt = System.currentTimeMillis()
+    sectorBlockId = sectorBlockId, orientation = orientation, path = path, faces = faces, savedAt = System.currentTimeMillis(), photo = tour.resumeAt
 )

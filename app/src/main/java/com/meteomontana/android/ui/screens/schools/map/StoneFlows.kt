@@ -15,6 +15,7 @@ import com.meteomontana.android.ui.screens.propose.SentSheet
 import com.meteomontana.android.ui.screens.detail.ascent.AscentHost
 import com.meteomontana.android.ui.screens.detail.ascent.PendingAscent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,8 +184,11 @@ private fun StoneEditor(state: SchoolMapState, block: Block, viewModel: SchoolDe
         edit, block, sending, onLeave = { if (edit.changed) leaving = true else state.closeEdit() },
         onSend = { sending.run({ queued -> EditBlockDraftStore.clear(context, block.id); state.closeEdit(); onSent(queued) }) { sender.sendEdit(block, edit) } }
     )
+    val keep = { EditBlockDraftStore.save(context, block.id, edit.faces, edit.geometry, edit.direction, edit.tracedPath, edit.discipline) }
+    // Con la barra de abajo se puede salir de la escuela sin pasar por la flecha: lo hecho se guarda igual.
+    DisposableEffect(block.id) { onDispose { if (edit.target?.id == block.id && edit.changed) keep() } }
     if (leaving) KeepDraftSheet(
-        onKeep = { EditBlockDraftStore.save(context, block.id, edit.faces, edit.geometry, edit.direction, edit.tracedPath, edit.discipline); leaving = false; state.closeEdit() },
+        onKeep = { keep(); leaving = false; state.closeEdit() },
         onDiscard = { EditBlockDraftStore.clear(context, block.id); leaving = false; state.closeEdit() }, onDismiss = { leaving = false }
     )
 }

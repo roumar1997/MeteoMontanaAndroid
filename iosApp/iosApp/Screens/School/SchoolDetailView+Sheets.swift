@@ -17,6 +17,12 @@ struct SchoolDetailSheets: ViewModifier {
                 StoneStop(sheet: s.sheet) { s.sheetContent($0).environment(\.schoolRestrictions, s.restrictions.ui) }
                     .toolbar(.hidden, for: .navigationBar)
                     .onDisappear { s.guide.refreshJournal(schoolId: s.school.id) }
+                    .sheet(isPresented: Binding(get: { s.editSent != nil }, set: { if !$0 { s.editSent = nil } })) {
+                        ProposalSentSheet(queued: s.editSent == true, onMyProposals: {
+                            s.editSent = nil
+                            s.after { s.sheet = nil; s.after { s.showsProposals = true } }
+                        }) { s.editSent = nil }
+                    }
             }
             .sheet(isPresented: s.$finder.showSheet) {
                 SchoolPhotoSheet(finder: s.finder, schoolName: s.school.name) { lineId in
@@ -28,7 +34,12 @@ struct SchoolDetailSheets: ViewModifier {
             .fullScreenCover(item: s.$following) { a in
                 ApproachFollowView(approach: a, schoolName: s.school.name, isAdmin: s.data.isAdmin) { s.approaches.reload(schoolId: s.school.id) }
             }
-            .sheet(isPresented: Binding(get: { s.photoProblem != nil }, set: { if !$0 { s.photoProblem = nil } })) {
+            .sheet(isPresented: Binding(get: { s.photoProblem != nil }, set: { shown in
+                guard !shown else { return }
+                s.photoProblem = nil
+                // La última no valía; las de antes siguen ahí.
+                s.showPhotos()
+            })) {
                 FloatingSheet(title: L("pr_photo_bad")) { SheetNote(s.photoProblem ?? "") }
             }
             .onReceive(s.shooter.$shot.compactMap { $0 }) { _ in DispatchQueue.main.async { if let taken = s.shooter.take() { s.use(taken) } } }
@@ -51,20 +62,21 @@ fileprivate extension SchoolSheet {
     enum Place { case sheet, cover, page }
     var place: Place {
         switch self {
-        case .stone: return .page
-        case .editLines, .stoneForm, .share: return .cover
+        case .stone, .editLines, .stoneForm: return .page
+        case .share: return .cover
         default: return .sheet
         }
     }
 }
 
-/// Guarda la piedra abierta: al volver, `sheet` ya es nil y la página se quedaría en blanco mientras se desliza.
+/// La ficha de una piedra, su editor o una nueva. Guarda la que está abierta: al volver, `sheet` ya es nil y la página se quedaría
+/// en blanco mientras se desliza.
 private struct StoneStop<Page: View>: View {
     let sheet: SchoolSheet?
     @ViewBuilder let page: (SchoolSheet) -> Page
     @State private var last: SchoolSheet?
     var body: some View {
-        ZStack { if let shown = open ?? last { page(shown) } }
+        ZStack { if let shown = open ?? last { page(shown).id(shown.id) } }
             .onAppear { last = open }
             .onChange(of: open?.id) { _, _ in if let open { last = open } }
     }
@@ -78,13 +90,32 @@ extension SchoolDetailView {
     /// Una hoja no puede abrirse mientras se cierra otra.
     func after(_ what: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: what) }
 
-    /// La ficha de una piedra se apila en la navegación; crearla, editarla y compartir tapan la pantalla; lo demás sube desde abajo.
+    /// La ficha de una piedra, crearla y editarla se apilan en la navegación, con la barra de pestañas a la vista; compartir tapa la
+    /// pantalla; lo demás sube desde abajo.
     fileprivate func sheets(_ place: SchoolSheet.Place) -> Binding<SchoolSheet?> {
-        Binding(get: { sheet.flatMap { $0.place == place ? $0 : nil } }, set: { next in if next != nil || sheet?.place == place { sheet = next } })
+        Binding(get: { sheet.flatMap { $0.place == place ? $0 : nil } }, set: { next in
+            if next != nil { sheet = next; return }
+            guard let closed = sheet, closed.place == place else { return }
+            sheet = nil
+            switch closed {
+            // Sin elegir otra, se vuelve a las fotos que ya había.
+            case .stonePhoto: showPhotos()
+            case .stonePhotos: shots = []
+            default: break
+            }
+        })
     }
 
+    /// Las fotos elegidas hasta ahora, si hay alguna.
+    fileprivate func showPhotos() { after { if !shots.isEmpty, sheet == nil, !placing.onMap { sheet = .stonePhotos } } }
+
     fileprivate var stoneOpen: Binding<Bool> {
-        Binding(get: { sheet?.place == .page }, set: { open in if !open, sheet?.place == .page { sheet = nil } })
+        Binding(get: { sheet?.place == .page }, set: { open in
+            guard !open, let closed = sheet, closed.place == .page else { return }
+            sheet = nil
+            // Se ha ido sin pasar por la flecha (tocando otra vez la pestaña): el borrador ya está guardado, y se deja de proponer.
+            if case .stoneForm = closed { closeProposal() }
+        })
     }
 
     func swap(_ next: SchoolSheet) { sheet = nil; after { sheet = next } }
@@ -134,7 +165,7 @@ extension SchoolDetailView {
         case .offlinePhotos(let offer):
             OfflinePhotosSheet(offer: offer) { sheet = nil; Task { await vm.descargarFotosOffline(offer) } }
         case .place, .stone, .editLines, .assignSector, .manage, .delete: stoneContent(which)
-        case .placeDetails, .stonePhoto, .stoneForm, .same, .fix, .fixSchool, .placeName, .schoolName, .schoolStyle, .sent: proposalContent(which)
+        case .placeDetails, .stonePhoto, .stonePhotos, .stoneForm, .same, .fix, .fixSchool, .placeName, .schoolName, .schoolStyle, .sent: proposalContent(which)
         }
     }
 
@@ -149,11 +180,17 @@ extension SchoolDetailView {
         case .stone(let b, let line):
             StonePage(block: fresh(b), school: school.name, rock: school.rockType, sector: sectors.first { $0.id == fresh(b).sectorBlockId }?.name, openLine: line,
                       matching: guide.stoneFilter.picksLines ? Set(b.lines.filter { guide.stoneFilter.matches(block: b, line: $0) }.map(\.id)) : nil,
-                      host: StoneHost(onEdit: { swap(.editLines(b, line: $0)) }, onSector: sectors.isEmpty ? nil : { swap(.assignSector(b)) },
+                      host: StoneHost(onEdit: { sheet = .editLines(b, line: $0) }, onSector: sectors.isEmpty ? nil : { swap(.assignSector(b)) },
                                       onDelete: data.isAdmin ? { sheet = nil; delete(b) } : nil,
                                       onShowOnMap: { sheet = nil; after { showOnMap(b.id) } }, onRated: { Task { await reloadStones() } }))
-        case .editLines(let b, let line, let photo):
-            EditStonePage(block: fresh(b), line: line, photo: photo, context: contextMarkers, onClose: { sheet = nil }) { sent(queued: $0) }
+        case .editLines(let b, let line, let photos):
+            // Al acabar, se envíe o no, se sigue en la ficha de la piedra.
+            EditStonePage(block: fresh(b), line: line, photos: photos, context: contextMarkers, onClose: { sheet = .stone(b, line: line) }) { queued in
+                closeProposal()
+                sheet = .stone(b, line: line)
+                editSent = queued
+                Task { await reloadStones() }
+            }
         case .assignSector(let b):
             AssignSectorSheet(block: fresh(b), schoolId: school.id, sectors: sectors) { sent(queued: $0) }
         case .manage(let b):
@@ -194,12 +231,18 @@ extension SchoolDetailView {
                 }
             }
         case .stonePhoto:
-            StonePhotoSheet(onCamera: { sheet = nil; after { shooter.camera() } }, onGallery: { sheet = nil; after { shooter.gallery() } }) { sheet = nil; placeStone(nil) }
+            StonePhotoSheet(onCamera: { sheet = nil; after { shooter.camera() } }, onGallery: { sheet = nil; after { shooter.gallery() } },
+                            onWithout: shots.isEmpty ? { sheet = nil; placeStone() } : nil)
+        case .stonePhotos:
+            StonePhotosSheet(photos: shots.map(\.image), onRemove: { i in
+                shots.remove(at: i)
+                if shots.isEmpty { swap(.stonePhoto) }
+            }, onAnother: { swap(.stonePhoto) }) { sheet = nil; placeStone() }
         case .same(let at, let stones):
             SameStoneSheet(at: at, stones: stones, onThis: { s in
-                let taken = shot
+                let taken = shots
                 closeProposal()
-                swap(.editLines(s, line: nil, photo: taken))
+                swap(.editLines(s, line: nil, photos: taken))
             }) { swap(fill(at)) }
         case .fix(let b):
             FixSheet(block: b, onMove: { sheet = nil; placing.move(b) }, onLines: { closeProposal(); swap(.editLines(b, line: nil)) }) { swap(.placeName(b)) }
@@ -215,7 +258,7 @@ extension SchoolDetailView {
     }
 
     private func propose(_ choice: ProposeChoice) {
-        placeName = ""; placeNotes = ""; newStone = nil; changingPlace = nil; shot = nil; lastStone = nil
+        placeName = ""; placeNotes = ""; newStone = nil; changingPlace = nil; shots = []; lastStone = nil
         switch choice {
         case .resume:
             guard let draft else { return }
@@ -233,11 +276,11 @@ extension SchoolDetailView {
         }
     }
 
-    /// El mapa va a donde se hizo la foto, si ella lo dice; si no, al lado de la última piedra enviada.
-    func placeStone(_ taken: StoneShot?) {
-        shot = taken
+    /// El mapa va a donde se hizo la primera foto que lo diga; si no, al lado de la última piedra enviada.
+    func placeStone() {
         newStone = nil
-        placing.start(.stone, at: taken?.at ?? lastStone, taken: taken.map { $0.at != nil })
+        let taken = shots.lazy.compactMap(\.at).first
+        placing.start(.stone, at: taken ?? lastStone, taken: shots.isEmpty ? nil : taken != nil)
     }
 
     /// «Seguir» con el sitio ya señalado.
@@ -260,19 +303,21 @@ extension SchoolDetailView {
 
     /// La piedra en ese sitio, lista para rellenar. El sector sale de lo que hay cerca.
     private func fill(_ at: CLLocationCoordinate2D) -> SchoolSheet {
-        if let newStone { newStone.place = at } else { newStone = StoneEditor(schoolId: school.id, at: at, photo: shot?.image, aspect: shot?.aspect) }
+        if let newStone { newStone.place = at } else { newStone = StoneEditor(schoolId: school.id, at: at, photos: shots) }
         newStone?.guess(sector: StonePlace.shared.sectorAt(lat: at.latitude, lon: at.longitude, blocks: data.blocks)?.id)
         return .stoneForm
     }
 
-    /// La foto de la piedra ya está. Una hecha en otro sitio acabaría a kilómetros de esta escuela.
+    /// Otra foto de la piedra; tras cada una se pregunta si empezar ya o añadir más. Una hecha en otro sitio acabaría a kilómetros de
+    /// esta escuela.
     func use(_ taken: StoneShot) {
         if let at = taken.at {
             let km = Geo.shared.haversineKm(lat1: at.latitude, lon1: at.longitude, lat2: school.lat, lon2: school.lon)
             if km > PhotoPlacement.shared.RADIO_ESCUELA_KM { photoProblem = L("blocks_section_photo_far", String(Int(km)), school.name); return }
         }
         tab = .map
-        placeStone(taken)
+        shots.append(taken)
+        showPhotos()
     }
 
     /// Volver al mapa a cambiar el sitio, sin perder nada de lo escrito.
@@ -290,12 +335,16 @@ extension SchoolDetailView {
         sheet = back.sheet
     }
 
-    private func closeProposal() {
-        placing.stop()
-        newStone = nil
-        shot = nil
+    private func closeProposal(sent: Bool = false) {
+        placing.stop(sent: sent)
+        shots = []
         changingPlace = nil
-        draft = StoneDraftStore.load(.new(schoolId: school.id))
+        // La página de la piedra se está yendo: sin ella se quedaría en blanco mientras se desliza, y al irse guarda el borrador.
+        let gone = newStone
+        after {
+            if newStone === gone { newStone = nil }
+            draft = StoneDraftStore.load(.new(schoolId: school.id))
+        }
     }
 
     private func move(_ target: SchoolPlacing.Target, to at: CLLocationCoordinate2D) {
@@ -305,7 +354,7 @@ extension SchoolDetailView {
                 let moved = await reporting(L("pr_send_error")) { try await container.updateBlock.invoke(blockId: block.id, req: blockMoveRequest(block, to: at)) }
                 placing.busy = false
                 guard moved != nil else { return }
-                placing.stop()
+                placing.stop(sent: true)
                 await reloadStones()
             }
         } else {
@@ -314,7 +363,7 @@ extension SchoolDetailView {
     }
 
     private func sent(queued: Bool, stone: Bool = false) {
-        closeProposal()
+        closeProposal(sent: true)
         swap(.sent(queued: queued, stone: stone))
         Task { await reloadStones() }
     }

@@ -24,33 +24,32 @@ final class StoneEditor: ObservableObject {
     @Published var orientation: String?
     /// El muro trazado ahora; vacío si no se ha tocado.
     @Published var wall: [CLLocationCoordinate2D] = []
-    /// Qué foto y qué línea hay abiertas.
-    @Published private(set) var face = 0
-    /// La línea con su hoja de datos abierta.
-    @Published var openLine: UUID?
-    /// Se está dibujando sobre la foto; si no, se repasa todo lo demás.
-    @Published private(set) var drawing = false
+    /// Por dónde se va: qué foto, y si se rellena, se dibuja o se repasa. Lo decide `StoneTour`, común con Android.
+    @Published private(set) var tour = StoneTour.companion.start(photos: 0, from: 0)
+    /// La línea desplegada en la lista de la foto; nil = todas plegadas.
+    @Published private(set) var openLine: UUID?
     /// La que se dibuja; nil = la primera sin dibujar.
     @Published private(set) var target: UUID?
-    /// Recién añadida: si se cierra sin poner nada, no se queda.
+    /// Recién añadida: si se deja sin poner nada, no se queda.
     private var fresh: UUID?
-    /// Venía con esta foto para una piedra que ya existe.
-    private var extraPhoto: (image: UIImage, aspect: String?)?
+    /// Venía con estas fotos para una piedra que ya existe.
+    private var extraPhotos: [StoneShot] = []
     /// El sector lo ha puesto la app por lo que hay cerca.
     @Published private(set) var sectorGuessed = false
     private var original: [BoulderFaceForm] = []
 
-    init(schoolId: String, at place: CLLocationCoordinate2D, photo: UIImage? = nil, aspect: String? = nil) {
+    init(schoolId: String, at place: CLLocationCoordinate2D, photos: [StoneShot] = []) {
         self.schoolId = schoolId
         self.place = place
         block = nil
-        faces = [BoulderFaceForm(photo: photo, orientation: aspect)]
-        orientation = aspect
-        open(face: 0)
-        if photo != nil { draw(nil); askFirst() }
+        faces = photos.isEmpty ? [BoulderFaceForm()] : photos.map { BoulderFaceForm(photo: $0.image, orientation: $0.aspect) }
+        orientation = photos.lazy.compactMap(\.aspect).first
+        tour = StoneTour.companion.start(photos: Int32(photos.count), from: 0)
+        askFirst()
     }
 
-    init(editing block: Block, line: String?, photo: UIImage? = nil, aspect: String? = nil) {
+    /// Se entra por el repaso, con la foto de `line` elegida; con fotos nuevas, por la primera de ellas.
+    init(editing block: Block, line: String?, photos: [StoneShot] = []) {
         self.block = block
         schoolId = block.schoolId
         place = block.coordinate
@@ -59,43 +58,79 @@ final class StoneEditor: ObservableObject {
         geometry = block.shape
         direction = block.side
         discipline = block.discipline.isEmpty ? "BOULDER" : block.discipline
-        let id = block.lineId(matching: line)
-        open(face: faces.firstIndex { $0.blocks.contains { $0.existingLineId == id && id != nil } } ?? 0)
-        if let id, let mine = faces[face].blocks.first(where: { $0.existingLineId == id }) { target = mine.id }
-        if let photo { extraPhoto = (photo, aspect); addPhoto(photo, aspect: aspect) } else { drawing = faces[face].hasPhoto; askFirst() }
+        if let id = block.lineId(matching: line) { open(face: faces.firstIndex { $0.blocks.contains { $0.existingLineId == id } } ?? 0) }
+        extraPhotos = photos
+        addExtraPhotos()
     }
 
+    private func addExtraPhotos() {
+        let added = extraPhotos.map { put($0.image, aspect: $0.aspect) }
+        guard let first = added.first else { return }
+        tour = StoneTour.companion.start(photos: Int32(faces.count), from: Int32(first))
+        askFirst()
+    }
+
+    // MARK: - Por dónde se va
+
+    var face: Int { Int(tour.photo) }
+    var stage: StoneStage { tour.stage }
+
+    /// Elegir una foto en el repaso.
     func open(face index: Int) {
-        face = min(max(index, 0), max(faces.count - 1, 0))
+        target = nil
+        tour = tour.select(photo: Int32(min(max(index, 0), max(faces.count - 1, 0))))
+    }
+
+    /// A las líneas de la foto elegida, con esta desplegada.
+    func show(_ line: UUID) { openLine = line; tour = tour.lines() }
+    func toggle(_ line: UUID) { openLine = openLine == line ? nil : line }
+    func draw(_ line: UUID?) { target = line; tour = tour.draw() }
+
+    /// A las líneas de la foto elegida.
+    func showFirst() { tour = tour.lines(); askFirst() }
+
+    /// Con una sola línea en blanco, se despliega ella sola.
+    private func askFirst() {
+        guard stage == .photo, faces.indices.contains(face), faces[face].blocks.count == 1, faces[face].blocks[0].isBlank else { return }
+        openLine = faces[face].blocks[0].id
+    }
+
+    /// Qué toca al acabar con esta foto.
+    var next: TourNext { tour.next(photos: Int32(faces.count), empty: faces[face].blocks.allSatisfy(\.isBlank)) }
+
+    func advance() { tidy(); tour = tour.advance(photos: Int32(faces.count)); askFirst() }
+
+    /// La flecha y el gesto de volver. false = no queda nada detrás: se sale del editor.
+    func back() -> Bool {
+        guard let before = tour.back() else { return false }
+        if stage == .photo { tidy() }
+        tour = before
+        return true
+    }
+
+    /// Al dejar una foto: la recién añadida que se haya quedado vacía no se guarda.
+    private func tidy() {
+        if faces[face].blocks.count > 1 { faces[face].blocks.removeAll { $0.id == fresh && $0.isBlank } }
+        // En una piedra nueva una foto sin líneas vale («aquí hay algo»), pero sin ninguna, ni en blanco, se perdería al enviar.
+        else if faces[face].blocks.isEmpty, block == nil { faces[face].blocks = [BoulderBlockForm()] }
+        fresh = nil
         openLine = nil
         target = nil
     }
 
-    // MARK: - Dibujar y repasar
-
-    func draw(_ line: UUID?) { openLine = nil; fresh = nil; target = line; drawing = true }
-    func review() { openLine = nil; drawing = false }
-
-    /// Con una sola línea en blanco, se abre ella sola: primero los datos y luego el dibujo.
-    func askFirst() {
-        guard drawing, faces.indices.contains(face), faces[face].blocks.count == 1, faces[face].blocks[0].isBlank else { return }
-        openLine = faces[face].blocks[0].id
-    }
-
-    /// Otra foto: se añade ya con ella puesta y se pasa a sus líneas, empezando por los datos de la primera.
+    /// Otra foto: se añade ya con ella puesta y se pasa a sus líneas.
     func addPhoto(_ photo: UIImage, aspect: String?) {
-        if let empty = faces.firstIndex(where: { !$0.hasPhoto }) { open(face: empty) } else { faces.append(BoulderFaceForm()); open(face: faces.count - 1) }
-        setPhoto(photo, aspect: aspect, on: faces[face].id)
-        drawing = true
-        askFirst()
+        open(face: put(photo, aspect: aspect))
+        showFirst()
     }
 
-    func closeLine() {
-        let id = openLine
-        openLine = nil
-        // «Listo» en la única línea sin rellenar vale: es «aquí hay algo».
-        if let id, id == fresh, faces[face].blocks.count > 1 { faces[face].blocks.removeAll { $0.id == id && $0.isBlank } }
-        fresh = nil
+    /// En la que estuviera sin foto o, si no hay, en una más. Devuelve cuál.
+    private func put(_ photo: UIImage, aspect: String?) -> Int {
+        let empty = faces.firstIndex { !$0.hasPhoto }
+        if empty == nil { faces.append(BoulderFaceForm()) }
+        let at = empty ?? faces.count - 1
+        setPhoto(photo, aspect: aspect, on: faces[at].id)
+        return at
     }
 
     // MARK: - Sector
@@ -141,12 +176,15 @@ final class StoneEditor: ObservableObject {
         let added = BoulderBlockForm()
         faces[face].blocks.append(added)
         fresh = added.id
-        openLine = added.id
+        show(added.id)
     }
+
+    /// «Otra línea» en la lista: pliega la que había. Si ya queda una sin rellenar, se abre esa en vez de amontonar vacías.
+    func another() { if let blank = faces[face].blocks.first(where: \.isBlank) { show(blank.id) } else { addLine() } }
 
     func delete(_ line: BoulderBlockForm) {
         faces[face].blocks.removeAll { $0.id == line.id }
-        openLine = nil
+        if openLine == line.id { openLine = nil }
     }
 
     // MARK: - Números y muro
@@ -222,7 +260,8 @@ final class StoneEditor: ObservableObject {
 
     var draft: StoneDraftStore.Draft {
         StoneDraftStore.Draft(lat: place.latitude, lon: place.longitude, discipline: discipline, geometry: geometry, direction: direction,
-                              sectorId: sectorId, orientation: orientation, path: wall.map { [$0.latitude, $0.longitude] }, faces: faces)
+                              sectorId: sectorId, orientation: orientation, path: wall.map { [$0.latitude, $0.longitude] }, faces: faces,
+                              photo: tour.resumeAt?.intValue)
     }
 
     /// Recupera lo que se dejó a medias. Las fotos ya subidas se cogen de la piedra: las direcciones guardadas caducan.
@@ -244,9 +283,14 @@ final class StoneEditor: ObservableObject {
         sectorId = d.sectorId
         orientation = d.orientation
         wall = d.path.filter { $0.count >= 2 }.map { CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) }
-        open(face: 0)
-        // Lo guardado no sabía nada de la foto con la que se ha entrado ahora.
-        if let extraPhoto { addPhoto(extraPhoto.image, aspect: extraPhoto.aspect) } else { review() }
+        // Una edición se retoma en el repaso; una piedra nueva, en la foto por la que se iba.
+        let at = block == nil ? d.photo.map { KotlinInt(int: Int32($0)) } : nil
+        tour = StoneTour.companion.resume(at: at, photos: Int32(faces.count))
+        openLine = nil
+        target = nil
+        askFirst()
+        // Lo guardado no sabía nada de las fotos con las que se ha entrado ahora.
+        addExtraPhotos()
     }
 
     private static func withoutBlanks(_ faces: [BoulderFaceForm]) -> [BoulderFaceForm] {

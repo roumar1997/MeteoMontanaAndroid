@@ -1,9 +1,7 @@
 import SwiftUI
 import Shared
 
-// Tramos COMPARTIDOS entre vías + abanico de badges — espejo Swift de
-// sharedSegmentLines / fanOffsets de
-// TopoRenderer.kt (shared). Igual que GradeColor/TopoParse: iOS pinta nativo,
+// Tramos COMPARTIDOS entre vías — espejo Swift de sharedSegmentLines de TopoRenderer.kt (shared). Igual que GradeColor/TopoParse: iOS pinta nativo,
 // así que la lógica se replica aquí. Si se toca la versión Kotlin, tocar esta.
 
 enum TopoShared {
@@ -121,21 +119,6 @@ enum TopoShared {
         return Array(points[best.0...best.1])
     }
 
-    /// ABANICO de badges: desplazamiento X (px) por vía cuando varios badges
-    /// coinciden en el mismo punto — espejo de fanOffsets.
-    static func fanOffsets(_ anchors: [CGPoint?], spacing: CGFloat) -> [CGFloat] {
-        var groups: [String: [Int]] = [:]
-        for (idx, p) in anchors.enumerated() {
-            if let p { groups[pointKey(p), default: []].append(idx) }
-        }
-        var out = [CGFloat](repeating: 0, count: anchors.count)
-        for members in groups.values where members.count > 1 {
-            for (k, idx) in members.enumerated() {
-                out[idx] = (CGFloat(k) - CGFloat(members.count - 1) / 2) * spacing
-            }
-        }
-        return out
-    }
 }
 
 // MARK: - Acierto de vía/vértice (puente directo al módulo compartido)
@@ -167,5 +150,18 @@ extension TopoShared {
     /// Cada línea con los vértices de las demás que caen sobre ella: así un camino compartido tiene los mismos tramos en todas.
     static func withSharedVertices(_ lines: [[CGPoint]]) -> [[CGPoint]] {
         lines.count < 2 ? lines : TopoJoinKt.withSharedVertices(lines: lines.map(kpoints)).map(cgpoints)
+    }
+
+    /// Dónde van el número y la salida de cada línea para que se lean todos aunque compartan principio o final (`TopoBadges.kt`).
+    static func badges(_ lines: [(points: [CGPoint], number: Bool, start: Bool)], size: CGSize, numberSpacing: CGFloat, startSpacing: CGFloat)
+        -> [(number: CGPoint?, start: CGPoint?)] {
+        func point(_ p: KotlinPair<KotlinFloat, KotlinFloat>?) -> CGPoint? {
+            guard let x = p?.first?.doubleValue, let y = p?.second?.doubleValue else { return nil }
+            return CGPoint(x: x, y: y)
+        }
+        let places = TopoBadgesKt.placeBadges(lines: lines.map { BadgeLine(points: kpoints($0.points), number: $0.number, start: $0.start) },
+                                              width: Float(size.width), height: Float(size.height),
+                                              numberSpacing: Float(numberSpacing), startSpacing: Float(startSpacing))
+        return places.map { (number: point($0.number), start: point($0.start)) }
     }
 }

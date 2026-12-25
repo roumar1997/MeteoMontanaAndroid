@@ -1,4 +1,5 @@
 import CoreLocation
+import Shared
 import UIKit
 import XCTest
 @testable import MeteoMontana
@@ -8,22 +9,73 @@ final class StoneEditorTests: XCTestCase {
     private let place = CLLocationCoordinate2D(latitude: 40.5, longitude: -4.1)
     private func fresh(_ school: String = "prueba-editor") -> StoneEditor { StoneEditor(schoolId: school, at: place) }
 
+    private func withPhotos(_ count: Int) -> StoneEditor {
+        StoneEditor(schoolId: "x", at: place, photos: (0..<count).map { _ in StoneShot(image: UIImage()) })
+    }
+
     func testWithAPhotoItStartsByAskingItsFirstLineAndWithoutItGoesToTheReview() {
-        let e = StoneEditor(schoolId: "x", at: place, photo: UIImage(), aspect: nil)
-        XCTAssertTrue(e.drawing)
+        let e = withPhotos(1)
+        XCTAssertTrue(e.stage == .photo)
         XCTAssertEqual(e.openLine, e.faces[0].blocks[0].id)
-        XCTAssertFalse(fresh().drawing)
+        XCTAssertTrue(e.next == .review)
+        XCTAssertTrue(fresh().stage == .review)
         XCTAssertNil(fresh().openLine)
+    }
+
+    func testItGoesPhotoByPhotoAndAPhotoCanBeSkipped() {
+        let e = withPhotos(2)
+        e.draw(nil)
+        XCTAssertTrue(e.back(), "de dibujar se vuelve a las líneas de esa foto")
+        e.delete(e.faces[0].blocks[0])
+        XCTAssertTrue(e.next == .skipPhoto)
+        e.advance()
+        XCTAssertEqual(e.face, 1)
+        XCTAssertEqual(e.openLine, e.faces[1].blocks[0].id)
+        e.faces[1].blocks[0].grade = "6a"
+        e.advance()
+        XCTAssertTrue(e.stage == .review)
+        XCTAssertNil(e.problem, "la foto saltada no se pierde al enviar")
+        XCTAssertFalse(e.back())
+    }
+
+    func testAnotherLineFoldsTheOneBeforeAndDoesNotPileUpBlanks() {
+        let e = withPhotos(1)
+        e.faces[0].blocks[0].grade = "6a"
+        e.another()
+        XCTAssertEqual(e.openLine, e.faces[0].blocks[1].id)
+        e.toggle(e.faces[0].blocks[0].id)
+        e.another()
+        XCTAssertEqual(e.faces[0].blocks.count, 2)
+        XCTAssertEqual(e.openLine, e.faces[0].blocks[1].id)
+    }
+
+    func testADraftGoesBackToThePhotoWhereItWasLeft() throws {
+        let e = withPhotos(3)
+        e.advance()
+        var draft = e.draft
+        XCTAssertEqual(draft.photo, 1)
+        let back = fresh()
+        back.resume(draft)
+        XCTAssertEqual(back.face, 1)
+        XCTAssertTrue(back.stage == .photo)
+        draft.photo = nil
+        back.resume(draft)
+        XCTAssertTrue(back.stage == .review, "los guardados antes de haber recorrido van al repaso")
+    }
+
+    func testOnlyNeighbourGradesMakeAPair() {
+        XCTAssertEqual(GradeRangeUI.toggle("6A+", "6B"), "6A+/6B")
+        XCTAssertEqual(GradeRangeUI.toggle("6A+", "8B"), "8B")
     }
 
     func testALineAddedAndLeftBlankDoesNotStay() {
         let e = fresh()
         e.addLine()
-        e.closeLine()
+        e.advance()
         XCTAssertEqual(e.faces[0].blocks.count, 1)
         e.addLine()
         e.faces[0].blocks[1].grade = "6a"
-        e.closeLine()
+        e.advance()
         XCTAssertEqual(e.faces[0].blocks.count, 2)
     }
 
@@ -72,7 +124,7 @@ final class StoneEditorTests: XCTestCase {
     }
 
     func testOnePhotoOnlySendsTheStoneAspect() {
-        let e = StoneEditor(schoolId: "x", at: place, photo: nil, aspect: "N")
+        let e = StoneEditor(schoolId: "x", at: place, photos: [StoneShot(image: UIImage(), aspect: "N")])
         e.orientation = "S"
         XCTAssertEqual(e.orientationsJson, #"{"block":"S"}"#)
     }
@@ -128,7 +180,8 @@ final class TopoDrawingTests: XCTestCase {
         _ = d.strokePoint(0.8, 0.8)
         d.strokeCancel()
         XCTAssertEqual(d.current, long)
-        XCTAssertFalse(d.canUndo)
+        d.undo()
+        XCTAssertEqual(d.current.count, 2, "deshacer quita el último punto de la línea, no el trazo cancelado")
     }
 
     func testTouchingAPointMovesItInsteadOfStartingAgain() {
