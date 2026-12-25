@@ -73,7 +73,7 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
             ), state::close
         )
         ProposeStep.Photo -> StonePhotoSheet(photo.camera, photo.gallery, (state::withoutPhoto).takeIf { state.photos.isEmpty() }, state::cancelPhoto)
-        ProposeStep.Photos -> StonePhotosSheet(state.photos.map { it.photoUri }, state::removePhoto, state::anotherPhoto, state::withPhotos, state::close)
+        ProposeStep.Photos -> StonePhotosSheet(state.photos.map { it.photoUri }, state::removePhoto, state::anotherPhoto, state::withPhotos, state::closePhotos)
         is ProposeStep.Same -> SameStoneSheet(step, onThis = { block ->
             val taken = state.stone.faces.mapNotNull { it.photoUri }
             state.close()

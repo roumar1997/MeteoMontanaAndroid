@@ -36,6 +36,8 @@ struct SchoolDetailView: View {
     /// Las fotos con las que empieza una piedra nueva, y por qué no vale la última elegida.
     @StateObject var shooter = StoneShooter()
     @State var shots: [StoneShot] = []
+    /// Fotos elegidas en una hoja que se cerró antes de señalar el sitio.
+    @State var keptShots: [StoneShot] = []
     @State var photoProblem: String?
     /// Se acaba de enviar lo editado: el aviso sale sobre la ficha de la piedra. `true` = se queda en el móvil hasta que haya cobertura.
     @State var editSent: Bool?
@@ -331,6 +333,7 @@ struct SchoolDetailView: View {
         lastStone = nil
         select(.map)
         shots = [taken]
+        keptShots = []
         after { sheet = .stonePhotos }
     }
 }

@@ -100,7 +100,8 @@ extension SchoolDetailView {
             switch closed {
             // Sin elegir otra, se vuelve a las fotos que ya había.
             case .stonePhoto: showPhotos()
-            case .stonePhotos: shots = []
+            // Cerrar la hoja no pierde las fotos: al volver a «Piedra» siguen ahí.
+            case .stonePhotos: keptShots = shots; shots = []
             default: break
             }
         })
@@ -269,7 +270,10 @@ extension SchoolDetailView {
             newStone = stone
             placing.start(.stone, at: at)
             swap(.stoneForm)
-        case .stone: swap(.stonePhoto)
+        case .stone:
+            shots = keptShots
+            keptShots = []
+            swap(shots.isEmpty ? .stonePhoto : .stonePhotos)
         case .parking: sheet = nil; placing.start(.parking)
         case .sector: sheet = nil; placing.start(.sector)
         case .correct: sheet = nil; placing.correct()

@@ -154,4 +154,16 @@ class ProposalStateTest {
         assertTrue(state.placeName.isEmpty())
         assertNull(state.aim)
     }
+
+    @Test
+    fun `cerrar la hoja de las fotos no las pierde`() {
+        val state = ProposalState()
+        state.add(PlaceKind.STONE); state.addPhoto(PhotoSeed(mockk(), 40.0, -4.0, null)); state.closePhotos()
+        assertEquals(null, state.step)
+        state.add(PlaceKind.STONE)
+        assertEquals(ProposeStep.Photos, state.step)
+        assertEquals(1, state.photos.size)
+        state.close(); state.add(PlaceKind.STONE)
+        assertEquals(ProposeStep.Photo, state.step)
+    }
 }

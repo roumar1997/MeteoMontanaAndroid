@@ -132,7 +132,14 @@ internal class ProposalState {
         sectorByHand = false
         filling = null; aim = null; lastStone = null; travelling = false
         step = if (kind == PlaceKind.STONE) ProposeStep.Photo else ProposeStep.Place(kind)
+        if (kind == PlaceKind.STONE && kept.isNotEmpty()) { photos = kept; kept = emptyList(); step = ProposeStep.Photos }
     }
+
+    /** Fotos elegidas en una hoja que se cerró: todavía no hay sitio, así que no caben en un borrador. */
+    private var kept: List<PhotoSeed> = emptyList()
+
+    /** Cerrar la hoja de las fotos no las pierde: al volver a «Piedra» siguen ahí. */
+    fun closePhotos() { val chosen = photos; close(); kept = chosen }
 
     /** «Otra piedra aquí al lado». */
     fun another() {
@@ -142,7 +149,7 @@ internal class ProposalState {
     }
 
     /** Se llega con la foto ya hecha. */
-    fun startFromPhoto(photo: PhotoSeed) { add(PlaceKind.STONE); addPhoto(photo) }
+    fun startFromPhoto(photo: PhotoSeed) { kept = emptyList(); add(PlaceKind.STONE); addPhoto(photo) }
 
     /** Una foto más; tras cada una se pregunta si empezar ya o añadir otra. */
     fun addPhoto(photo: PhotoSeed) { photos = photos + photo; step = ProposeStep.Photos }
