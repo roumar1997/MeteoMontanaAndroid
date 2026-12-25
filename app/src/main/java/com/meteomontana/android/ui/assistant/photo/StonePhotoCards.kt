@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.ui.screens.schools.MiniTopoThumbnail
-import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Terra
 import com.meteomontana.android.ui.theme.TerraBg
 
@@ -50,7 +49,7 @@ private fun StoneCandidateRow(c: StoneCandidate, words: StonePhotoWords, onOpen:
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        val thumb = Modifier.size(56.dp).clip(RoundedCornerShape(10.dp))
+        val thumb = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
         if (c.photoUrl != null) {
             MiniTopoThumbnail(c.photoUrl, null, null, thumb)
         } else {
@@ -62,11 +61,11 @@ private fun StoneCandidateRow(c: StoneCandidate, words: StonePhotoWords, onOpen:
             Text(c.blockName, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             Text(
                 if (c.lineId == null) words.noLines else words.detail(c),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 11.sp
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 11.sp
             )
         }
         if (c.lineId != null) {
-            Text(words.open, color = Terra, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp,
+            Text(words.open, color = Terra, fontWeight = FontWeight.Bold, fontSize = 10.sp,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(TerraBg).padding(horizontal = 10.dp, vertical = 6.dp))
         }
     }

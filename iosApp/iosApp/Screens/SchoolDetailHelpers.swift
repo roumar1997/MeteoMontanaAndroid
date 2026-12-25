@@ -13,24 +13,6 @@ import FirebaseAuth
 extension Block: Identifiable {}
 extension Approach: Identifiable {}
 
-/// Resumen de condiciones para compartir como texto.
-func conditionsShareSummary(_ forecast: Forecast) -> String {
-    // Formato WhatsApp (los *asteriscos* son negrita allí) + nuestro enlace
-    // inteligente: abre la app si la tienes, o la página con las stores si no.
-    // Espejo exacto de shareSchool() en Android.
-    let c = forecast.current
-    var text = "🧗 *\(forecast.schoolName)*\n"
-    text += L("📊 Índice *%@/100* (%@)\n", Int(c.score), c.scoreLabel)
-    if let w = forecast.bestWindow {
-        text += L("🕐 Óptimo *%@–%@*\n", w.start, w.end)
-    }
-    text += c.dryRock ? L("🪨 Roca seca") : L("💧 Roca mojada")
-    text += L(" · %@° · viento %@ km/h\n", Int(c.temperature), Int(c.windSpeed))
-    let base = AppConfig.apiBaseUrl.replacingOccurrences(of: "api/", with: "")
-    text += L("\n👉 Ábrela en Cumbre:\n%@s/e/%@", base, forecast.schoolId)
-    return text
-}
-
 // MARK: - Helpers
 
 /// Abre el mapa del móvil con el camino hasta ese punto.

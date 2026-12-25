@@ -37,8 +37,8 @@ struct AssistantWeatherCard: View {
                         Text(AssistantPresenter.weatherTitle(weather))
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
                     }
-                    Text(L("AHORA"))
-                        .font(Cumbre.mono(9, .bold)).tracking(1.6).foregroundStyle(Cumbre.ink3)
+                    Text(L("Ahora"))
+                        .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                 }
                 Spacer(minLength: 8)
                 Text("\(Int(weather.now.temperature.rounded()))°")
@@ -62,7 +62,7 @@ struct AssistantWeatherCard: View {
         }()
         return HStack(spacing: 4) {
             Image(systemName: symbol).font(.system(size: 11))
-            Text(value).font(Cumbre.mono(11, .bold))
+            Text(value).font(.system(size: 13, weight: .semibold))
         }
         .foregroundStyle(highlight ? .white : Cumbre.ink2)
         .padding(.horizontal, 8).padding(.vertical, 4)
@@ -85,21 +85,21 @@ struct AssistantWeatherCard: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background((wet ? Cumbre.rain : Cumbre.ok).opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke((wet ? Cumbre.rain : Cumbre.ok).opacity(0.35), lineWidth: 1))
+        .background((wet ? Cumbre.rain : Cumbre.ok).opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke((wet ? Cumbre.rain : Cumbre.ok).opacity(0.35), lineWidth: 1))
     }
 
     // MARK: Por días (mínima y máxima de cada día pedido)
 
     private var dayRows: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(L("POR DÍAS"))
-                .font(Cumbre.mono(9, .bold)).tracking(1.4).foregroundStyle(Cumbre.ink3)
+            Text(L("Por días"))
+                .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
             VStack(spacing: 0) {
                 ForEach(Array(weather.days.enumerated()), id: \.offset) { index, day in
                     HStack(spacing: 10) {
                         Text(AssistantPresenter.dayLabel(day.date))
-                            .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink2)
+                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                             .frame(width: 64, alignment: .leading)
                         Text("\(Int(day.tempMin.rounded()))° – \(Int(day.tempMax.rounded()))°")
                             .font(.system(size: 14, weight: weather.topic == "TEMPERATURE" ? .semibold : .regular))
@@ -109,12 +109,12 @@ struct AssistantWeatherCard: View {
                             HStack(spacing: 3) {
                                 Image(systemName: "drop.fill").font(.system(size: 9))
                                 Text("\(AssistantPresenter.oneDecimal(day.precipitationMm)) mm")
-                                    .font(Cumbre.mono(11, .bold))
+                                    .font(.system(size: 13, weight: .semibold))
                             }
                             .foregroundStyle(Cumbre.ink2)
                         }
                         Text("\(Int(day.score))")
-                            .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink3)
+                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                             .frame(width: 28, alignment: .trailing)
                     }
                     .padding(.vertical, 6)
@@ -128,14 +128,14 @@ struct AssistantWeatherCard: View {
 
     private var hourStrip: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(L("PRÓXIMAS HORAS"))
-                .font(Cumbre.mono(9, .bold)).tracking(1.4).foregroundStyle(Cumbre.ink3)
+            Text(L("Próximas horas"))
+                .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(Array(weather.hours.enumerated()), id: \.offset) { _, h in
                         VStack(spacing: 3) {
                             Text("\(Int(h.rainProbability))%")
-                                .font(Cumbre.mono(8, .bold))
+                                .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(h.rainProbability >= 60 ? Cumbre.rain : Cumbre.ink3)
                             ZStack(alignment: .bottom) {
                                 Rectangle().fill(Cumbre.rule.opacity(0.35)).frame(width: 14, height: 34)
@@ -143,9 +143,9 @@ struct AssistantWeatherCard: View {
                                     .frame(width: 14, height: AssistantPresenter.rainBarHeight(mm: h.precipitationMm, full: 34))
                             }
                             Text("\(Int(h.temperature.rounded()))°")
-                                .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink)
+                                .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink)
                             Text(AssistantPresenter.hourLabel(h.time))
-                                .font(Cumbre.mono(8, .bold)).foregroundStyle(Cumbre.ink3)
+                                .font(.system(size: 10, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                         }
                         .frame(width: 26)
                     }
@@ -174,7 +174,7 @@ struct AssistantWeatherCard: View {
                 }
                 if let a = c.bestWindowStart, let b = c.bestWindowEnd {
                     Text(L("Mejor ventana: %@–%@", AssistantPresenter.hourLabel(a), AssistantPresenter.hourLabel(b)))
-                        .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink3)
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                 }
             }
             Spacer(minLength: 0)

@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import com.meteomontana.android.domain.model.AssistantRestriction
 import com.meteomontana.android.domain.model.AssistantRestrictions
 import com.meteomontana.android.ui.theme.Bad
-import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Rain
 import com.meteomontana.android.ui.theme.Warn
 import com.meteomontana.android.ui.theme.scoreColor
@@ -72,14 +71,14 @@ private fun RestrictionRow(item: AssistantRestriction, presenter: AssistantPrese
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(presenter.restrictionKind(item.kind).uppercase(), color = if (item.active) Color.White else color,
-            fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 0.8.sp,
+        Text(presenter.restrictionKind(item.kind), color = if (item.active) Color.White else color,
+            fontWeight = FontWeight.Bold, fontSize = 10.sp,
             modifier = Modifier.clip(CircleShape).background(if (item.active) color else color.copy(alpha = 0.12f))
                 .padding(horizontal = 8.dp, vertical = 4.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("${item.schoolName} · ${presenter.restrictionPlace(item)}", color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(presenter.restrictionWhen(item), color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono,
+            Text(presenter.restrictionWhen(item), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold, fontSize = 11.sp)
             item.reason?.takeIf { it.isNotEmpty() }?.let {
                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -103,7 +102,7 @@ fun AssistantTripView(plan: List<AssistantPresenter.TripDay>, presenter: Assista
                 Modifier.fillMaxWidth().clickable { onOpenSchool(day.schoolId) }.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(presenter.dayLabel(day.date), color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono,
+                Text(presenter.dayLabel(day.date), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(74.dp))
                 Text(day.schoolName, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground,
                     fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2)
@@ -111,7 +110,7 @@ fun AssistantTripView(plan: List<AssistantPresenter.TripDay>, presenter: Assista
                 Box(
                     Modifier.size(width = 34.dp, height = 26.dp).clip(RoundedCornerShape(8.dp)).background(scoreColor(day.score)),
                     contentAlignment = Alignment.Center
-                ) { Text("${day.score}", color = Color.White, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                ) { Text("${day.score}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
             }
         }
     }

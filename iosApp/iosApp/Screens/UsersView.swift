@@ -16,6 +16,7 @@ struct PublicProfileView: View {
     @ObservedObject private var flags = FeatureFlagsModel.shared
     @Environment(\.dismiss) private var dismiss
     @State private var route: ProfileRoute?
+    @State private var sharing = false
     @State private var ask: Ask?
 
     var body: some View {
@@ -35,6 +36,7 @@ struct PublicProfileView: View {
         .background(Cumbre.bg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .profileRoutes($route)
+        .fullScreenCover(isPresented: $sharing) { if let person = vm.person { ProfileSharePage(person: person, journal: journal.state, rewards: rewards.rewards) } }
         .task { await refresh(); await moderation.loadBlocked() }
         .sheet(item: $ask) { sheet($0) }
         .failureSheet($vm.failure)
@@ -50,7 +52,7 @@ struct PublicProfileView: View {
             }
             Spacer(minLength: 4)
             if !p.locked && !vm.isMe { FloatingHeaderIcon(icon: "bubble.left", label: L("pf_message")) { route = .chat(uid: p.uid, name: p.name.nilIfBlank ?? p.handle) }.frame(width: 42) }
-            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("pf_share")) { Task { await share() } }.frame(width: 42)
+            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("pf_share")) { sharing = true }.frame(width: 42)
             if !vm.isMe {
                 FloatingHeaderIcon(icon: "flag", label: L("pf_report")) { ask = .moderation }.frame(width: 42)
                 follow
@@ -91,11 +93,6 @@ struct PublicProfileView: View {
             await climbs
         }
         await title
-    }
-
-    private func share() async {
-        guard let p = vm.profile else { return }
-        await ShareProfileImage.share(p.uid, username: p.username, name: p.displayName, photoUrl: p.photoUrl, topGrade: p.topGrade, bio: p.bio, journal: journal.state)
     }
 
     // MARK: Hojas

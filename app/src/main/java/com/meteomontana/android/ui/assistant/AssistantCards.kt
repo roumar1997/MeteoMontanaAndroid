@@ -50,7 +50,6 @@ import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.screens.schools.MiniTopoThumbnail
-import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Ok
 import com.meteomontana.android.ui.theme.Rain
 import com.meteomontana.android.ui.theme.Serif
@@ -62,7 +61,7 @@ import com.meteomontana.android.ui.theme.scoreColor
 // suyo del diario). Solo pintan datos reales que ya vienen calculados. Espejo de AssistantCards/Hits/Weather/Journal
 // (iOS). Los textos salen de [AssistantPresenter]; las palabras sueltas, de [AssistantWords].
 
-private val CardShape = RoundedCornerShape(2.dp)
+private val CardShape = RoundedCornerShape(14.dp)
 /** Tarjetas redondeadas de escuelas recomendadas y sectores, con el lenguaje del diario (Álvaro, 2026-10-23). Espejo de iOS. */
 private val RoundCard = RoundedCornerShape(14.dp)
 
@@ -81,27 +80,27 @@ private fun roundCardModifier(modifier: Modifier = Modifier) = modifier
     .border(1.dp, MaterialTheme.colorScheme.outline, RoundCard)
 
 @Composable
-private fun MonoText(
-    text: String, size: Int, color: Color, modifier: Modifier = Modifier, spacing: Float = 0f,
+private fun SmallText(
+    text: String, size: Int, color: Color, modifier: Modifier = Modifier,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null
 ) =
-    Text(text, color = color, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = size.sp,
-        letterSpacing = spacing.sp, textAlign = textAlign, modifier = modifier)
+    Text(text, color = color, fontWeight = FontWeight.SemiBold, fontSize = size.sp,
+        textAlign = textAlign, modifier = modifier)
 
 /** Las pocas palabras sueltas de las tarjetas, en el idioma de la app. */
 class AssistantWords(lang: String) {
     private val en = lang.lowercase().startsWith("en")
     private fun t(es: String, english: String) = if (en) english else es
-    val open = t("ABRIR", "OPEN")
-    fun openSchool(name: String) = t("ABRIR ${name.uppercase()}", "OPEN ${name.uppercase()}")
-    val rain = t("LLUVIA", "RAIN")
-    val dry = t("SECO", "DRY")
+    val open = t("Abrir", "Open")
+    fun openSchool(name: String) = t("Abrir $name", "Open $name")
+    val rain = t("Lluvia", "Rain")
+    val dry = t("Seco", "Dry")
     val noSector = t("Sin sector", "No sector")
-    val unknownOrientationHeader = t("SIN ORIENTACIÓN VOTADA (podrían cumplir)", "NO VOTED ORIENTATION (they might match)")
-    val noOrientation = t("SIN ORIENTACIÓN ASIGNADA", "NO ORIENTATION ASSIGNED")
-    val now = t("AHORA", "NOW")
-    val byDay = t("POR DÍAS", "BY DAY")
-    val nextHours = t("PRÓXIMAS HORAS", "NEXT HOURS")
+    val unknownOrientationHeader = t("Sin orientación votada (podrían cumplir)", "No voted orientation (they might match)")
+    val noOrientation = t("Sin orientación asignada", "No orientation assigned")
+    val now = t("Ahora", "Now")
+    val byDay = t("Por días", "By day")
+    val nextHours = t("Próximas horas", "Next hours")
     fun forClimbing(label: String) = t("Para escalar: $label", "For climbing: $label")
     val rockWet = t("La roca está húmeda.", "The rock is damp.")
     val rockDry = t("La roca está seca.", "The rock is dry.")
@@ -151,7 +150,7 @@ private fun AssistantSchoolCardView(
                 ).joinToString(" · ")
                 if (subtitle.isNotEmpty()) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
-            MonoText(words.open, 10, Color.White, spacing = 1.4f,
+            SmallText(words.open, 12, Color.White,
                 modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary)
                     .clickable { onOpenSchool(card.schoolId) }.padding(horizontal = 12.dp, vertical = 7.dp))
         }
@@ -160,7 +159,7 @@ private fun AssistantSchoolCardView(
                 card.days.forEach { d -> AssistantDayCell(d, presenter, words, Modifier.weight(1f)) }
             }
         }
-        MonoText(if (filtered) words.linesOfGrade(card.lineCount) else words.linesTotal(card.lineCount), 11, MaterialTheme.colorScheme.onBackground)
+        SmallText(if (filtered) words.linesOfGrade(card.lineCount) else words.linesTotal(card.lineCount), 13, MaterialTheme.colorScheme.onBackground)
     }
 }
 
@@ -171,9 +170,9 @@ private fun AssistantDayCell(day: AssistantDay, presenter: AssistantPresenter, w
         modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.background).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        MonoText(presenter.dayLabel(day.date), 9, MaterialTheme.colorScheme.onSurfaceVariant)
+        SmallText(presenter.dayLabel(day.date), 11, MaterialTheme.colorScheme.onSurfaceVariant)
         Text("${day.score}", color = scoreInk(day.score), fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-        MonoText(if (day.rainy) words.rain else words.dry, 9, if (day.rainy) Rain else MaterialTheme.colorScheme.onSurfaceVariant)
+        SmallText(if (day.rainy) words.rain else words.dry, 11, if (day.rainy) Rain else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -188,7 +187,7 @@ fun AssistantBreakdownView(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         breakdown.sectors.forEach { sector -> AssistantSectorView(sector, breakdown.sun, breakdown.school.id, presenter, words, onOpen) }
-        MonoText(words.openSchool(breakdown.school.name), 10, Color.White, spacing = 1.4f,
+        SmallText(words.openSchool(breakdown.school.name), 12, Color.White,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,   // centrado, como en iOS
             modifier = Modifier.padding(top = 2.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
@@ -219,14 +218,14 @@ private fun AssistantSectorView(
         ) {
             if (cover != null) {
                 MiniTopoThumbnail(cover.photoPath!!, cover.linePath, cover.grade,
-                    Modifier.size(58.dp).clip(RoundedCornerShape(10.dp)))
+                    Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)))
             } else {
                 Column(
-                    Modifier.size(58.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.background),
+                    Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.background),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                 ) {
                     Text("$total", color = MaterialTheme.colorScheme.primary, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                    Text(words.stones, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono, fontSize = 8.sp)
+                    Text(words.stones, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 8.sp)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -237,7 +236,7 @@ private fun AssistantSectorView(
                     if (share > 0f) Box(Modifier.fillMaxWidth(share).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape)
                         .background(MaterialTheme.colorScheme.primary))
                 }
-                MonoText(presenter.sectorSummary(sector, sun), 10, MaterialTheme.colorScheme.primary)
+                SmallText(presenter.sectorSummary(sector, sun), 12, MaterialTheme.colorScheme.primary)
             }
             if (hasStones) Icon(if (expanded) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown, null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
@@ -246,7 +245,7 @@ private fun AssistantSectorView(
             Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 sector.stones.forEach { AssistantStoneRow(it, true, schoolId, presenter, onOpen) }
                 if (sector.unknownStones.isNotEmpty()) {
-                    MonoText(words.unknownOrientationHeader, 9, MaterialTheme.colorScheme.onSurfaceVariant, spacing = 1.4f,
+                    SmallText(words.unknownOrientationHeader, 11, MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                     sector.unknownStones.forEach { AssistantStoneRow(it, false, schoolId, presenter, onOpen) }
                 }
@@ -261,7 +260,7 @@ private fun AssistantStoneRow(stone: AssistantStone, confirmed: Boolean, schoolI
     val line = stone.firstLineId
     Row(
         // Cada piedra en su fila redondeada dentro de la tarjeta del sector.
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.background)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.background)
             .then(if (line != null) Modifier.clickable { onOpen(schoolId, line) } else Modifier)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -279,7 +278,7 @@ private fun AssistantStoneRow(stone: AssistantStone, confirmed: Boolean, schoolI
                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        MonoText(presenter.stoneLabel(stone), 10, if (confirmed) Ok else MaterialTheme.colorScheme.onSurfaceVariant)
+        SmallText(presenter.stoneLabel(stone), 12, if (confirmed) Ok else MaterialTheme.colorScheme.onSurfaceVariant)
         if (line != null) Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
     }
 }
@@ -312,7 +311,7 @@ private fun WeatherHeader(w: AssistantWeather, p: AssistantPresenter, words: Ass
                     if (w.myLocation) Icon(CumbreIcons.Pin, null, tint = Terra, modifier = Modifier.size(12.dp))
                     Text(p.weatherTitle(w), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 }
-                MonoText(words.now, 9, MaterialTheme.colorScheme.onSurfaceVariant, spacing = 1.6f)
+                SmallText(words.now, 11, MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("${Math.round(w.now.temperature)}°", color = MaterialTheme.colorScheme.onBackground, fontFamily = Serif,
                 fontWeight = FontWeight.Bold, fontSize = 34.sp)
@@ -327,7 +326,7 @@ private fun WeatherHeader(w: AssistantWeather, p: AssistantPresenter, words: Ass
 
 @Composable
 private fun Metric(value: String, highlight: Boolean) {
-    MonoText(value, 11, if (highlight) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+    SmallText(value, 13, if (highlight) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.clip(CardShape).background(if (highlight) Terra else MaterialTheme.colorScheme.background)
             .border(1.dp, if (highlight) Terra else MaterialTheme.colorScheme.outline, CardShape).padding(horizontal = 8.dp, vertical = 4.dp))
 }
@@ -349,15 +348,15 @@ private fun RainBanner(w: AssistantWeather, p: AssistantPresenter) {
 @Composable
 private fun DayRows(w: AssistantWeather, p: AssistantPresenter, words: AssistantWords) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MonoText(words.byDay, 9, MaterialTheme.colorScheme.onSurfaceVariant, spacing = 1.4f)
+        SmallText(words.byDay, 11, MaterialTheme.colorScheme.onSurfaceVariant)
         w.days.forEachIndexed { index, day ->
             Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MonoText(p.dayLabel(day.date), 11, MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(64.dp))
+                SmallText(p.dayLabel(day.date), 13, MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(64.dp))
                 Text("${Math.round(day.tempMin)}° – ${Math.round(day.tempMax)}°", color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp,
                     fontWeight = if (w.topic == "TEMPERATURE") FontWeight.SemiBold else FontWeight.Normal)
                 Box(Modifier.weight(1f))
-                if (day.precipitationMm >= 0.2) MonoText("${p.oneDecimal(day.precipitationMm)} mm", 11, MaterialTheme.colorScheme.onSurfaceVariant)
-                MonoText("${day.score}", 11, MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(28.dp))
+                if (day.precipitationMm >= 0.2) SmallText("${p.oneDecimal(day.precipitationMm)} mm", 13, MaterialTheme.colorScheme.onSurfaceVariant)
+                SmallText("${day.score}", 13, MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(28.dp))
             }
             if (index < w.days.size - 1) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         }
@@ -369,16 +368,16 @@ private fun DayRows(w: AssistantWeather, p: AssistantPresenter, words: Assistant
 private fun HourStrip(w: AssistantWeather, p: AssistantPresenter, words: AssistantWords) {
     val full = 34f
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MonoText(words.nextHours, 9, MaterialTheme.colorScheme.onSurfaceVariant, spacing = 1.4f)
+        SmallText(words.nextHours, 11, MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
             w.hours.forEach { h ->
                 Column(Modifier.width(26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    MonoText("${h.rainProbability}%", 8, if (h.rainProbability >= 60) Rain else MaterialTheme.colorScheme.onSurfaceVariant)
+                    SmallText("${h.rainProbability}%", 10, if (h.rainProbability >= 60) Rain else MaterialTheme.colorScheme.onSurfaceVariant)
                     Box(Modifier.width(14.dp).height(full.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)), contentAlignment = Alignment.BottomCenter) {
                         Box(Modifier.width(14.dp).height(p.rainBarHeight(h.precipitationMm, full).dp).background(Rain))
                     }
-                    MonoText("${Math.round(h.temperature)}°", 10, MaterialTheme.colorScheme.onBackground)
-                    MonoText(p.hourLabel(h.time), 8, MaterialTheme.colorScheme.onSurfaceVariant)
+                    SmallText("${Math.round(h.temperature)}°", 12, MaterialTheme.colorScheme.onBackground)
+                    SmallText(p.hourLabel(h.time), 10, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -398,7 +397,7 @@ private fun ClimbingRow(w: AssistantWeather, p: AssistantPresenter, words: Assis
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             val a = c.bestWindowStart
             val b = c.bestWindowEnd
-            if (a != null && b != null) MonoText(words.bestWindow(p.hourLabel(a), p.hourLabel(b)), 10, MaterialTheme.colorScheme.onSurfaceVariant)
+            if (a != null && b != null) SmallText(words.bestWindow(p.hourLabel(a), p.hourLabel(b)), 12, MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -436,7 +435,7 @@ fun AssistantHitsView(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                         Text(group.schoolName, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                             modifier = Modifier.weight(1f))
-                        MonoText("${group.total}", 11, MaterialTheme.colorScheme.onSurfaceVariant)
+                        SmallText("${group.total}", 13, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Icon(Icons.AutoMirrored.Outlined.OpenInNew, words.openSchoolCd, tint = Terra,
                         modifier = Modifier.clickable { onOpen(group.id, null) }.padding(horizontal = 12.dp, vertical = 10.dp).size(18.dp))
@@ -454,8 +453,8 @@ fun AssistantHitsView(
                     ) {
                         Icon(if (sectorOpen) CumbreIcons.ChevronDown else CumbreIcons.ChevronRight, null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
-                        MonoText((sector.name ?: words.noSector).uppercase(), 10, MaterialTheme.colorScheme.onSurfaceVariant, spacing = 1.4f, modifier = Modifier.weight(1f))
-                        MonoText("${sector.hits.size}", 10, MaterialTheme.colorScheme.onSurfaceVariant)
+                        SmallText(sector.name ?: words.noSector, 12, MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        SmallText("${sector.hits.size}", 12, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (sectorOpen) sector.hits.forEach { AssistantHitRow(it, presenter, words, onOpen) }
                 }
@@ -487,10 +486,10 @@ private fun AssistantHitRow(hit: LineSearchHit, presenter: AssistantPresenter, w
             }
             val avg = hit.rating
             val votes = hit.ratingCount ?: 0
-            if (avg != null && votes > 0) MonoText(presenter.starsLabel(avg, votes), 10, Warn)
+            if (avg != null && votes > 0) SmallText(presenter.starsLabel(avg, votes), 12, Warn)
             val o = hit.orientation
-            if (!o.isNullOrEmpty()) MonoText(CatalogLabelsAdapter.aspect(o), 10, MaterialTheme.colorScheme.onSurfaceVariant)
-            else MonoText(words.noOrientation, 9, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+            if (!o.isNullOrEmpty()) SmallText(CatalogLabelsAdapter.aspect(o), 12, MaterialTheme.colorScheme.onSurfaceVariant)
+            else SmallText(words.noOrientation, 11, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
         }
         Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
     }

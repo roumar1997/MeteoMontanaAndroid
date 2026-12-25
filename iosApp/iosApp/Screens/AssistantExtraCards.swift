@@ -43,7 +43,7 @@ struct AssistantRestrictionsView: View {
         Button { vm.requestOpen(schoolId: item.schoolId) } label: {
             HStack(alignment: .top, spacing: 10) {
                 Text(AssistantPresenter.restrictionKind(item.kind).uppercased())
-                    .font(Cumbre.mono(10, .bold)).tracking(0.8)
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(item.active ? .white : color(item.kind))
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(item.active ? color(item.kind) : color(item.kind).opacity(0.12), in: Capsule())
@@ -52,7 +52,7 @@ struct AssistantRestrictionsView: View {
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.ink)
                         .multilineTextAlignment(.leading)
                     Text(AssistantPresenter.restrictionWhen(item))
-                        .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink2)
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                     if let reason = item.reason, !reason.isEmpty {
                         Text(reason).font(.system(size: 12)).foregroundStyle(Cumbre.ink2)
                             .multilineTextAlignment(.leading)
@@ -93,7 +93,7 @@ struct AssistantTripView: View {
                 Button { vm.requestOpen(schoolId: day.schoolId) } label: {
                     HStack(spacing: 12) {
                         Text(AssistantPresenter.dayLabel(day.date))
-                            .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink2)
+                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                             .frame(width: 74, alignment: .leading)
                         Text(day.schoolName)
                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.ink)
@@ -103,9 +103,9 @@ struct AssistantTripView: View {
                             Image(systemName: "cloud.rain.fill").font(.system(size: 12)).foregroundStyle(Cumbre.rain)
                         }
                         Text("\(day.score)")
-                            .font(Cumbre.mono(13, .bold)).foregroundStyle(.white)
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                             .frame(width: 34, height: 26)
-                            .background(Cumbre.score(day.score), in: RoundedRectangle(cornerRadius: 8))
+                            .background(Cumbre.score(day.score), in: RoundedRectangle(cornerRadius: 14))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 10)
                     .contentShape(Rectangle())
@@ -134,11 +134,11 @@ struct AssistantPhotoMatchesView: View {
                             Text(c.blockName)
                                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
                             Text(detail(c, first: index == 0))
-                                .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink2)
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                         }
                         Spacer(minLength: 0)
-                        Text(L("ABRIR"))
-                            .font(Cumbre.mono(10, .bold)).tracking(1)
+                        Text(L("Abrir"))
+                            .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(Cumbre.terra)
                             .padding(.horizontal, 10).padding(.vertical, 6)
                             .background(Cumbre.terraBg, in: Capsule())
@@ -159,12 +159,12 @@ struct AssistantPhotoMatchesView: View {
         if let url {
             MiniTopoThumbnail(photoUrl: url, points: [], grade: nil)
                 .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
         } else {
             Image(systemName: "photo")
                 .font(.system(size: 18)).foregroundStyle(Cumbre.ink3)
                 .frame(width: 56, height: 56)
-                .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 10))
+                .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 }

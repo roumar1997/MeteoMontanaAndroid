@@ -42,7 +42,8 @@ private struct FeedSheets: ViewModifier {
     let onDelete: (FeedPost) async -> Bool
 
     func body(content: Content) -> some View {
-        content.sheet(item: $ask) { ask in
+        content.fullScreenCover(item: Binding(get: { ask.flatMap { if case .share(let p) = $0 { return p } else { return nil } } }, set: { if $0 == nil { ask = nil } })) { FeedSharePage(post: $0) }
+        .sheet(item: Binding(get: { ask.flatMap { if case .share = $0 { return nil } else { return $0 } } }, set: { ask = $0 })) { ask in
             switch ask {
             case .comments(let post):
                 FeedCommentsSheet(post: post, onOpenUser: { uid in
@@ -76,9 +77,6 @@ extension View {
 extension FeedPostEvents {
     /// Lo de siempre: entrar en la piedra o en el perfil, y abrir la hoja que toque.
     init(ask: Binding<FeedAsk?>, nav: Binding<FeedNav?>, onLike: @escaping (FeedPost) -> Void) {
-        self.init(onOpenStone: { nav.wrappedValue = FeedNav($0) }, onOpenUser: { nav.wrappedValue = .user($0) }, onLike: onLike, onAsk: { what in
-            // Compartir no abre ninguna hoja nuestra: prepara la imagen y sale la del sistema.
-            if case .share(let post) = what { Task { await ShareFeedPostImage.share(post: post) } } else { ask.wrappedValue = what }
-        })
+        self.init(onOpenStone: { nav.wrappedValue = FeedNav($0) }, onOpenUser: { nav.wrappedValue = .user($0) }, onLike: onLike, onAsk: { ask.wrappedValue = $0 })
     }
 }

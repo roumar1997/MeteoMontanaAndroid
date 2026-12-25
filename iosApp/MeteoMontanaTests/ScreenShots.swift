@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 import XCTest
 @testable import MeteoMontana
@@ -31,6 +32,13 @@ final class ScreenShots: XCTestCase {
     func testSchools() async throws {
         for dark in [false, true] {
             try await shoot(dark ? "schools-dark" : "schools", wait: 25, dark: dark) { SchoolListView().environmentObject(AssistantViewModel()) }
+        }
+    }
+
+    /// Las imágenes de compartir con una escuela de verdad del servidor de pruebas.
+    func testShare() async throws {
+        for (name, what) in [("share-map", ShareSample.What.stone(.map)), ("share-photo", .stone(.photo)), ("share-classic", .stone(.classic)), ("share-line", .line), ("share-school", .school)] {
+            try await shoot(name, wait: 14) { ShareSample(what: what) }
         }
     }
 
@@ -81,5 +89,35 @@ private struct TraySample: View {
             FloatingCountPill(label: "16 escuelas", highlighted: false) {}
             ForEach(0..<8, id: \.self) { i in Text("Tarjeta \(i)").frame(maxWidth: .infinity, minHeight: 90).floatingCard().padding(.horizontal, 12).padding(.top, 10) }
         }
+    }
+}
+
+private struct ShareSample: View {
+    enum What { case stone(ShareLook), line, school }
+    let what: What
+    @State private var school: School?
+    @State private var block: Block?
+    @State private var forecast: Forecast?
+
+    var body: some View {
+        Group {
+            if let school, let block {
+                switch what {
+                case .stone(let look): StoneSharePage(item(block, nil, school), look: look) {}
+                case .line: StoneSharePage(item(block, block.lines.first, school)) {}
+                case .school: SchoolSharePage(school: school, forecast: forecast) {}
+                }
+            } else { ProgressView() }
+        }
+        .task {
+            let c = AppDependencies.shared.container
+            forecast = try? await c.getForecast.invoke(schoolId: "zarzalejo")
+            block = (try? await c.getBlocks.invoke(schoolId: "zarzalejo"))?.first { $0.lines.count > 1 && $0.stoneFaces.first?.photo != nil }
+            school = try? await c.getSchoolById.invoke(id: "zarzalejo")
+        }
+    }
+
+    private func item(_ b: Block, _ line: BlockLine?, _ s: School) -> StoneToShare {
+        StoneToShare(block: b, line: line, school: s.name, sector: nil, sender: .other(nil))
     }
 }

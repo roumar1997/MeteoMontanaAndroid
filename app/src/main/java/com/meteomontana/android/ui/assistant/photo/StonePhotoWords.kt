@@ -15,7 +15,7 @@ class StonePhotoWords(lang: String) {
     val takePhoto = t("Hacer una foto", "Take a photo")
     val pickPhoto = t("Elegir de la galería", "Choose from library")
     val menuCd = t("¿Qué piedra es esta? Hacer o elegir una foto", "Which boulder is this? Take or choose a photo")
-    val open = t("ABRIR", "OPEN")
+    val open = t("Abrir", "Open")
     val stop = t("Parar", "Stop")
     val close = t("Cerrar", "Close")
     val noLines = t("Esta piedra aún no tiene ascensos para abrir.", "This boulder has no climbs to open yet.")

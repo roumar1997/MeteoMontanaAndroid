@@ -1342,7 +1342,6 @@
 "Hablar" = "Talk";
 "Mejor valoradas" = "Top rated";
 "Mi ubicación" = "My location";
-"Tu ubicación" = "Your location";
 "¿Con qué otra escuela quieres compararla?" = "Which other crag do you want to compare it with?";
 "Necesito saber dónde estás. Activa la ubicación o dime el nombre del sitio." = "I need to know where you are. Turn on location or tell me the place.";
 "Comparación de %@:" = "Comparing %@:";
@@ -1454,7 +1453,6 @@
 "Esta escuela aún no tiene vías dibujadas." = "This crag has no drawn routes yet.";
 "No se han podido cargar los bloques" = "Couldn't load the boulders";
 "BETA EN VÍDEO (SIN MARCAR = TODAS)" = "VIDEO BETA (NONE SELECTED = ALL)";
-"Sin sector" = "No sector";
 "BLOQUES/VÍAS" = "BOULDERS/ROUTES";
 "Buscar por nombre…" = "Search by name…";
 "MÁS VOTADAS" = "MOST VOTED";
@@ -1535,7 +1533,6 @@
 "Se repite cada año en las mismas fechas" = "Repeats every year on the same dates";
 "Fuente: %@" = "Source: %@";
 "Sector %@" = "Sector %@";
-"%@ piedras" = "%@ boulders";
 "Restricciones en vigor" = "Restrictions in force";
 "Datos de la normativa oficial. Ante la duda, manda la señalización en el lugar." = "Taken from the official regulations. If in doubt, follow the signs on site.";
 
@@ -1679,7 +1676,6 @@
 "Sin título" = "No title";
 "Es un título especial que te ha dado Cumbre. Se enseña en lugar del de tu nivel." = "It's a special title Cumbre gave you. It shows instead of your level title.";
 "Verificado" = "Verified";
-"SIN SECTOR" = "NO SECTOR";
 "Buscar por nombre, escuela o sector" = "Search by name, crag or sector";
 "¿Borrar «%@» del diario?" = "Delete “%@” from your log?";
 "Se quitará de tu diario y de tus estadísticas." = "It will be removed from your log and your stats.";
@@ -1894,7 +1890,6 @@
 "Proyecto" = "Project";
 "Marcar como hecha" = "Mark as done";
 "Más repetidas" = "Most repeated";
-"Mejor valoradas" = "Top rated";
 "Nadie ha apuntado todavía ninguna de estas vías." = "Nobody has logged any of these routes yet.";
 "Nadie ha valorado todavía ninguna de estas vías." = "Nobody has rated any of these routes yet.";
 "¿Quitar esta vía de tu diario?" = "Remove this route from your logbook?";
@@ -2645,3 +2640,26 @@
 "Aportaciones: %@ aprobadas · %@ rechazadas · %@ pendientes" = "Contributions: %@ approved · %@ rejected · %@ pending";
 "Denuncias: %@ · Avisos: %@" = "Reports: %@ · Warnings: %@";
 "Fuera de la app" = "Banned from the app";
+"Cumbre no puede guardar fotos. Dale permiso en los Ajustes del iPhone." = "Cumbre can't save photos. Allow it in your iPhone Settings.";
+"+ Chincheta" = "+ Pin";
+"Abrir" = "Open";
+"Admin" = "Admin";
+"Ahora" = "Now";
+"Cargar más" = "Load more";
+"Cuándo" = "When";
+"Denuncias" = "Reports";
+"Endpoints más lentos" = "Slowest endpoints";
+"Lluvia" = "Rain";
+"Pausar" = "Pause";
+"Por días" = "By day";
+"Próximas horas" = "Next hours";
+"Reanudar" = "Resume";
+"Seco" = "Dry";
+"Tipo" = "Type";
+"Toca el mapa" = "Tap the map";
+"descripción" = "Description";
+"Últimos fallos" = "Latest failures";
+"Sin orientación asignada" = "No orientation assigned";
+"No se pudieron cargar las escuelas" = "Couldn't load the schools";
+"No se pudo cargar. Comprueba tu conexión." = "Couldn't load. Check your connection.";
+"No se pudo completar la acción. Inténtalo de nuevo." = "Couldn't do that. Try again.";

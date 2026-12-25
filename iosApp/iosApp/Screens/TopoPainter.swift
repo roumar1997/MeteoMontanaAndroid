@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // Pintor de topos ÚNICO (P1.4). Antes había 4 copias del MISMO algoritmo de
-// dibujo (TopoPhotoView, TopoDrawingPage, ShareLineImage, ShareFeedPostImage),
+// dibujo (TopoPhotoView, TopoDrawingPage y las imágenes de compartir),
 // que solo diferían en el backend (SwiftUI GraphicsContext vs UIKit CGContext),
 // el tipo de color y los tamaños. La lógica de negocio (rachas compartidas,
 // franjas, abanico, contorno) ya vivía en TopoShared; lo duplicado era el
@@ -232,7 +232,7 @@ struct GraphicsContextTarget: TopoDrawTarget {
 
     func strokePath(_ points: [CGPoint], color: UIColor, width: CGFloat,
                     roundCap: Bool, dash: [CGFloat], dashPhase: CGFloat) {
-        guard points.count > 1 else { return }
+        guard points.count > 1, width > 0 else { return }
         var path = Path()
         path.move(to: points[0])
         for p in points.dropFirst() { path.addLine(to: p) }
@@ -259,7 +259,7 @@ struct CGContextTarget: TopoDrawTarget {
 
     func strokePath(_ points: [CGPoint], color: UIColor, width: CGFloat,
                     roundCap: Bool, dash: [CGFloat], dashPhase: CGFloat) {
-        guard points.count > 1 else { return }
+        guard points.count > 1, width > 0 else { return }
         let path = UIBezierPath()
         path.move(to: points[0])
         for p in points.dropFirst() { path.addLine(to: p) }

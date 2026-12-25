@@ -88,7 +88,7 @@ struct AssistantHitGroupView: View {
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 6)
                     Text("\(group.total)")
-                        .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink2)
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                 }
                 .padding(.leading, 12).padding(.vertical, 10)
                 .contentShape(Rectangle())
@@ -115,10 +115,10 @@ struct AssistantHitGroupView: View {
                     .font(.system(size: 9, weight: .bold)).foregroundStyle(Cumbre.ink3)
                     .frame(width: 12)
                 Text((sector.name ?? L("Sin sector")).uppercased())
-                    .font(Cumbre.mono(10, .bold)).tracking(1.4).foregroundStyle(Cumbre.ink2)
+                    .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                 Spacer()
                 Text("\(sector.hits.count)")
-                    .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink3)
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink3)
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             .background(Cumbre.bg.opacity(0.6))
@@ -143,8 +143,8 @@ struct AssistantHitRow: View {
                     MiniTopoThumbnail(photoUrl: photo, points: dedupPoints(TopoParse.points(hit.linePath)),
                                       grade: hit.grade)
                         .frame(width: 44, height: 44)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Cumbre.rule, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Cumbre.rule, lineWidth: 1))
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
@@ -154,7 +154,7 @@ struct AssistantHitRow: View {
                             if let split = hit.lineId.flatMap({ gradeSplits.splits[$0] }) {
                                 GradePill(grade: g, small: true, split: split)
                             } else {
-                                Text(g).font(Cumbre.mono(11, .bold)).foregroundStyle(GradeColor.color(g))
+                                Text(g).font(.system(size: 13, weight: .semibold)).foregroundStyle(GradeColor.color(g))
                             }
                         }
                         // Restricción en vigor (cierre por nidificación…): el detalle se ve al abrir la escuela.
@@ -168,13 +168,13 @@ struct AssistantHitRow: View {
                     }
                     if let avg = hit.rating?.doubleValue, let votes = hit.ratingCount?.intValue, votes > 0 {
                         Text(AssistantPresenter.starsLabel(rating: avg, count: Int(votes)))
-                            .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.warn)
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.warn)
                     }
                     if let o = hit.orientation, !o.isEmpty {
-                        Text(aspectLabel(o)).font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.ink3)
+                        Text(aspectLabel(o)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                     } else {
-                        Text(L("SIN ORIENTACIÓN ASIGNADA"))
-                            .font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink3.opacity(0.7))
+                        Text(L("Sin orientación asignada"))
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink3.opacity(0.7))
                     }
                 }
                 Spacer(minLength: 6)

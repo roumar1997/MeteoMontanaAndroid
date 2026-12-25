@@ -65,7 +65,7 @@ struct ProfileMap: View {
     }
 
     /// «Zarzalejo» o «Zarzalejo y 3 más».
-    private static func label(_ schools: [ClimbedSchool]) -> String {
+    static func label(_ schools: [ClimbedSchool]) -> String {
         guard let first = schools.first else { return "" }
         return schools.count == 1 ? first.name : L("pf_bubble_more", first.name, schools.count - 1)
     }

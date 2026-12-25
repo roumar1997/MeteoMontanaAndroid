@@ -51,7 +51,7 @@ extension SchoolDetailView {
     /// La piedra, y crearla o editarla, tapan la pantalla entera; lo demás sube desde abajo.
     fileprivate func sheets(page: Bool) -> Binding<SchoolSheet?> {
         func mine(_ s: SchoolSheet) -> Bool {
-            switch s { case .stone, .editLines, .stoneForm: return page; default: return !page }
+            switch s { case .stone, .editLines, .stoneForm, .share: return page; default: return !page }
         }
         return Binding(get: { sheet.flatMap { mine($0) ? $0 : nil } }, set: { next in if next != nil || sheet.map(mine) == true { sheet = next } })
     }
@@ -67,7 +67,6 @@ extension SchoolDetailView {
             SchoolMenuSheet(school: school, vm: vm, presence: presence, approaches: approaches.approaches.count,
                             onChat: { after { showsChat = true } },
                             onSheet: { next in if let next { swap(next) } else { sheet = nil } },
-                            onShare: { after { if let f = vm.forecast { shareItems([conditionsShareSummary(f)]) } } },
                             onHelp: {
                                 sheet = nil
                                 after { if !GuideStore.shared.startScreenAndTab(screen: "detail", tab: tab.guideKey) { sheet = .help } }
@@ -91,6 +90,7 @@ extension SchoolDetailView {
                 }
             }
         case .help: HelpSheet(topicKey: "detail")
+        case .share: SchoolSharePage(school: school, forecast: vm.forecast) { sheet = nil }
         case .processionary:
             ProcessionaryInfoSheet(vm: vm, onConfirm: { vm.confirmProcessionary(schoolId: school.id) },
                                    onRetract: { vm.retractProcessionary(schoolId: school.id) },

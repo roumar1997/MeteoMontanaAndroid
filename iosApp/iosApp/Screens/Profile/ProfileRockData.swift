@@ -161,21 +161,16 @@ private struct ShareStatsButton: View {
     let m: ProfilePageData
     let ui: ProfileStatsChoice
     let done: [JournalSession]
-    @State private var working = false
+    @State private var shot: StatsShot?
 
     var body: some View {
-        WideButton(L("pf_share_stats"), look: .soft, enabled: !working, icon: "square.and.arrow.up") {
-            working = true
-            Task {
-                let route = ui.discipline == ProfileStatsChoice.route
-                let chosen = done.filter { Diary.shared.isRoute(e: $0) == route }
-                let s = JournalStatsCalculator.shared.summary(entries: chosen, allEntries: m.journal.logged, today: todayIso())
-                await ShareStatsImage.share(periodLabel: ui.year.map { L("MI %@ EN ROCA", $0) } ?? L("MI DIARIO EN ROCA"),
-                                            disciplineLabel: L(route ? "VÍA" : "BLOQUE"), summary: s, maxGrade: s.pyramid.first?.first as String?,
-                                            progression: JournalStatsCalculator.shared.progression(entries: chosen, today: todayIso()))
-                working = false
-            }
+        WideButton(L("pf_share_stats"), look: .soft, icon: "square.and.arrow.up") {
+            let route = ui.discipline == ProfileStatsChoice.route
+            let chosen = done.filter { Diary.shared.isRoute(e: $0) == route }
+            shot = StatsShot(handle: m.person.handle, title: L(route ? "sh_stats_routes" : "sh_stats_boulders"), year: ui.year, ascents: chosen.count,
+                             stats: JournalStatsCalculator.shared.summary(entries: chosen, allEntries: m.journal.logged, today: todayIso()))
         }
+        .fullScreenCover(isPresented: Binding(get: { shot != nil }, set: { if !$0 { shot = nil } })) { if let shot { StatsSharePage(shot: shot) { self.shot = nil } } }
         .padding(.top, 6)
     }
 }

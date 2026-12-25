@@ -50,6 +50,7 @@ struct StonePage: View {
     @State private var selected: String?
     @State private var page = 0
     @State private var sheet: StoneSheet?
+    @State private var sharing: StoneToShare?
     @State private var ratings: [String: LineStars] = [:]
 
     var body: some View {
@@ -76,6 +77,7 @@ struct StonePage: View {
         .background(Cumbre.bg.ignoresSafeArea())
         .guideHost("detail_stone")
         .sheet(item: $sheet) { content($0) }
+        .fullScreenCover(item: $sharing) { s in StoneSharePage(s) { sharing = nil } }
         .modifier(AscentHost(flow: ascents))
         .onAppear(perform: enter)
         .task { await load() }
@@ -216,10 +218,7 @@ struct StonePage: View {
     }
 
     private func share(_ line: BlockLine) {
-        Task {
-            await ShareLineImage.share(block: block, line: line, schoolName: school, tickedIds: journal.done, projectIds: journal.projects,
-                                       sectorName: sector, orientationBadge: votes.summaryFor(nil)?.consensus)
-        }
+        sharing = StoneToShare(block: block, line: line, school: school ?? "", sector: sector, sender: .me(lines: journal.done))
     }
 
     // MARK: - Lo que pone la gente

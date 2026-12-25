@@ -304,7 +304,7 @@ struct GuideLiveMap: View {
                 ForEach(zones, id: \.id) { z in
                     Annotation("", coordinate: sectorCoord(z), anchor: .bottom) {
                         Button { if !embedded { dismiss() }; onSector(z.name) } label: {
-                            Text(z.name.uppercased()).font(Cumbre.mono(9, .bold)).tracking(0.5)
+                            Text(z.name).font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(Cumbre.ink).lineLimit(1)
                                 .padding(.horizontal, 6).padding(.vertical, 3)
                                 .background(Color.white.opacity(0.88), in: Capsule())

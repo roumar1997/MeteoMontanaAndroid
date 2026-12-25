@@ -4,7 +4,7 @@ import Shared
 
 /// La hoja abierta en la ficha de una escuela. Una sola a la vez: pasar de una a otra es cambiar este valor.
 enum SchoolSheet: Identifiable {
-    case menu, grade, layers, aspect, people, approaches, search, help, processionary, restrictions, propose
+    case menu, grade, layers, aspect, people, approaches, search, help, processionary, restrictions, propose, share
     case place(Block), stone(Block, line: String?), editLines(Block, line: String?, photo: StoneShot? = nil), assignSector(Block), manage(Block), delete(Block)
     case placeDetails(SchoolPlacing.Kind, CLLocationCoordinate2D), stonePhoto, stoneForm, schoolName, schoolStyle, sent(queued: Bool, stone: Bool)
     case same(CLLocationCoordinate2D, [Block]), fix(Block), fixSchool, placeName(Block)
@@ -23,6 +23,7 @@ enum SchoolSheet: Identifiable {
         case .processionary: return "processionary"
         case .restrictions: return "restrictions"
         case .propose: return "propose"
+        case .share: return "share"
         case .place(let b): return "place-\(b.id)"
         case .stone(let b, _): return "stone-\(b.id)"
         case .editLines(let b, _, _): return "lines-\(b.id)"
@@ -53,7 +54,6 @@ struct SchoolMenuSheet: View {
     let approaches: Int
     let onChat: () -> Void
     let onSheet: (SchoolSheet?) -> Void
-    let onShare: () -> Void
     let onHelp: () -> Void
 
     var body: some View {
@@ -63,7 +63,7 @@ struct SchoolMenuSheet: View {
                         detail: presence.people.isEmpty ? nil : L("fl_here_now", presence.people.count)) { onSheet(nil); presence.tap() }
             SheetAction(icon: "arrow.triangle.turn.up.right.diamond", label: L("fl_menu_directions")) { onSheet(nil); openDirections(lat: school.lat, lon: school.lon) }
             if approaches > 0 { SheetAction(icon: "figure.walk", label: L("fl_menu_approaches"), detail: "\(approaches)") { onSheet(.approaches) } }
-            if vm.forecast != nil { SheetAction(icon: "square.and.arrow.up", label: L("fl_menu_share")) { onSheet(nil); onShare() } }
+            SheetAction(icon: "square.and.arrow.up", label: L("fl_menu_share")) { onSheet(.share) }
             SheetAction(icon: vm.isSaved ? "checkmark.circle" : "arrow.down.to.line", label: L(vm.isSaved ? "fl_menu_saved" : "fl_menu_save")) {
                 onSheet(nil)
                 Task { if vm.isSaved { await vm.removeOffline(schoolId: school.id) } else { await vm.saveOffline(school: school) } }

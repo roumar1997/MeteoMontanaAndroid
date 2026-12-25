@@ -37,7 +37,7 @@ struct AssistantJournalListView: View {
                             if let split = e.lineId.flatMap({ gradeSplits.splits[$0] }) {
                                 GradePill(grade: g, small: true, split: split)
                             } else {
-                                Text(g).font(Cumbre.mono(11, .bold)).foregroundStyle(GradeColor.color(g))
+                                Text(g).font(.system(size: 13, weight: .semibold)).foregroundStyle(GradeColor.color(g))
                             }
                         }
                     }

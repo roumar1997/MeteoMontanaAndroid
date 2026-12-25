@@ -74,7 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
-import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.ui.theme.Terra
 import com.meteomontana.android.ui.theme.TerraBg
@@ -86,7 +85,7 @@ internal class ChatWords(lang: String) {
     private val en = lang.lowercase().startsWith("en")
     private fun t(es: String, english: String) = if (en) english else es
     val bubbleCd = t("Asistente de Cumbre", "Cumbre assistant")
-    val newChat = t("NUEVA", "NEW")
+    val newChat = t("Nueva", "New")
     val close = t("Cerrar", "Close")
     val thinking = t("Pensando…", "Thinking…")
     val queued = t("en cola", "queued")
@@ -98,9 +97,9 @@ internal class ChatWords(lang: String) {
         "Ask me about crags, boulders, routes, the weather or a sector's shade. You can also dictate it.")
     val holdHint = t("Mantén pulsado el círculo para hablar directamente.", "Press and hold the circle to talk directly.")
     val placeholder = t("Pregunta sobre escuelas, tiempo o bloques…", "Ask about crags, weather or boulders…")
-    val cancel = t("CANCELAR", "CANCEL")
-    val confirm = t("CONFIRMAR", "CONFIRM")
-    val retry = t("REINTENTAR", "RETRY")
+    val cancel = t("Cancelar", "Cancel")
+    val confirm = t("Confirmar", "Confirm")
+    val retry = t("Reintentar", "Retry")
     val stopDictation = t("Parar el dictado", "Stop dictation")
     val dictate = t("Dictar por voz", "Dictate by voice")
     val send = t("Enviar", "Send")
@@ -123,7 +122,7 @@ internal class ChatWords(lang: String) {
     val stopReading = t("Parar de leer", "Stop reading")
     val stop = t("Parar", "Stop")
     val stopAnswer = t("Parar la respuesta", "Stop the answer")
-    val myHome = t("MI CASA", "MY HOME")
+    val myHome = t("Mi casa", "My home")
     val saveHome = t("Guardar aquí como mi casa", "Save here as my home")
     val forgetHome = t("Olvidar mi casa", "Forget my home")
     /** La frase que se envía al tocar «Guardar aquí como mi casa» (el asistente pide confirmar). */
@@ -303,7 +302,7 @@ internal fun Header(vm: AssistantViewModel, state: AssistantUiState, words: Chat
             Box {
                 ToolbarIcon(CumbreIcons.More, words.assistantSettings) { menuOpen = true }
                 com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    Text(words.spokenAnswers, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono, fontWeight = FontWeight.Bold,
+                    Text(words.spokenAnswers, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold,
                         fontSize = 10.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     listOf(
                         AssistantSpeechMode.WHEN_SPOKEN to words.whenSpoken,
@@ -318,7 +317,7 @@ internal fun Header(vm: AssistantViewModel, state: AssistantUiState, words: Chat
                     }
                     // La casa para "cerca de casa": se guarda solo en este móvil.
                     androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    Text(words.myHome, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono, fontWeight = FontWeight.Bold,
+                    Text(words.myHome, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold,
                         fontSize = 10.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     if (hasHome) {
                         DropdownMenuItem(
@@ -394,7 +393,7 @@ internal fun MessagesList(
                     Text(state.queued[i], color = Color.White, fontSize = 14.sp,
                         modifier = Modifier.padding(start = 44.dp).alpha(0.55f).clip(UserBubbleShape).background(terraFillColor())
                             .padding(horizontal = 14.dp, vertical = 10.dp))
-                    Text("${words.queued} · ${i + 1}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                    Text("${words.queued} · ${i + 1}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 9.sp)
                 }
             }
         }

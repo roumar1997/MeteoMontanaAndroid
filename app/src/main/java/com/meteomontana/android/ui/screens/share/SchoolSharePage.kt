@@ -36,6 +36,7 @@ import com.meteomontana.android.ui.theme.scoreColor
 import com.meteomontana.android.util.AppBuild
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.util.CatalogLabels
+import kotlin.math.roundToInt
 
 private val W = SHARE_WIDTH.dp
 private const val HOURS = 10
@@ -61,7 +62,7 @@ internal fun schoolShareText(school: School, forecast: Forecast?): ShareText {
             val c = f.current
             add(AppText.get(R.string.sh_school_score, c.score, CatalogLabels.scoreLabel(c.score)))
             f.bestWindow?.let { add(AppText.get(R.string.sh_school_best, it.start, it.end)) }
-            add(AppText.get(R.string.sh_school_now, AppText.get(if (c.dryRock) R.string.schools_card_dry_rock else R.string.schools_card_wet_rock), c.temperature.toInt(), c.windSpeed.toInt()))
+            add(AppText.get(R.string.sh_school_now, AppText.get(if (c.dryRock) R.string.schools_card_dry_rock else R.string.schools_card_wet_rock), c.temperature.roundToInt(), c.windSpeed.roundToInt()))
         }
         add(AppText.get(R.string.sh_school_link, link))
     }
@@ -98,7 +99,7 @@ private fun Conditions(f: Forecast) = Column(
         Box(Modifier.clip(RoundedCornerShape(12.dp)).background(scoreColor(c.score)).padding(horizontal = 13.dp, vertical = 7.dp)) { ShareWords("${c.score}", 32, serif = true) }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             ShareWords(CatalogLabels.scoreLabel(c.score), 17, color = scoreColor(c.score), bold = true)
-            ShareWords(stringResource(R.string.sh_school_detail, stringResource(if (c.dryRock) R.string.schools_card_dry_rock else R.string.schools_card_wet_rock), c.temperature.toInt(), c.windSpeed.toInt()), 12, color = soft)
+            ShareWords(stringResource(R.string.sh_school_detail, stringResource(if (c.dryRock) R.string.schools_card_dry_rock else R.string.schools_card_wet_rock), c.temperature.roundToInt(), c.windSpeed.roundToInt()), 12, color = soft)
             f.bestWindow?.let { ShareWords(stringResource(R.string.detail_best_window, it.start, it.end), 12, color = soft) }
         }
     }

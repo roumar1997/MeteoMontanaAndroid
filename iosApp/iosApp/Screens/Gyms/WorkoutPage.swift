@@ -96,7 +96,7 @@ struct WorkoutPage: View {
             case .boards: boards
             }
         case .solo: boards
-        case .unknown: EmptyNotice(icon: "house", title: L("wk_where"), note: L("wk_placeRownote"))
+        case .unknown: EmptyNotice(icon: "house", title: L("wk_where"), note: L("wk_where_note"))
         }
     }
 

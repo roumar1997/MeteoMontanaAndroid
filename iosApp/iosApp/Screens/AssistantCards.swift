@@ -44,8 +44,8 @@ struct AssistantSchoolCardView: View {
                 }
                 Spacer(minLength: 6)
                 Button { assistant.requestOpen(schoolId: card.schoolId) } label: {
-                    Text(L("ABRIR"))
-                        .font(Cumbre.mono(10, .bold)).tracking(1.4)
+                    Text(L("Abrir"))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12).padding(.vertical, 7)
                         .background(Cumbre.terraFill, in: Capsule())
@@ -60,7 +60,7 @@ struct AssistantSchoolCardView: View {
 
             Text(filtered ? L("%@ vías o bloques de ese grado", Int(card.lineCount))
                           : L("%@ vías y bloques en total", Int(card.lineCount)))
-                .font(Cumbre.mono(11, .bold)).foregroundStyle(Cumbre.ink)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Cumbre.ink)
         }
         .padding(12)
         .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
@@ -82,16 +82,16 @@ struct AssistantDayCell: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(AssistantPresenter.dayLabel(day.date))
-                .font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink2)
+                .font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink2)
             Text("\(Int(day.score))")
                 .font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.score(Int(day.score)))
-            Text(day.rainy ? L("LLUVIA") : L("SECO"))
-                .font(Cumbre.mono(9, .bold))
+            Text(day.rainy ? L("Lluvia") : L("Seco"))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(day.rainy ? Cumbre.rain : Cumbre.ink3)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
-        .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 8))
+        .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -107,8 +107,8 @@ struct AssistantBreakdownView: View {
                 AssistantSectorView(sector: sector, sun: breakdown.sun, schoolId: breakdown.school.id)
             }
             Button { assistant.requestOpen(schoolId: breakdown.school.id) } label: {
-                Text(L("ABRIR %@", breakdown.school.name.uppercased()))
-                    .font(Cumbre.mono(10, .bold)).tracking(1.4)
+                Text(L("Abrir %@", breakdown.school.name))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 11)
                     .background(Cumbre.terraFill, in: Capsule())
@@ -161,7 +161,7 @@ struct AssistantSectorView: View {
                         }
                         .frame(height: 5)
                         Text(AssistantPresenter.sectorSummary(sector, sun: sun))
-                            .font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.terra)
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.terra)
                             .lineLimit(2)
                     }
                     if hasStones {
@@ -179,7 +179,7 @@ struct AssistantSectorView: View {
                     ForEach(sector.stones, id: \.blockId) { AssistantStoneRow(stone: $0, confirmed: true, schoolId: schoolId) }
                     if !sector.unknownStones.isEmpty {
                         Text(L("SIN ORIENTACIÓN VOTADA (podrían cumplir)"))
-                            .font(Cumbre.mono(9, .bold)).tracking(1.4).foregroundStyle(Cumbre.ink3)
+                            .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                             .padding(.horizontal, 4).padding(.top, 4)
                         ForEach(sector.unknownStones, id: \.blockId) { AssistantStoneRow(stone: $0, confirmed: false, schoolId: schoolId) }
                     }
@@ -196,7 +196,7 @@ struct AssistantSectorView: View {
         if let stone = coverStone, let photo = stone.photoPath {
             MiniTopoThumbnail(photoUrl: photo, points: dedupPoints(TopoParse.points(stone.linePath)), grade: stone.grade)
                 .frame(width: 58, height: 58)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
         } else {
             VStack(spacing: 0) {
                 Text("\(matching + unknown)")
@@ -204,7 +204,7 @@ struct AssistantSectorView: View {
                 Text(L("piedras")).font(Cumbre.mono(8)).foregroundStyle(Cumbre.ink3)
             }
             .frame(width: 58, height: 58)
-            .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 10))
+            .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 }
@@ -241,7 +241,7 @@ struct AssistantStoneRow: View {
                 MiniTopoThumbnail(photoUrl: photo, points: dedupPoints(TopoParse.points(stone.linePath)),
                                   grade: stone.grade)
                     .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -251,7 +251,7 @@ struct AssistantStoneRow: View {
                         if let split = stone.firstLineId.flatMap({ gradeSplits.splits[$0] }) {
                             GradePill(grade: grade, small: true, split: split)
                         } else {
-                            Text(grade).font(Cumbre.mono(11, .bold)).foregroundStyle(GradeColor.color(grade))
+                            Text(grade).font(.system(size: 13, weight: .semibold)).foregroundStyle(GradeColor.color(grade))
                         }
                     }
                 }
@@ -261,7 +261,7 @@ struct AssistantStoneRow: View {
             }
             Spacer(minLength: 8)
             Text(AssistantPresenter.stoneLabel(stone))
-                .font(Cumbre.mono(10, .bold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(confirmed ? Cumbre.ok : Cumbre.ink3)
             if showsChevron {
                 Image(systemName: "chevron.right")
@@ -270,7 +270,7 @@ struct AssistantStoneRow: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
         // Cada piedra en su fila redondeada dentro de la tarjeta del sector.
-        .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 10))
+        .background(Cumbre.bg, in: RoundedRectangle(cornerRadius: 14))
         .contentShape(Rectangle())
     }
 }

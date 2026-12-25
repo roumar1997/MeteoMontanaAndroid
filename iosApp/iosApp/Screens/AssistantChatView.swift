@@ -175,7 +175,7 @@ struct AssistantChatView: View {
                                     .background(Cumbre.terra, in: Self.userShape)
                                     .opacity(0.55)
                                 Text(L("en cola · %@", index + 1))
-                                    .font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink3)
+                                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Cumbre.ink3)
                             }
                         }
                     }
@@ -345,7 +345,7 @@ struct AssistantChatView: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 12).padding(.vertical, 9)
-                    .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 14))
                 }
                 HStack(spacing: 8) {
                     Button { Task { await vm.confirmAll(m.id) } } label: {
@@ -437,7 +437,7 @@ struct AssistantChatView: View {
                         if let icon = AssistantPresenter.chipIcon(chip) {
                             Image(systemName: icon).font(.system(size: 9, weight: .bold))
                         }
-                        Text(chip).font(Cumbre.mono(11, .bold))
+                        Text(chip).font(.system(size: 13, weight: .semibold))
                     }
                     .foregroundStyle(Cumbre.terra)
                     .padding(.horizontal, 10).padding(.vertical, 5)

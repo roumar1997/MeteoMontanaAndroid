@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.sp
 import com.meteomontana.android.ui.assistant.photo.AssistantPhotoMatchesView
 import com.meteomontana.android.ui.assistant.photo.StonePhotoWords
 import com.meteomontana.android.domain.model.AssistantOption
-import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Terra
 import com.meteomontana.android.ui.theme.TerraBg
 import com.meteomontana.android.ui.theme.terraFillColor
@@ -119,7 +118,7 @@ internal fun ChipsRow(chips: List<String>, presenter: AssistantPresenter) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 presenter.chipIcon(chip)?.let { Icon(chipVector(it), null, tint = Terra, modifier = Modifier.size(11.dp)) }
-                Text(chip, color = Terra, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                Text(chip, color = Terra, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
             }
         }
     }
@@ -180,7 +179,7 @@ internal fun ConfirmButtons(vm: AssistantViewModel, m: AssistantMessage, present
                 // Varias vías del día: se enseñan todas y se apuntan con un solo toque.
                 waiting.forEach { action ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface)
                             .padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
