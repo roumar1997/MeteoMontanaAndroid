@@ -7,6 +7,10 @@
   },
   "steps": [
     {
+      "name": "Rediseño flotante en Android e iOS con el «Proponer» nuevo (Android probado en emulador contra staging; iOS pendiente de TestFlight 383 y de probar en el iPhone; rama feature/rediseno-flotante, sin fusionar)",
+      "done": false
+    },
+    {
       "name": "Viento en lista, ficha y mapa (Android probado en emulador contra staging; iOS en TestFlight 382 (ficha y mapa con carga) con botón arriba y viento de serie, pendiente de probar; rama feature/viento; API en producción)",
       "done": false
     },

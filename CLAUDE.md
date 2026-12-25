@@ -64,6 +64,7 @@ los dos entornos. `climbingteams.com` lo sirve **Cloudflare Pages** (push a `mai
 ## Estado actual
 
 - **Publicadas (2026-12-17)**: Android 7.4.1 (vc135) e iOS 2.29.0 (build 378), con la cámara dentro de las apps y las recargas sin vaciar datos. Mínimas en Railway: vc135 / build 378. Fusionadas en `main`.
+- **En curso**: rediseño flotante (rama `feature/rediseno-flotante`, contra staging, sin fusionar). Decisiones en `docs/REDISENO_FLOTANTE.md`. TestFlight de pruebas: `gh workflow run ios-prod-ipa.yml --ref <rama> -f runner=macos-15-intel -f staging=true` (nunca se publica).
 - **Plan de la 7.2** (orden acordado el 2026-11-06; hecho salvo el 6: alertas de Crashlytics en la consola de Firebase):
   1. normas y memorias;
   2. mods «Taller» y «Pruebas»;

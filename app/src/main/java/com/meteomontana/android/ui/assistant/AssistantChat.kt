@@ -284,13 +284,12 @@ internal fun Header(vm: AssistantViewModel, state: AssistantUiState, words: Chat
     val hasHome by vm.hasHome.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            ToolbarIcon(
-                if (voiceOn) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
-                if (voiceOn) words.voiceOff else words.voiceOn
-            ) { vm.speaker.setMode(if (voiceOn) AssistantSpeechMode.NEVER else AssistantSpeechMode.WHEN_SPOKEN) }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ToolbarIcon(
+            if (voiceOn) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
+            if (voiceOn) words.voiceOff else words.voiceOn
+        ) { vm.speaker.setMode(if (voiceOn) AssistantSpeechMode.NEVER else AssistantSpeechMode.WHEN_SPOKEN) }
+        // El título se queda con lo que dejan los botones: si no cabe, se encoge él y no ellos.
+        Row(Modifier.weight(1f).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Image(painterResource(R.drawable.assistant_bubble), contentDescription = null, modifier = Modifier.size(30.dp))
             Column {
                 Text(words.assistant, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
@@ -298,7 +297,7 @@ internal fun Header(vm: AssistantViewModel, state: AssistantUiState, words: Chat
                     color = if (state.isLoading) Terra else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
         }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box {
                 ToolbarIcon(CumbreIcons.More, words.assistantSettings) { menuOpen = true }
                 com.meteomontana.android.ui.components.CumbreDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
