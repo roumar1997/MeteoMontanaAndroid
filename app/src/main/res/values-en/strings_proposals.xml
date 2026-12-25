@@ -23,6 +23,7 @@
     <string name="pp_line_name">Give it a name</string>
     <string name="pp_place_photo_unknown">The photo doesn\'t say where it was taken. Move the map until the tip is over the boulder.</string>
     <string name="pp_more">Sector, aspect and shape</string>
+    <string name="pp_no_aspect">Aspect not set</string>
     <string name="pp_more_edit">What it is and its shape</string>
     <string name="pp_camera_failed">Could not open the camera. Try again or pick the photo from your gallery.</string>
     <string name="pp_open_failed">Could not open it. Try again.</string>

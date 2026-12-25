@@ -33,6 +33,9 @@ struct StoneEditorPage: View {
         }
         .onBackGesture { back() }
         .modifier(StoneDraftKeeper(editor: editor, finished: $finished, leaving: $leaving, onClose: onClose))
+        // Al pasar de escribir a dibujar (o a otra foto) el teclado se quedaba puesto y la foto salía diminuta.
+        .onChange(of: editor.stage) { _, _ in hideKeyboard() }
+        .onChange(of: editor.face) { _, _ in hideKeyboard() }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     }
@@ -59,15 +62,16 @@ struct StoneEditorPage: View {
         FullPage(title: title, onClose: leave) {
             if let keep { KeepButton(action: keep) }
         } content: {
-            StoneFacesCard(editor: editor)
-            StoneLinesCard(editor: editor)
-            if let onChangePlace {
-                PageCard { PlaceRow(at: editor.place, onChange: onChangePlace) }
-            }
+            // Lo primero: debajo de las fotos y las líneas no se veía y se olvidaba.
             MoreCard(title: L(editor.block == nil ? "pp_more" : "pp_more_edit"), facts: facts, mustOpen: editor.problem == .wallNotTraced) {
                 StoneKindCard(editor: editor, sectors: editor.block == nil ? sectors : [])
                 if editor.block == nil { StoneAspectPicker(editor: editor) }
                 StoneShapeCard(editor: editor) { tracing = true }
+            }
+            StoneFacesCard(editor: editor)
+            StoneLinesCard(editor: editor)
+            if let onChangePlace {
+                PageCard { PlaceRow(at: editor.place, onChange: onChangePlace) }
             }
         } footer: {
             // Escribiendo, el teclado deja media pantalla: ahí la guía estorba.
@@ -83,7 +87,7 @@ struct StoneEditorPage: View {
         var known = [L(editor.discipline == "ROUTE" ? "pr_style_route" : "pr_style_boulder")]
         if editor.block == nil {
             if let sector { known.append(sector) }
-            if let aspect = editor.orientation { known.append(aspectLabel(aspect)) }
+            known.append(editor.orientation.map(aspectLabel) ?? L("pp_no_aspect"))
         }
         return known + [L(editor.isWall ? "pr_shape_wall" : "pr_shape_stone")]
     }
@@ -127,7 +131,7 @@ struct KeepButton: View {
     }
 }
 
-/// Lo que casi nunca se toca, recogido en una fila que dice cómo está. Se abre sola si ahí falta algo para poder enviar.
+/// Lo que no son fotos ni líneas, recogido en una fila que dice cómo está. Se abre sola si ahí falta algo para poder enviar.
 private struct MoreCard<Content: View>: View {
     let title: String
     let facts: [String]

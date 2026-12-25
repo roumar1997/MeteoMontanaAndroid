@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.util.StoneStage
 import com.meteomontana.android.domain.util.StoneTour
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.ui.platform.LocalFocusManager
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetNote
@@ -68,11 +70,9 @@ internal fun NewStonePage(
     val focus = remember(stone) { EditorFocus(stone.tour) { stone.tour = it }.also { it.askFirst(editor) } }
     EditorWindows(editor, focus, stringResource(R.string.pr_the_lines), onKeep, onLeave) {
         EditorPage(stringResource(R.string.pr_review_new), onLeave, onKeep.takeUnless { sending.busy }, footer = { EditorFooter(editor, focus, sending, true, onSend) }) {
-            FacesCard(editor, focus)
-            LinesCard(editor, focus)
-            PageCard { PlaceRow(step.lat, step.lon, state::changePlace) }
+            // Lo primero: debajo de las fotos y las líneas no se veía y se olvidaba.
             val facts = listOfNotNull(
-                kindLabel(editor), sectors.firstOrNull { it.id == stone.sectorBlockId }?.name?.trim(), stone.orientation?.let { CatalogLabels.aspect(it) }, shapeLabel(editor)
+                kindLabel(editor), sectors.firstOrNull { it.id == stone.sectorBlockId }?.name?.trim(), stone.orientation?.let { CatalogLabels.aspect(it) } ?: stringResource(R.string.pp_no_aspect), shapeLabel(editor)
             )
             MoreCard(stringResource(R.string.pp_more), facts, mustOpen = editor.problem() == StoneProblem.WALL_NOT_TRACED) {
                 StoneKindCard(editor)
@@ -80,6 +80,9 @@ internal fun NewStonePage(
                 StoneAspectPicker(stone, focus.face)
                 ShapeCard(editor, traced = true, onTrace = state::traceWall)
             }
+            FacesCard(editor, focus)
+            LinesCard(editor, focus)
+            PageCard { PlaceRow(step.lat, step.lon, state::changePlace) }
         }
     }
 }
@@ -97,12 +100,12 @@ internal fun EditStonePage(edit: WallEditState, block: Block, sending: Sending, 
     val keep = onKeep.takeIf { edit.changed && !sending.busy }
     EditorWindows(editor, focus, stoneName(block.name), keep, onLeave) {
         EditorPage(if (edit.changed) stringResource(R.string.pr_review_edit) else name, onLeave, keep, footer = { EditorFooter(editor, focus, sending, edit.changed, onSend) }) {
-            FacesCard(editor, focus)
-            LinesCard(editor, focus)
             MoreCard(stringResource(R.string.pp_more_edit), listOf(kindLabel(editor), shapeLabel(editor)), mustOpen = editor.problem() == StoneProblem.WALL_NOT_TRACED) {
                 StoneKindCard(editor)
                 ShapeCard(editor, traced = edit.tracedPath != null, onTrace = edit::startTracing)
             }
+            FacesCard(editor, focus)
+            LinesCard(editor, focus)
         }
     }
 }
@@ -129,6 +132,9 @@ private fun KeepButton(onClick: () -> Unit) = Text(
 /** Lo que toca: las líneas de una foto, dibujarlas encima o el repaso. */
 @Composable
 private fun EditorWindows(editor: StoneFacesEditor, focus: EditorFocus, title: String, onKeep: (() -> Unit)?, onLeave: () -> Unit, review: @Composable () -> Unit) {
+    val keyboard = LocalFocusManager.current
+    // Al pasar de escribir a dibujar (o a otra foto) el teclado se quedaba puesto y la foto salía diminuta.
+    LaunchedEffect(focus.stage, focus.face) { keyboard.clearFocus() }
     if (focus.stage == StoneStage.REVIEW) return review()
     val shown = if (editor.faces.size > 1) stringResource(R.string.pr_photo_of, focus.face + 1, editor.faces.size) else title
     // Cada foto empieza por arriba.
@@ -182,7 +188,7 @@ private fun Guide(step: GuideStep) {
     }
 }
 
-/** Lo que casi nunca se toca, recogido en una fila que dice cómo está. Se abre sola si ahí falta algo para poder enviar. */
+/** Lo que no son fotos ni líneas, recogido en una fila que dice cómo está. Se abre sola si ahí falta algo para poder enviar. */
 @Composable
 private fun MoreCard(title: String, facts: List<String>, mustOpen: Boolean, content: @Composable () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }

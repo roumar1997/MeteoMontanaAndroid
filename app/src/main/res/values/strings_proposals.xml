@@ -24,6 +24,7 @@
     <string name="pp_line_name">Ponle nombre</string>
     <string name="pp_place_photo_unknown">La foto no dice dónde se hizo. Mueve el mapa hasta dejar la punta encima de la piedra.</string>
     <string name="pp_more">Sector, orientación y forma</string>
+    <string name="pp_no_aspect">Orientación sin poner</string>
     <string name="pp_more_edit">Qué es y su forma</string>
     <string name="pp_camera_failed">No se ha podido abrir la cámara. Vuelve a probar o elige la foto de la galería.</string>
     <string name="pp_open_failed">No se ha podido abrir. Vuelve a probar.</string>

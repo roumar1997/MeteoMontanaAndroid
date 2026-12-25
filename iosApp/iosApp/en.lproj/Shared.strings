@@ -1459,6 +1459,7 @@
 "pp_more_edit" = "What it is and its shape";
 "pp_moved" = "Moved %1$@ m";
 "pp_new_name" = "New name: %1$@";
+"pp_no_aspect" = "Aspect not set";
 "pp_no_school" = "I can't find its crag. Open it from the map and tap “Propose”.";
 "pp_not_saved" = "Could not save it. Check that your phone has space left.";
 "pp_not_saved_photo" = "Could not save the photos. Check that your phone has space left and that the photo is still in your gallery.";
