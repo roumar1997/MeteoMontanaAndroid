@@ -3,9 +3,11 @@ import Shared
 import CoreLocation
 
 /// Hojas que se abren encima de Escuelas: como mucho una.
-enum SchoolsSheet: Identifiable, Equatable {
+enum SchoolsSheet: Identifiable, Hashable {
     case filters(FilterFocus?), contribute, newWall, submitSchool, people, chats, notifications, help, compare
     var id: String { "\(self)" }
+    /// Páginas con su lista: se apilan, con la barra de pestañas a la vista. Lo demás sube desde abajo.
+    var isPage: Bool { self == .people || self == .chats || self == .notifications }
 }
 
 /// Pestaña Escuelas: el mapa detrás y, flotando encima, «Escuelas», «Vías y bloques» y «Rocódromos». Esta vista solo une
@@ -62,12 +64,14 @@ struct SchoolListView: View {
                         .onAppear { assistant.contextSchoolId = target.school.id }
                 }
                 .navigationDestination(isPresented: $showsProposals) { MyProposalsView() }
+                .navigationDestination(item: only(pages: true), destination: sheetView)
                 .navigationDestination(item: $gymTarget) { target in
                     // Al volver de una ficha, el favorito puede haber cambiado allí.
                     GymDetailView(gymId: target.id).onDisappear { Task { await gyms.refreshFavorites() } }
                 }
         }
-        .sheet(item: $sheet, onDismiss: { Task { await vm.refreshUnread() } }, content: sheetView)
+        .sheet(item: only(pages: false), content: sheetView)
+        .onChange(of: sheet) { _, now in if now == nil { Task { await vm.refreshUnread() } } }
         .overlay {
             if stonePhoto {
                 SubmitBlockPhotoFlow(
@@ -90,7 +94,7 @@ struct SchoolListView: View {
         .onChange(of: navTarget) { _, now in if now == nil { assistant.contextSchoolId = nil } }
         .onChange(of: rowsKey) { _, _ in tray.resetRows() }
         .onTabReselect(.schools) {
-            if navTarget != nil || gymTarget != nil || showsProposals { navTarget = nil; gymTarget = nil; showsProposals = false } else { tray.scrollToTop() }
+            if navTarget != nil || gymTarget != nil || showsProposals || sheet?.isPage == true { sheet = nil; navTarget = nil; gymTarget = nil; showsProposals = false } else { tray.scrollToTop() }
         }
     }
 
@@ -148,7 +152,7 @@ struct SchoolListView: View {
             GymNewSheet(lat: at.latitude, lon: at.longitude)
         case .submitSchool: SubmitSchoolView { next { showsProposals = true } }
         case .people: SearchUsersView()
-        case .chats: NavigationStack { ChatListView() }
+        case .chats: ChatListView()
         case .notifications: NotificationsView()
         case .help: HelpSheet(topicKey: "schools")
         case .compare: CompareView(schools: vm.schools.filter { vm.compareSelection.contains($0.id) }).onDisappear { vm.clearCompare() }
@@ -161,6 +165,10 @@ struct SchoolListView: View {
     private func next(_ action: @escaping () -> Void) {
         sheet = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: action)
+    }
+
+    private func only(pages: Bool) -> Binding<SchoolsSheet?> {
+        Binding(get: { sheet.flatMap { $0.isPage == pages ? $0 : nil } }, set: { next in if next != nil || sheet?.isPage == pages { sheet = next } })
     }
 
     private func open(_ s: SchoolsSheet) { searching = false; sheet = s }

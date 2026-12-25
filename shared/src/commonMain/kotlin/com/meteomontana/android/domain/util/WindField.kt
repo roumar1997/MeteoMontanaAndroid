@@ -49,13 +49,49 @@ class WindField(private val width: Float, private val height: Float, speedKmh: D
     /** Cuánto se ve la partícula: aparece y se apaga en medio segundo. */
     fun strength(i: Int): Float = max(0f, min(1f, min(life[i] / FADE, (span[i] - life[i]) / FADE)))
 
-    fun headX(i: Int): Float = x[i]
-    fun headY(i: Int): Float = y[i]
     fun size(i: Int): Int = points[i]
 
     /** Punto [k] de la estela, del más viejo al más nuevo. */
     fun trailX(i: Int, k: Int): Float = trail[(i * TRAIL + k) * 2]
     fun trailY(i: Int, k: Int): Float = trail[(i * TRAIL + k) * 2 + 1]
+
+    private var drawn = FloatArray(0)
+    private var filled = IntArray(0)
+
+    /** Un paso y lo que hay que pintar después: ver [segments]. */
+    fun frame(dtMs: Float, fromDegrees: Double, timeMs: Double, shades: Int): FloatArray {
+        step(dtMs, fromDegrees, timeMs)
+        return segments(shades)
+    }
+
+    /**
+     * Los tramos de todas las estelas repartidos en [shades] intensidades, de la que menos se ve a la que más. Primero van
+     * cuántos hay de cada una; detrás, los tramos en ese orden (x0, y0, x1, y1). El array se reutiliza en cada paso.
+     */
+    fun segments(shades: Int): FloatArray {
+        if (filled.size != shades) { filled = IntArray(shades); drawn = FloatArray(shades + count * TRAIL * 4) }
+        filled.fill(0)
+        eachSegment(shades) { shade, _, _, _, _ -> filled[shade]++ }
+        var at = shades
+        for (s in 0 until shades) { drawn[s] = filled[s].toFloat(); val n = filled[s]; filled[s] = at; at += n * 4 }
+        eachSegment(shades) { shade, x0, y0, x1, y1 ->
+            val to = filled[shade]
+            drawn[to] = x0; drawn[to + 1] = y0; drawn[to + 2] = x1; drawn[to + 3] = y1
+            filled[shade] = to + 4
+        }
+        return drawn
+    }
+
+    private inline fun eachSegment(shades: Int, draw: (shade: Int, x0: Float, y0: Float, x1: Float, y1: Float) -> Unit) {
+        for (i in 0 until count) {
+            val n = points[i]
+            val strength = strength(i)
+            if (strength <= 0f || n == 0) continue
+            // La cola se desvanece: cuanto más viejo el punto, menos se ve.
+            for (k in 1 until n) draw((strength * k / TRAIL * shades).toInt().coerceAtMost(shades - 1), trailX(i, k - 1), trailY(i, k - 1), trailX(i, k), trailY(i, k))
+            draw((strength * shades).toInt().coerceAtMost(shades - 1), trailX(i, n - 1), trailY(i, n - 1), x[i], y[i])
+        }
+    }
 
     private fun remember(i: Int) {
         val base = i * TRAIL * 2

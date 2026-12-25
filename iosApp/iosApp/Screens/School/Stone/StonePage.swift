@@ -76,8 +76,10 @@ struct StonePage: View {
         .safeAreaInset(edge: .top, spacing: 0) { header }
         .background(Cumbre.bg.ignoresSafeArea())
         .guideHost("detail_stone")
+        // Cada línea lleva sus botones en el borde derecho: el círculo tapaba el ✓ y compartir.
+        .assistantRoom(hidden: true)
         .sheet(item: $sheet) { content($0) }
-        .fullScreenCover(item: $sharing) { s in StoneSharePage(s) { sharing = nil } }
+        .sheet(item: $sharing) { s in StoneSharePage(s) { sharing = nil }.risen() }
         .modifier(AscentHost(flow: ascents))
         .onAppear(perform: enter)
         .task { await load() }

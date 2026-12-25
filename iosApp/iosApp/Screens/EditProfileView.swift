@@ -65,7 +65,7 @@ struct EditProfileView: View {
         } footer: {
             if vm.profile != nil { WideButton(L(vm.saving ? "ac_saving" : "ac_save"), enabled: !vm.saving) { Task { await vm.save() } } }
         }
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $gear) { MyGearPage() }
         .task { if vm.profile == nil { await vm.load() } }
         .onChange(of: vm.saved) { _, saved in if saved { dismiss() } }

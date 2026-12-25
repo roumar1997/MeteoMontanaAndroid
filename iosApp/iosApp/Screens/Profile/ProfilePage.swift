@@ -47,20 +47,23 @@ struct ProfilePage<Bar: View>: View {
             let cramped = summary && !onlyMap && measured && free < minMap
             // Sin sitio para todo, el mapa se encuadra en la franja que se ve antes de deslizar.
             let covered = cramped ? max(0, full - barHeight - headHeight - minMap) : bottom + cardsHeight
-            ScrollViewReader { scroller in
-                ZStack(alignment: .top) {
-                    ProfileMap(schools: m.journal.climbed, state: map, top: barHeight + headHeight, bottom: covered, ready: summary && measured)
-                    StatusBarShade(height: safeTop)
+            ZStack(alignment: .top) {
+                // El mapa va suelto, como en las demás pantallas: dentro del lector de posición se quedaba sin la franja de abajo.
+                ProfileMap(schools: m.journal.climbed, state: map, top: barHeight + headHeight, bottom: covered, ready: summary && measured)
+                    .ignoresSafeArea()
+                StatusBarShade(height: safeTop).ignoresSafeArea(edges: .top)
+                ScrollViewReader { scroller in
                     VStack(spacing: 0) {
                         // La barra de iconos se queda quieta: lo que se desliza es lo de debajo.
                         bar().padding(.horizontal, Floating.side).padding(.top, safeTop + 6).readHeight { barHeight = $0 }
                         if summary { summaryBody(cramped: cramped, bottom: bottom) } else { statsBody(bottom: bottom) }
                     }
+                    .frame(height: full, alignment: .top)
+                    .onTabReselect(.profile) {
+                        withAnimation(.easeInOut(duration: 0.3)) { onlyMap = false; scroller.scrollTo(topId, anchor: .top) }
+                    }
                 }
                 .ignoresSafeArea()
-                .onTabReselect(.profile) {
-                    withAnimation(.easeInOut(duration: 0.3)) { onlyMap = false; scroller.scrollTo(topId, anchor: .top) }
-                }
             }
             .assistantRoom(lift: summary && !cramped ? cardsHeight : 0, hidden: !summary || cramped)
         }

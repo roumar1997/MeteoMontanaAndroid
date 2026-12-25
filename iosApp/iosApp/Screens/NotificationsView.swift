@@ -91,14 +91,12 @@ struct NotificationsView: View {
     @State private var deletingAll = false
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                header
-                list
-            }
-            .background(Cumbre.bg.ignoresSafeArea()).toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(item: $route, destination: page)
+        VStack(spacing: 0) {
+            header
+            list
         }
+        .background(Cumbre.bg.ignoresSafeArea()).toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $route, destination: page)
         .task { await vm.load(follow) }
         .sheet(isPresented: $deletingAll) {
             ConfirmSheet(title: L("notifications_screen_borrar_todas"), text: L("notifications_screen_se_eliminaran_todas_tus"), confirm: L("notifications_delete_all"), onConfirm: vm.deleteAll)
@@ -149,7 +147,7 @@ struct NotificationsView: View {
                 }
             }
         }
-        .listStyle(.plain).scrollContentBackground(.hidden).environment(\.defaultMinListRowHeight, 1).contentMargins(.bottom, 24, for: .scrollContent)
+        .listStyle(.plain).scrollContentBackground(.hidden).environment(\.defaultMinListRowHeight, 1).contentMargins(.bottom, Floating.bubbleRoom, for: .scrollContent)
         .refreshable { await Task { await vm.load(follow) }.value }
     }
 

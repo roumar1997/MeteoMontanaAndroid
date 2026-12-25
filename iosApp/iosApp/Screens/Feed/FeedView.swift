@@ -97,10 +97,11 @@ struct FeedView: View {
             .guideHost("community")
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $nav) { $0.screen }
+            .navigationDestination(isPresented: $searching) { SearchUsersView() }
             // Lo recién publicado tiene que salir al volver.
             .onAppear { Task { await vm.refresh() } }
         }
-        .onTabReselect(.feed) { nav = nil }
+        .onTabReselect(.feed) { nav = nil; searching = false }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await vm.refresh() } } }
         .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { id, delta in vm.pager(vm.tab)?.update(id) { $0.withComments(delta: delta) } },
                     onDelete: { await vm.pager(vm.tab)?.delete($0) ?? false })
@@ -112,7 +113,6 @@ struct FeedView: View {
                 .padding(.top, 6).padding(.bottom, 10)
             }
         }
-        .sheet(isPresented: $searching) { SearchUsersView() }
     }
 
     @ViewBuilder private func screen(_ tab: FeedTab, visible: Bool) -> some View {

@@ -56,22 +56,43 @@ final class PinMapState: ObservableObject {
     fileprivate var padding = PinMapPadding()
     /// Lo encuadrado, mientras nadie mueva el mapa con el dedo: si cambia la parte libre, se encuadra otra vez.
     fileprivate var holding: GeoFrame?
+    /// Lo que hay en medio de la parte libre. Al cambiar esta se recoloca desde aquí y no desde la cámara: leerla a mitad de
+    /// un viaje sumaba error cada vez, y el mapa de Quedadas acababa en el mar (Álvaro, 2026-12-25).
+    fileprivate var aim: (at: CLLocationCoordinate2D, zoom: Double)?
 
     var center: CLLocationCoordinate2D? { map?.centerCoordinate }
 
     /// Lleva el punto al centro de la parte libre, sin alejar.
     func flyTo(lat: Double, lon: Double, minZoom: Double = 0) {
         guard let map else { return }
-        holding = nil
-        let zoom = max(map.zoomLevel, minZoom)
-        let at = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-        map.setCenter(MapLibreView.shifted(at, byPoints: (padding.top - padding.bottom) / 2, atZoom: zoom), zoomLevel: zoom, animated: true)
+        look(at: CLLocationCoordinate2D(latitude: lat, longitude: lon), zoom: max(map.zoomLevel, minZoom))
     }
 
-    func zoomIn(at: CLLocationCoordinate2D, by: Double = 2) { holding = nil; map?.setCenter(at, zoomLevel: (map?.zoomLevel ?? 0) + by, animated: true) }
+    func zoomIn(at: CLLocationCoordinate2D, by: Double = 2) { if let map { look(at: at, zoom: map.zoomLevel + by) } }
 
-    /// Los botones + y −: acerca o aleja sin mover el centro.
-    func zoomBy(_ delta: Double) { holding = nil; if let map { map.setZoomLevel(map.zoomLevel + delta, animated: true) } }
+    /// Los botones + y −: acerca o aleja sin mover lo que está en medio.
+    func zoomBy(_ delta: Double) {
+        guard let map, let now = aim ?? middle() else { return }
+        look(at: now.at, zoom: min(map.maximumZoomLevel, max(map.minimumZoomLevel, now.zoom + delta)))
+    }
+
+    private func look(at: CLLocationCoordinate2D, zoom: Double) {
+        holding = nil
+        aim = (at, zoom)
+        recenter()
+    }
+
+    fileprivate func recenter() {
+        guard let map, let aim else { return }
+        map.setCenter(MapLibreView.shifted(aim.at, byPoints: (padding.top - padding.bottom) / 2, atZoom: aim.zoom), zoomLevel: aim.zoom, animated: true)
+    }
+
+    /// Lo que se ve ahora en medio de la parte libre, con la cámara parada.
+    fileprivate func middle() -> (at: CLLocationCoordinate2D, zoom: Double)? {
+        guard let map, map.bounds.height > 1 else { return nil }
+        let point = CGPoint(x: map.bounds.midX, y: (padding.top + map.bounds.height - padding.bottom) / 2)
+        return (map.convert(point, toCoordinateFrom: map), map.zoomLevel)
+    }
 
     /// A qué zoom quedaría encuadrado `frame` en la parte libre; nil si el mapa aún no tiene tamaño.
     func zoomFor(_ frame: GeoFrame) -> Double? {
@@ -92,6 +113,7 @@ final class PinMapState: ObservableObject {
         let bounds = GeoBounds(south: frame.south, west: frame.west, north: frame.north, east: frame.east)
         if let camera = MapGeometry.shared.cameraToFit(bounds: bounds, room: room) {
             map.setCenter(.init(latitude: camera.center.lat, longitude: camera.center.lon), zoomLevel: camera.zoom, animated: animated)
+            aim = (.init(latitude: (frame.south + frame.north) / 2, longitude: camera.center.lon), camera.zoom)
         } else { flyTo(lat: frame.south, lon: frame.west, minZoom: 9) }
         holding = frame
         return true
@@ -153,6 +175,8 @@ private struct PinMapCore: UIViewRepresentable {
         map.compassView.compassVisibility = .hidden
         map.logoView.isHidden = true
         map.attributionButton.isHidden = true
+        // Lo que tapan las barras lo descuenta `padding`; si MapLibre lo descontara también, se movería solo.
+        map.automaticallyAdjustsContentInset = false
         map.setCenter(state.savedCenter ?? CLLocationCoordinate2D(latitude: 40.4, longitude: -3.7), zoomLevel: state.zoom, animated: false)
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(PinMapCoordinator.tapped(_:)))
         for other in map.gestureRecognizers ?? [] {
@@ -196,6 +220,8 @@ final class PinMapCoordinator: NSObject, MLNMapViewDelegate {
     private var user: CLLocationCoordinate2D?
     private var raster: MapRaster?
     private var pending: (frame: GeoFrame, key: String)?
+    /// Lo está moviendo un dedo: al parar, lo que quede en medio es lo nuevo.
+    private var byHand = false
 
     init(state: PinMapState) { self.state = state }
 
@@ -223,15 +249,13 @@ final class PinMapCoordinator: NSObject, MLNMapViewDelegate {
     }
 
     func show(padding: PinMapPadding) {
-        let old = state.padding
-        guard old != padding else { return }
+        guard state.padding != padding else { return }
         state.padding = padding
         // Encuadrado y sin tocar: se encuadra de nuevo. Desplazar cortaría a medias el viaje hacia el sitio recién elegido.
         if let frame = state.holding, state.fit(frame) { return }
         // La parte libre cambia (pantalla completa, días desplegados): lo que estaba centrado sigue centrado.
-        let shift = ((padding.top - old.top) - (padding.bottom - old.bottom)) / 2
-        guard let map, state.fittedKey != nil, abs(shift) > 1 else { return }
-        map.setCenter(MapLibreView.shifted(map.centerCoordinate, byPoints: shift, atZoom: map.zoomLevel), zoomLevel: map.zoomLevel, animated: true)
+        guard state.fittedKey != nil else { return }
+        state.recenter()
         countHidden()
     }
 
@@ -340,11 +364,16 @@ final class PinMapCoordinator: NSObject, MLNMapViewDelegate {
     // MARK: Cámara y toques
 
     func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
-        if !reason.isDisjoint(with: [.gesturePan, .gesturePinch, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom]) { state.holding = nil }
+        if !reason.isDisjoint(with: [.gesturePan, .gesturePinch, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom]) {
+            state.holding = nil
+            state.aim = nil
+            byHand = true
+        }
     }
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
         state.savedCenter = mapView.centerCoordinate
+        if byHand { byHand = false; state.aim = state.middle() }
         countHidden()
     }
 

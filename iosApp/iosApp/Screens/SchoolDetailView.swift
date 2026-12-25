@@ -123,7 +123,7 @@ struct SchoolDetailView: View {
         ZStack {
             SchoolMapCanvas(school: school, blocks: shown, state: map, placing: placing, user: user, heading: compass.heading, allBlocks: data.blocks)
             if windOn, tab == .map, !placing.onMap, let now = vm.forecast?.current, let from = now.windDirection?.intValue {
-                WindStreaks(fromDegrees: from, speedKmh: now.windSpeed, mapBearing: map.bearing).allowsHitTesting(false)
+                WindStreaks(fromDegrees: from, speedKmh: now.windSpeed, mapBearing: map.bearing, paused: sheet != nil).allowsHitTesting(false)
             }
             if !map.painted, !waitedForMap {
                 Rectangle().fill(Cumbre.paper).shimmer().allowsHitTesting(false).transition(.opacity)

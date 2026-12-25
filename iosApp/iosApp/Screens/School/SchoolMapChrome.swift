@@ -35,7 +35,8 @@ struct SchoolMapChips: View {
                         .accessibilityLabel(L("wind_map_toggle")).accessibilityAddTraits(windOn ? .isSelected : [])
                     }
                     if aspects {
-                        FloatingPill(aspect.map { aspectLabel($0) } ?? L("fl_orient"), active: aspect != nil, leading: "safari", minHeight: chipHeight) { onSheet(.aspect) }
+                        // Con su texto no cabía junto a «Proponer» y se quedaba cortado: solo la brújula hasta que se elige una.
+                        FloatingPill(aspect.map { aspectLabel($0) } ?? L("fl_orientation"), active: aspect != nil, leading: "safari", minHeight: chipHeight, iconOnly: aspect == nil) { onSheet(.aspect) }
                             .guideTarget("detail_map.orientation")
                     }
                 }

@@ -30,8 +30,8 @@ struct GymVisitView: View {
         }
         .profileRoutes($nav)
         .task { await load() }
-        .fullScreenCover(item: $logging) { d in
-            if let gym { WorkoutPage(gym: gym, day: d.day) { Task { await diary.load(uid: uid) } } }
+        .sheet(item: $logging) { d in
+            if let gym { WorkoutPage(gym: gym, day: d.day) { Task { await diary.load(uid: uid) } }.risen() }
         }
     }
 

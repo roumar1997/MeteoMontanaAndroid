@@ -99,7 +99,8 @@ class UserBadgeStore @Inject constructor(
                 uid, o.getBoolean("verified"), o.getInt("level"), o.getBoolean("hidden"),
                 if (o.isNull("title")) null else o.getString("title"),
                 if (o.isNull("color")) null else o.getString("color"),
-                if (o.isNull("effect")) null else o.getString("effect")
+                if (o.isNull("effect")) null else o.getString("effect"),
+                if (o.isNull("photo")) null else o.getString("photo")
             )
         }
         Pair<Map<String, UserBadge>, List<String>>(map, map.keys.toList())
@@ -116,7 +117,8 @@ class UserBadgeStore @Inject constructor(
                     .put("uid", b.uid).put("verified", b.verified).put("level", b.titleLevel).put("hidden", b.titleHidden)
                     .put("title", b.specialTitle ?: JSONObject.NULL)
                     .put("color", b.specialColor ?: JSONObject.NULL)
-                    .put("effect", b.titleEffect ?: JSONObject.NULL))
+                    .put("effect", b.titleEffect ?: JSONObject.NULL)
+                    .put("photo", b.photoUrl ?: JSONObject.NULL))
             }
             prefs.edit().putString(CACHE_KEY, arr.toString()).apply()
         }

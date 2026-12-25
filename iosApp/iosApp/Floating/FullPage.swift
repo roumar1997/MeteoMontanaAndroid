@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Página que tapa todo, también la barra de abajo: título, lo que sea y, si hace falta, un botón fijo que sube con el
-/// teclado. Se abre con `fullScreenCover`. Gemela de `FullPage.kt`.
+/// Página entera: título, lo que sea y, si hace falta, un botón fijo que sube con el teclado. Se apila en una navegación, con la
+/// barra de pestañas a la vista, o sube desde abajo con `.sheet` y `risen()`. Gemela de `FullPage.kt`.
 struct FullPage<Actions: View, Content: View, Footer: View>: View {
     let title: String
     let onClose: () -> Void
@@ -14,16 +14,20 @@ struct FullPage<Actions: View, Content: View, Footer: View>: View {
             PageTop(title: title, onClose: onClose, actions: actions)
             ScrollView {
                 VStack(spacing: 8) { content() }
-                    .frame(maxWidth: .infinity).padding(.horizontal, Floating.side).padding(.bottom, 20)
+                    .frame(maxWidth: .infinity).padding(.horizontal, Floating.side).padding(.bottom, hasFooter ? 20 : Floating.bubbleRoom)
             }
             .scrollDismissesKeyboard(.interactively)
-            if Footer.self != EmptyView.self {
+            if hasFooter {
                 Rectangle().fill(Cumbre.rule).frame(height: 1)
                 footer().padding(.horizontal, Floating.side).padding(.vertical, 10)
             }
         }
         .background(Cumbre.bg.ignoresSafeArea())
+        // Con botón abajo se está rellenando algo: el círculo del asistente taparía interruptores y campos.
+        .assistantRoom(hidden: hasFooter)
     }
+
+    private var hasFooter: Bool { Footer.self != EmptyView.self }
 }
 
 /// Volver, el título y lo que haga falta a la derecha.
@@ -60,13 +64,13 @@ struct FullListPage<Actions: View, Content: View>: View {
             PageTop(title: title, onClose: { dismiss() }, actions: actions)
             ScrollView {
                 LazyVStack(spacing: 0) { content() }
-                    .frame(maxWidth: .infinity).padding(.horizontal, Floating.side).padding(.top, 2).padding(.bottom, 24)
+                    .frame(maxWidth: .infinity).padding(.horizontal, Floating.side).padding(.top, 2).padding(.bottom, Floating.bubbleRoom)
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { if let onRefresh { await Task { await onRefresh() }.value } }
         }
         .background(Cumbre.bg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 

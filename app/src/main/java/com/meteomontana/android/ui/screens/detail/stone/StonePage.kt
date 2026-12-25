@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.detail.stone
 
 import com.meteomontana.android.ui.components.BubbleRoom
+import com.meteomontana.android.ui.components.hidesBubble
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.screens.detail.ascent.UnmarkDialog
 import com.meteomontana.android.domain.model.JournalSession
@@ -127,7 +128,8 @@ internal fun StonePage(
         scroll.animateScrollTo(0)
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}) {
+    // La burbuja tapaba el ✓ y el compartir de las líneas (Álvaro, 2026-12-25).
+    Box(Modifier.fillMaxSize().hidesBubble().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}) {
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Floating.Side)
                 .padding(top = bars.top + Floating.HeaderHeight + 14.dp, bottom = bars.bottom + BubbleRoom),

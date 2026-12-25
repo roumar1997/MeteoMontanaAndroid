@@ -186,6 +186,8 @@ struct FloatingPill<Badge: View>: View {
     var trailing: String?
     var mono = false
     var minHeight: CGFloat = Floating.controlHeight
+    /// Solo el icono; el texto queda para el lector de pantalla.
+    var iconOnly = false
     let action: () -> Void
     /// En vez de `leading`: una insignia propia (la S de un sector, la flecha del viento).
     @ViewBuilder var badge: () -> Badge
@@ -196,22 +198,24 @@ struct FloatingPill<Badge: View>: View {
             HStack(spacing: hasBadge ? 6 : 4) {
                 badge()
                 if let leading { Image(systemName: leading).font(.system(size: 14, weight: .medium)) }
-                Text(label).font(mono ? Cumbre.mono(11, .bold) : .system(size: 12.5, weight: .semibold)).tracking(mono ? 0.6 : 0)
-                    .lineLimit(1).fixedSize()
+                if !iconOnly {
+                    Text(label).font(mono ? Cumbre.mono(11, .bold) : .system(size: 12.5, weight: .semibold)).tracking(mono ? 0.6 : 0)
+                        .lineLimit(1).fixedSize()
+                }
                 if let trailing { Image(systemName: trailing).font(.system(size: 11, weight: .semibold)) }
             }
             .foregroundStyle(active ? .white : Cumbre.ink2)
-            .padding(.leading, hasBadge ? 6 : (leading != nil ? 10 : 13)).padding(.trailing, trailing != nil ? 10 : 13)
-            .frame(minHeight: minHeight).floatingFill(active: active).contentShape(Capsule())
+            .padding(.leading, hasBadge ? 6 : (leading != nil ? 10 : 13)).padding(.trailing, trailing != nil || iconOnly ? 10 : 13)
+            .frame(minWidth: iconOnly ? minHeight : nil, minHeight: minHeight).floatingFill(active: active).contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).accessibilityLabel(label)
     }
 }
 
 extension FloatingPill where Badge == EmptyView {
     init(_ label: String, active: Bool = false, leading: String? = nil, trailing: String? = nil, mono: Bool = false,
-         minHeight: CGFloat = Floating.controlHeight, action: @escaping () -> Void) {
-        self.init(label: label, active: active, leading: leading, trailing: trailing, mono: mono, minHeight: minHeight,
+         minHeight: CGFloat = Floating.controlHeight, iconOnly: Bool = false, action: @escaping () -> Void) {
+        self.init(label: label, active: active, leading: leading, trailing: trailing, mono: mono, minHeight: minHeight, iconOnly: iconOnly,
                   action: action, badge: { EmptyView() })
     }
 }

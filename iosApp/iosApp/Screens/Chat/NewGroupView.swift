@@ -43,7 +43,7 @@ struct NewGroupView: View {
                 WideButton(L("new_group_screen_v2_crear_grupo"), enabled: name.nilIfBlank != nil && !chosen.isEmpty && !creating) { create() }
             }
         })
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .task { await load() }
     }
 

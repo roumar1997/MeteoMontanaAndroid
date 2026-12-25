@@ -63,7 +63,6 @@
     <!-- Inside a school -->
     <string name="fl_here_now">%1$d here now</string>
     <string name="fl_kmh">%1$d km/h</string>
-    <string name="fl_orient">Aspect</string>
     <string name="fl_propose">Add</string>
     <string name="fl_layers_title">What the map shows</string>
     <string name="fl_layer_parkings">Car parks</string>

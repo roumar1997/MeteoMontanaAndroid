@@ -38,6 +38,7 @@ data class UserBadgeDto(
     val specialTitle: String? = null,
     val specialColor: String? = null,
     val titleEffect: String? = null,
+    val photoUrl: String? = null,
 )
 
 @Serializable

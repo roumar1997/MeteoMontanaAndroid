@@ -15,7 +15,7 @@ class KtorRewardsRepository(private val api: KtorRewardsApi) : RewardsRepository
     override suspend fun update(climberType: String?, titleLevel: Int?, featuredAchievement: String?, titleHidden: Boolean?): UserRewards =
         api.update(UpdateRewardsDto(climberType, titleLevel, featuredAchievement, titleHidden)).toDomain()
     override suspend fun badges(uids: List<String>): List<UserBadge> =
-        api.badges(uids).map { UserBadge(it.uid, it.verified, it.titleLevel, it.titleHidden, it.specialTitle, it.specialColor, it.titleEffect) }
+        api.badges(uids).map { UserBadge(it.uid, it.verified, it.titleLevel, it.titleHidden, it.specialTitle, it.specialColor, it.titleEffect, it.photoUrl) }
     override suspend fun setSpecialTitle(uid: String, title: String?, color: String?): UserRewards =
         api.setSpecialTitle(uid, SpecialTitleDto(title, color)).toDomain()
     override suspend fun setTitleEffect(uid: String, effect: String?): UserRewards =

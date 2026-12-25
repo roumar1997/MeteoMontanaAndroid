@@ -37,7 +37,7 @@ struct GymDetailView: View {
 
     var body: some View {
         page
-            .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+            .toolbar(.hidden, for: .navigationBar)
             .task { await vm.load() }
             .task { await locate() }
             .task { await presence.load() }
@@ -46,14 +46,15 @@ struct GymDetailView: View {
             .sheet(item: $sheet) { sheetContent($0) }
             .sheet(item: $web) { link in SafariSheet(url: link.url).ignoresSafeArea() }
             .failureSheet($vm.failure)
-            .fullScreenCover(isPresented: $training, onDismiss: { vm.refreshTrained() }, content: { if let gym = vm.gym { WorkoutPage(gym: gym) } })
-            .fullScreenCover(item: $meetupPlace) { place in
+            .sheet(isPresented: $training, onDismiss: { vm.refreshTrained() }, content: { if let gym = vm.gym { WorkoutPage(gym: gym).risen() } })
+            .sheet(item: $meetupPlace) { place in
                 NavigationStack {
                     CreateMeetupView(onCreated: { id in
                         meetupPlace = nil
                         openMeetupId = id
                     }, gym: place)
                 }
+                .risen()
             }
             .profileRoutes($nav)
             .navigationDestination(isPresented: $chatOpen) { if let gym = vm.gym { PlaceChatView(gymId: gym.id, gymName: gym.name) } }

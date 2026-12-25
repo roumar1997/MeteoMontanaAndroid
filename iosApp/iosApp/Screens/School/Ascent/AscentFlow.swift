@@ -138,7 +138,7 @@ struct AscentHost: ViewModifier {
     @ObservedObject var flow: AscentFlow
     func body(content: Content) -> some View {
         content
-            .fullScreenCover(item: $flow.pending) { a in AscentPage(ascent: a, flow: flow) }
+            .sheet(item: $flow.pending) { a in AscentPage(ascent: a, flow: flow).risen() }
             .background {
                 Color.clear.sheet(item: $flow.unmarking) { u in UnmarkSheet { flow.unmark(u.ref) } }
             }

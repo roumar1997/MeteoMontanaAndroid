@@ -19,14 +19,17 @@ import coil.compose.AsyncImage
 
 /** Foto redonda con la aureola de su titulo. Debajo va la inicial: se ve si no hay foto, mientras llega y si no se puede traer. */
 @Composable
-fun PersonAvatar(photoUrl: String?, name: String?, uid: String?, size: androidx.compose.ui.unit.Dp) =
-    Box((if (photoUrl != null) Modifier.userRing(uid, size) else Modifier).size(size).clip(CircleShape).background(PEOPLE_LIGHT[personIndex(uid)]), contentAlignment = Alignment.Center) {
+fun PersonAvatar(photoUrl: String?, name: String?, uid: String?, size: androidx.compose.ui.unit.Dp) {
+    // Quien solo sabe de quién es (un comentario) no trae la foto: la pone la misma llamada que la aureola.
+    val photo = photoUrl ?: rememberUserBadge(uid)?.photoUrl
+    Box((if (photo != null) Modifier.userRing(uid, size) else Modifier).size(size).clip(CircleShape).background(PEOPLE_LIGHT[personIndex(uid)]), contentAlignment = Alignment.Center) {
         Text(name?.trim()?.trimStart('@')?.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, color = Color.White)
-        if (photoUrl != null) AsyncImage(
-            model = photoUrl, contentDescription = null, contentScale = ContentScale.Crop,
+        if (photo != null) AsyncImage(
+            model = photo, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(size).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         )
     }
+}
 
 private val PEOPLE_LIGHT = listOf(0xFFC2410C, 0xFF2F7D6B, 0xFF3D67B8, 0xFF8A4FA8, 0xFF96700F).map { Color(it) }
 private val PEOPLE_DARK = listOf(0xFFF0A27A, 0xFF7CC9B6, 0xFF8FB2F2, 0xFFCFA0E6, 0xFFE0BC5E).map { Color(it) }

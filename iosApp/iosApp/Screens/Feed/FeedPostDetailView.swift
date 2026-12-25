@@ -55,7 +55,6 @@ struct FeedPostDetailView: View {
             if let post = model.post { page(post) } else { empty }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .hidesFloatingChrome()
         .navigationDestination(item: $nav) { $0.screen }
         .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { _, delta in count(delta) }, onDelete: { post in
             guard await FeedPostActions.delete(post.id) else { return false }

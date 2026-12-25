@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.util
 
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -35,5 +36,21 @@ class WindFieldTest {
     @Test fun more_wind_more_trails() {
         assertEquals(58, WindField(1f, 1f, 0.0).count)
         assertTrue(WindField(1f, 1f, 50.0).count > WindField(1f, 1f, 10.0).count)
+    }
+
+    @Test
+    fun segments_come_grouped_by_shade_and_fill_exactly_what_they_say() {
+        val field = WindField(390f, 800f, 25.0)
+        var data = FloatArray(0)
+        repeat(60) { data = field.frame(28f, 0.0, it * 28.0, 5) }
+        val counts = (0 until 5).map { data[it].toInt() }
+        val expected = (0 until field.count).filter { field.strength(it) > 0f }.sumOf { field.size(it) }
+        assertEquals(expected, counts.sum())
+        assertTrue(counts.sum() > 0 && 5 + counts.sum() * 4 <= data.size)
+        // Cada tramo es corto: si el reparto se descuadrara, uniría puntos de estelas distintas.
+        for (n in 0 until counts.sum()) {
+            val at = 5 + n * 4
+            assertTrue(hypot(data[at + 2] - data[at], data[at + 3] - data[at + 1]) < 20f)
+        }
     }
 }

@@ -15,6 +15,7 @@ private struct CachedBadge: Codable {
     let specialTitle: String?
     let specialColor: String?
     let titleEffect: String?
+    var photoUrl: String?
 }
 
 @MainActor
@@ -42,7 +43,7 @@ final class UserBadgeStore: ObservableObject {
         for c in list {
             map[c.uid] = UserBadge(uid: c.uid, verified: c.verified, titleLevel: Int32(c.titleLevel),
                                    titleHidden: c.titleHidden, specialTitle: c.specialTitle,
-                                   specialColor: c.specialColor, titleEffect: c.titleEffect)
+                                   specialColor: c.specialColor, titleEffect: c.titleEffect, photoUrl: c.photoUrl)
             order.append(c.uid)
         }
         badges = map
@@ -54,7 +55,7 @@ final class UserBadgeStore: ObservableObject {
             guard let b = badges[uid] else { continue }
             list.append(CachedBadge(uid: b.uid, verified: b.verified, titleLevel: Int(b.titleLevel),
                                     titleHidden: b.titleHidden, specialTitle: b.specialTitle,
-                                    specialColor: b.specialColor, titleEffect: b.titleEffect))
+                                    specialColor: b.specialColor, titleEffect: b.titleEffect, photoUrl: b.photoUrl))
         }
         if let data = try? JSONEncoder().encode(list) {
             UserDefaults.standard.set(data, forKey: Self.cacheKey)

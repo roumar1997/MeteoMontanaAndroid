@@ -147,6 +147,7 @@ struct CreateMeetupView: View {
                 }
             }
         }
+        .interactiveDismissDisabled(step > 1 || model.sending)
         // Cada paso empieza arriba.
         .id(step)
         .toolbar(.hidden, for: .navigationBar)

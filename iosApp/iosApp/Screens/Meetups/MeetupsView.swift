@@ -3,7 +3,7 @@ import Shared
 import SwiftUI
 
 /// Lo que se abre encima de la lista.
-enum MeetupSheet: Identifiable, Equatable {
+enum MeetupSheet: Identifiable, Hashable {
     case create, alert, filters, help
     case detail(String)
     var id: String {
@@ -15,6 +15,8 @@ enum MeetupSheet: Identifiable, Equatable {
         case .detail(let id): return "detail_\(id)"
         }
     }
+    /// La ficha y los avisos se apilan, con la barra de pestañas a la vista; crear, los filtros y la ayuda suben desde abajo.
+    var isPage: Bool { switch self { case .detail, .alert: return true; default: return false } }
 }
 
 /// Quedadas: el mapa detrás y las tarjetas encima. Gemela de `MeetupsScreen.kt`.
@@ -26,6 +28,17 @@ struct MeetupsView: View {
     @State private var sheet: MeetupSheet?
 
     var body: some View {
+        NavigationStack {
+            screen.toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(item: only(pages: true), destination: sheetView)
+        }
+        .onTabReselect(.meetups) { if sheet?.isPage == true { sheet = nil } else { tray.scrollToTop() } }
+        .sheet(item: only(pages: false), content: sheetView)
+        // Los avisos, crear y la ficha cambian lo que se ve aquí: al volver, la campana y la lista tienen que decir la verdad.
+        .onChange(of: sheet) { _, s in if s == nil { Task { await vm.load(quiet: true); await vm.refreshAlert() } } }
+    }
+
+    private var screen: some View {
         let shown = vm.shown
         let listing = vm.listing
         let places = listing.places(meetups: shown)
@@ -33,7 +46,7 @@ struct MeetupsView: View {
             shown.isEmpty ? L("fl_meetups_none") : LP("fl_meetups", shown.count)
         }
         let me = vm.me.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
-        MapTrayScaffold(state: tray, onRefresh: { await Task { await vm.load() }.value }) { insets in
+        return MapTrayScaffold(state: tray, onRefresh: { await Task { await vm.load() }.value }) { insets in
             PinMap(pins: places.map(pin), paint: PinImages.paint, state: map, user: me,
                    frame: tray.measured ? trayFrame(places.map { GeoSpot(lat: $0.spot.lat, lon: $0.spot.lon) }, lat: vm.me?.lat, lon: vm.me?.lon) : nil,
                    frameKey: "\(vm.me != nil)|\(places.map(\.id).sorted())", padding: PinMapPadding(top: insets.top, bottom: insets.bottom)) { id in
@@ -67,19 +80,13 @@ struct MeetupsView: View {
             }
         }
         .guideHost("meetups")
-        .onTabReselect(.meetups) { tray.scrollToTop() }
-        .sheet(item: only(pages: false), content: sheetView)
-        .fullScreenCover(item: only(pages: true), content: sheetView)
-        // Los avisos, crear y la ficha cambian lo que se ve aquí: al volver, la campana y la lista tienen que decir la verdad.
-        .onChange(of: sheet) { _, s in if s == nil { Task { await vm.load(quiet: true); await vm.refreshAlert() } } }
         .onChange(of: "\(vm.kind)|\(vm.activeFilters)|\(vm.schoolId ?? "")") { _, _ in tray.resetRows() }
         .onAppear { Task { await vm.load(quiet: true); await vm.refreshAlert() } }
         .task(id: shown.map(\.id)) { await vm.loadScores(shown) }
     }
 
-    /// Los filtros y la ayuda suben desde abajo; lo demás son páginas enteras.
     private func only(pages: Bool) -> Binding<MeetupSheet?> {
-        Binding(get: { sheet.flatMap { ($0 == .filters || $0 == .help) == pages ? nil : $0 } }, set: { sheet = $0 })
+        Binding(get: { sheet.flatMap { $0.isPage == pages ? $0 : nil } }, set: { next in if next != nil || sheet?.isPage == pages { sheet = next } })
     }
 
     private func pin(_ p: MeetupPlace) -> MapPin {
@@ -136,8 +143,9 @@ struct MeetupsView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sheet = .detail(id) }
                 }
             }
-        case .detail(let id): NavigationStack { MeetupDetailView(meetupId: id) }
-        case .alert: MeetupAlertPage()
+            .risen()
+        case .detail(let id): MeetupDetailView(meetupId: id)
+        case .alert: MeetupAlertPage().toolbar(.hidden, for: .navigationBar)
         case .filters: MeetupsFilterSheet(vm: vm)
         case .help: HelpSheet(topicKey: "meetups")
         }

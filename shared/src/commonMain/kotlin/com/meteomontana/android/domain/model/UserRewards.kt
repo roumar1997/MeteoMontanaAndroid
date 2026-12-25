@@ -44,6 +44,8 @@ data class UserBadge(
     val specialColor: String? = null,
     /** «FAIRIES», «DRAGONS» o null: hadas o dragones alrededor de la foto (animados en su perfil, quietos en el resto). */
     val titleEffect: String? = null,
+    /** Su foto, para quien solo sabe de quién es (los comentarios de una línea). */
+    val photoUrl: String? = null,
 )
 
 /** Efectos animados que un admin puede poner alrededor de la foto (Álvaro, 2026-10-19). */

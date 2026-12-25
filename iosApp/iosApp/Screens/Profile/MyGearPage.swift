@@ -90,7 +90,7 @@ struct MyGearPage: View {
                 if vm.failed { WideButton(L("pf_retry")) { Task { await vm.load() } } }
             }
         }
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .task { if vm.gear == nil { await vm.load() } }
         .onDisappear { vm.leave() }
     }

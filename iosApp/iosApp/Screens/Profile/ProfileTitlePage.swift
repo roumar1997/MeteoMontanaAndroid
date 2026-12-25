@@ -28,7 +28,7 @@ struct ProfileTitlePage: View {
                 WideButton(L("pf_retry"), look: .soft) { Task { await vm.load(uid: nil) } }
             } else { PageNote(L("pf_loading")) }
         }
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .task {
             await vm.load(uid: nil)
             await journal.loadIfNeeded(uid: nil)

@@ -64,7 +64,6 @@
     <!-- Escuela por dentro -->
     <string name="fl_here_now">%1$d aquí ahora</string>
     <string name="fl_kmh">%1$d km/h</string>
-    <string name="fl_orient">Orient.</string>
     <string name="fl_propose">Proponer</string>
     <string name="fl_layers_title">Qué se ve en el mapa</string>
     <string name="fl_layer_parkings">Parkings</string>

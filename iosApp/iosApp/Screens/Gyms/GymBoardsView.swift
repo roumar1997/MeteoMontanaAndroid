@@ -29,7 +29,7 @@ struct GymBoardsView: View {
         }
         .profileRoutes($nav)
         .task { await gym.load(uid: uid) }
-        .fullScreenCover(item: $adding) { kind in BoardBlockPage(kind: kind, entry: nil) { Task { await gym.load(uid: uid) } } }
+        .sheet(item: $adding) { kind in BoardBlockPage(kind: kind, entry: nil) { Task { await gym.load(uid: uid) } }.risen() }
     }
 }
 
@@ -122,7 +122,7 @@ struct GymBoardView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { form = BoardForm(entry: entry) }
             }, onDeleted: { Task { await gym.load(uid: uid) } })
         }
-        .fullScreenCover(item: $form) { f in BoardBlockPage(kind: kind, entry: f.entry) { Task { await gym.load(uid: uid) } } }
+        .sheet(item: $form) { f in BoardBlockPage(kind: kind, entry: f.entry) { Task { await gym.load(uid: uid) } }.risen() }
     }
 
     @ViewBuilder private func blocks(_ s: GymSummary) -> some View {

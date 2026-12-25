@@ -58,8 +58,9 @@ struct WorkoutPage: View {
         })
         .task { await home.load() }
         .onChange(of: opened, initial: true) { _, _ in if let gymId { vm.open(gymId: gymId, day: day) } }
-        .fullScreenCover(isPresented: $picking) {
-            GymPickerPage(onPick: { chosen = .at($0) }, onSoloBoard: { chosen = .solo })
+        .interactiveDismissDisabled(vm.saving || route.key != nil || board.input != nil)
+        .sheet(isPresented: $picking) {
+            GymPickerPage(onPick: { chosen = .at($0) }, onSoloBoard: { chosen = .solo }).risen()
         }
     }
 
@@ -146,6 +147,7 @@ struct BoardBlockPage: View {
         }, footer: {
             WideButton(L(vm.saving ? "dy_saving" : "dy_save"), enabled: draft.input != nil && !vm.saving && (entry == nil || vm.editing != nil)) { save() }
         })
+        .interactiveDismissDisabled(vm.saving || (entry == nil && draft.input != nil))
         .onAppear {
             guard let entry, vm.editing == nil else { return }
             vm.openEntry(entry)
@@ -170,6 +172,6 @@ struct LogWorkoutPill: View {
     @State private var open = false
     var body: some View {
         FloatingAction(label: L("pf_workout"), icon: "plus") { open = true }
-            .fullScreenCover(isPresented: $open) { WorkoutPage(onSaved: onSaved) }
+            .sheet(isPresented: $open) { WorkoutPage(onSaved: onSaved).risen() }
     }
 }

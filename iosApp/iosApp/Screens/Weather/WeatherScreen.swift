@@ -42,7 +42,7 @@ struct WeatherScreen<Header: View>: View {
             }
         }
         .modifier(BubbleRoom(on: visible, lift: card, hidden: stage == .full))
-        .fullScreenCover(item: $day) { DayDetailView(forecast: $0.forecast, place: $0.place, start: $0.index) }
+        .sheet(item: $day) { DayDetailView(forecast: $0.forecast, place: $0.place, start: $0.index).risen() }
         .onChange(of: visible, initial: true) { _, now in if now { vm.refresh() } }
         // Al volver de Ajustes o de contestar al permiso, se mira otra vez.
         .onChange(of: phase) { _, now in if now == .active, visible { vm.refresh() } }

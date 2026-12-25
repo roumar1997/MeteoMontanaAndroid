@@ -30,7 +30,7 @@ struct AchievementsPage: View {
                 ForEach(groups, id: \.self) { g in group(g, shown.filter { $0.group == g }) }
             }
         }
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .task { await vm.loadIfNeeded(uid: uid) }
     }
 

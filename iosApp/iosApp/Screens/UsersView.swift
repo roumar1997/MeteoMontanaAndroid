@@ -36,7 +36,7 @@ struct PublicProfileView: View {
         .background(Cumbre.bg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .profileRoutes($route)
-        .fullScreenCover(isPresented: $sharing) { if let person = vm.person { ProfileSharePage(person: person, journal: journal.state, rewards: rewards.rewards) } }
+        .sheet(isPresented: $sharing) { if let person = vm.person { ProfileSharePage(person: person, journal: journal.state, rewards: rewards.rewards).risen() } }
         .task { await refresh(); await moderation.loadBlocked() }
         .sheet(item: $ask) { sheet($0) }
         .failureSheet($vm.failure)
@@ -138,6 +138,8 @@ struct AvatarCircle: View {
     var animated = false
     @State private var image: UIImage?
     @ObservedObject private var badges = UserBadgeStore.shared
+    /// Quien solo sabe de quién es (un comentario) no trae la foto: la pone la misma llamada que la aureola.
+    private var photo: String? { url ?? uid.flatMap { badges.badges[$0]?.photoUrl } }
     /// Lleva hadas o dragones animados (foto grande con efecto y título visible).
     private var effectRoom: Bool {
         guard !animated, size >= 60, let b = uid.flatMap({ badges.badges[$0] }), !b.titleHidden else { return false }
@@ -162,9 +164,9 @@ struct AvatarCircle: View {
         // Caché en disco (igual que las fotos de piedras): el avatar se ve SIN
         // conexión una vez descargado. AsyncImage no persistía en disco → offline
         // quedaba en el placeholder aunque tuviéramos la URL cacheada.
-        .task(id: url) {
+        .task(id: photo) {
             image = nil
-            guard let url, !url.isEmpty else { return }
+            guard let url = photo, !url.isEmpty else { return }
             if let img = await ImageCache.image(url, maxPixel: max(300, Int(size * 3))) { image = img }
         }
     }

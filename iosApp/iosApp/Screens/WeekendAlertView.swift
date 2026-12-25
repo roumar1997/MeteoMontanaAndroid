@@ -80,7 +80,7 @@ struct WeekendAlertView: View {
         } footer: {
             if vm.alert != nil { WideButton(L(vm.saving ? "ac_saving" : "ac_save"), enabled: !vm.saving) { Task { await vm.save() } } }
         }
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .task { if vm.alert == nil { await vm.load() } }
         .onChange(of: vm.saved) { _, saved in if saved { dismiss() } }
         .sheet(isPresented: $picking) { SchoolPickerSheet { vm.add($0) } }

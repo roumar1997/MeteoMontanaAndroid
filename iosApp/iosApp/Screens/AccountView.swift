@@ -29,7 +29,7 @@ struct AccountView: View {
             .background(Cumbre.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .profileRoutes($route)
-            .fullScreenCover(isPresented: $sharing) { if let person = me.person { ProfileSharePage(person: person, journal: journal.state, rewards: rewards.rewards) } }
+            .sheet(isPresented: $sharing) { if let person = me.person { ProfileSharePage(person: person, journal: journal.state, rewards: rewards.rewards).risen() } }
             // Al volver de otra pantalla: puede haber cambiado cualquier cosa de aquí.
             .onAppear { Task { await refresh() } }
             .onChange(of: phase) { old, now in if now == .active && old != .active { Task { await refresh() } } }

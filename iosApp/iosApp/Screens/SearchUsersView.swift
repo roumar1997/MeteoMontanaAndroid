@@ -79,13 +79,11 @@ struct SearchUsersView: View {
     @State private var opened: PersonTarget?
 
     var body: some View {
-        NavigationStack {
-            FullListPage(title: L("ac_search_people")) { EmptyView() } content: {
-                PeopleSearchField(text: Binding(get: { vm.query }, set: { if $0 != vm.query { vm.setQuery($0) } }))
-                if vm.searching { found } else { before }
-            }
-            .navigationDestination(item: $opened) { PublicProfileView(uid: $0.uid) }
+        FullListPage(title: L("ac_search_people")) { EmptyView() } content: {
+            PeopleSearchField(text: Binding(get: { vm.query }, set: { if $0 != vm.query { vm.setQuery($0) } }))
+            if vm.searching { found } else { before }
         }
+        .navigationDestination(item: $opened) { PublicProfileView(uid: $0.uid) }
         .task { await vm.suggest(follow) }
         .failureSheet($follow.failure)
     }

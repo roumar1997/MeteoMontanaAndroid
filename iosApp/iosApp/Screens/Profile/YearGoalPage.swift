@@ -110,7 +110,7 @@ struct YearGoalPage: View {
                 if vm.goal != nil { WideButton(L("pf_goal_remove"), look: .danger) { vm.remove() } }
             }
         }, footer: { EmptyView() })
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .task { await vm.load() }
         .onDisappear { vm.leave() }
     }

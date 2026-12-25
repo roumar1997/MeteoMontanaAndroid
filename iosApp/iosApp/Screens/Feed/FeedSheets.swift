@@ -42,7 +42,7 @@ private struct FeedSheets: ViewModifier {
     let onDelete: (FeedPost) async -> Bool
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(item: Binding(get: { ask.flatMap { if case .share(let p) = $0 { return p } else { return nil } } }, set: { if $0 == nil { ask = nil } })) { FeedSharePage(post: $0) }
+        content.sheet(item: Binding(get: { ask.flatMap { if case .share(let p) = $0 { return p } else { return nil } } }, set: { if $0 == nil { ask = nil } })) { FeedSharePage(post: $0).risen() }
         .sheet(item: Binding(get: { ask.flatMap { if case .share = $0 { return nil } else { return $0 } } }, set: { ask = $0 })) { ask in
             switch ask {
             case .comments(let post):

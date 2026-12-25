@@ -105,8 +105,9 @@ internal fun MapChipsRow(state: MapChipsState, actions: MapChipsActions, leading
             }
             if (state.hasAspects) {
                 FloatingPill(
-                    state.aspect?.let(CatalogLabels::aspect) ?: stringResource(R.string.fl_orient), actions.onAspect, Modifier.guideTarget("detail_map.orientation"),
-                    active = state.aspect != null, leading = Icons.Outlined.Explore, minHeight = CHIP
+                    // Con su texto no cabía junto a «Proponer» y se quedaba cortado: solo la brújula hasta que se elige una.
+                    state.aspect?.let(CatalogLabels::aspect) ?: stringResource(R.string.fl_orientation), actions.onAspect, Modifier.guideTarget("detail_map.orientation"),
+                    active = state.aspect != null, leading = Icons.Outlined.Explore, minHeight = CHIP, iconOnly = state.aspect == null
                 )
             }
         }

@@ -223,19 +223,21 @@ fun FloatingPill(
     trailing: ImageVector? = null,
     mono: Boolean = false,
     minHeight: Dp = Floating.ControlHeight,
+    /** Solo el icono; [label] queda para el lector de pantalla. */
+    iconOnly: Boolean = false,
     /** En vez de [leading]: una insignia propia (la S de un sector, la flecha del viento). Recibe el color del texto. */
     badge: (@Composable (Color) -> Unit)? = null
 ) {
     val fg = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
     val base = if (active) Modifier.shadow(3.dp, CircleShape).clip(CircleShape).background(terraFillColor()) else Modifier.floatingBar()
     Row(
-        modifier.then(base).clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = minHeight)
-            .padding(start = if (badge != null) 6.dp else if (leading != null) 10.dp else 13.dp, end = if (trailing != null) 8.dp else 13.dp),
+        modifier.then(base).clickable(role = Role.Button, onClick = onClick).defaultMinSize(minWidth = if (iconOnly) minHeight else Dp.Unspecified, minHeight = minHeight)
+            .padding(start = if (badge != null) 6.dp else if (leading != null) 10.dp else 13.dp, end = if (iconOnly) 10.dp else if (trailing != null) 8.dp else 13.dp),
         horizontalArrangement = Arrangement.spacedBy(if (badge != null) 6.dp else 4.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         badge?.invoke(fg)
-        if (leading != null) Icon(leading, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-        Text(
+        if (leading != null) Icon(leading, contentDescription = if (iconOnly) label else null, tint = fg, modifier = Modifier.size(18.dp))
+        if (!iconOnly) Text(
             label, color = fg, maxLines = 1, softWrap = false,
             style = TextStyle(
                 fontFamily = if (mono) Mono else Sans, fontWeight = if (mono) FontWeight.Bold else FontWeight.SemiBold,

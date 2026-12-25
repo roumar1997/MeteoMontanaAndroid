@@ -34,7 +34,6 @@ struct MeetupDetailView: View {
             if let meetup = vm.shown { page(meetup) } else { empty }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .hidesFloatingChrome()
         .task { if vm.meetup == nil { await vm.load(id: meetupId) } }
         .onChange(of: vm.gone) { _, gone in if gone { dismiss() } }
         .navigationDestination(item: $exit) { exit in

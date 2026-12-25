@@ -63,7 +63,7 @@ struct ProfileSettingsView: View {
             WideButton(L(exit.deleting ? "pf_deleting" : "pf_delete_account"), look: .danger, enabled: !exit.deleting) { ask = .delete }
             about
         }
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $page) { screen($0) }
         .task { await me.load() }
         .onAppear { homeGym = HomeGymModel.savedName() }

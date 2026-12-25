@@ -65,8 +65,8 @@ struct HomeGymPage: View {
             if vm.current != nil { WideButton(L("settings_home_gym_clear"), look: .soft) { vm.set(nil) } }
             PageNote(L(vm.failed ? "pf_home_gym_pending" : "pf_home_gym_note"))
         }
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .task { await vm.load() }
-        .fullScreenCover(isPresented: $picking) { GymPickerPage(onPick: { vm.set($0) }) }
+        .sheet(isPresented: $picking) { GymPickerPage(onPick: { vm.set($0) }).risen() }
     }
 }

@@ -19,7 +19,7 @@ struct ChatListView: View {
             list
         }
         .background(Cumbre.bg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar).hidesFloatingChrome()
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $route) { $0.screen }
         .navigationDestination(isPresented: $newGroup) {
             NewGroupView { id, name in
@@ -89,7 +89,7 @@ struct ChatListView: View {
             }
         }
         .listStyle(.plain).scrollContentBackground(.hidden).environment(\.defaultMinListRowHeight, 1)
-        .contentMargins(.bottom, 24, for: .scrollContent).scrollDismissesKeyboard(.immediately)
+        .contentMargins(.bottom, Floating.bubbleRoom, for: .scrollContent).scrollDismissesKeyboard(.immediately)
     }
 
     private func open(_ row: ChatRow) {

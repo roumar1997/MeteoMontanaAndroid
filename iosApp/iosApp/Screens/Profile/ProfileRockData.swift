@@ -170,7 +170,7 @@ private struct ShareStatsButton: View {
             shot = StatsShot(handle: m.person.handle, title: L(route ? "sh_stats_routes" : "sh_stats_boulders"), year: ui.year, ascents: chosen.count,
                              stats: JournalStatsCalculator.shared.summary(entries: chosen, allEntries: m.journal.logged, today: todayIso()))
         }
-        .fullScreenCover(isPresented: Binding(get: { shot != nil }, set: { if !$0 { shot = nil } })) { if let shot { StatsSharePage(shot: shot) { self.shot = nil } } }
+        .sheet(isPresented: Binding(get: { shot != nil }, set: { if !$0 { shot = nil } })) { if let shot { StatsSharePage(shot: shot) { self.shot = nil }.risen() } }
         .padding(.top, 6)
     }
 }

@@ -22,7 +22,6 @@ struct MyPostsView: View {
             posts
         } footer: { EmptyView() }
         .toolbar(.hidden, for: .navigationBar)
-        .hidesFloatingChrome()
         .navigationDestination(item: $nav) { $0.screen }
         .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { id, delta in pager.update(id) { $0.withComments(delta: delta) } },
                     onDelete: { await pager.delete($0) })
