@@ -3,17 +3,25 @@ import Shared
 
 // La burbuja flotante del asistente y las piezas pequeñas del chat (avatar, puntos de escribir, pulso).
 
-/// Burbuja flotante del asistente: un círculo con la mascota, siempre abajo a
-/// la derecha, que abre el chat. La coloca MainTabView por encima de la barra.
+/// Burbuja flotante del asistente: un círculo con la mascota que abre el chat. Se puede arrastrar y recuerda su sitio
+/// (`BubbleDock`). La coloca MainTabView por encima de la barra.
 struct AssistantBubble: View {
+    /// Lo que tapan el aviso de arriba y la cápsula de pestañas, y cuánto pide la pantalla que se aparte.
+    let top: CGFloat
+    let bottom: CGFloat
+    let lift: CGFloat
     /// La conversación es de toda la app (la crea MeteoMontanaApp): cerrar el chat, abrir una
     /// piedra y volver a abrir el círculo no la pierde.
     @EnvironmentObject private var assistant: AssistantViewModel
     @State private var open = false
-    /// Dónde la dejaste: se puede arrastrar y se recuerda (Álvaro, 2026-10-19). Desplazamiento desde su esquina.
-    @AppStorage("assistant_bubble_dx") private var savedX: Double = 0
-    @AppStorage("assistant_bubble_dy") private var savedY: Double = 0
-    @GestureState private var drag: CGSize = .zero
+    /// Dónde la dejaste; vacío = su esquina.
+    @AppStorage("assistant_bubble_spot") private var saved = ""
+    /// Cuánto la lleva movida el dedo; nil si no se está arrastrando.
+    @State private var drag: CGSize?
+    @State private var hold: Task<Void, Never>?
+    /// El dedo sigue puesto pero ya no cuenta: se abrió el chat al mantener.
+    @State private var spent = false
+    @GestureState private var touching = false
     /// Quedada que el asistente dejó preparada: se abre "Nueva quedada" ya rellena al cerrarse el chat.
     @State private var meetupPrefill: AssistantViewModel.MeetupRequest?
     @State private var showMeetup = false
@@ -24,8 +32,60 @@ struct AssistantBubble: View {
     /// y mientras el servidor no lo tenga en pausa.
     var body: some View {
         Group {
-            if assistant.hasAccess && featureFlags.isEnabled(FeatureKey.shared.ASSISTANT) { bubble }
+            if assistant.hasAccess && featureFlags.isEnabled(FeatureKey.shared.ASSISTANT) {
+                GeometryReader { geo in floating(BubbleArea(width: Double(geo.size.width), height: Double(geo.size.height), top: Double(top), bottom: Double(bottom))) }
+            }
         }
+    }
+
+    private func floating(_ area: BubbleArea) -> some View {
+        let home = BubbleDock.shared.place(spot: BubbleDock.shared.decode(text: saved), area: area, lift: Double(lift))
+        let at = drag.map { BubbleDock.shared.drag(x: home.x + Double($0.width), y: home.y + Double($0.height), area: area) } ?? home
+        return bubble
+            .offset(x: at.x, y: at.y)
+            .gesture(touch(home, area))
+            .animation(drag == nil ? .easeOut(duration: 0.22) : nil, value: [at.x, at.y])
+            // Si el sistema corta el gesto (una llamada, un gesto de borde) no llega el final: se suelta igual.
+            .onChange(of: touching) { _, on in if !on { release() } }
+    }
+
+    /// Un solo gesto para las tres cosas: tocar abre el chat, mantener lo abre YA escuchando y mover la cambia de sitio. Con
+    /// tres gestos sueltos se peleaban: mover despacio abría el chat.
+    private func touch(_ home: BubblePoint, _ area: BubbleArea) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .updating($touching) { _, state, _ in state = true }
+            .onChanged { value in
+                if spent { return }
+                if drag != nil || hypot(value.translation.width, value.translation.height) > 8 {
+                    hold?.cancel()
+                    drag = value.translation
+                } else if hold == nil {
+                    hold = Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 450_000_000)
+                        if !Task.isCancelled { spent = true; talk() }
+                    }
+                }
+            }
+            .onEnded { value in
+                if drag != nil {
+                    let spot = BubbleDock.shared.drop(x: home.x + Double(value.translation.width), y: home.y + Double(value.translation.height), area: area, lift: Double(lift))
+                    saved = BubbleDock.shared.encode(spot: spot)
+                } else if !spent { open = true }
+                release()
+            }
+    }
+
+    private func release() {
+        hold?.cancel()
+        hold = nil
+        drag = nil
+        spent = false
+    }
+
+    private func talk() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        assistant.listenOnOpen = true
+        open = true
     }
 
     /// La insignia del dibujo dice «IA» en español y «AI» en inglés (dos imágenes).
@@ -39,31 +99,11 @@ struct AssistantBubble: View {
             .frame(width: 48, height: 48)
             .shadow(color: .black.opacity(0.28), radius: 3, x: 0, y: 2)
             .contentShape(Circle())
-            .offset(x: savedX + drag.width, y: savedY + drag.height)
-            // Arrastrar = moverla a otro sitio (sin abrir el chat); se queda dentro de la pantalla.
-            .gesture(
-                DragGesture(minimumDistance: 8)
-                    .updating($drag) { value, state, _ in state = value.translation }
-                    .onEnded { value in
-                        let bounds = UIScreen.main.bounds
-                        savedX = min(0, max(-(bounds.width - 90), savedX + value.translation.width))
-                        savedY = min(0, max(-(bounds.height - 260), savedY + value.translation.height))
-                    }
-            )
-            // Toque = abrir el chat. Mantener pulsado = abrirlo YA escuchando: hablas y miras lo que te ofrece.
-            .onTapGesture { open = true }
-            .onLongPressGesture(minimumDuration: 0.45) {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                assistant.listenOnOpen = true
-                open = true
-            }
             .accessibilityElement()
             .accessibilityLabel(L("Asistente de Cumbre"))
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: Text(L("Hablar"))) {
-                assistant.listenOnOpen = true
-                open = true
-            }
+            .accessibilityAction { open = true }
+            .accessibilityAction(named: Text(L("Hablar"))) { talk() }
         // Al tocar un resultado el chat se cierra y, cuando ya se ha cerrado del todo, se abre
         // el destino (una hoja no puede presentarse mientras otra se está retirando).
         .onChange(of: assistant.openRequest) { _, request in

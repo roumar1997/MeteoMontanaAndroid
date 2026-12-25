@@ -55,6 +55,8 @@ private struct AdminPage: ViewModifier {
                     .background(Cumbre.bg.ignoresSafeArea(edges: .top))
             }
             .toolbar(.hidden, for: .navigationBar)
+            // Aquí el círculo del asistente tapaba «Aprobar» y «Aplicar» (Álvaro, 2026-12-25).
+            .assistantRoom(hidden: true)
     }
 
     private var header: some View {

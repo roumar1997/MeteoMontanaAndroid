@@ -2,6 +2,9 @@ package com.meteomontana.android.ui.assistant
 
 import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import com.meteomontana.android.ui.icons.CumbreIcons
+import com.meteomontana.android.domain.util.BubbleArea
+import com.meteomontana.android.domain.util.BubbleDock
+import com.meteomontana.android.domain.util.BubblePoint
 import com.meteomontana.android.presentation.assistant.AssistantPresenter
 import com.meteomontana.android.presentation.assistant.*
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -19,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +47,9 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateOffsetAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,11 +64,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +79,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,8 +140,11 @@ internal class ChatWords(lang: String) {
     val saveHomePhrase = t("guarda aquí como mi casa", "save here as my home")
 }
 
+/** Dónde la han dejado, en el formato de [BubbleDock.encode]. */
+private const val SPOT_KEY = "spot"
+
 /**
- * Burbuja flotante del asistente: un círculo con la mascota, siempre abajo a la derecha, que abre el chat. La coloca
+ * Burbuja flotante del asistente: un círculo con la mascota que abre el chat. Se puede arrastrar y recuerda su sitio ([BubbleDock]). La coloca
  * MainScreen por encima de la barra. Toque = abrir el chat; mantener pulsado = abrirlo YA escuchando: hablas y miras lo
  * que te ofrece.
  *
@@ -143,34 +157,51 @@ fun AssistantBubble(
     viewModel: AssistantViewModel,
     onOpenTarget: (schoolId: String, viaId: String?) -> Unit,
     onOpenMeetup: (com.meteomontana.android.ui.screens.meetups.MeetupPrefill) -> Unit,
+    /** Lo que tapan la hora y la cápsula de pestañas, y cuánto pide la pantalla que se aparte. */
+    top: Dp,
+    bottom: Dp,
+    lift: Dp,
     modifier: Modifier = Modifier
-) {
+) = BoxWithConstraints(modifier.fillMaxSize()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val words = ChatWords(AppLanguage.effective(LocalContext.current))
-    // Dónde la dejaste: se puede arrastrar y se recuerda (Álvaro, 2026-10-19). Desplazamiento desde su esquina.
     val prefs = LocalContext.current.getSharedPreferences("assistant_bubble", android.content.Context.MODE_PRIVATE)
-    var dx by remember { mutableStateOf(prefs.getFloat("dx", 0f)) }
-    var dy by remember { mutableStateOf(prefs.getFloat("dy", 0f)) }
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val config = androidx.compose.ui.platform.LocalConfiguration.current
-    val maxLeft = with(density) { (config.screenWidthDp.dp - 90.dp).toPx() }
-    val maxUp = with(density) { (config.screenHeightDp.dp - 260.dp).toPx() }
+    var spot by remember { mutableStateOf(BubbleDock.decode(prefs.getString(SPOT_KEY, null))) }
+    val area = BubbleArea(maxWidth.value.toDouble(), maxHeight.value.toDouble(), top.value.toDouble(), bottom.value.toDouble())
+    val home = BubbleDock.place(spot, area, lift.value.toDouble())
+    // Mientras se arrastra va con el dedo; al soltarla se desliza hasta el borde.
+    var held by remember { mutableStateOf<BubblePoint?>(null) }
+    val goal = held ?: home
+    val at by animateOffsetAsState(Offset(goal.x.toFloat(), goal.y.toFloat()), if (held != null) snap() else tween(220), label = "bubble")
+    val areaNow by rememberUpdatedState(area)
+    val homeNow by rememberUpdatedState(home)
+    val liftNow by rememberUpdatedState(lift)
 
     Box(
-        modifier = modifier
-            .offset { androidx.compose.ui.unit.IntOffset(dx.toInt(), dy.toInt()) }
+        modifier = Modifier
+            .offset { IntOffset(at.x.dp.roundToPx(), at.y.dp.roundToPx()) }
             .pointerInput(Unit) {
+                // Dónde iría sin topes: así, al volver el dedo desde fuera, la burbuja no se adelanta.
+                var x = 0.0
+                var y = 0.0
                 detectDragGestures(
-                    onDragEnd = { prefs.edit().putFloat("dx", dx).putFloat("dy", dy).apply() }
+                    onDragStart = { x = homeNow.x; y = homeNow.y; held = homeNow },
+                    onDragCancel = { held = null },
+                    onDragEnd = {
+                        spot = BubbleDock.drop(x, y, areaNow, liftNow.value.toDouble())
+                        prefs.edit().putString(SPOT_KEY, BubbleDock.encode(spot)).apply()
+                        held = null
+                    }
                 ) { change, drag ->
                     change.consume()
-                    dx = (dx + drag.x).coerceIn(-maxLeft, 0f)
-                    dy = (dy + drag.y).coerceIn(-maxUp, 0f)
+                    x += drag.x.toDp().value
+                    y += drag.y.toDp().value
+                    held = BubbleDock.drag(x, y, areaNow)
                 }
             }
-            .size(48.dp)
+            .size(BubbleDock.SIZE.dp)
             .semantics { contentDescription = words.bubbleCd }
             .combinedClickable(
                 onClick = { open = true },

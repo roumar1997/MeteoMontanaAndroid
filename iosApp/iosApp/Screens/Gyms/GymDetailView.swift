@@ -86,6 +86,8 @@ struct GymDetailView: View {
             }
         }
         .background(Cumbre.bg.ignoresSafeArea())
+        // Con los botones de abajo, el círculo del asistente taparía «Crear quedada».
+        .assistantRoom(hidden: vm.gym.map { !$0.closed } ?? false)
     }
 
     @ViewBuilder private func content(_ gym: Gym) -> some View {

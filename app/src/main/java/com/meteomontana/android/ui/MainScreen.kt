@@ -481,7 +481,7 @@ fun MainScreen(
                             bottomInset = reservaAbajo
                         )
                         }
-                        // Burbuja del asistente: abajo a la derecha, por encima de las pestañas y de lo que se abra
+                        // Burbuja del asistente: abajo a la derecha o donde la hayan dejado, por encima de las pestañas y de lo que se abra
                         // encima (también se ve en la ficha de una escuela). Se esconde en los chats, donde estorba.
                         val lift = if (sheetVisible) sheetChrome.bubbleLift else when (selectedTab) {
                             Tab.Meetups.route -> meetupsLift.value
@@ -495,9 +495,8 @@ fun MainScreen(
                                 viewModel = assistantVm,
                                 onOpenTarget = { schoolId, viaId -> openSheet(Routes.schoolDetail(schoolId, viaId = viaId)) },
                                 onOpenMeetup = { m -> openSheet(Routes.createMeetup(m.schoolId, m.schoolName, m.day, m.name, m.description)) },
-                                modifier = Modifier.align(Alignment.BottomEnd)
-                                    .padding(end = 16.dp, bottom = reservaAbajo + 12.dp + lift)
-                                    .zIndex(3f)
+                                top = padding.calculateTopPadding(), bottom = reservaAbajo, lift = lift,
+                                modifier = Modifier.zIndex(3f)
                             )
                         }
                     }

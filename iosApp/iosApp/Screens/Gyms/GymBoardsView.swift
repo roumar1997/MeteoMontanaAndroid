@@ -115,6 +115,7 @@ struct GymBoardView: View {
                     .overlay(alignment: .top) { Rectangle().fill(Cumbre.rule).frame(height: 1) }
             }
         }
+        .assistantRoom(hidden: own)
         .task { await gym.load(uid: uid) }
         .sheet(item: $open) { o in
             BlockSheet(row: o.row, summary: s, own: own, angle: angle, onEdit: { entry in

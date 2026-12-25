@@ -37,11 +37,9 @@ struct MainTabView: View {
                 }
             }
         }
-        // Burbuja del asistente, encima de la cápsula y de lo que cada pantalla ponga justo sobre ella.
-        .overlay(alignment: .bottomTrailing) {
-            if !chrome.hideAssistant && !chrome.hideTabBar {
-                AssistantBubble().padding(.trailing, 14).padding(.bottom, MainTabBar.height + 8 + chrome.bubbleLift)
-            }
+        // Burbuja del asistente: en su esquina, encima de la cápsula y de lo que ponga cada pantalla, o donde la hayan dejado.
+        .overlay {
+            if !chrome.hideAssistant && !chrome.hideTabBar { AssistantBubble(top: strip, bottom: MainTabBar.height, lift: chrome.bubbleLift) }
         }
         .overlay(alignment: .top) { OfflineStrip().onHeight { strip = $0 } }
         .ignoresSafeArea(.keyboard, edges: .bottom)

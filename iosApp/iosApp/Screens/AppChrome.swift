@@ -4,11 +4,11 @@ import SwiftUI
 /// Lo que una pantalla puede pedir a la interfaz que la envuelve.
 final class AppChrome: ObservableObject {
     static let shared = AppChrome()
-    /// Lo que cada pantalla viva pide para el círculo del asistente; manda la última en aparecer.
-    @Published fileprivate var assistant: [(id: UUID, room: AssistantRoom)] = []
-    var hideAssistant: Bool { assistant.last?.room.hidden ?? false }
+    /// Lo que cada pantalla viva pide para el círculo del asistente.
+    @Published fileprivate var assistant = AssistantRooms()
+    var hideAssistant: Bool { assistant.current.hidden }
     /// Cuánto sube para no tapar lo que haya justo encima de la cápsula.
-    var bubbleLift: CGFloat { assistant.last?.room.lift ?? 0 }
+    var bubbleLift: CGFloat { assistant.current.lift }
     /// Pantallas a las que les estorba la cápsula de pestañas (un chat lleva ahí su campo de escribir). Son varias porque al
     /// volver de una a otra las dos están vivas un momento: con un sí/no, la que se va le devolvería la cápsula a la otra.
     @Published fileprivate var fullScreens: Set<UUID> = []
@@ -17,18 +17,41 @@ final class AppChrome: ObservableObject {
     let reselected = PassthroughSubject<MainTab, Never>()
 }
 
-struct AssistantRoom: Equatable { var lift: CGFloat; var hidden: Bool }
+struct AssistantRoom: Equatable { var lift: CGFloat = 0; var hidden = false }
+
+/// Las pantallas que se ven y lo que pide cada una; manda la última en aparecer. SwiftUI puede avisar dos veces de que algo
+/// aparece y no siempre en el mismo orden que sus cambios: cada pantalla está una sola vez y siempre con su último valor.
+struct AssistantRooms: Equatable {
+    private struct Entry: Equatable { let id: UUID; var room: AssistantRoom }
+    private var shown: [Entry] = []
+    var current: AssistantRoom { shown.last?.room ?? AssistantRoom() }
+
+    mutating func appear(_ id: UUID, _ room: AssistantRoom) {
+        disappear(id)
+        shown.append(Entry(id: id, room: room))
+    }
+    mutating func change(_ id: UUID, _ room: AssistantRoom) {
+        if let i = shown.firstIndex(where: { $0.id == id }) { shown[i].room = room }
+    }
+    mutating func disappear(_ id: UUID) { shown.removeAll { $0.id == id } }
+}
 
 private struct AssistantChrome: ViewModifier {
+    /// Lo último pedido, también lo que cambió antes de aparecer.
+    private final class Last { var room: AssistantRoom?; let id = UUID() }
     let room: AssistantRoom
-    @State private var id = UUID()
+    @State private var last = Last()
     func body(content: Content) -> some View {
         content
-            .onAppear { AppChrome.shared.assistant.append((id, room)) }
-            .onDisappear { AppChrome.shared.assistant.removeAll { $0.id == id } }
-            .onChange(of: room) { _, new in
-                if let i = AppChrome.shared.assistant.firstIndex(where: { $0.id == id }) { AppChrome.shared.assistant[i].room = new }
-            }
+            .onChange(of: room, initial: true) { _, new in last.room = new; edit { $0.change(last.id, new) } }
+            .onAppear { edit { $0.appear(last.id, last.room ?? room) } }
+            .onDisappear { edit { $0.disappear(last.id) } }
+    }
+
+    private func edit(_ change: (inout AssistantRooms) -> Void) {
+        var next = AppChrome.shared.assistant
+        change(&next)
+        if next != AppChrome.shared.assistant { AppChrome.shared.assistant = next }
     }
 }
 
