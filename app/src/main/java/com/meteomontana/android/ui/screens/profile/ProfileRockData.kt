@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,7 +45,7 @@ import com.meteomontana.android.domain.usecase.journal.ClimbCharts
 import com.meteomontana.android.domain.usecase.journal.GoalCalculator
 import com.meteomontana.android.domain.usecase.journal.JournalStatsCalculator
 import com.meteomontana.android.ui.components.floating.FitText
-import com.meteomontana.android.ui.components.floating.FloatingSheet
+import com.meteomontana.android.ui.components.floating.PillFlow
 import com.meteomontana.android.ui.components.floating.WideButton
 import com.meteomontana.android.ui.components.floating.WideButtonLook
 import com.meteomontana.android.ui.components.okColor
@@ -65,10 +64,10 @@ internal fun RockData(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination)
     Modifier.padding(top = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
 ) {
     val uid = m.person.uidOrNull
-    val done = ui.inYear(m.journal.done)
+    val done = ui.filter.on(m.journal.done)
     val facts = remember(done) { ClimbCharts.facts(done) }
     var days by remember { mutableStateOf(false) }
-    YearPill(JournalStatsCalculator.availableYears(m.journal.done), ui)
+    PillFlow { FilterPills(m, ui, go) }
     if (m.person.own) YearGoalTile { go(Destination.YearGoal) }
     TilePair(
         { DataTile(CumbreIcons.DoubleCheck, facts.ascents.toString(), stringResource(R.string.pf_ascents_rock), it) { go(Destination.JournalEntries(uid = uid)) } },
@@ -86,13 +85,16 @@ internal fun RockData(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination)
         { DataTile(CumbreIcons.Bolt, "${facts.flashPercent} %", stringResource(R.string.pf_flash), it) },
         { DataTile(CumbreIcons.Eye, "${facts.onsightPercent} %", stringResource(R.string.pf_onsight), it) }
     )
-    SeasonBlocks(m, ui, done)
-    if (m.person.own) ShareStatsButton(m, ui, done)
-    if (days) RockDaysSheet(m, done, go) { days = false }
+    // Rachas, trimestres y la imagen hablan de la temporada: con un día o unos grados sueltos no dirían la verdad.
+    if (!ui.filter.narrow) {
+        SeasonBlocks(m, ui, done)
+        if (m.person.own) ShareStatsButton(m, ui, done)
+    }
+    if (days) RockDaysSheet(m, ui, go) { days = false }
 }
 
 @Composable
-private fun TilePair(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =
+internal fun TilePair(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         a(Modifier.weight(1f).fillMaxHeight()); b(Modifier.weight(1f).fillMaxHeight())
     }
@@ -154,7 +156,7 @@ private fun SeasonBlocks(m: ProfilePageModel, ui: ProfileStatsUi, done: List<Jou
 private fun quarterLabel(key: String): String = AppText.get(R.string.pf_quarter, key.substringAfter("-Q"), key.take(4).takeLast(2))
 
 @Composable
-private fun PanelLine(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = lineStyle())
+internal fun PanelLine(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = lineStyle())
 
 private fun lineStyle() = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHeight = 18.sp)
 
@@ -201,32 +203,6 @@ private fun YearGoalTile(onClick: () -> Unit) {
             Icon(CumbreIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
         }
         state.progress?.let { GoalLines(it) }
-    }
-}
-
-/** Todos los días que ha escalado en roca; al tocar uno se ve qué hizo. */
-@Composable
-private fun RockDaysSheet(m: ProfilePageModel, done: List<JournalSession>, go: (Destination) -> Unit, onDismiss: () -> Unit) {
-    val days = remember(done) { done.groupBy { it.date }.toSortedMap(compareByDescending { it }).toList() }
-    var open by remember { mutableStateOf<String?>(null) }
-    FloatingSheet(stringResource(if (m.person.own) R.string.pf_days_own else R.string.pf_days_other), onDismiss) {
-        days.forEachIndexed { i, (day, list) ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { open = day.takeIf { it != open } }.heightIn(min = 46.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(shortDay(day), Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp))
-                Text(pluralStringResource(R.plurals.pf_ascents_count, list.size, list.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = lineStyle())
-                Icon(if (open == day) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-            }
-            if (open == day) list.forEach { e ->
-                val info = m.journal.info[e.id]
-                AscentRow(e, info, e.schoolId?.takeIf { info?.deleted != true }?.let { id ->
-                    { onDismiss(); go(Destination.SchoolDetail(id, via = e.blockName, viaId = e.lineId)) }
-                }, detail = ascentPlace(e, info, withDate = false))
-            }
-        }
     }
 }
 

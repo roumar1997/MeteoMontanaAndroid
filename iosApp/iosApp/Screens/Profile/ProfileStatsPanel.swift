@@ -3,27 +3,48 @@ import Shared
 
 enum StatsTab: Hashable { case grades, months, places, data, boards, colors }
 
+/// Roca y rocódromo juntos, o cada uno con sus apartados.
+enum StatsScope: Hashable { case all, rock, gym }
+
+/// Lo que se elige en una hoja. La abre la página y no la pastilla: al cambiar de texto, la pastilla puede volver a crearse y la cerraría.
+enum StatsSheet: String, Identifiable { case years, days, grades; var id: String { rawValue } }
+
 /// Lo que la persona tiene elegido en Estadísticas.
 struct ProfileStatsChoice {
     static let boulder = "BOULDER", route = "ROUTE"
-    var gym = false
+    var scope = StatsScope.rock
+    var sheet: StatsSheet?
     var rockTab = StatsTab.grades
     var gymTab = StatsTab.grades
     var discipline = boulder
+    /// Año, día y grados que se miran en roca.
+    private(set) var filter = RockFilter(year: nil, day: nil, grades: GradeSpan(from: nil, to: nil))
     /// nil = todo el diario.
-    var year: String?
+    var year: String? { filter.year }
+    var allGrade: String?
     var grade: String?
     var gymGrade: String?
     var month: String?
     var gymMonth: String?
 
-    init(gym: Bool = false) { self.gym = gym }
+    init(gym: Bool = false) { scope = gym ? .gym : .rock }
 
-    /// Lo hecho de la modalidad y el año elegidos.
-    func pick(_ done: [JournalSession]) -> [JournalSession] { inYear(done).filter { $0.discipline == discipline } }
-    func inYear(_ done: [JournalSession]) -> [JournalSession] { year.map { y in done.filter { $0.date.hasPrefix(y) } } ?? done }
+    /// Lo hecho de la modalidad elegida, con los filtros puestos.
+    func pick(_ done: [JournalSession]) -> [JournalSession] { filter.on(entries: done).filter { $0.discipline == discipline } }
     mutating func choose(_ discipline: String) { self.discipline = discipline; grade = nil; month = nil }
-    mutating func chooseYear(_ year: String?) { self.year = year; grade = nil; month = nil }
+    mutating func chooseYear(_ year: String?) { narrow(filter.inYear(year: year)) }
+    mutating func tapGrade(_ grade: String) { narrow(filter.tapGrade(grade: grade)) }
+    mutating func anyGrade() { narrow(filter.anyGrade()) }
+    mutating func anyDay() { narrow(filter.onDay(day: nil)) }
+
+    /// El panel se queda con lo de ese día, a la vista entero: si solo hizo vías, se enseñan las vías.
+    mutating func chooseDay(_ day: RockDay) {
+        narrow(filter.onDay(day: day.day))
+        if !day.entries.contains(where: { $0.discipline == discipline }), let first = day.entries.first { discipline = first.discipline }
+        rockTab = .grades
+    }
+
+    private mutating func narrow(_ next: RockFilter) { filter = next; grade = nil; month = nil }
 }
 
 let maxPlaces = 12
@@ -45,25 +66,32 @@ struct ProfileStatsPanel: View {
     @Binding var ui: ProfileStatsChoice
     let go: (ProfileRoute) -> Void
 
-    private var gym: Bool { m.gymsOn && ui.gym }
+    private var scope: StatsScope { m.gymsOn ? ui.scope : .rock }
+    private var gym: Bool { scope == .gym }
 
     var body: some View {
         top.panelSlice(first: true)
-        if gym { ProfileGymStats(m: m, ui: $ui, go: go) } else { rock }
+        switch scope {
+        case .all: ProfileAllStats(m: m, ui: $ui).panelSlice()
+        case .rock: rock
+        case .gym: ProfileGymStats(m: m, ui: $ui, go: go)
+        }
         Color.clear.frame(height: 4).panelSlice(last: true)
     }
 
     private var top: some View {
         VStack(spacing: 0) {
             if m.gymsOn {
-                PaperSegmented(options: [(false, L("pf_rock_n", m.stats.map { Int($0.blockCount) } ?? m.journal.done.count)),
-                                         (true, L("pf_gym_n", m.gymKnown ? "\(m.gym.summary.ascents)" : "—"))], selected: gym) { ui.gym = $0 }
+                PaperSegmented(options: [(StatsScope.all, L("ps_all")), (.rock, L("pf_rock_n", m.stats.map { Int($0.blockCount) } ?? m.journal.done.count)),
+                                         (.gym, L("pf_gym_n", m.gymKnown ? "\(m.gym.summary.ascents)" : "—"))], selected: scope) { ui.scope = $0 }
             }
-            HStack(spacing: 0) {
-                ForEach(gym ? [StatsTab.grades, .months, .places, .boards, .colors] : [.grades, .months, .places, .data], id: \.self) { iconTab($0) }
+            if scope != .all {
+                HStack(spacing: 0) {
+                    ForEach(gym ? [StatsTab.grades, .months, .places, .boards, .colors] : [.grades, .months, .places, .data], id: \.self) { iconTab($0) }
+                }
+                .padding(.top, 6)
+                RowRule()
             }
-            .padding(.top, 6)
-            RowRule()
         }
     }
 
@@ -109,14 +137,14 @@ struct ProfileStatsPanel: View {
 
     private var years: [String] { JournalStatsCalculator.shared.availableYears(entries: m.journal.done) }
 
-    /// Bloques o vías, de qué año, y a la derecha qué se puede tocar.
+    /// Bloques o vías, de cuándo y de qué grados, y a la derecha qué se puede tocar.
     private func filters(hint: String?) -> some View {
-        let inYear = ui.inYear(m.journal.done)
+        let inYear = ui.filter.on(entries: m.journal.done)
         let pills = Group {
             ForEach([(ProfileStatsChoice.boulder, "pf_boulders_n"), (ProfileStatsChoice.route, "pf_routes_n")], id: \.0) { d, label in
                 ChoicePill(L(label, inYear.filter { $0.discipline == d }.count), ui.discipline == d) { ui.choose(d) }
             }
-            YearPill(years: years, ui: $ui)
+            FilterPills(years: years, ui: $ui)
         }
         // Si la pista no cabe al lado no se corta: baja a su propia línea.
         return ViewThatFits(in: .horizontal) {
@@ -135,7 +163,9 @@ struct ProfileStatsPanel: View {
     @ViewBuilder private var grades: some View {
         let picked = ui.pick(m.journal.done)
         let columns = ClimbCharts.shared.gradeColumns(entries: picked)
-        let grade = columns.contains { $0.key == ui.grade } ? ui.grade : columns.last { $0.count > 0 }?.key
+        let day = ui.filter.day
+        // De un día se ve todo lo que hizo; un grado, solo si se toca.
+        let grade = columns.contains { $0.key == ui.grade } ? ui.grade : (day == nil ? columns.last?.key : nil)
         VStack(alignment: .leading, spacing: 0) {
             filters(hint: "pf_touch_grade")
             if columns.isEmpty {
@@ -145,10 +175,12 @@ struct ProfileStatsPanel: View {
             }
             if let grade, let n = columns.first(where: { $0.key == grade })?.count {
                 PanelTitle("\(gradeHeading(grade)) · \(countOf(Int(n)))")
-            }
+            } else if let day, !picked.isEmpty { PanelTitle("\(shortDay(day)) · \(countOf(picked.count))") }
         }
         .panelSlice()
-        if let grade { ascents(ClimbCharts.shared.inColumn(entries: picked, key: grade)) }
+        if let grade {
+            ascents(ClimbCharts.shared.inColumn(entries: picked, key: grade))
+        } else if let day { ascents(ClimbCharts.shared.inMonth(entries: picked, month: day)) }
     }
 
     private func countOf(_ n: Int) -> String { LP(ui.discipline == ProfileStatsChoice.route ? "pf_routes_count" : "pf_boulders_count", n) }
@@ -166,8 +198,8 @@ struct ProfileStatsPanel: View {
     }
 
     @ViewBuilder private var months: some View {
-        let year = ui.year ?? years.first ?? String(todayIso().prefix(4))
-        let entries = m.journal.done.filter { $0.discipline == ui.discipline }
+        let year = ui.filter.day.map { String($0.prefix(4)) } ?? ui.year ?? years.first ?? String(todayIso().prefix(4))
+        let entries = ui.pick(m.journal.done)
         let counts = ClimbCharts.shared.months(entries: entries, year: year).map { Int(truncating: $0) }
         let best = counts.enumerated().filter { $0.element > 0 }.max { $0.element < $1.element }?.offset
         let month = ui.month?.hasPrefix(year) == true ? ui.month : best.map { MonthChart.key(year, $0) }
@@ -188,8 +220,12 @@ struct ProfileStatsPanel: View {
     }
 
     @ViewBuilder private var places: some View {
-        let all = JournalStatsCalculator.shared.progression(entries: ui.inYear(m.journal.done), today: todayIso()).perSchool.map(SchoolShare.init)
-        HStack { YearPill(years: years, ui: $ui) }.padding(.top, 11).panelSlice()
+        let all = JournalStatsCalculator.shared.progression(entries: ui.filter.on(entries: m.journal.done), today: todayIso()).perSchool.map(SchoolShare.init)
+        VStack(spacing: 0) {
+            FlowLayoutView(spacing: 6) { FilterPills(years: years, ui: $ui) }.frame(maxWidth: .infinity, alignment: .leading)
+            if all.isEmpty { PanelNote(L("pf_nothing_here")) }
+        }
+        .padding(.top, 11).panelSlice()
         ForEach(Array(all.prefix(maxPlaces).enumerated()), id: \.element.name) { i, s in
             VStack(spacing: 0) {
                 if i > 0 { RowRule() }
@@ -254,25 +290,6 @@ struct PaperSegmented<Key: Hashable>: View {
             }
         }
         .padding(3).background(Cumbre.paper, in: Capsule())
-    }
-}
-
-/// De qué año se ven las estadísticas. Con un solo año en el diario no hay nada que elegir.
-struct YearPill: View {
-    let years: [String]
-    @Binding var ui: ProfileStatsChoice
-    @State private var open = false
-    var body: some View {
-        if years.count > 1 {
-            FloatingPill(ui.year ?? L("pf_all_years"), trailing: "chevron.down", minHeight: 36) { open = true }
-                .sheet(isPresented: $open) {
-                    FloatingSheet(title: L("pf_which_year")) {
-                        ForEach([nil] + years.map { Optional($0) }, id: \.self) { y in
-                            SheetAction(icon: ui.year == y ? "checkmark.circle" : "circle", label: y ?? L("pf_all_years")) { ui.chooseYear(y); open = false }
-                        }
-                    }
-                }
-        }
     }
 }
 

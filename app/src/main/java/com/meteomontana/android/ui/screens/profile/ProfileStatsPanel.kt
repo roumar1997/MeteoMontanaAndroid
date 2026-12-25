@@ -72,20 +72,27 @@ internal fun PanelSlice(first: Boolean = false, last: Boolean = false, content: 
 
 /** Todo lo que va dentro de la tarjeta de Estadísticas: roca o rocódromo, y en cada uno sus apartados. */
 internal fun LazyListScope.statsPanel(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
-    val gym = m.gymsOn && ui.gym
-    item(key = "stats_top") { StatsTop(m, ui, gym) }
-    if (gym) gymStats(m, ui, go) else rockStats(m, ui, go)
+    val scope = if (m.gymsOn) ui.scope else StatsScope.ROCK
+    item(key = "stats_top") { StatsTop(m, ui, scope) }
+    when (scope) {
+        StatsScope.ALL -> item(key = "all") { PanelSlice { AllStats(m, ui) } }
+        StatsScope.ROCK -> rockStats(m, ui, go)
+        StatsScope.GYM -> gymStats(m, ui, go)
+    }
     item(key = "stats_end") { PanelSlice(last = true) { Spacer(Modifier.height(4.dp)) } }
 }
 
 @Composable
-private fun StatsTop(m: ProfilePageModel, ui: ProfileStatsUi, gym: Boolean) = PanelSlice(first = true) {
+private fun StatsTop(m: ProfilePageModel, ui: ProfileStatsUi, scope: StatsScope) = PanelSlice(first = true) {
     if (m.gymsOn) PaperSegmented(
         listOf(
-            FloatingSegment(false, stringResource(R.string.pf_rock_n, m.stats?.blockCount ?: m.journal.done.size)),
-            FloatingSegment(true, stringResource(R.string.pf_gym_n, m.gym.summary.ascents))
-        ), gym
-    ) { ui.gym = it }
+            FloatingSegment(StatsScope.ALL, stringResource(R.string.ps_all)),
+            FloatingSegment(StatsScope.ROCK, stringResource(R.string.pf_rock_n, m.stats?.blockCount ?: m.journal.done.size)),
+            FloatingSegment(StatsScope.GYM, stringResource(R.string.pf_gym_n, m.gym.summary.ascents))
+        ), scope
+    ) { ui.scope = it }
+    if (scope == StatsScope.ALL) return@PanelSlice
+    val gym = scope == StatsScope.GYM
     val tabs = if (gym) listOf(StatsTab.GRADES, StatsTab.MONTHS, StatsTab.PLACES, StatsTab.BOARDS, StatsTab.COLORS)
     else listOf(StatsTab.GRADES, StatsTab.MONTHS, StatsTab.PLACES, StatsTab.DATA)
     Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
@@ -168,14 +175,14 @@ internal fun PanelNote(text: String) = Text(
     style = TextStyle(fontFamily = Sans, fontSize = 14.sp, lineHeight = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 )
 
-/** Bloques o vías, de qué año, y a la derecha qué se puede tocar. */
+/** Bloques o vías, de cuándo y de qué grados, y a la derecha qué se puede tocar. */
 @Composable
-private fun RockFilters(m: ProfilePageModel, ui: ProfileStatsUi, hint: Int?) {
-    val inYear = ui.inYear(m.journal.done)
+private fun RockFilters(m: ProfilePageModel, ui: ProfileStatsUi, hint: Int?, go: (Destination) -> Unit) {
+    val inYear = ui.filter.on(m.journal.done)
     HintedPills(hint?.let { stringResource(it) }, Modifier.fillMaxWidth().padding(top = 11.dp)) {
         ChoicePill(stringResource(R.string.pf_boulders_n, inYear.count { it.discipline == BOULDER }), ui.discipline == BOULDER, { ui.choose(BOULDER) })
         ChoicePill(stringResource(R.string.pf_routes_n, inYear.count { it.discipline == ROUTE }), ui.discipline == ROUTE, { ui.choose(ROUTE) })
-        YearPill(JournalStatsCalculator.availableYears(m.journal.done), ui)
+        FilterPills(m, ui, go)
     }
 }
 
@@ -208,16 +215,19 @@ internal fun PanelTitle(text: String, modifier: Modifier = Modifier) = Text(text
 private fun LazyListScope.rockGrades(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
     val picked = ui.pick(m.journal.done)
     val columns = ClimbCharts.gradeColumns(picked)
-    val grade = ui.grade ?: columns.lastOrNull { it.count > 0 }?.key
+    val day = ui.filter.day
+    // De un día se ve todo lo que hizo; un grado, solo si se toca.
+    val grade = ui.grade?.takeIf { g -> columns.any { it.key == g } } ?: if (day == null) columns.lastOrNull()?.key else null
     item(key = "rock_grades") {
         PanelSlice {
-            RockFilters(m, ui, R.string.pf_touch_grade)
+            RockFilters(m, ui, R.string.pf_touch_grade, go)
             if (columns.isEmpty()) PanelNote(stringResource(R.string.pf_nothing_here))
             else ColumnChart(columns.map { ChartColumn(it.key, columnLabel(it.key), it.count, gradeBarColor(it.key)) }, grade, { ui.grade = it }, Modifier.padding(top = 8.dp))
             if (grade != null) PanelTitle(gradeHeading(grade, columns.first { it.key == grade }.count, ui.discipline))
+            else if (day != null && picked.isNotEmpty()) PanelTitle("${shortDay(day)} · ${countOf(picked.size, ui.discipline)}")
         }
     }
-    if (grade != null) ascents(ClimbCharts.inColumn(picked, grade), m, go)
+    if (grade != null) ascents(ClimbCharts.inColumn(picked, grade), m, go) else if (day != null) ascents(ClimbCharts.inMonth(picked, day), m, go)
 }
 
 @Composable
@@ -241,14 +251,14 @@ private fun LazyListScope.ascents(list: List<JournalSession>, m: ProfilePageMode
 
 private fun LazyListScope.rockMonths(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
     val years = JournalStatsCalculator.availableYears(m.journal.done)
-    val year = ui.year ?: years.first()
-    val entries = m.journal.done.filter { it.discipline == ui.discipline }
+    val year = ui.filter.day?.take(4) ?: ui.year ?: years.first()
+    val entries = ui.pick(m.journal.done)
     val months = ClimbCharts.months(entries, year)
     val best = months.indices.filter { months[it] > 0 }.maxByOrNull { months[it] }
     val month = ui.month?.takeIf { it.startsWith(year) } ?: best?.let { "$year-${(it + 1).toString().padStart(2, '0')}" }
     item(key = "rock_months") {
         PanelSlice {
-            RockFilters(m, ui, null)
+            RockFilters(m, ui, null, go)
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(year, Modifier.weight(1f), style = rowTitle(17))
                 HintText(stringResource(R.string.pf_touch_month))
@@ -269,11 +279,14 @@ internal fun MonthChart(counts: List<Int>, year: String, selected: String?, onSe
 )
 
 private fun LazyListScope.rockSchools(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
-    val schools = JournalStatsCalculator.progression(ui.inYear(m.journal.done), LocalDate.now().toString()).perSchool
+    val schools = JournalStatsCalculator.progression(ui.filter.on(m.journal.done), LocalDate.now().toString()).perSchool
     val top = schools.firstOrNull()?.second ?: 1
     val uid = m.person.uidOrNull
     item(key = "rock_schools_filter") {
-        PanelSlice { Row(Modifier.padding(top = 11.dp)) { YearPill(JournalStatsCalculator.availableYears(m.journal.done), ui) } }
+        PanelSlice {
+            Box(Modifier.padding(top = 11.dp)) { PillFlow { FilterPills(m, ui, go) } }
+            if (schools.isEmpty()) PanelNote(stringResource(R.string.pf_nothing_here))
+        }
     }
     itemsIndexed(schools.take(MAX_PLACES), key = { _, s -> "school_${s.first}" }) { i, (name, count, max) ->
         PanelSlice {

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estadísticas del perfil: «Todo» y sus filtros. -->
+<resources>
+    <string name="ps_all">Todo</string>
+    <plurals name="ps_days">
+        <item quantity="one">%1$d día escalando</item>
+        <item quantity="other">%1$d días escalando</item>
+    </plurals>
+    <string name="ps_sessions">entrenos</string>
+    <string name="ps_gym_ascents">ascensos en rocódromo</string>
+    <string name="ps_rock_max">máximo en roca</string>
+    <string name="ps_gym_max">máximo en rocódromo</string>
+    <string name="ps_grades_own">Todos tus grados</string>
+    <string name="ps_grades_other">Todos sus grados</string>
+    <string name="ps_split">%1$d en roca · %2$d en rocódromo</string>
+    <string name="ps_day">Día</string>
+    <string name="ps_which_grades">¿Qué grados?</string>
+    <string name="ps_only_day">Ver solo este día</string>
+    <string name="ps_clear">Quitar</string>
+</resources>

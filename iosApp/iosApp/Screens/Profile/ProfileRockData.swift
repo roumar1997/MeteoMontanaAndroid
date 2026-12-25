@@ -6,31 +6,27 @@ struct ProfileRockData: View {
     let m: ProfilePageData
     @Binding var ui: ProfileStatsChoice
     let go: (ProfileRoute) -> Void
-    @State private var days = false
 
     var body: some View {
-        let done = ui.inYear(m.journal.done)
+        let done = ui.filter.on(entries: m.journal.done)
         let facts = ClimbCharts.shared.facts(entries: done)
         VStack(alignment: .leading, spacing: 8) {
-            YearPill(years: JournalStatsCalculator.shared.availableYears(entries: m.journal.done), ui: $ui)
+            FlowLayoutView(spacing: 6) { FilterPills(years: JournalStatsCalculator.shared.availableYears(entries: m.journal.done), ui: $ui) }
             if m.person.own { YearGoalTile { go(.goal) } }
             pair(DataTile("checkmark.circle", "\(facts.ascents)", L("pf_ascents_rock")) { go(.diary(filter: nil, uid: m.uid)) },
-                 DataTile("calendar", "\(facts.days)", L("pf_days_rock")) { days = true })
+                 DataTile("calendar", "\(facts.days)", L("pf_days_rock")) { ui.sheet = .days })
             pair(DataTile("gauge", DecimalsKt.oneDecimal(value: facts.perDay, lang: LanguageManager.shared.effectiveCode), L("pf_per_day")),
                  DataTile("mountain.2", "\(facts.schools)", L("pf_schools")) { go(.schools(uid: m.uid)) })
             pair(DataTile("medal", facts.maxGrade?.uppercased() ?? "—", L(m.person.own ? "pf_your_max" : "pf_their_max")) { go(.diary(filter: DiaryKey.hardest, uid: m.uid)) },
                  DataTile("flag", "\(m.journal.projects.count)", L("pf_projects")) { go(.projects(uid: m.uid)) })
             pair(DataTile("bolt", "\(facts.flashPercent) %", L("pf_flash")), DataTile("eye", "\(facts.onsightPercent) %", L("pf_onsight")))
-            if !done.isEmpty { season(done) }
-            if m.person.own { ShareStatsButton(m: m, ui: ui, done: done) }
-        }
-        .padding(.top, 11)
-        .sheet(isPresented: $days) {
-            RockDaysSheet(own: m.person.own, done: done, journal: m.journal) { route in
-                days = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { go(route) }
+            // Rachas, trimestres y la imagen hablan de la temporada: con un día o unos grados sueltos no dirían la verdad.
+            if !ui.filter.narrow {
+                if !done.isEmpty { season(done) }
+                if m.person.own { ShareStatsButton(m: m, ui: ui, done: done) }
             }
         }
+        .padding(.top, 11)
     }
 
     private func pair(_ a: DataTile, _ b: DataTile) -> some View { HStack(spacing: 8) { a; b }.fixedSize(horizontal: false, vertical: true) }
@@ -92,7 +88,7 @@ struct ProfileRockData: View {
     }
 }
 
-private struct PanelLine: View {
+struct PanelLine: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).font(.system(size: 13)).foregroundStyle(Cumbre.ink2).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) }
@@ -118,41 +114,6 @@ struct DataTile: View {
             .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 15)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).allowsHitTesting(onTap != nil)
-    }
-}
-
-/// Todos los días que ha escalado en roca; al tocar uno se ve qué hizo.
-private struct RockDaysSheet: View {
-    let own: Bool
-    let done: [JournalSession]
-    let journal: ProfileJournalState
-    let go: (ProfileRoute) -> Void
-    @State private var open: String?
-
-    var body: some View {
-        let days = Dictionary(grouping: done, by: \.date).sorted { $0.key > $1.key }
-        FloatingSheet(title: L(own ? "pf_days_own" : "pf_days_other")) {
-            LazyVStack(spacing: 0) {
-                ForEach(days, id: \.key) { day, list in
-                    if day != days.first?.key { RowRule() }
-                    Button { open = open == day ? nil : day } label: {
-                        HStack(spacing: 8) {
-                            Text(shortDay(day)).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink).frame(maxWidth: .infinity, alignment: .leading)
-                            Text(LP("pf_ascents_count", list.count)).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
-                            Image(systemName: open == day ? "chevron.up" : "chevron.down").font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
-                        }
-                        .frame(minHeight: 46).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    if open == day {
-                        ForEach(list, id: \.id) { e in
-                            let info = journal.info[e.id]
-                            AscentRow(e, info, detail: ascentPlace(e, info, withDate: false), onTap: ProfileRoute.line(e, info).map { route in { go(route) } })
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

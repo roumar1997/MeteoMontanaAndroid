@@ -155,5 +155,6 @@ struct ProfilePage<Bar: View>: View {
             .padding(.horizontal, Floating.side).padding(.top, Floating.gap).padding(.bottom, bottom + Floating.gap)
         }
         .refreshable { await Task { await refresh() }.value }
+        .modifier(StatsSheets(m: m, ui: $stats, go: go))
     }
 }

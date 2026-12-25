@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estadísticas del perfil: «Todo» y sus filtros. -->
+<resources>
+    <string name="ps_all">All</string>
+    <plurals name="ps_days">
+        <item quantity="one">%1$d day climbing</item>
+        <item quantity="other">%1$d days climbing</item>
+    </plurals>
+    <string name="ps_sessions">workouts</string>
+    <string name="ps_gym_ascents">gym ascents</string>
+    <string name="ps_rock_max">hardest on rock</string>
+    <string name="ps_gym_max">hardest at the gym</string>
+    <string name="ps_grades_own">All your grades</string>
+    <string name="ps_grades_other">All their grades</string>
+    <string name="ps_split">%1$d on rock · %2$d at the gym</string>
+    <string name="ps_day">Day</string>
+    <string name="ps_which_grades">Which grades?</string>
+    <string name="ps_only_day">See only this day</string>
+    <string name="ps_clear">Clear</string>
+</resources>

@@ -26,19 +26,20 @@ object ClimbCharts {
     /** «≤5+»: quintos y por debajo van juntos, que ahí el matiz no aporta. */
     const val EASY = "5"
 
-    private val scale: List<String> =
+    /** Las columnas que hay, de fácil a difícil. */
+    val ladder: List<String> =
         listOf(EASY) + (6..9).flatMap { n -> listOf("a", "b", "c").flatMap { l -> listOf("$n$l", "$n$l+") } }
 
     /** La columna de un grado; null si no es un grado que se entienda. */
     fun columnOf(grade: String?): String? {
         val g = grade?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
-        if (g in scale) return g
+        if (g in ladder) return g
         val rank = JournalStatsCalculator.gradeRank(g)
         return when {
             rank == 0 -> null
             rank < FIRST_SIXTH -> EASY
             // «6», «7+»: sin letra cuenta como su «a».
-            else -> scale.lastOrNull { it != EASY && JournalStatsCalculator.gradeRank(it) <= rank }
+            else -> ladder.lastOrNull { it != EASY && JournalStatsCalculator.gradeRank(it) <= rank }
         }
     }
 
@@ -46,6 +47,10 @@ object ClimbCharts {
 
     fun gymGradeColumns(items: List<GymAscent>): List<GradeColumn> =
         columns(GymBreakdown.byGrade(items).mapNotNull { (g, n) -> columnOf(g)?.let { it to n } })
+
+    /** Roca y rocódromo juntos; lo apuntado por color no tiene grado y no entra. */
+    fun allGradeColumns(entries: List<JournalSession>, items: List<GymAscent>): List<GradeColumn> =
+        columns((gradeColumns(entries) + gymGradeColumns(items)).map { it.key to it.count })
 
     /** Lo de una columna, lo más reciente primero: tantos como dice la columna. */
     fun inColumn(entries: List<JournalSession>, key: String): List<JournalSession> =
@@ -82,8 +87,8 @@ object ClimbCharts {
 
     private fun columns(counts: List<Pair<String, Int>>): List<GradeColumn> {
         val sums = counts.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
-        val present = scale.indices.filter { (sums[scale[it]] ?: 0) > 0 }
+        val present = ladder.indices.filter { (sums[ladder[it]] ?: 0) > 0 }
         if (present.isEmpty()) return emptyList()
-        return scale.subList(present.first(), present.last() + 1).map { GradeColumn(it, sums[it] ?: 0) }
+        return ladder.subList(present.first(), present.last() + 1).map { GradeColumn(it, sums[it] ?: 0) }
     }
 }
