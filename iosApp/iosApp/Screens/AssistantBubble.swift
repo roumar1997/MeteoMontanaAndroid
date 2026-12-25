@@ -189,3 +189,11 @@ struct PulseRing: View {
             .accessibilityHidden(true)
     }
 }
+
+/// La burbuja sobre una escuela abierta desde un enlace: sin cápsula de pestañas debajo, y se aparta de lo que pida la escuela.
+struct LinkedSchoolBubble: View {
+    @ObservedObject private var chrome = AppChrome.shared
+    var body: some View {
+        if !chrome.hideAssistant { AssistantBubble(top: 0, bottom: 0, lift: chrome.bubbleLift) }
+    }
+}
