@@ -59,37 +59,6 @@ struct WindPill: View {
     }
 }
 
-/// Bajo cada barra: lluvia (si la hay), flecha, viento y rachas.
-struct HourWindRows: View {
-    let score: SchoolScore
-    let hours: Int
-
-    var body: some View {
-        let rain = score.hourlyRain.prefix(hours).map { $0.doubleValue }
-        let anyRain = rain.contains { $0 > 0 }
-        HStack(alignment: .top, spacing: 3) {
-            ForEach(0..<hours, id: \.self) { i in
-                VStack(spacing: 1) {
-                    if anyRain {
-                        let mm = rain.indices.contains(i) ? rain[i] : 0
-                        small(mm > 0 ? String(format: "%.1fmm", mm) : " ", color: Cumbre.rain)
-                    }
-                    WindArrow(fromDegrees: kotlinInt(score.hourlyWindDirection, i))
-                    if let kmh = kotlinInt(score.hourlyWind, i) {
-                        small("\(kmh) km/h", color: Cumbre.ink, weight: .bold)
-                    }
-                    if let gust = kotlinInt(score.hourlyGusts, i) { GustText(kmh: gust, size: 8) }
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-    }
-
-    private func small(_ text: String, color: Color, weight: Font.Weight = .regular) -> some View {
-        Text(text).font(Cumbre.mono(8, weight)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.5)
-    }
-}
-
 /// Estelas con punta que corren HACIA donde sopla, girando con el mapa. No capturan toques.
 /// La gráfica se pinta UNA vez y la mueve Core Animation: redibujarla en cada fotograma frenaba el mapa al abrir
 /// una piedra (Álvaro, 2026-12-20).

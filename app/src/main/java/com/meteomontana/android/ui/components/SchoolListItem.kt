@@ -38,8 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalDensity
 import com.meteomontana.android.domain.model.SchoolScore
 import com.meteomontana.android.domain.util.WindGuide
 import androidx.compose.ui.graphics.Color
@@ -55,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.School
-import com.meteomontana.android.ui.theme.Mono
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.ui.theme.scoreColor
 
@@ -221,35 +218,7 @@ private fun HourBars(scores: List<Int>, school: School, wind: SchoolScore?) {
         else -> stringResource(R.string.schools_card_best_at, card.hours[best], scores[best])
     }
     Column(Modifier.semantics(mergeDescendants = true) { bestText?.let { contentDescription = it } }) {
-        Row(Modifier.fillMaxWidth().height(30.dp), horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.Bottom) {
-            scores.forEachIndexed { i, v ->
-                val barShape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp, bottomStart = 2.dp, bottomEnd = 2.dp)
-                Box(
-                    Modifier.weight(1f)
-                        .height((30f * v.coerceAtLeast(12) / 100f).coerceAtLeast(4f).dp)
-                        .then(if (i == best) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onBackground, barShape) else Modifier)
-                        .padding(if (i == best) 2.dp else 0.dp)
-                        .clip(barShape)
-                        .background(scoreColor(v))
-                )
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        // La hora bajo cada barra (la de ahora en negrita): sin adivinar las de en medio (Álvaro, 2026-10-19).
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            scores.indices.forEach { i ->
-                Text(
-                    "%02d".format(card.hours[i]),
-                    fontFamily = Mono, fontSize = 9.5.sp,
-                    fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal,
-                    color = if (i == 0) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center, maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        if (wind != null && wind.hourlyWind.isNotEmpty()) HourWindRows(wind, scores.size)
+        HourStrip(scores, card.hours, best, wind)
         if (bestText != null) Text(
             bestText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -267,37 +236,6 @@ private fun WindPill(hourlyWind: List<Int>) {
             MaterialTheme.colorScheme.primary)
     } else {
         SoftPill(stringResource(R.string.wind_card_calm, kmh), MaterialTheme.colorScheme.onSurfaceVariant, cumbrePillBg())
-    }
-}
-
-/**
- * Bajo cada barra: lluvia (si la hay), flecha, viento y rachas. La letra se ajusta al ancho de la columna para que
- * quepan las diez horas también en un móvil estrecho o con la letra del sistema grande.
- */
-@Composable
-private fun HourWindRows(wind: SchoolScore, hours: Int) {
-    val anyRain = wind.hourlyRain.take(hours).any { it > 0 }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val column = (maxWidth - 3.dp * (hours - 1)) / hours
-        // «19 km/h» son 7 caracteres monoespaciados de ~0,6 em.
-        val size = with(LocalDensity.current) { minOf(column / 4.7f, 8.dp).toSp() }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            repeat(hours) { i ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (anyRain) {
-                        val mm = wind.hourlyRain.getOrNull(i) ?: 0.0
-                        Text(if (mm > 0) "${oneDecimal(mm, AppText.lang())}mm" else " ", fontFamily = Mono, fontSize = size,
-                            color = rainBlue(), maxLines = 1, softWrap = false)
-                    }
-                    WindArrow(wind.hourlyWindDirection.getOrNull(i), 11.dp, MaterialTheme.colorScheme.onSurfaceVariant)
-                    wind.hourlyWind.getOrNull(i)?.let {
-                        Text("$it km/h", fontFamily = Mono, fontSize = size, fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground, maxLines = 1, softWrap = false)
-                    }
-                    wind.hourlyGusts.getOrNull(i)?.let { GustText(it, "$it km/h", size) }
-                }
-            }
-        }
     }
 }
 

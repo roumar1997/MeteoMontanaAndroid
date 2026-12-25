@@ -178,31 +178,12 @@ struct HourBars: View {
         let best = card.best?.intValue
         let bestText = best.map { $0 == 0 ? L("schools_card_best_now", scores[$0]) : L("schools_card_best_at", hours[$0], scores[$0]) }
         VStack(spacing: 4) {
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array(scores.enumerated()), id: \.offset) { i, v in bar(v, best: i == best) }
-            }
-            .frame(height: 30, alignment: .bottom)
-            // La hora bajo cada barra (la de ahora en negrita): sin adivinar las de en medio.
-            HStack(spacing: 3) {
-                ForEach(scores.indices, id: \.self) { i in
-                    Text(String(format: "%02d", hours[i]))
-                        .font(Cumbre.mono(9.5, i == 0 ? .bold : .regular)).foregroundStyle(i == 0 ? Cumbre.ink : Cumbre.ink2)
-                        .minimumScaleFactor(0.6).lineLimit(1).frame(maxWidth: .infinity)
-                }
-            }
-            if let wind, !wind.hourlyWind.isEmpty { HourWindRows(score: wind, hours: scores.count) }
+            HourStripCanvas(scores: scores, hours: hours, best: best, wind: wind)
             if let bestText {
                 Text(bestText).font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink2).frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(bestText ?? "")
-    }
-
-    private func bar(_ v: Int, best: Bool) -> some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 3)
-        return shape.fill(Cumbre.score(v))
-            .frame(height: max(4, 30 * CGFloat(max(12, v)) / 100))
-            .overlay { if best { shape.stroke(Cumbre.ink, lineWidth: 1.5).padding(-2) } }
     }
 }
 
