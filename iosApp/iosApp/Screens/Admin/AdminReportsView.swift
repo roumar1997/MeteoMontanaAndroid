@@ -56,14 +56,11 @@ struct AdminReport: Identifiable {
         case .meetup(let r): return r.createdAt
         }
     }
-    /// A una persona no se la retira: se la avisa o se la sanciona. Un enlace de beta tampoco se puede retirar desde aquí: el
-    /// servidor daría la denuncia por resuelta sin borrarlo.
+    /// A una persona no se la retira: se la avisa o se la sanciona.
     var removeLabel: String? {
         guard case .content(let r) = source else { return "Eliminar la quedada" }
-        return r.targetType == "USER" || isBetaLink ? nil : "Retirar el contenido"
+        return r.targetType == "USER" ? nil : "Retirar el contenido"
     }
-
-    var isBetaLink: Bool { if case .content(let r) = source { return r.targetType == "BETA_LINK" } else { return false } }
 
     static func pending() async throws -> [AdminReport] {
         let c = AppDependencies.shared.container
@@ -162,7 +159,6 @@ private struct AdminReportPage: View {
                 AdminReportedRow(uid: uid, name: people.name(uid), photo: people.photo(uid), loader: person.moderation)
             }
             AdminHeading("Qué hacemos")
-            if report.isBetaLink { AdminLead("El enlace se borra en la ficha de su línea; aquí solo se cierra la denuncia.") }
             actions.disabled(busy).opacity(busy ? 0.5 : 1)
         }
         .task { await people.load() }

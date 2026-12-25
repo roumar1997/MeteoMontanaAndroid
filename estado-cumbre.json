@@ -7,11 +7,11 @@
   },
   "steps": [
     {
-      "name": "Proponer una piedra foto a foto, con lista de líneas, deshacer y barra de pestañas a la vista (tests en verde en Android; iOS sin compilar ni probar en móvil; rama feature/proponer-lineas)",
+      "name": "Proponer una piedra foto a foto, con lista de líneas, deshacer y barra de pestañas a la vista (tests en verde en Android; falta probar en el iPhone, build 387; dentro de feature/rediseno-flotante)",
       "done": false
       },
       {
-      "name": "Panel de admin de iOS como la maqueta en todas sus pantallas y sin el «Algo ha fallado» falso (shared con tests; Swift sin compilar ni probar en el iPhone; rama feature/admin-flotante, sin fusionar)",
+      "name": "Panel de admin de iOS como la maqueta en todas sus pantallas y sin el «Algo ha fallado» falso (shared con tests; falta probar en el iPhone, build 387; dentro de feature/rediseno-flotante)",
       "done": false
     },
     {
@@ -19,7 +19,7 @@
       "done": false
     },
     {
-      "name": "Rediseño flotante en Android e iOS con el «Proponer» nuevo (Android probado en emulador contra staging; iOS en TestFlight 386 con las correcciones de la primera prueba, pendiente de probar en el iPhone; rama feature/rediseno-flotante, sin fusionar)",
+      "name": "Rediseño flotante en Android e iOS con el «Proponer» nuevo (Android probado en emulador contra staging; iOS en TestFlight 387 con las correcciones de la segunda prueba, pendiente de probar en el iPhone; rama feature/rediseno-flotante, sin fusionar)",
       "done": false
     },
     {
