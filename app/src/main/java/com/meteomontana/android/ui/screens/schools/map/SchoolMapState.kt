@@ -1,5 +1,10 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.screens.propose.ProposalSnapshot
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.Serializable
+import androidx.compose.runtime.saveable.Saver
 import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
 import android.net.Uri
 import com.meteomontana.android.ui.screens.propose.Aim
@@ -11,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.meteomontana.android.domain.model.Block
@@ -102,6 +106,22 @@ internal class SchoolMapState {
     /** Cierra el editor y vuelve a la ficha de la que se vino. */
     fun closeEdit() { stone = edit.target; stoneLine = edit.openLineId; edit.close() }
 
+    private var waiting: OpenedStone? = null
+
+    /** Lo que hay abierto encima del mapa, para volver a abrirlo si Android cierra la app. */
+    private fun opened(): OpenedStone? = waiting ?: edit.target?.let { OpenedStone(it.id, null, OpenedEdit(edit.changed, edit.photo)) }
+        ?: stone?.let { OpenedStone(it.id, stoneLine) }
+
+    /** Vuelve a abrir la piedra o el editor de antes, si ya han llegado las piedras; lo escrito sale de su borrador. */
+    fun reopen(blocks: List<Block>, draftOf: (String) -> EditBlockDraftStore.Draft?) {
+        val saved = waiting ?: return
+        val block = blocks.firstOrNull { it.id == saved.id } ?: return
+        waiting = null
+        if (saved.edit == null) { stoneLine = saved.line; stone = block; return }
+        editStone(block, emptyList(), if (saved.edit.changed) draftOf(block.id) else null)
+        edit.photo = saved.edit.photo
+    }
+
     /** Vuelve a la escuela entera. */
     fun frameSchool(blocks: List<Block>) {
         val m = map ?: return
@@ -164,14 +184,31 @@ internal class SchoolMapState {
         const val SCHOOL_MARKER = "__SCHOOL__"
         private const val NEAR_PARKING_KM = 0.8
         private const val FLIGHT_MS = 450
+
+        val Saver = Saver<SchoolMapState, String>(
+            save = { s -> Json.encodeToString(SavedMap(s.style == MapStyleOption.TOPO, s.opened(), s.proposal.snapshot())) },
+            restore = { raw ->
+                SchoolMapState().apply {
+                    val saved = runCatching { Json.decodeFromString<SavedMap>(raw) }.getOrNull() ?: return@apply
+                    if (saved.topo) style = MapStyleOption.TOPO
+                    waiting = saved.opened
+                    proposal.waiting = saved.proposal
+                }
+            }
+        )
     }
 }
 
 @Composable
-internal fun rememberSchoolMapState(): SchoolMapState {
-    val state = remember { SchoolMapState() }
-    var topo by rememberSaveable { mutableStateOf(false) }
-    remember(state) { if (topo) state.style = MapStyleOption.TOPO }
-    topo = state.style == MapStyleOption.TOPO
-    return state
-}
+internal fun rememberSchoolMapState(): SchoolMapState = rememberSaveable(saver = SchoolMapState.Saver) { SchoolMapState() }
+
+/** Una piedra abierta: su ficha (con la línea por la que se abrió) o su editor. */
+@Serializable
+private data class OpenedStone(val id: String, val line: String?, val edit: OpenedEdit? = null)
+
+/** [changed] = había cambios, que están en su borrador; [photo] = la que se estaba mirando. */
+@Serializable
+private data class OpenedEdit(val changed: Boolean, val photo: Int?)
+
+@Serializable
+private data class SavedMap(val topo: Boolean, val opened: OpenedStone?, val proposal: ProposalSnapshot?)

@@ -64,6 +64,7 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
     var leaving by remember { mutableStateOf(false) }
     // Con foto desde «Aportar» o siguiendo una a medias, se empieza solo: al elegirla ya se dijo lo que se quería.
     LaunchedEffect(school.id) {
+        if (state.reopen(drafts::load)) return@LaunchedEffect
         viewModel.takePhotoSeed()?.let { state.startFromPhoto(PhotoSeed(Uri.parse(it.photoUri), it.lat, it.lon, it.aspect).seenFrom(school)) }
         viewModel.draftToOpen?.takeUnless { it.edit }?.let { ref -> viewModel.draftOpened(); drafts.load(ref.id)?.let(state::resume) }
     }

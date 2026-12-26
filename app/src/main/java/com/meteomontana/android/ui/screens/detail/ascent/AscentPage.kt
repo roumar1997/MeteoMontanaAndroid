@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.meteomontana.android.domain.util.GradeVotes
 import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import androidx.compose.foundation.clickable
@@ -62,7 +63,7 @@ internal fun AscentPage(
     // Si el servidor ha puesto en pausa publicar, el interruptor no se enciende; el diario sigue igual.
     val flags = LocalFeatureFlags.current
     val canShare = flags.isEnabled(FeatureKey.FEED_PUBLISH)
-    var form by remember { mutableStateOf(AscentForm.of(ascent, today)) }
+    var form by rememberSaveable(stateSaver = AscentFormSaver) { mutableStateOf(AscentForm.of(ascent, today)) }
     val vote = form.vote.let { if (it != null) it.grade else myVote }
     // Un voto cuenta en el grupo de tu altura: sin saberla no se puede guardar (vale «prefiero no decirlo»).
     val needsHeight = height.ask && form.vote?.grade != null

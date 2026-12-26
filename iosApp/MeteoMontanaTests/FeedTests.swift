@@ -30,7 +30,7 @@ final class FeedTests: XCTestCase {
 
     @MainActor func testAFailedPageKeepsWhatWasLoaded() async {
         var answers: [Result<[FeedPost], Error>] = [.success([post(3, line: "A"), post(2, line: "B")]), .failure(URLError(.badServerResponse))]
-        let pager = FeedPager(pageSize: 2) { _ in try answers.removeFirst().get() }
+        let pager = FeedPager { _ in try answers.removeFirst().get() }
         await pager.load()
         await pager.loadMore()
         XCTAssertEqual(pager.posts.map(\.id), [3, 2])
@@ -39,7 +39,7 @@ final class FeedTests: XCTestCase {
     }
 
     @MainActor func testWithoutNetworkAndNothingLoadedItSaysSo() async {
-        let pager = FeedPager(pageSize: 2) { _ in throw URLError(.notConnectedToInternet) }
+        let pager = FeedPager { _ in throw URLError(.notConnectedToInternet) }
         await pager.load()
         XCTAssertEqual(pager.failure, .offline)
         XCTAssertFalse(pager.loading)

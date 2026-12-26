@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.screens.community
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.SharingStarted
+import com.meteomontana.android.domain.social.FollowStore
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,8 +29,13 @@ private const val PAGE_SIZE = 20
 class FeedViewModel @Inject constructor(
     @ApplicationContext context: Context,
     getFeedPage: GetFeedPageUseCase,
-    actions: FeedPostActions
+    actions: FeedPostActions,
+    follows: FollowStore
 ) : ViewModel() {
+
+    /** A quien se deja de seguir no sale más en «Siguiendo», sin esperar a recargar. */
+    val notFollowed: StateFlow<Set<String>> =
+        follows.observe().map { it.notFollowed }.stateIn(viewModelScope, SharingStarted.Eagerly, follows.current.notFollowed)
 
     // Se recuerda la última vista y el último filtro.
     private val prefs = context.getSharedPreferences("feed", Context.MODE_PRIVATE)
@@ -38,7 +47,7 @@ class FeedViewModel @Inject constructor(
     val filter: StateFlow<FeedFilter> = _filter.asStateFlow()
 
     private val pagers: Map<FeedTab, FeedPager> = FeedTab.entries.mapNotNull { t ->
-        t.scope?.let { scope -> t to FeedPager(viewModelScope, actions, PAGE_SIZE) { before -> getFeedPage(scope, before, PAGE_SIZE) } }
+        t.scope?.let { scope -> t to FeedPager(viewModelScope, actions) { before -> getFeedPage(scope, before, PAGE_SIZE) } }
     }.toMap()
 
     init { refreshSilent() }

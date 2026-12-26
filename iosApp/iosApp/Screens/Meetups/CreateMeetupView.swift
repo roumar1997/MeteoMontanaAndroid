@@ -34,6 +34,9 @@ final class CreateMeetupModel: ObservableObject {
     @Published var womenOnly = false
     @Published private(set) var paused: FeatureNotice?
     private var started = false
+    /// Como venía al abrir: lo que trae el asistente o la ficha no es algo que se pierda.
+    private var start = MeetupDraft.empty()
+    var changed: Bool { draft != start }
     private let container = AppDependencies.shared.container
 
     var defaultName: String { L("gym_meetup_default_name", draft.placeName.isEmpty ? L("create_meetup_title") : draft.placeName) }
@@ -51,6 +54,7 @@ final class CreateMeetupModel: ObservableObject {
             if let day = p.day { d = d.toggleDay(iso: day) }
             draft = d.with(name: p.name, description: .some(p.description))
         }
+        start = draft
     }
 
     func submit(_ done: @escaping (String) -> Void) {
@@ -117,13 +121,14 @@ struct CreateMeetupView: View {
     @StateObject private var model = CreateMeetupModel()
     @ObservedObject private var flags = FeatureFlagsModel.shared
     @State private var step = 1
+    @State private var asking = false
 
     private var paused: FeatureNotice? {
         flags.isEnabled(FeatureKey.shared.MEETUP_CREATE) ? model.paused : FeatureNotice(message: flags.message(FeatureKey.shared.MEETUP_CREATE))
     }
 
     var body: some View {
-        FullPage(title: L("create_meetup_title"), onClose: { if step > 1 { step -= 1 } else { dismiss() } }) { EmptyView() } content: {
+        FullPage(title: L("create_meetup_title"), onClose: { if step > 1 { step -= 1 } else if model.changed { asking = true } else { dismiss() } }) { EmptyView() } content: {
             if let paused { FeatureOffNotice(message: paused.message) } else {
                 HStack(spacing: 6) {
                     ForEach(1...3, id: \.self) { i in Capsule().fill(i <= step ? Cumbre.terraFill : Cumbre.rule).frame(height: 5) }
@@ -147,7 +152,7 @@ struct CreateMeetupView: View {
                 }
             }
         }
-        .interactiveDismissDisabled(step > 1 || model.sending)
+        .confirmsDiscard(model.changed, asking: $asking, locked: step > 1 || model.sending) { dismiss() }
         // Cada paso empieza arriba.
         .id(step)
         .toolbar(.hidden, for: .navigationBar)

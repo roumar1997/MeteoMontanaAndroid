@@ -70,7 +70,7 @@ struct RootView: View {
             } else if needsUsername == true {
                 UsernameGateView { needsUsername = false }
             } else {
-                MainTabView()
+                MainTabView().opensLinks()
             }
         }
         .preferredColorScheme(theme.colorScheme)

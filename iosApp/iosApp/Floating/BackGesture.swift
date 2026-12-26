@@ -53,7 +53,40 @@ private struct AsksBeforeLeaving: ViewModifier {
     }
 }
 
+/// Un formulario con algo escrito: ni la flecha, ni el gesto de volver, ni deslizar la hoja se lo llevan sin preguntar.
+private struct DiscardGuard: ViewModifier {
+    let changed: Bool
+    let locked: Bool
+    @Binding var asking: Bool
+    let leave: () -> Void
+    @State private var id = UUID()
+    @State private var visible = false
+    @State private var leaving = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { visible = true; guardGesture(changed) }
+            .onChange(of: changed) { _, now in if visible { guardGesture(now) } }
+            .onDisappear { visible = false; guardGesture(false) }
+            .interactiveDismissDisabled(changed || locked)
+            // Se sale cuando la pregunta ya se ha cerrado: iOS descarta dos cierres a la vez.
+            .sheet(isPresented: $asking, onDismiss: { if leaving { leaving = false; leave() } }) {
+                ConfirmSheet(title: L("pp_discard_title"), text: L("fl_unsaved_note"), confirm: L("pr_discard")) { leaving = true }
+            }
+    }
+
+    private func guardGesture(_ on: Bool) {
+        BackGesture.asking.removeAll { $0.id == id }
+        if on { BackGesture.asking.append((id, { asking = true })) }
+    }
+}
+
 extension View {
+    /// Con `changed`, salir pregunta antes. La flecha de la pantalla pone `asking`; `locked` tampoco deja cerrar la hoja deslizando.
+    func confirmsDiscard(_ changed: Bool, asking: Binding<Bool>, locked: Bool = false, leave: @escaping () -> Void) -> some View {
+        modifier(DiscardGuard(changed: changed, locked: locked, asking: asking, leave: leave))
+    }
+
     /// Página entera que sube desde abajo y se quita deslizando hacia abajo, como las del sistema. Va dentro de un `.sheet`.
     func risen() -> some View {
         presentationDetents([.large]).presentationDragIndicator(.visible).presentationCornerRadius(24).presentationBackground(Cumbre.bg)

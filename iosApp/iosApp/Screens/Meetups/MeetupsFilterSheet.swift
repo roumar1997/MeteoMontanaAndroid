@@ -37,7 +37,7 @@ struct MeetupsFilterSheet: View {
             }
         }
         .sheet(isPresented: $picking) { SchoolPickerSheet { vm.setSchool(id: $0.id, name: $0.name) } }
-        .sheet(isPresented: $womenOnly) { GenderGateSheet() }
+        .sheet(isPresented: $womenOnly, onDismiss: { Task { await vm.refreshMe() } }) { GenderGateSheet() }
     }
 }
 

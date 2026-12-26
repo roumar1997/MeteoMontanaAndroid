@@ -119,13 +119,7 @@ final class PushManager: NSObject, MessagingDelegate, UNUserNotificationCenterDe
                         ShareLinkRouter.Target(groupChatId: id, groupChatName: name)
                 }
             case "school", "school_detail":
-                if let id, !id.isEmpty {
-                    Task {
-                        if let s = await attempt("getSchoolById(push)", { try await deps.getSchoolById.invoke(id: id) }) {
-                            ShareLinkRouter.shared.target = ShareLinkRouter.Target(school: s)
-                        }
-                    }
-                }
+                if let id, !id.isEmpty { ShareLinkRouter.shared.target = ShareLinkRouter.Target(schoolId: id) }
             default: break
             }
         }

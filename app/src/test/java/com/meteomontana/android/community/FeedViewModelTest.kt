@@ -45,7 +45,7 @@ class FeedViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm() = FeedViewModel(context, getFeedPage, mockk())
+    private fun vm() = FeedViewModel(context, getFeedPage, mockk(), com.meteomontana.android.domain.social.FollowStore(mockk(relaxed = true)) { "me" })
     private fun FeedViewModel.ids(tab: FeedTab) = pager(tab)!!.state.value.posts.map { it.id }
 
     @Test fun `lo que llega tarde de una vista no sale en otra`() = runTest {
@@ -79,9 +79,9 @@ class FeedViewModelTest {
 
     @Test fun `el filtro separa lo que se hace de lo que se anade`() {
         val posts = listOf(post(4), post(3, kind = "PROJECT_DONE"), post(2, kind = "NEW_BLOCK"), post(1, kind = "NEW_LINE"))
-        assertEquals(listOf(4L, 3L), FeedPages.shown(posts, FeedFilter.SENDS, emptySet()).map { it.id })
-        assertEquals(listOf(2L, 1L), FeedPages.shown(posts, FeedFilter.NEW_BLOCKS, emptySet()).map { it.id })
-        assertEquals(listOf(3L, 2L, 1L), FeedPages.shown(posts, FeedFilter.ALL, setOf("FEED_POST:4")).map { it.id })
+        assertEquals(listOf(4L, 3L), FeedPages.shown(posts, FeedFilter.SENDS, emptySet(), emptySet()).map { it.id })
+        assertEquals(listOf(2L, 1L), FeedPages.shown(posts, FeedFilter.NEW_BLOCKS, emptySet(), emptySet()).map { it.id })
+        assertEquals(listOf(3L, 2L, 1L), FeedPages.shown(posts, FeedFilter.ALL, setOf("FEED_POST:4"), emptySet()).map { it.id })
     }
 
     @Test fun `al compartir solo sale el nombre de quien tiene el perfil publico`() {

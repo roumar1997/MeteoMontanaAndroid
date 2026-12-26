@@ -772,6 +772,7 @@
 "fl_today" = "Today";
 "fl_unfavorite" = "Remove from favorites";
 "fl_unnamed" = "Unnamed";
+"fl_unsaved_note" = "It hasn’t been saved: if you leave, it’s lost.";
 "fl_video" = "Video";
 "fl_video_author" = "Whose is it (optional)";
 "fl_video_failed" = "It could not be added. Try again.";

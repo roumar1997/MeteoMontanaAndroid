@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.assistant.photo
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,7 +25,8 @@ class StonePhotoSource(val takePhoto: () -> Unit, val pickPhoto: () -> Unit)
 @Composable
 fun rememberStonePhotoSource(onError: () -> Unit = {}, onPhoto: (StonePhotoInput) -> Unit): StonePhotoSource {
     val context = LocalContext.current
-    var pending by remember { mutableStateOf<Uri?>(null) }
+    // Saveable: con la cámara abierta Android cierra la app a menudo.
+    var pending by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = pending
         if (ok && uri != null) onPhoto(StonePhotoInput(uri, fromCamera = true))

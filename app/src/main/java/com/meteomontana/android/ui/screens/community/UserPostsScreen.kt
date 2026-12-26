@@ -45,7 +45,7 @@ class UserFeedViewModel @Inject constructor(savedStateHandle: SavedStateHandle, 
     private val uid: String? = savedStateHandle.get<String>("uid")?.takeIf { it.isNotBlank() }
 
     // Siempre el ámbito «user»: con «mine» venían mezcladas las piedras nuevas y una página podía quedarse vacía al quitarlas.
-    val pager = FeedPager(viewModelScope, actions, PAGE) { before -> getFeedPage(FeedScope.USER, before, PAGE, uid) }
+    val pager = FeedPager(viewModelScope, actions) { before -> getFeedPage(FeedScope.USER, before, PAGE, uid) }
 }
 
 /** «Mis publicaciones», o las de otra persona. */
@@ -61,6 +61,7 @@ fun UserPostsScreen(
     val state by pager.state.collectAsStateWithLifecycle()
     val moderation: ModerationViewModel = hiltViewModel()
     val hidden by moderation.hiddenIds.collectAsStateWithLifecycle()
+    val blocked by moderation.blocked.collectAsStateWithLifecycle()
     var ask by remember { mutableStateOf<FeedAsk?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { pager.load() }
 
@@ -69,7 +70,7 @@ fun UserPostsScreen(
         onOpenUser = onOpenUser, onLike = pager::toggleLike, onAsk = { ask = it }
     )
     FloatingPage(stringResource(if (own) R.string.feed_my_posts_section else R.string.feed_posts_section), onBack) {
-        val shown = FeedPages.shown(state.posts, FeedFilter.SENDS, hidden)
+        val shown = FeedPages.shown(state.posts, FeedFilter.SENDS, hidden, blocked)
         when {
             state.loading -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator() }
             state.offline || state.error != null -> FeedProblem(state) { pager.load() }

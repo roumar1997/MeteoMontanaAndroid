@@ -8,7 +8,6 @@ import com.meteomontana.android.domain.usecase.notifications.InboxActions
 import com.meteomontana.android.domain.usecase.notifications.NotificationGroup
 import com.meteomontana.android.domain.usecase.notifications.NotificationGrouping
 import com.meteomontana.android.ui.screens.users.FollowActions
-import com.meteomontana.android.ui.screens.users.FollowMark
 import com.meteomontana.android.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,9 +47,10 @@ class NotificationsViewModel @Inject constructor(
     fun load() {
         _state.update { it.copy(loading = it.items.isEmpty(), error = null) }
         viewModelScope.launch {
+            val since = follow.store.moment()
             attempt { getMine() }
                 .onSuccess { inbox ->
-                    follow.know(inbox.items.mapNotNull { n -> n.actorUid?.let { it to markOf(n) } }.toMap())
+                    follow.store.know(inbox.items, since)
                     _state.update { it.copy(loading = false, items = inbox.items) }
                 }
                 .onFailure { e -> _state.update { it.copy(loading = false, error = e.toUserMessage()) } }
@@ -95,12 +95,6 @@ class NotificationsViewModel @Inject constructor(
     private fun seen(which: (Notification) -> Boolean) {
         val now = LocalDateTime.now(ZoneOffset.UTC).toString()
         _state.update { s -> s.copy(items = s.items.map { if (it.readAt == null && which(it)) it.copy(readAt = now) else it }) }
-    }
-
-    private fun markOf(n: Notification): FollowMark = when {
-        n.iFollowActor -> FollowMark.Following
-        n.followRequested -> FollowMark.Requested
-        else -> FollowMark.None
     }
 
     private suspend fun <T> attempt(block: suspend () -> T): Result<T> = runCatching { block() }.onFailure { if (it is CancellationException) throw it }

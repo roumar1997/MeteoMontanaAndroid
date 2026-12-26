@@ -11,8 +11,12 @@ final class ModerationStore: ObservableObject {
     @Published private(set) var blocked: Set<String> = []
 
     private var api: KtorModerationApi { AppDependencies.shared.container.moderationApi }
+    private var follows: FollowStore { AppDependencies.shared.container.follows }
     /// La lista vive en la parte común: los chats también la usan.
     private var people: BlockedPeople { AppDependencies.shared.container.blockedPeople }
+
+    /// Los de la cuenta con la que se está, también antes de volver a preguntar al servidor.
+    var blockedNow: Set<String> { people.current.uids }
 
     func loadBlocked() async {
         try? await people.refresh()
@@ -24,7 +28,7 @@ final class ModerationStore: ObservableObject {
         await Task {
             do {
                 try await api.report(targetType: targetType, targetId: targetId, reason: reason, details: details)
-                if let uid = alsoBlockUid { try await people.block(uid: uid); blocked.insert(uid) }
+                if let uid = alsoBlockUid { try await people.block(uid: uid); follows.blocked(uid: uid); blocked.insert(uid) }
                 hiddenIds.insert("\(targetType):\(targetId)")
                 return true
             } catch { return false }
@@ -33,7 +37,7 @@ final class ModerationStore: ObservableObject {
 
     func block(_ uid: String) async {
         let done: Bool? = await reporting(L("error_unknown")) { try await people.block(uid: uid); return true }
-        if done == true { blocked.insert(uid) }
+        if done == true { follows.blocked(uid: uid); blocked.insert(uid) }
     }
 
     func unblock(_ uid: String) async {

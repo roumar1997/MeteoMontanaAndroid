@@ -77,7 +77,7 @@ struct FeedCommentList: View {
                 MentionText(text: c.text, font: .system(size: 14.5), onOpenUser: onOpenUser).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 0) {
                     let tint = c.likedByMe ? Cumbre.terra : Cumbre.ink2
-                    action(tint) { Task { await model.toggleLike(c) } } label: {
+                    action(tint) { model.toggleLike(c) } label: {
                         Image(systemName: c.likedByMe ? "heart.fill" : "heart").font(.system(size: 14))
                         if c.likeCount > 0 { Text("\(c.likeCount)") }
                     }

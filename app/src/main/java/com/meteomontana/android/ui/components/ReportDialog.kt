@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.components
 
 
+import com.meteomontana.android.domain.social.FollowStore
 import kotlinx.coroutines.async
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.icons.CumbreIcons
@@ -54,7 +55,8 @@ import com.meteomontana.android.R
 @HiltViewModel
 class ModerationViewModel @Inject constructor(
     private val api: KtorModerationApi,
-    private val people: BlockedPeople
+    private val people: BlockedPeople,
+    private val follows: FollowStore
 ) : ViewModel() {
 
     private val _hiddenIds = MutableStateFlow<Set<String>>(emptySet())
@@ -71,13 +73,13 @@ class ModerationViewModel @Inject constructor(
         viewModelScope.async {
             runCatching {
                 api.report(targetType, targetId, reason, details)
-                alsoBlockUid?.let { people.block(it) }
+                alsoBlockUid?.let { people.block(it); follows.blocked(it) }
                 _hiddenIds.value += "$targetType:$targetId"
             }.isSuccess
         }.await()
 
     fun block(uid: String) {
-        viewModelScope.launch { runCatching { people.block(uid) } }
+        viewModelScope.launch { runCatching { people.block(uid); follows.blocked(uid) } }
     }
 
     fun unblock(uid: String) {

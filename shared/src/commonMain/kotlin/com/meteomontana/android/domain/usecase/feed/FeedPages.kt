@@ -20,27 +20,30 @@ data class FeedPosts(val posts: List<FeedPost>, val endReached: Boolean)
 /** Cómo se juntan las páginas del Feed, igual en las dos apps. */
 object FeedPages {
     /**
-     * Llega la primera página: lo más nuevo delante y lo que ya se había cargado detrás, para no perder por dónde ibas.
-     * Si entre medias ha entrado más de una página, lo de antes no enlaza con esto y se vuelve a pedir al bajar.
+     * Llega la primera página. Tirando para recargar ([fresh]) la lista empieza de cero: lo que se haya ido (alguien bloqueado, algo
+     * borrado) no se queda por abajo. Al ponerse al día sola, lo más nuevo delante y lo que ya se había cargado detrás, para no
+     * perder por dónde ibas; si entre medias ha entrado más de una página, lo de antes no enlaza y se vuelve a pedir al bajar.
+     *
+     * Una página corta no es la última: el servidor puede quitar de ella a gente bloqueada. Solo se acaba con una vacía.
      */
-    fun refreshed(old: FeedPosts, page: List<FeedPost>, pageSize: Int): FeedPosts {
-        val last = page.lastOrNull()?.id
-        val short = page.size < pageSize
+    fun refreshed(old: FeedPosts, page: List<FeedPost>, fresh: Boolean): FeedPosts {
+        val last = page.lastOrNull()?.id ?: return FeedPosts(emptyList(), true)
         val joins = page.any { new -> old.posts.any { it.id == new.id } }
-        val older = if (short || last == null || !joins) emptyList() else old.posts.filter { it.id < last }
-        return FeedPosts(page + older, short || (older.isNotEmpty() && old.endReached))
+        if (fresh || !joins) return FeedPosts(page, false)
+        return FeedPosts(page + old.posts.filter { it.id < last }, old.endReached)
     }
 
     /** Llega la página que sigue a [cursor]; null si la lista ya no acaba ahí (se ha puesto al día mientras tanto). */
-    fun appended(old: FeedPosts, cursor: Long, page: List<FeedPost>, pageSize: Int): FeedPosts? {
+    fun appended(old: FeedPosts, cursor: Long, page: List<FeedPost>): FeedPosts? {
         if (old.posts.lastOrNull()?.id != cursor) return null
         val known = old.posts.map { it.id }.toSet()
-        return FeedPosts(old.posts + page.filter { it.id !in known }, page.size < pageSize)
+        val new = page.filter { it.id !in known }
+        return FeedPosts(old.posts + new, new.isEmpty())
     }
 
-    /** Las que pasan el filtro y no se han denunciado: lo denunciado desaparece para quien lo denuncia. */
-    fun shown(posts: List<FeedPost>, filter: FeedFilter, hidden: Set<String>): List<FeedPost> =
-        posts.filter { filter.accepts(it) && "FEED_POST:${it.id}" !in hidden }
+    /** Las que pasan el filtro, sin lo denunciado ni lo de [gone] (gente bloqueada o a la que se ha dejado de seguir): desaparece al momento. */
+    fun shown(posts: List<FeedPost>, filter: FeedFilter, hidden: Set<String>, gone: Set<String>): List<FeedPost> =
+        posts.filter { filter.accepts(it) && "FEED_POST:${it.id}" !in hidden && it.author?.uid !in gone }
 }
 
 /** Los comentarios de una publicación, en hilos. */

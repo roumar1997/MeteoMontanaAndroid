@@ -41,7 +41,8 @@ import com.meteomontana.android.ui.screens.users.FollowButton
 @Composable
 internal fun NotificationsScreen(onBack: () -> Unit, onOpen: (NotificationTarget) -> Unit, vm: NotificationsViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val follow by vm.follow.state.collectAsStateWithLifecycle()
+    val follow by vm.follow.marks.collectAsStateWithLifecycle(vm.follow.current)
+    val followFailure by vm.follow.failure.collectAsStateWithLifecycle()
     var deletingAll by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { vm.readAll() } }
     FloatingListPage(
@@ -76,7 +77,7 @@ internal fun NotificationsScreen(onBack: () -> Unit, onOpen: (NotificationTarget
         stringResource(R.string.notifications_screen_borrar_todas), stringResource(R.string.notifications_screen_se_eliminaran_todas_tus),
         stringResource(R.string.notifications_delete_all), vm::deleteAll
     ) { deletingAll = false }
-    FailureSheet(state.failure ?: follow.failure, vm::failureSeen)
+    FailureSheet(state.failure ?: followFailure, vm::failureSeen)
 }
 
 private fun labelOf(section: NotificationSection): Int = when (section) {

@@ -27,6 +27,8 @@ internal class WallEditState {
     /** Línea por la que se abre el editor. */
     var openLineId: String? = null
         private set
+    /** La foto que se está mirando; null = la de [openLineId]. */
+    var photo: Int? = null
     /** El muro vuelto a trazar, o null si sigue el que tenía. */
     var tracedPath by mutableStateOf<List<Pair<Double, Double>>?>(null)
     /** Se está trazando en el mapa: la página se aparta. */
@@ -50,7 +52,7 @@ internal class WallEditState {
         geometry = block.shape()
         direction = block.side()
         discipline = block.kind()
-        openLineId = lineId
+        openLineId = lineId; photo = null
         clientKey = newKey()
         newPhoto = null
         tracedPath = null; tracing = false; preview = emptyList()

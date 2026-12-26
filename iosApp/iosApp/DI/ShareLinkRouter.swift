@@ -5,13 +5,15 @@ import Shared
 /// Router de enlaces compartidos (Universal Links).
 /// Rutas: /s/e/{escuela} (abre la escuela) y /s/v/{escuela}/{lineId}
 /// (abre la escuela con la piedra/vía desplegada, como el deep-link del diario).
-/// Quien lo presenta es RootView (fullScreenCover observando `target`).
+/// `target` es lo pedido y aún sin abrir: lo abre `opensLinks()` cuando la app está dentro, con la sesión iniciada.
 @MainActor
 final class ShareLinkRouter: ObservableObject {
     static let shared = ShareLinkRouter()
 
     struct Target: Identifiable {
         var school: School? = nil
+        /// La escuela que se pide; se carga al abrirla.
+        var schoolId: String? = nil
         var viaId: String? = nil
         var meetupId: String? = nil
         var userHandle: String? = nil
@@ -24,7 +26,7 @@ final class ShareLinkRouter: ObservableObject {
         var groupChatName: String? = nil     // nombre del grupo (title del push)
         var id: String {
             var parts: [String] = []
-            parts.append(school?.id ?? "")
+            parts.append(school?.id ?? schoolId ?? "")
             parts.append(viaId ?? "")
             parts.append(meetupId ?? "")
             parts.append(userHandle ?? "")
@@ -44,17 +46,18 @@ final class ShareLinkRouter: ObservableObject {
     @Published var tabSchoolRequest: Target? = nil
 
     func openSchoolInTabs(id: String, viaId: String? = nil) async {
-        if let school = try? await AppDependencies.shared.container.getSchoolById.invoke(id: id) {
-            tabSchoolRequest = Target(school: school, viaId: viaId)
-        }
+        guard let ready = await withSchool(Target(schoolId: id, viaId: viaId)) else { return }
+        // Preguntando desde una escuela abierta por un enlace, la pestaña queda debajo: se abre encima.
+        if LinkedScreens.showing { target = ready } else { tabSchoolRequest = ready }
     }
 
-    /// Abre una escuela (y, si se indica, la piedra de esa vía) desde cualquier
-    /// parte de la app, por el mismo camino que los enlaces compartidos.
-    func openSchool(id: String, viaId: String? = nil) async {
-        if let school = try? await AppDependencies.shared.container.getSchoolById.invoke(id: id) {
-            target = Target(school: school, viaId: viaId)
-        }
+    /// Con su escuela ya cargada, si pide una; nil si no se ha podido cargar, y se dice.
+    func withSchool(_ target: Target) async -> Target? {
+        guard target.school == nil, let id = target.schoolId else { return target }
+        guard let school = await reporting(L("pp_open_failed"), { try await AppDependencies.shared.container.getSchoolById.invoke(id: id) }) else { return nil }
+        var ready = target
+        ready.school = school
+        return ready
     }
 
     /// True si la URL era nuestra (consumida); false → que la maneje otro.
@@ -65,12 +68,7 @@ final class ShareLinkRouter: ObservableObject {
         case "e", "v":
             let schoolId = seg[2]
             let viaId = (seg[1] == "v" && seg.count >= 4) ? seg[3] : nil
-            Task {
-                if let school = try? await AppDependencies.shared.container.getSchoolById
-                    .invoke(id: schoolId) {
-                    self.target = Target(school: school, viaId: viaId)
-                }
-            }
+            target = Target(schoolId: schoolId, viaId: viaId)
             return true
         case "q":
             // Invitación a quedada: guarda el token para que el join lo use

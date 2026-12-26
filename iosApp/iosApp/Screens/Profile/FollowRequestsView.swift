@@ -32,7 +32,7 @@ final class FollowRequestsViewModel: ObservableObject {
             return
         }
         // Ya está aceptada: si seguirle falla, se dice solo eso.
-        if answer == .acceptAndFollow, (try? await c.followUser.invoke(uid: uid)) == nil { failure = L("ac_accepted_not_followed") }
+        if answer == .acceptAndFollow, (try? await c.follows.follow(uid: uid)) == nil { failure = L("ac_accepted_not_followed") }
     }
 }
 

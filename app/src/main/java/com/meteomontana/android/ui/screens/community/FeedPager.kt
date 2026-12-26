@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.community
 
+import com.meteomontana.android.domain.usecase.feed.sendAll
+import com.meteomontana.android.domain.usecase.feed.LikeTaps
+import com.meteomontana.android.domain.usecase.feed.LikeState
 import com.meteomontana.android.domain.model.FeedPost
 import com.meteomontana.android.domain.usecase.feed.DeleteFeedPostUseCase
 import com.meteomontana.android.domain.usecase.feed.FeedPages
@@ -52,16 +55,18 @@ class FeedPostActions @Inject constructor(
 class FeedPager(
     private val scope: CoroutineScope,
     private val actions: FeedPostActions,
-    private val pageSize: Int,
     private val fetch: suspend (before: Long?) -> List<FeedPost>
 ) {
     private val _state = MutableStateFlow(FeedPageState())
     val state: StateFlow<FeedPageState> = _state.asStateFlow()
 
     private var first: Job? = null
+    private var fresh = false
+    private val likes = LikeTaps()
 
-    /** Pide la primera página. [pulled]: lo ha pedido la persona tirando de la lista. */
+    /** Pide la primera página. [pulled]: lo ha pedido la persona tirando de la lista, y empieza de cero. Lo que se ve sigue hasta que llegue. */
     fun load(pulled: Boolean = false) {
+        if (pulled) fresh = true
         if (first?.isActive == true) {
             if (pulled) _state.update { it.copy(refreshing = true) }
             return
@@ -69,9 +74,10 @@ class FeedPager(
         _state.update { it.copy(loading = it.posts.isEmpty(), refreshing = pulled) }
         first = scope.launch {
             try {
+                val since = likes.moment()
                 val page = fetch(null)
                 _state.update {
-                    val all = FeedPages.refreshed(FeedPosts(it.posts, it.endReached), page, pageSize)
+                    val all = FeedPages.refreshed(FeedPosts(it.posts, it.endReached), likes.kept(page, since), fresh)
                     FeedPageState(posts = all.posts, loading = false, loadingMore = it.loadingMore, endReached = all.endReached)
                 }
             } catch (e: CancellationException) {
@@ -83,6 +89,8 @@ class FeedPager(
                     // Con algo que enseñar, un fallo no borra la lista.
                     it.copy(loading = false, refreshing = false, offline = empty && noNetwork, error = if (empty && !noNetwork) e.toUserMessage() else null)
                 }
+            } finally {
+                fresh = false
             }
         }
     }
@@ -94,10 +102,11 @@ class FeedPager(
         _state.update { it.copy(loadingMore = true, moreFailed = false) }
         scope.launch {
             try {
+                val since = likes.moment()
                 val page = fetch(cursor)
                 _state.update { now ->
                     // Si mientras tanto se ha puesto al día la lista y ya no acaba ahí, esto no sigue a lo que hay: se vuelve a pedir.
-                    val all = FeedPages.appended(FeedPosts(now.posts, now.endReached), cursor, page, pageSize) ?: return@update now.copy(loadingMore = false)
+                    val all = FeedPages.appended(FeedPosts(now.posts, now.endReached), cursor, likes.kept(page, since)) ?: return@update now.copy(loadingMore = false)
                     now.copy(posts = all.posts, loadingMore = false, endReached = all.endReached)
                 }
             } catch (e: CancellationException) {
@@ -110,11 +119,12 @@ class FeedPager(
 
     /** Se ve al momento; si el servidor no lo acepta, vuelve a como estaba. */
     fun toggleLike(post: FeedPost) {
-        update(post.id) { it.withLike(!post.likedByMe) }
-        scope.launch {
-            runCatching { actions.like(post.id, !post.likedByMe) }
-                .onSuccess { count -> update(post.id) { it.copy(likeCount = count) } }
-                .onFailure { update(post.id) { it.copy(likedByMe = post.likedByMe, likeCount = post.likeCount) } }
+        // Lo que hay ahora, no lo pintado: dos toques en el mismo instante traen la misma publicación.
+        val now = _state.value.posts.firstOrNull { it.id == post.id } ?: post
+        val id = post.id.toString()
+        update(post.id) { it.withLike(!now.likedByMe) }
+        if (likes.tap(id, LikeState(now.likedByMe, now.likeCount), !now.likedByMe)) scope.launch {
+            likes.sendAll(id, { on -> actions.like(post.id, on) }) { like -> update(post.id) { it.withLikes(like.mine, like.count) } }
         }
     }
 

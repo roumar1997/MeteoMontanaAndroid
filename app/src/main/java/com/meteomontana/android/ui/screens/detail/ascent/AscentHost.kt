@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.ascent
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -24,7 +25,7 @@ private enum class AscentStep { ASK, EDIT, REPEAT }
 /** Lo que pasa al tocar un ✓: si ya está hecha, qué se quiere hacer con ella; si no, la página «Hecho». Es lo mismo desde la ficha de una piedra y desde la guía. */
 @Composable
 internal fun AscentHost(ascent: PendingAscent, viewModel: SchoolDetailViewModel, onClose: () -> Unit) {
-    var step by remember(ascent) { mutableStateOf(if (ascent.done) AscentStep.ASK else AscentStep.EDIT) }
+    var step by rememberSaveable(ascent.block.id, ascent.line.id) { mutableStateOf(if (ascent.done) AscentStep.ASK else AscentStep.EDIT) }
     val times = remember(ascent) { viewModel.timesDone(ascent.block, ascent.line, ascent.index) }
     val remove: () -> Unit = {
         onClose()

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -84,7 +85,11 @@ fun MeetupsScreen(actions: MeetupsActions, visible: Boolean = true, viewModel: M
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
 
     // Los avisos, crear y la ficha usan otro ViewModel: al volver, la campana y la lista tienen que decir la verdad.
-    LaunchedEffect(visible) { if (visible) { viewModel.loadAlertState(); viewModel.refreshQuietly() } }
+    // También al volver a la app: han podido pasar días y cambiar el perfil.
+    LifecycleResumeEffect(visible) {
+        if (visible) { viewModel.dropPastDays(); viewModel.loadAlertState(); viewModel.refreshQuietly(); viewModel.refreshMe() }
+        onPauseOrDispose {}
+    }
     LaunchedEffect(online) { if (online && state.error != null && state.meetups.isEmpty()) viewModel.loadMeetups() }
 
     val me = lat?.let { a -> lon?.let { b -> MeetupSpot(a, b) } }
@@ -160,7 +165,7 @@ private fun MeetupsTray(
         item(key = "count-pill", contentType = "pill") { TrayCountPill(count, tray, map) }
         if (ui.shown.isEmpty()) meetupsPlaceholder(
             ui.state, ui.online, filtered = ui.state.activeFilters > 0 || ui.kind != MeetupPlaceKind.ALL, onRetry = { viewModel.loadMeetups() },
-            onClear = { onKind(MeetupPlaceKind.ALL); viewModel.clearAllFilters() }, onCreate = actions.onCreate
+            onClear = { onKind(MeetupPlaceKind.ALL); viewModel.clearFilters() }, onCreate = actions.onCreate
         )
         else ui.shown.forEach { m ->
             trayItem(m.id, "meetup") {

@@ -30,13 +30,17 @@ final class EditProfileViewModel: ObservableObject {
         } catch { self.error = ErrorPresenter.friendly(error, fallback: L("error_unknown")) }
     }
 
+    private var form: ProfileForm { ProfileForm(name: name, username: username, bio: bio, isPrivate: isPrivate, gender: gender) }
+    /// Hay algo escrito sin guardar. La foto no cuenta: se guarda sola.
+    var changed: Bool { profile.map { !saved && form != ProfileForm.companion.of(p: $0) } ?? false }
+
     func save() async {
         guard !saving else { return }
         saving = true
         failure = nil
         defer { saving = false }
         do {
-            _ = try await c.updateMyProfile.invoke(req: ProfileForm(name: name, username: username, bio: bio, isPrivate: isPrivate, gender: gender).request())
+            _ = try await c.updateMyProfile.invoke(req: form.request())
             saved = true
         } catch { failure = ErrorPresenter.friendly(error, fallback: L("error_unknown")) }
     }
@@ -49,11 +53,12 @@ final class EditProfileViewModel: ObservableObject {
 struct EditProfileView: View {
     @StateObject private var vm = EditProfileViewModel()
     @State private var gear = false
+    @State private var asking = false
     @Environment(\.dismiss) private var dismiss
     private let maxBio = Int(ProfileForm.companion.MAX_BIO)
 
     var body: some View {
-        FullPage(title: L("profile_edit"), onClose: { dismiss() }) { EmptyView() } content: {
+        FullPage(title: L("profile_edit"), onClose: { if vm.changed { asking = true } else { dismiss() } }) { EmptyView() } content: {
             if let p = vm.profile {
                 photo(p)
                 texts
@@ -66,6 +71,7 @@ struct EditProfileView: View {
             if vm.profile != nil { WideButton(L(vm.saving ? "ac_saving" : "ac_save"), enabled: !vm.saving) { Task { await vm.save() } } }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .confirmsDiscard(vm.changed, asking: $asking) { dismiss() }
         .navigationDestination(isPresented: $gear) { MyGearPage() }
         .task { if vm.profile == nil { await vm.load() } }
         .onChange(of: vm.saved) { _, saved in if saved { dismiss() } }

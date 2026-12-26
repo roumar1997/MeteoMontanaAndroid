@@ -2,53 +2,38 @@ import SwiftUI
 import Shared
 
 enum FollowListMode { case followers, following }
-enum FollowMark { case none, following, requested }
 
-/// A quién sigo, para el botón de cada fila. Mientras no se sabe, no hay botón: «Seguir» a quien ya sigues engaña.
+/// A quién sigo, para el botón de cada fila. Las marcas son las de toda la app (`FollowStore`): lo que se cambia en un perfil se nota
+/// en las listas. Mientras no se sabe, no hay botón: «Seguir» a quien ya sigues engaña.
 @MainActor
 final class FollowModel: ObservableObject {
-    @Published private(set) var marks: [String: FollowMark] = [:]
-    @Published private(set) var busy = Set<String>()
+    @Published private(set) var now: FollowMarks
     @Published var failure: String?
-    let me = AppDependencies.shared.authBridge.currentUid()
-    /// nil = aún no se sabe a quién sigo.
-    private var followed: Set<String>?
-    private let c = AppDependencies.shared.container
+    let store = AppDependencies.shared.container.follows
+    let me: String?
+    private var listening: Task<Void, Never>?
 
-    func know(_ uids: Set<String>) {
-        followed = uids
-        for uid in uids { marks[uid] = .following }
+    init() {
+        now = store.current
+        me = store.me
+        listening = Task { [weak self, store] in
+            for await marks in store.observe() { self?.now = marks }
+        }
     }
 
-    /// Lo que ya dice otra respuesta del servidor sobre una persona.
-    func know(_ uid: String, _ mark: FollowMark) { marks[uid] = mark }
+    deinit { listening?.cancel() }
 
-    @discardableResult func load() async -> Set<String>? {
-        guard let me, let people = try? await c.getFollowing.invoke(uid: me) else { return nil }
-        let uids = Set(people.map { $0.uid })
-        know(uids)
-        return uids
-    }
+    /// A quién sigo, de una vez; nil si no se ha podido saber.
+    @discardableResult func load() async -> Set<String>? { (try? await store.load()) ?? nil }
 
     /// La lista no dice si hay una solicitud pendiente: se pregunta por cada persona que se ve.
-    func check(_ uid: String) async {
-        guard uid != me, marks[uid] == nil, let s = try? await c.getFollowStatus.invoke(uid: uid) else { return }
-        marks[uid] = Self.mark(s)
-    }
+    func check(_ uid: String) async { try? await store.check(uid: uid) }
 
     /// Seguir, dejar de seguir o retirar la solicitud. El botón cambia cuando el servidor lo ha hecho.
     func toggle(_ uid: String) async {
-        guard let mark = marks[uid], !busy.contains(uid) else { return }
-        busy.insert(uid)
-        defer { busy.remove(uid) }
-        do {
-            if mark == .none { _ = try await c.followUser.invoke(uid: uid) } else { _ = try await c.unfollowUser.invoke(uid: uid) }
-            // Si es privado queda pedida, no seguida: lo dice el servidor.
-            if let s = try? await c.getFollowStatus.invoke(uid: uid) { marks[uid] = Self.mark(s) } else { marks[uid] = mark == .none ? .following : FollowMark.none }
-        } catch { failure = ErrorPresenter.friendly(error) }
+        failure = nil
+        do { try await store.toggle(uid: uid) } catch { failure = ErrorPresenter.friendly(error) }
     }
-
-    static func mark(_ s: FollowStatus) -> FollowMark { s.iFollowThem ? .following : s.requestPending ? .requested : .none }
 }
 
 /// Seguir a alguien desde la lista. Dejar de seguir y retirar la solicitud se preguntan antes.
@@ -60,11 +45,11 @@ struct FollowPill: View {
 
     var body: some View {
         Group {
-            if uid != model.me, let mark = model.marks[uid] {
-                ChoicePill(L(mark == .none ? "pf_follow" : mark == .following ? "pf_unfollow" : "profile_requested"), mark == .none) {
-                    if mark == .none { Task { await model.toggle(uid) } } else { asking = true }
+            if uid != model.me, let mark = model.now.markOf(uid: uid) {
+                ChoicePill(L(mark == .notFollowing ? "pf_follow" : mark == .following ? "pf_unfollow" : "profile_requested"), mark == .notFollowing) {
+                    if mark == .notFollowing { Task { await model.toggle(uid) } } else { asking = true }
                 }
-                .disabled(model.busy.contains(uid))
+                .disabled(model.now.isBusy(uid: uid))
                 .sheet(isPresented: $asking) { StopFollowingSheet(name: name, pending: mark == .requested) { Task { await model.toggle(uid) } } }
             } else { Color.clear.frame(width: 1, height: 1) }
         }

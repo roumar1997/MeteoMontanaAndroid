@@ -50,18 +50,12 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 struct MeteoMontanaApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var session = SessionStore()
-    @StateObject private var shareRouter = ShareLinkRouter.shared
     /// Conversación del asistente: vive aquí para sobrevivir a cerrar el chat y a abrir
     /// una escuela o piedra desde él.
     @StateObject private var assistant = AssistantViewModel()
     /// Idioma elegido en la app: al cambiarlo se reconstruye el árbol de vistas.
     @StateObject private var language = LanguageManager.shared
     @Environment(\.scenePhase) private var scenePhase
-
-    /// Binding del destino del enlace compartido (para el fullScreenCover).
-    private var shareTargetBinding: Binding<ShareLinkRouter.Target?> {
-        Binding(get: { shareRouter.target }, set: { shareRouter.target = $0 })
-    }
 
     var body: some Scene {
         WindowGroup {
@@ -82,57 +76,6 @@ struct MeteoMontanaApp: App {
                     if !ShareLinkRouter.shared.handle(url) {
                         GIDSignIn.sharedInstance.handle(url)
                     }
-                }
-                // Destino del enlace compartido: escuela/vía o quedada invitada.
-                .fullScreenCover(item: shareTargetBinding) { t in
-                    NavigationStack {
-                        Group {
-                            if let school = t.school {
-                                SchoolDetailView(school: school, openVia: t.viaId)
-                            } else if let meetupId = t.meetupId {
-                                MeetupDetailView(meetupId: meetupId)
-                            } else if let handle = t.userHandle {
-                                // El endpoint /api/users/{...} acepta uid o username.
-                                PublicProfileView(uid: handle)
-                            } else if t.openAdminReports {
-                                // Push de denuncia → panel de admin en DENUNCIAS.
-                                AdminView(openDenuncias: true)
-                            } else if t.openAdminContributions {
-                                // Push de propuesta nueva → panel de admin en PROPUESTAS.
-                                AdminView(openDenuncias: false)
-                            } else if let postId = t.feedPostId {
-                                // Push "feed_post" → detalle del post del feed.
-                                FeedPostDetailView(postIdString: postId)
-                            } else if let peerUid = t.chatPeerUid {
-                                // Push de mensaje 1-a-1 → la conversación.
-                                ChatView(otherUid: peerUid, otherName: t.chatPeerName ?? "")
-                            } else if let convId = t.groupChatId {
-                                // Push de mensaje de grupo → el chat del grupo.
-                                GroupChatView(convId: convId, groupName: t.groupChatName ?? "")
-                            }
-                        }
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button(L("common_close")) {
-                                    assistant.contextSchoolId = nil
-                                    ShareLinkRouter.shared.target = nil
-                                }
-                                    .foregroundStyle(Cumbre.terra)
-                            }
-                        }
-                    }
-                    // El círculo del asistente también sale sobre la escuela o piedra abierta: se
-                    // puede volver a abrir y seguir preguntando sin perder la conversación. Estando
-                    // dentro de una escuela, "¿qué sector tiene más sombra?" ya sabe de cuál hablas.
-                    .overlay {
-                        if t.school != nil {
-                            // OJO: se inyecta aquí a mano. El cover no hereda el objeto de la raíz y,
-                            // sin él, SwiftUI aborta la app al pintar la burbuja (crash 2026-10-08,
-                            // "EnvironmentObject.error()" al pulsar ABRIR en el chat).
-                            LinkedSchoolBubble().environmentObject(assistant)
-                        }
-                    }
-                    .onAppear { assistant.contextSchoolId = t.school?.id }
                 }
                 // Lo apuntado sin red sale al arrancar y cada vez que vuelve la conexión.
                 .onAppear { ContributionOutboxFlusher.start() }

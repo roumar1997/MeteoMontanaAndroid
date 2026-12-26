@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.navigation.rememberLeaving
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +34,7 @@ import com.meteomontana.android.ui.screens.users.FailureSheet
 internal fun EditProfileScreen(onBack: () -> Unit, onGear: () -> Unit, vm: EditProfileViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) { if (state.saved) onBack() }
-    FloatingPage(stringResource(R.string.profile_edit), onBack, footer = {
+    FloatingPage(stringResource(R.string.profile_edit), rememberLeaving(state.changed, onBack = onBack), footer = {
         if (state.profile != null) WideButton(stringResource(if (state.saving) R.string.ac_saving else R.string.ac_save), vm::save, Modifier.fillMaxWidth(), enabled = !state.saving)
     }) {
         val profile = state.profile

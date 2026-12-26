@@ -1,5 +1,8 @@
 package com.meteomontana.android.domain.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class JournalSession(
     val id: String,
     val schoolId: String?,

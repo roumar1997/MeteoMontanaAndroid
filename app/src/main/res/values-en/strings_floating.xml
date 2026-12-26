@@ -585,4 +585,5 @@
     <string name="pr_place_name_fixed">Name of a place</string>
     <string name="pr_closer">Zoom in</string>
     <string name="notes_failed">The notes could not be loaded.</string>
+    <string name="fl_unsaved_note">It hasn’t been saved: if you leave, it’s lost.</string>
 </resources>

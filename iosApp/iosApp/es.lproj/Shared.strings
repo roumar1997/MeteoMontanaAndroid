@@ -772,6 +772,7 @@
 "fl_today" = "Hoy";
 "fl_unfavorite" = "Quitar de favoritas";
 "fl_unnamed" = "Sin nombre";
+"fl_unsaved_note" = "No se ha guardado: si sales, se pierde.";
 "fl_video" = "Vídeo";
 "fl_video_author" = "De quién es (opcional)";
 "fl_video_failed" = "No se ha podido añadir. Inténtalo otra vez.";

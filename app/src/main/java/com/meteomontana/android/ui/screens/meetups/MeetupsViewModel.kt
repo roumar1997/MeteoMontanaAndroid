@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import java.time.LocalDate
+import com.meteomontana.android.domain.usecase.meetups.MeetupFilterDays
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import com.meteomontana.android.util.toUserMessage
@@ -132,11 +134,16 @@ class MeetupsViewModel @Inject constructor(
 
     init {
         loadMeetups(relation = _list.value.filterRelation)
+        refreshMe()
+        refreshLocation()
+    }
+
+    /** Mi género y mi mochila: se vuelven a leer al volver, que se cambian en Editar perfil. */
+    fun refreshMe() {
         viewModelScope.launch {
             try { val me = getMyProfile(); _myGender.value = me.gender; _myMochila.value = me.gearJson }
             catch (_: Exception) {}
         }
-        refreshLocation()
     }
 
     /** Al abrir y cuando se acaba de dar el permiso. */
@@ -149,23 +156,32 @@ class MeetupsViewModel @Inject constructor(
         }
     }
 
+    private var loading: Job? = null
+
+    /** Con qué filtros del servidor se pidió lo que se ve. */
+    private var shownFor: List<String?> = emptyList()
+
     fun loadMeetups(
         schoolId: String? = _list.value.filterSchoolId,
         schoolName: String? = _list.value.filterSchoolName,
         date: String? = _list.value.filterDate,
         relation: String? = _list.value.filterRelation
     ) {
-        val before = _list.value
-        // Si falla con un filtro nuevo, lo que se veía no lo cumple: no se puede quedar en pantalla.
-        val sameFilter = before.filterSchoolId == schoolId && before.filterDate == date && before.filterRelation == relation
+        val asked = listOf(schoolId, date, relation)
         _list.update { it.copy(isLoading = true, error = null, filterSchoolId = schoolId,
             filterSchoolName = schoolName, filterDate = date, filterRelation = relation) }
-        viewModelScope.launch {
+        // Solo vale la última: la respuesta de un filtro ya quitado no puede pisar la de ahora.
+        loading?.cancel()
+        loading = viewModelScope.launch {
             try {
                 val result = getMeetups.execute(schoolId, date, relation)
+                shownFor = asked
                 _list.update { it.copy(meetups = result, isLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _list.update { it.copy(meetups = if (sameFilter) it.meetups else emptyList(), isLoading = false, error = e.toUserMessage()) }
+                // Si falla con un filtro nuevo, lo que se veía no lo cumple: no se puede quedar en pantalla.
+                _list.update { it.copy(meetups = if (shownFor == asked) it.meetups else emptyList(), isLoading = false, error = e.toUserMessage()) }
             }
         }
     }
@@ -177,7 +193,12 @@ class MeetupsViewModel @Inject constructor(
         viewModelScope.launch {
             val fresh = runCatching { getMeetups.execute(now.filterSchoolId, now.filterDate, now.filterRelation) }.getOrNull() ?: return@launch
             // Si entretanto se ha cambiado un filtro, esta respuesta ya no vale.
-            _list.update { if (it.filterSchoolId == now.filterSchoolId && it.filterRelation == now.filterRelation) it.copy(meetups = fresh, error = null) else it }
+            val asked = listOf(now.filterSchoolId, now.filterDate, now.filterRelation)
+            _list.update {
+                if (it.isLoading || listOf(it.filterSchoolId, it.filterDate, it.filterRelation) != asked) return@launch
+                it.copy(meetups = fresh, error = null)
+            }
+            shownFor = asked
         }
     }
 
@@ -420,6 +441,7 @@ class MeetupsViewModel @Inject constructor(
     }
 
     fun setFilterRelation(relation: String?) {
+        if (relation == _list.value.filterRelation) return
         loadMeetups(relation = relation)
         saveFilters()
     }
@@ -429,6 +451,7 @@ class MeetupsViewModel @Inject constructor(
     }
 
     fun setFilterSchool(schoolId: String?, schoolName: String?) {
+        if (schoolId == _list.value.filterSchoolId) return
         loadMeetups(schoolId = schoolId, schoolName = schoolName)
     }
 
@@ -448,6 +471,19 @@ class MeetupsViewModel @Inject constructor(
             s.copy(filterDays = new)
         }
         // Los días NO se persisten (cambian cada día)
+    }
+
+    /** Los días elegidos que ya han pasado se quitan: no tienen pastilla con la que quitarlos y dejan la lista vacía. */
+    fun dropPastDays(today: String = LocalDate.now().toString()) {
+        _list.update { it.copy(filterDays = MeetupFilterDays.upcoming(it.filterDays, today)) }
+    }
+
+    /** Quita todos los filtros con una sola petición, y solo si cambia lo que filtra el servidor. */
+    fun clearFilters() {
+        val before = _list.value
+        _list.update { it.copy(filterPrivacy = null, maxDistanceKm = null, filterDiscipline = null, filterDays = emptySet()) }
+        if (before.filterRelation != null || before.filterSchoolId != null) loadMeetups(schoolId = null, schoolName = null, relation = null)
+        saveFilters()
     }
 
     fun clearFilterDays() {

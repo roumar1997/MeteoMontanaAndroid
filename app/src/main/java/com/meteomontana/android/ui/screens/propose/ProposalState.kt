@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.propose
 
+import com.meteomontana.android.domain.util.StoneStage
 import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -292,6 +293,43 @@ internal class ProposalState {
         draftId = draft.id
         sectorByHand = true
         step = ProposeStep.Stone(draft.lat, draft.lon)
+    }
+
+    /** Lo que había a medias cuando Android cerró la app, hasta que se vuelve a abrir. */
+    var waiting: ProposalSnapshot? = null
+
+    /** Lo justo para seguir por donde se iba: lo escrito está en su borrador, y las fotos sueltas aún no caben en uno. */
+    fun snapshot(): ProposalSnapshot? {
+        waiting?.let { return it }
+        val s = step
+        unfinished?.let { at ->
+            val extra = if (addingPhotos) photos.filter { p -> stone.faces.none { it.photoUri == p.photoUri } } else emptyList()
+            return ProposalSnapshot(draftId, at.lat to at.lon, extra.map(SavedPhoto::of), asked = true, choosing = s is ProposeStep.Photo, started = true, adding = addingPhotos, face = stone.tour.photo)
+        }
+        val choosing = s is ProposeStep.Photo
+        if (!choosing && s !is ProposeStep.Photos && s !is ProposeStep.Same && (s as? ProposeStep.Place)?.kind != PlaceKind.STONE) return null
+        return ProposalSnapshot(draftId, place, photos.map(SavedPhoto::of), asked, choosing)
+    }
+
+    /** Sigue donde se quedó. Falso = no había nada. */
+    fun reopen(draftOf: (String) -> StoneDraftStore.Draft?): Boolean {
+        val s = waiting ?: return false
+        waiting = null
+        val chosen = s.photos.map(SavedPhoto::seed)
+        val draft = if (s.started) draftOf(s.draftId) else null
+        if (draft != null) resume(draft) else { add(PlaceKind.STONE); draftId = s.draftId; place = s.place; asked = s.asked }
+        if (s.started) {
+            if (draft == null) fillStone()
+            if (stone.tour.stage == StoneStage.REVIEW) stone.tour = stone.tour.select(s.face.coerceIn(stone.faces.indices))
+            if (!s.adding) return true
+            backToPhotos()
+        }
+        photos = photos + chosen
+        when {
+            s.choosing || (place != null && photos.isEmpty()) -> step = ProposeStep.Photo
+            else -> placeThenPhotos()
+        }
+        return true
     }
 
     fun correct() { step = ProposeStep.PickTarget }

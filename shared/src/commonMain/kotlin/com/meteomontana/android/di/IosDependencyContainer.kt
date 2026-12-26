@@ -345,6 +345,8 @@ class IosDependencyContainer(
         com.meteomontana.android.domain.usecase.social.GetTopContributorsUseCase(socialRepository)
     val getPublicProfile = GetPublicProfileUseCase(socialRepository, profileCache, networkMonitor)
     val getFollowStatus = GetFollowStatusUseCase(socialRepository)
+    /** A quién sigo, para toda la app. */
+    val follows = com.meteomontana.android.domain.social.FollowStore(socialRepository) { authService?.currentUid() }
     val followUser = FollowUserUseCase(socialRepository)
     val unfollowUser = UnfollowUserUseCase(socialRepository)
     val removeFollower = com.meteomontana.android.domain.usecase.social.RemoveFollowerUseCase(socialRepository)

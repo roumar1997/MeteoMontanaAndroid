@@ -25,6 +25,9 @@ final class MeetupAlertViewModel: ObservableObject {
     @Published private(set) var saved = false
     @Published private(set) var failure: String?
     private var stored: MeetupAlertState?
+    private var savedForm: MeetupAlertForm?
+    /// Apagados y sin encender, lo demás no cuenta.
+    var changed: Bool { savedForm.map { !saved && form != $0 && (form?.enabled == true || $0.enabled) } ?? false }
     private let container = AppDependencies.shared.container
 
     func load() async {
@@ -39,6 +42,7 @@ final class MeetupAlertViewModel: ObservableObject {
             daysExpired = !chosen.isEmpty && ahead.isEmpty
             form = MeetupAlertForm(enabled: a.enabled, days: ahead, discipline: a.discipline, privacy: a.privacy, schoolId: a.schoolId,
                                    schoolName: a.schoolName, maxDistanceKm: a.maxDistanceKm.map { $0.intValue })
+            savedForm = form
         } catch { self.error = ErrorPresenter.friendly(error, fallback: L("meetups_screen_v2_no_se_pudo_cargar")) }
         loading = false
         if let p = try? await container.getMyProfile.invoke() { isWoman = p.gender == "WOMAN" }
@@ -80,6 +84,7 @@ final class MeetupAlertViewModel: ObservableObject {
         Task {
             do {
                 stored = try await send()
+                savedForm = form
                 saved = closing
             } catch {
                 if error is NoLocation { failure = L("meetup_alert_no_location") }
@@ -97,10 +102,11 @@ final class MeetupAlertViewModel: ObservableObject {
 struct MeetupAlertPage: View {
     @StateObject private var vm = MeetupAlertViewModel()
     @State private var picking = false
+    @State private var asking = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        FullPage(title: L("meetup_alert_title"), onClose: { dismiss() }) { EmptyView() } content: {
+        FullPage(title: L("meetup_alert_title"), onClose: { if vm.changed { asking = true } else { dismiss() } }) { EmptyView() } content: {
             if vm.form == nil {
                 if vm.loading { SkeletonCard().shimmer().floatingCard() }
                 else if let error = vm.error { MessageCard(title: error, action: L("common_retry")) { Task { await vm.load() } } }
@@ -123,6 +129,7 @@ struct MeetupAlertPage: View {
         } footer: {
             if form.enabled { WideButton(L(vm.saving ? "ac_saving" : "fl_save"), enabled: !vm.saving, action: vm.save) }
         }
+        .confirmsDiscard(vm.changed, asking: $asking) { dismiss() }
         .task { await vm.load() }
         .onChange(of: vm.saved) { _, saved in if saved { dismiss() } }
         .sheet(isPresented: $picking) { SchoolPickerSheet { vm.form?.schoolId = $0.id; vm.form?.schoolName = $0.name } }

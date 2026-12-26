@@ -20,8 +20,9 @@ final class NotificationsViewModel: ObservableObject {
         loading = items.isEmpty
         error = nil
         do {
+            let since = follow.store.moment()
             let inbox = try await c.getMyNotifications.invoke(limit: 50)
-            for n in inbox.items { if let uid = n.actorUid { follow.know(uid, n.iFollowActor ? .following : n.followRequested ? .requested : .none) } }
+            follow.store.know(inbox: inbox.items, since: since)
             items = inbox.items
         } catch { self.error = ErrorPresenter.friendly(error, fallback: L("error_unknown")) }
         loading = false

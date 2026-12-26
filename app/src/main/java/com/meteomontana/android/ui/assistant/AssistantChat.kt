@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.assistant
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.meteomontana.android.ui.components.floating.ConfirmSheet
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.domain.util.BubbleArea
@@ -164,7 +165,8 @@ fun AssistantBubble(
     modifier: Modifier = Modifier
 ) = BoxWithConstraints(modifier.fillMaxSize()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var open by remember { mutableStateOf(false) }
+    // Saveable: la foto que se haga desde el chat tiene que encontrarlo abierto al volver.
+    var open by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val words = ChatWords(AppLanguage.effective(LocalContext.current))
     val prefs = LocalContext.current.getSharedPreferences("assistant_bubble", android.content.Context.MODE_PRIVATE)

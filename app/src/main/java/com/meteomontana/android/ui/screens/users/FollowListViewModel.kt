@@ -50,10 +50,11 @@ class FollowListViewModel @Inject constructor(
         _state.update { it.copy(loading = it.people.isEmpty(), error = null) }
         viewModelScope.launch {
             try {
+                val since = follow.store.moment()
                 val people = (if (followers) getFollowers(uid) else getFollowing(uid)).distinctBy { it.uid }
-                if (mine && !followers) follow.know(people.map { it.uid }.toSet())
+                if (mine && !followers) follow.store.knowFollowing(people.map { it.uid }.toSet(), since)
                 _state.update { it.copy(loading = false, people = people) }
-                if (!mine || followers) follow.load()
+                if (!mine || followers) follow.store.load()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

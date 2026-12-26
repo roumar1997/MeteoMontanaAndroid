@@ -6,6 +6,7 @@ import Shared
 @MainActor
 final class FeedCommentsModel: ObservableObject {
     let postId: Int64
+    private let likes = LikeTaps()
     @Published private(set) var comments: [FeedComment] = []
     @Published private(set) var loading = true
     /// No han llegado: no es lo mismo que no tener ninguno.
@@ -62,14 +63,20 @@ final class FeedCommentsModel: ObservableObject {
     }
 
     /// Se ve al momento; si el servidor no lo acepta, vuelve a como estaba.
-    func toggleLike(_ comment: FeedComment) async {
-        let on = !comment.likedByMe
+    func toggleLike(_ comment: FeedComment) {
+        let now = comments.first { $0.id == comment.id } ?? comment
+        let on = !now.likedByMe
         patch(comment.id) { $0.withLike(on: on) }
-        let count: Int64? = await reporting(L("No se pudo registrar el me gusta")) {
-            if on { return try await container.likeFeedComment.invoke(commentId: comment.id).int64Value }
-            return try await container.unlikeFeedComment.invoke(commentId: comment.id).int64Value
+        likes.send(comment.id, before: LikeState(mine: now.likedByMe, count: now.likeCount), on: on, to: { await self.like(comment.id, on: $0) }) { like in
+            self.patch(comment.id) { $0.withLikes(mine: like.mine, count: like.count) }
         }
-        patch(comment.id) { $0.withLikes(mine: count == nil ? comment.likedByMe : on, count: count ?? comment.likeCount) }
+    }
+
+    private func like(_ id: String, on: Bool) async -> Int64? {
+        await reporting(L("No se pudo registrar el me gusta")) {
+            if on { return try await container.likeFeedComment.invoke(commentId: id).int64Value }
+            return try await container.unlikeFeedComment.invoke(commentId: id).int64Value
+        }
     }
 
     private func patch(_ id: String, _ change: (FeedComment) -> FeedComment) {
