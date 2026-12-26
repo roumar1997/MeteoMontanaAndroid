@@ -181,7 +181,7 @@ private struct AdminModerateRows: View {
                     await model.moderate("Aviso enviado") { try await $0.warnUser(uid: model.uid, reason: why) }
                 }
             case .suspend:
-                AdminSanctionSheet(title: "Suspender unos días", text: "No podrá entrar en la app hasta que acabe.", confirm: "Suspender", grave: true, days: [7, 30]) { why, days in
+                AdminSanctionSheet(title: "Suspender unos días", text: "Podrá entrar y mirar, pero no publicar ni comentar hasta que acabe.", confirm: "Suspender", grave: true, days: [7, 30]) { why, days in
                     await model.moderate("Suspendida \(days) días") { try await $0.suspendUser(uid: model.uid, days: Int32(days), reason: why) }
                 }
             case .ban:
