@@ -89,6 +89,19 @@ class StoneDraftStoreTest {
         assertEquals("b2", EditBlockDraftStore.all(context).single().blockId)
     }
 
+    @Test fun `un cambio recuerda como estaba la piedra y al enviarlo solo se borra el suyo`() {
+        val base = listOf(BoulderBloqueForm(name = "Techo", grade = "6a", existingLineId = "l1"))
+        EditBlockDraftStore.save(context, EditBlockDraftStore.Draft("b1", listOf(EditFace("A", null, base)), 7, base = base, clientKey = "k1"))
+        assertEquals(base, EditBlockDraftStore.load(context, "b1")!!.base)
+        PhoneDrafts(context).clear("k0")
+        assertEquals("k1", EditBlockDraftStore.load(context, "b1")!!.clientKey)
+        PhoneDrafts(context).clear("k1")
+        assertNull(EditBlockDraftStore.load(context, "b1"))
+        store.save(draft("d1"))
+        PhoneDrafts(context).clear("d1")
+        assertTrue(store.all().isEmpty())
+    }
+
     @Test fun `lo que se pide seguir viaja en la ruta`() {
         for (ref in listOf(DraftRef("a-1", edit = false), DraftRef("b:2", edit = true))) assertEquals(ref, DraftRef.of(ref.route))
         assertNull(DraftRef.of("otra"))

@@ -24,7 +24,9 @@ import javax.inject.Inject
 
 /** Una piedra a medias, nueva o ya publicada, lista para enseñarla. [stone] = la que se cambia; null si es nueva. */
 internal data class HalfDone(
-    val ref: DraftRef, val stone: String?, val firstLine: String?, val photos: Int, val photo: Any?, val schoolId: String?, val schoolName: String?, val savedAt: Long
+    val ref: DraftRef, val stone: String?, val firstLine: String?, val photos: Int, val photo: Any?, val schoolId: String?, val schoolName: String?, val savedAt: Long,
+    /** Con qué se envía; null en cambios guardados por versiones anteriores. */
+    val clientKey: String?
 )
 
 /** Lo que está en este móvil sin enviar. No depende del servidor: se ve también sin conexión. */
@@ -43,7 +45,7 @@ internal class UnsentViewModel @Inject constructor(
     /** Si la app se cerró justo al enviarla, está en los dos sitios: manda la que ya va de camino. */
     val halfDone: StateFlow<List<HalfDone>> = combine(saved, waiting) { all, queued ->
         val onTheirWay = queued.mapNotNull { it.clientKey }.toSet()
-        all.filterNot { !it.ref.edit && it.ref.id in onTheirWay }
+        all.filterNot { it.clientKey in onTheirWay }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun refresh() { viewModelScope.launch { saved.value = withContext(Dispatchers.IO) { read() } } }
@@ -52,14 +54,14 @@ internal class UnsentViewModel @Inject constructor(
         val new = drafts.all().map { d ->
             HalfDone(
                 DraftRef(d.id, edit = false), null, d.faces.flatMap { it.bloques }.firstOrNull { it.name.isNotBlank() }?.name?.trim(),
-                d.faces.count { it.photoUri != null }, d.faces.firstNotNullOfOrNull { it.photoUri }, d.schoolId, d.schoolName ?: places.find(d.schoolId, null).schoolName, d.savedAt
+                d.faces.count { it.photoUri != null }, d.faces.firstNotNullOfOrNull { it.photoUri }, d.schoolId, d.schoolName ?: places.find(d.schoolId, null).schoolName, d.savedAt, d.id
             )
         }
         val edits = EditBlockDraftStore.all(context).map { d ->
             val place = places.find(d.schoolId, d.blockId)
             HalfDone(
                 DraftRef(d.blockId, edit = true), d.blockName ?: place.blockName.orEmpty(), null, d.faces.count { it.newPhotoUri != null },
-                d.faces.firstNotNullOfOrNull { it.newPhotoUri } ?: place.photo, place.schoolId, d.schoolName ?: place.schoolName, d.savedAt
+                d.faces.firstNotNullOfOrNull { it.newPhotoUri } ?: place.photo, place.schoolId, d.schoolName ?: place.schoolName, d.savedAt, d.clientKey
             )
         }
         return (new + edits).sortedByDescending { it.savedAt }

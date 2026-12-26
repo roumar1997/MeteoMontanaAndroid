@@ -1,8 +1,6 @@
 package com.meteomontana.android.data.outbox
 
 import com.meteomontana.android.data.api.dto.CreateJournalRequest
-import com.meteomontana.android.domain.journal.JournalEntries
-import com.meteomontana.android.domain.journal.journalViaKey
 import com.meteomontana.android.domain.model.JournalSession
 import kotlinx.serialization.json.Json
 
@@ -21,26 +19,21 @@ import kotlinx.serialization.json.Json
  */
 class OutboxSyncService(
     private val outbox: OutboxRepository?,
-    private val getMyJournal: suspend () -> List<JournalSession>,
-    private val createJournalEntry: suspend (CreateJournalRequest) -> Unit,
-    private val deleteJournalEntry: suspend (String) -> Unit,
+    getMyJournal: suspend () -> List<JournalSession>,
+    createJournalEntry: suspend (CreateJournalRequest) -> Unit,
+    deleteJournalEntry: suspend (String) -> Unit,
     private val addFavorite: suspend (String) -> Unit,
     private val removeFavorite: suspend (String) -> Unit,
     // Altura elegida sin red: se sube al drenar (tiene su propio almacén pendiente).
     private val flushPendingHeight: suspend () -> Unit = {},
 ) {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val journal = JournalOutbox(outbox, getMyJournal, createJournalEntry, deleteJournalEntry)
 
     // ─── Diario: encolar / desencolar ───────────────────────────────────────
 
-    /** Encola una vía marcada como hecha (sin red) para subirla más tarde. */
-    suspend fun enqueueJournal(req: CreateJournalRequest) {
-        outbox?.enqueue(
-            OutboxType.JOURNAL,
-            req.schoolId ?: "",
-            json.encodeToString(CreateJournalRequest.serializer(), req)
-        )
-    }
+    /** Apunta una vía ahora o, si no se puede, la encola detrás de lo que ya esperara. true = ya está en el servidor. */
+    suspend fun recordJournal(req: CreateJournalRequest): Boolean = journal.record(req)
 
     /** Quita de la cola la CREACIÓN pendiente con esa clave "escuela|vía"
      *  (al desmarcar). Devuelve true si había una (marcada offline, sin subir). */
@@ -66,13 +59,6 @@ class OutboxSyncService(
     /** Encola un BORRADO de vía (desmarcada sin red); se aplica al volver online. */
     suspend fun enqueueJournalDelete(key: String) {
         outbox?.enqueue(OutboxType.JOURNAL_DELETE, "", key)
-    }
-
-    /** Cancela un borrado pendiente de esa vía (al re-marcarla). */
-    suspend fun dequeueJournalDelete(key: String) {
-        val repo = outbox ?: return
-        repo.all().filter { it.type == OutboxType.JOURNAL_DELETE }
-            .forEach { row -> if (row.payloadJson == key) repo.delete(row.id) }
     }
 
     /** Encola un BORRADO de entrada de diario por su uid (borrada sin red desde el
@@ -157,41 +143,9 @@ class OutboxSyncService(
      */
     suspend fun flushJournalOutbox() {
         val repo = outbox ?: return
+        journal.flush()
         repo.all().forEach { row ->
             when (row.type) {
-                OutboxType.JOURNAL -> {
-                    val ok = runCatching {
-                        val req = json.decodeFromString(CreateJournalRequest.serializer(), row.payloadJson)
-                        // Idempotente: no crear si esa vía ya está en el diario ese día.
-                        // Clave POR lineId (journalViaKey) para no confundir homónimas.
-                        val key = journalViaKey(req.schoolId, req.lineId, req.blockName)
-                        val journal = getMyJournal()
-                        if (!JournalEntries.isRepeated(journal, key, req.date, req.status)) createJournalEntry(req)
-                        JournalEntries.projectsLeftBehind(journal, key, req.status).forEach { deleteJournalEntry(it.id) }
-                        true
-                    }.isSuccess
-                    if (ok) repo.delete(row.id)
-                }
-                OutboxType.JOURNAL_DELETE -> {
-                    // payload = clave journalViaKey ("escuela|#lineId" o por nombre
-                    // legado). Casa por la MISMA clave id-aware que usa el encolado
-                    // (antes se comparaba por nombre → el borrado por id nunca casaba
-                    // → se perdía al reconectar). Resolvemos el id real y borramos.
-                    val ok = runCatching {
-                        JournalEntries.toDelete(getMyJournal(), row.payloadJson).forEach { deleteJournalEntry(it.id) }
-                        true   // si no existe ya, también se considera hecho
-                    }.isSuccess
-                    if (ok) repo.delete(row.id)
-                }
-                OutboxType.JOURNAL_DELETE_ID -> {
-                    // payload = uid exacto de la entrada; solo borra esa.
-                    val ok = runCatching {
-                        val exists = getMyJournal().any { it.id == row.payloadJson }
-                        if (exists) deleteJournalEntry(row.payloadJson)
-                        true   // si ya no está, también hecho
-                    }.isSuccess
-                    if (ok) repo.delete(row.id)
-                }
                 OutboxType.FAVORITE -> {
                     val ok = runCatching { addFavorite(row.schoolId); true }.isSuccess
                     if (ok) repo.delete(row.id)

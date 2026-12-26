@@ -41,6 +41,15 @@ enum ContributionOutboxFlusher {
     }
 }
 
+/// Las piedras a medias de este móvil, nuevas y cambiadas, vistas desde la cola: lo que ya va de camino deja de estar a medias.
+final class PhoneDrafts: NSObject, QueuedDrafts {
+    func clear(clientKey: String) {
+        StoneDraftStore.clear(.new(id: clientKey))
+        // Si después se empezó otro cambio en la misma piedra, ese lleva otra clave y se queda.
+        StoneDraftStore.clearEdit(sentAs: clientKey)
+    }
+}
+
 /// Las fotos de las propuestas que esperan conexión.
 ///
 /// iOS cambia la carpeta de la app en cada actualización: de lo guardado solo vale el nombre del fichero, y la ruta se vuelve a

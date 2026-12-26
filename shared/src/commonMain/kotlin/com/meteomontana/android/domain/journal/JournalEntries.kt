@@ -33,5 +33,11 @@ object JournalEntries {
         return all.filter { it.status != PROJECT }.ifEmpty { all }
     }
 
+    /** El diario como quedará cuando salgan los «quitar» que esperan conexión. Lo apuntado después está en la cola, y no lo tapan. */
+    fun withoutDeleted(journal: List<JournalSession>, pendingDeletes: Set<String>): List<JournalSession> {
+        val gone = pendingDeletes.flatMap { toDelete(journal, it) }.map { it.id }.toSet()
+        return if (gone.isEmpty()) journal else journal.filter { it.id !in gone }
+    }
+
     private fun matching(journal: List<JournalSession>, key: String) = journal.filter { journalViaKey(it.schoolId, it.lineId, it.blockName) == key }
 }

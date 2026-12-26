@@ -72,7 +72,7 @@ struct StoneLineSummary: View {
     @ViewBuilder private var title: some View {
         let shown = line.name.trimmingCharacters(in: .whitespaces)
         if writing, let name {
-            TextField("", text: name, prompt: Text(L("pp_line_name")).foregroundStyle(Cumbre.ink3))
+            TextField("", text: name.limited { ProposalTextLimits.shared.name(text: $0) }, prompt: Text(L("pp_line_name")).foregroundStyle(Cumbre.ink3))
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).textInputAutocapitalization(.sentences).autocorrectionDisabled().submitLabel(.done)
                 .focused($naming).padding(.top, 8).padding(.bottom, 5).padding(.trailing, 4)
                 .overlay(alignment: .bottom) { Rectangle().fill(Cumbre.terra).frame(height: 1) }
@@ -133,13 +133,13 @@ struct StoneLineForm: View {
             }
             if withName {
                 FieldLabel(L("pr_name_optional"))
-                SheetField(L("pp_line_name"), text: $line.name).autocorrectionDisabled()
+                SheetField(L("pp_line_name"), text: $line.name.limited { ProposalTextLimits.shared.name(text: $0) }).autocorrectionDisabled()
             }
             if more {
                 FieldLabel(L("pr_variant"))
                 SheetField(L("pr_variant_hint"), text: Binding(get: { line.variant }, set: { line.variant = String($0.prefix(60)) }))
                 FieldLabel(L("pr_description"))
-                SheetField(L("pr_description_hint"), text: $line.descriptionText, maxLines: 5)
+                SheetField(L("pr_description_hint"), text: $line.descriptionText.limited { ProposalTextLimits.shared.lineDescription(text: $0) }, maxLines: 5)
             } else { WideButton(L("pr_more_data"), look: .soft, icon: "plus") { more = true }.padding(.top, 6) }
             HStack(spacing: 0) {
                 Spacer(minLength: 0)

@@ -65,11 +65,25 @@ object LocalModule {
         photos: com.meteomontana.android.data.outbox.OutboxPhotos,
         network: com.meteomontana.android.domain.port.NetworkMonitor,
         submit: com.meteomontana.android.domain.usecase.contributions.SubmitContributionUseCase,
-        uploader: com.meteomontana.android.domain.port.PhotoUploader
+        uploader: com.meteomontana.android.domain.port.PhotoUploader,
+        @ApplicationContext ctx: Context
     ): com.meteomontana.android.data.outbox.ContributionQueue = com.meteomontana.android.data.outbox.ContributionQueue(
         outbox, photos, online = { network.isOnline.value },
         submit = { schoolId, request -> submit(schoolId, request) },
-        upload = { bytes, schoolId -> uploader.uploadBoulderPhoto(bytes, "image/jpeg", schoolId) }
+        upload = { bytes, schoolId -> uploader.uploadBoulderPhoto(bytes, "image/jpeg", schoolId) },
+        drafts = com.meteomontana.android.ui.screens.detail.PhoneDrafts(ctx)
+    )
+
+    /** Una sola también: el orden entre quitar y volver a apuntar depende de ella. */
+    @Provides @Singleton
+    fun provideJournalOutbox(
+        outbox: com.meteomontana.android.data.outbox.OutboxRepository,
+        network: com.meteomontana.android.domain.port.NetworkMonitor,
+        getMyJournal: com.meteomontana.android.domain.usecase.journal.GetMyJournalUseCase,
+        create: com.meteomontana.android.domain.usecase.journal.CreateJournalEntryUseCase,
+        delete: com.meteomontana.android.domain.usecase.journal.DeleteJournalEntryUseCase
+    ): com.meteomontana.android.data.outbox.JournalOutbox = com.meteomontana.android.data.outbox.JournalOutbox(
+        outbox, getMyJournal = { getMyJournal() }, create = { create(it) }, delete = { delete(it) }, online = { network.isOnline.value }
     )
 
     @Provides @Singleton

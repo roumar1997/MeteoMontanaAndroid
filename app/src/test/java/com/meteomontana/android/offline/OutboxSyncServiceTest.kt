@@ -4,9 +4,11 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.meteomontana.android.data.api.dto.CreateJournalRequest
 import com.meteomontana.android.data.outbox.OutboxRepository
 import com.meteomontana.android.data.outbox.OutboxSyncService
+import com.meteomontana.android.data.outbox.OutboxType
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.db.MeteoMontanaDb
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,17 +51,20 @@ class OutboxSyncServiceTest {
 
     @After fun tearDown() { driver.close() }
 
+    private suspend fun enqueue(req: CreateJournalRequest) =
+        outbox.enqueue(OutboxType.JOURNAL, req.schoolId ?: "", Json.encodeToString(CreateJournalRequest.serializer(), req))
+
     @Test fun `pendingJournalKeysByStatus separa DONE de PROJECT`() = runTest {
-        service.enqueueJournal(CreateJournalRequest(schoolId = "s1", blockName = "Uno",
+        enqueue(CreateJournalRequest(schoolId = "s1", blockName = "Uno",
             date = "2026-01-01", lineId = "L1", status = "DONE"))
-        service.enqueueJournal(CreateJournalRequest(schoolId = "s1", blockName = "Dos",
+        enqueue(CreateJournalRequest(schoolId = "s1", blockName = "Dos",
             date = "2026-01-01", lineId = "L2", status = "PROJECT"))
         assertEquals(setOf("s1|#L1"), service.pendingJournalKeysByStatus("DONE"))
         assertEquals(setOf("s1|#L2"), service.pendingJournalKeysByStatus("PROJECT"))
     }
 
     @Test fun `dequeueJournal quita la creacion pendiente por su clave`() = runTest {
-        service.enqueueJournal(CreateJournalRequest(schoolId = "s1", blockName = "Uno",
+        enqueue(CreateJournalRequest(schoolId = "s1", blockName = "Uno",
             date = "2026-01-01", lineId = "L1"))
         assertTrue(service.dequeueJournal("s1|#L1"))
         assertTrue(service.pendingJournalKeys().isEmpty())
@@ -70,7 +75,7 @@ class OutboxSyncServiceTest {
     @Test fun `flushJournalOutbox crea la via encolada y limpia la fila`() = runTest {
         val req = CreateJournalRequest(schoolId = "s1", blockName = "Uno",
             date = "2026-01-01", lineId = "L1")
-        service.enqueueJournal(req)
+        enqueue(req)
         journal = emptyList()              // no existe aún → debe crearse
         service.flushJournalOutbox()
         assertEquals(1, createdReqs.size)

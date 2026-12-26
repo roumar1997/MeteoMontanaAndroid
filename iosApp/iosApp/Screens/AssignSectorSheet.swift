@@ -28,7 +28,7 @@ struct AssignSectorSheet: View {
         let request = ContributionRequest(
             type: "ASSIGN_SECTOR", name: nil, lat: block.lat, lon: block.lon, notes: nil, description: nil, proposedLat: nil, proposedLon: nil,
             correctionReason: nil, targetBlockId: block.id, targetLineId: nil, sectorBlockId: sectorId, photoUrl: nil, bloquesJson: nil,
-            topoLinesJson: nil, discipline: nil, geometry: nil, path: nil, direction: nil, orientationsJson: nil, clientKey: nil)
+            topoLinesJson: nil, discipline: nil, geometry: nil, path: nil, direction: nil, orientationsJson: nil, clientKey: nil, baseLineIds: nil)
         sending.send(request, schoolId: school.id, schoolName: school.name, done: onSent)
     }
 }

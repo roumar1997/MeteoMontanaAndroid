@@ -33,6 +33,16 @@ class QueuedStoneTest {
         assertEquals("[]", out[1]["linePath"]!!.jsonPrimitive.content)
     }
 
+    /** Vaciar un texto publicado no hacía nada: el servidor lee null como «no tocar». */
+    @Test fun anEmptiedTextOfAPublishedLineGoesAsEmptyAndAnUntouchedOneAsNull() {
+        val before = listOf(QueuedLine("A", targetLineId = "l1", description = "beta", variant = "directa"), QueuedLine("", targetLineId = "l2"))
+        val now = listOf(QueuedLine("", targetLineId = "l1", description = null, variant = " "), QueuedLine("", targetLineId = "l2"), QueuedLine("Nueva"))
+        val out = lines(QueuedStone(lat = 1.0, lon = 2.0, targetBlockId = "b", baseLines = before, faces = listOf(QueuedFace(vias = now))), listOf(null))
+        assertEquals(listOf("", "", ""), listOf("name", "description", "variant").map { out[0][it]!!.jsonPrimitive.content })
+        assertEquals(List(3) { JsonNull }, listOf("name", "description", "variant").map { out[1][it] })
+        assertEquals(JsonNull, out[2]["description"])
+    }
+
     @Test fun olderIosPayloadsAreStillRead() {
         val old = """{"lat":1.0,"lon":2.0,"faces":[{"localPhotoPath":"/a.jpg","vias":[{"name":"A","line":[[0.1,0.2]],"descriptionText":"beta"}]}]}"""
         val out = lines(json.decodeFromString(QueuedStone.serializer(), old), listOf("u"))

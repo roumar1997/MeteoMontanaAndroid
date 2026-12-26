@@ -203,7 +203,8 @@ private fun StoneEditor(state: SchoolMapState, block: Block, school: School, vie
         EditBlockDraftStore.save(
             context,
             EditBlockDraftStore.Draft(
-                block.id, edit.faces, System.currentTimeMillis(), edit.geometry, edit.direction, edit.tracedPath, edit.discipline, school.id, school.name, block.name
+                block.id, edit.faces, System.currentTimeMillis(), edit.geometry, edit.direction, edit.tracedPath, edit.discipline, school.id, school.name, block.name,
+                edit.base, edit.clientKey
             )
         )
     }

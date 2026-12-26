@@ -11,8 +11,10 @@ import com.meteomontana.android.domain.usecase.map.MapGeometry
 import com.meteomontana.android.ui.screens.detail.EditBlockDraftStore
 import com.meteomontana.android.ui.screens.detail.EditFace
 import com.meteomontana.android.ui.screens.detail.initialEditFaces
+import com.meteomontana.android.ui.screens.detail.mergeEdit
 import com.meteomontana.android.ui.screens.detail.toPathJson
 import com.meteomontana.android.ui.screens.propose.isBlank
+import java.util.UUID
 
 /** Una piedra que se está editando. Vive con el mapa, no con la página, para no perder nada mientras se traza el muro. */
 @Stable
@@ -34,6 +36,13 @@ internal class WallEditState {
         private set
     private var original: List<EditFace> = emptyList()
 
+    /** Las líneas que tenía la piedra al empezar: solo ellas se pueden borrar al enviar. */
+    val base: List<BoulderBloqueForm> get() = original.flatMap { it.bloques }.filter { it.existingLineId != null }
+
+    /** Con qué se identifica este cambio al enviarlo: dos envíos de lo mismo son una sola propuesta. */
+    var clientKey: String = newKey()
+        private set
+
     /** Se abre ya relleno: hacerlo en un efecto enseñaría un instante la página vacía. */
     fun openFor(block: Block, lineId: String? = null) {
         original = initialEditFaces(block)
@@ -42,6 +51,7 @@ internal class WallEditState {
         direction = block.side()
         discipline = block.kind()
         openLineId = lineId
+        clientKey = newKey()
         newPhoto = null
         tracedPath = null; tracing = false; preview = emptyList()
         target = block
@@ -62,14 +72,10 @@ internal class WallEditState {
 
     fun before(lineId: String?): BoulderBloqueForm? = lineId?.let { id -> original.firstNotNullOfOrNull { f -> f.bloques.firstOrNull { it.existingLineId == id } } }
 
-    /** Recupera lo que se dejó a medias. Las fotos ya subidas se cogen de la piedra: las direcciones guardadas caducan en una hora. */
+    /** Recupera lo que se dejó a medias, mezclado con lo que otros hayan cambiado mientras en la piedra. */
     fun resume(draft: EditBlockDraftStore.Draft) {
-        val photos = original.flatMap { f -> f.bloques.mapNotNull { it.existingLineId }.map { id -> id to f.existingPhotoPath } }.toMap()
-        faces = draft.faces.mapIndexed { i, face ->
-            // Las fotos pueden estar en otro orden que en la piedra: manda la de sus líneas.
-            val own = face.bloques.firstNotNullOfOrNull { photos[it.existingLineId] } ?: face.existingPhotoPath?.let { original.getOrNull(i)?.existingPhotoPath }
-            face.copy(existingPhotoPath = own)
-        }
+        faces = mergeEdit(draft.faces, draft.base, original)
+        draft.clientKey?.let { clientKey = it }
         draft.geometry?.let { geometry = it }
         draft.direction?.let { direction = it }
         draft.discipline?.let { discipline = it }
@@ -94,6 +100,8 @@ internal class WallEditState {
     fun finishTracing() { tracedPath = preview; tracing = false }
     fun cancelTracing() { tracing = false }
     fun close() { target = null; tracing = false }
+
+    private fun newKey() = UUID.randomUUID().toString()
 
     private fun Block.shape() = geometry.uppercase().ifBlank { "POINT" }
     private fun Block.kind() = discipline.uppercase().ifBlank { "BOULDER" }

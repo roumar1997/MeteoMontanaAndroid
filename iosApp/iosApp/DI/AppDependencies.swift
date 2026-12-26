@@ -85,6 +85,6 @@ final class AppDependencies {
             networkMonitor: IosNetworkMonitor(),
             keyValueStore: UserDefaultsKeyValueStore(defaults: .standard)
         )
-        contributions = container.queues.contributions(photos: OutboxPhotos())
+        contributions = container.queues.contributions(photos: OutboxPhotos(), drafts: PhoneDrafts())
     }
 }

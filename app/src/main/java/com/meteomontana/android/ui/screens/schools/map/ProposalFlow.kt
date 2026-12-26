@@ -72,6 +72,13 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
     LaunchedEffect(state.step) { sending.error = null }
     val photo = rememberStonePhoto(school, onCancel = { if (state.photos.isNotEmpty()) state.cancelPhoto() }, onPhoto = state::addPhoto)
 
+    val draft = { at: ProposeStep.Stone -> state.stone.toDraft(state.draftId, school, at, state.keptPath) }
+    val autosave = { state.unfinished?.let(draft)?.takeIf { it.tieneContenido() }?.let(drafts::save); Unit }
+    // Si el móvil cierra la app en segundo plano (una llamada, la cámara), lo hecho sigue ahí. También cambiando el sitio o trazando el muro.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { autosave() }
+    // Ni cambiar de pestaña con la barra de abajo: si la escuela se cierra así, no llega a preguntar.
+    DisposableEffect(Unit) { onDispose { autosave() } }
+
     when (val step = state.step) {
         ProposeStep.Choose -> ProposeChooseSheet(
             ProposeChoices(
@@ -104,7 +111,6 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
             PlaceDetailsSheet(state, step, sending, onSend = { sending.run(state::sent) { sender.send(request()) } })
         }
         is ProposeStep.Stone -> {
-            val draft = { at: ProposeStep.Stone -> state.stone.toDraft(state.draftId, school, at) }
             val keep = {
                 val d = draft(step)
                 tellSaved(context, drafts.save(d), d.faces.any { it.photoUri != null }, onSaved = state::close)
@@ -122,10 +128,8 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
                 onKeep = keep,
                 onLeave = { if (draft(step).tieneContenido()) leaving = true else state.close() }
             )
-            // Si el móvil cierra la app en segundo plano (una llamada, la cámara), lo hecho sigue ahí.
-            LifecycleEventEffect(Lifecycle.Event.ON_STOP) { draft(step).takeIf { it.tieneContenido() }?.let(drafts::save) }
-            // Ni cambiar de pestaña con la barra de abajo: si la escuela se cierra así, no llega a preguntar.
-            DisposableEffect(Unit) { onDispose { (state.step as? ProposeStep.Stone)?.let(draft)?.takeIf { it.tieneContenido() }?.let(drafts::save) } }
+            // Al apartarse para ir al mapa: lo guardado no puede ser más viejo que lo que se tenía delante.
+            DisposableEffect(Unit) { onDispose { autosave() } }
             if (leaving) KeepDraftSheet(
                 onKeep = { leaving = false; keep() },
                 onDiscard = { drafts.clear(state.draftId); leaving = false; state.close() }, onDismiss = { leaving = false },
@@ -175,7 +179,7 @@ private fun rememberStonePhoto(school: School, onCancel: () -> Unit, onPhoto: (P
     return StonePhoto(shoot, pick)
 }
 
-private fun BoulderDraft.toDraft(id: String, school: School, at: ProposeStep.Stone) = StoneDraftStore.Draft(
+private fun BoulderDraft.toDraft(id: String, school: School, at: ProposeStep.Stone, path: List<Pair<Double, Double>>) = StoneDraftStore.Draft(
     id = id, schoolId = school.id, schoolName = school.name, lat = at.lat, lon = at.lon, name = name, discipline = discipline, geometry = geometry,
     direction = direction, sectorBlockId = sectorBlockId, orientation = orientation, path = path, faces = faces, savedAt = System.currentTimeMillis(), photo = tour.resumeAt
 )

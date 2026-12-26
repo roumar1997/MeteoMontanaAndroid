@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.usecase.contributions.ProposalTextLimits
 import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.components.floating.WideButton
@@ -103,7 +104,7 @@ private fun NameInPlace(name: String, onChange: (String) -> Unit, focus: Boolean
     LaunchedEffect(focus) { if (focus) { requester.requestFocus(); onFocused() } }
     Column(Modifier.fillMaxWidth().padding(end = 4.dp)) {
         CumbreTextField(
-            name, onChange, stringResource(R.string.pp_line_name),
+            name, { onChange(ProposalTextLimits.name(it)) }, stringResource(R.string.pp_line_name),
             TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground),
             Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 5.dp).focusRequester(requester),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false, imeAction = ImeAction.Done)
@@ -144,7 +145,7 @@ internal fun LineForm(line: BoulderBloqueForm, onChange: (BoulderBloqueForm) -> 
         )
         FieldLabel(stringResource(R.string.pr_description))
         SheetField(
-            line.description.orEmpty(), { onChange(line.copy(description = it.takeIf(String::isNotBlank))) }, stringResource(R.string.pr_description_hint), maxLines = 5
+            line.description.orEmpty(), { onChange(line.copy(description = ProposalTextLimits.lineDescription(it).takeIf(String::isNotBlank))) }, stringResource(R.string.pr_description_hint), maxLines = 5
         )
     } else WideButton(stringResource(R.string.pr_more_data), { more = true }, Modifier.fillMaxWidth().padding(top = 10.dp), WideButtonLook.Soft, icon = CumbreIcons.Plus)
     if (onUp != null || onDown != null) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {

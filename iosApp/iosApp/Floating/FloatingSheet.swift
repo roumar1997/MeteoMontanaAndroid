@@ -188,6 +188,18 @@ struct ConfirmSheet: View {
     }
 }
 
+extension Binding where Value == String {
+    /// Lo escrito, sin pasar de lo que cabe. Entra primero entero y se corta después: si el valor no cambiara, el campo no se enteraría
+    /// y seguiría enseñando lo que sobra.
+    func limited(_ cut: @escaping (String) -> String) -> Binding<String> {
+        Binding(get: { wrappedValue }, set: { typed in
+            wrappedValue = typed
+            let fits = cut(typed)
+            if fits != typed { DispatchQueue.main.async { wrappedValue = fits } }
+        })
+    }
+}
+
 /// Campo de texto en píldora, como todos los de las hojas.
 struct SheetField<Leading: View, Trailing: View>: View {
     @Binding var text: String

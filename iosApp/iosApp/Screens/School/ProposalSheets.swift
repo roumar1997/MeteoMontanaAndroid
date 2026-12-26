@@ -219,7 +219,7 @@ func proposal(_ type: String, at: CLLocationCoordinate2D, name: String? = nil, n
         type: type, name: clean(name), lat: at.latitude, lon: at.longitude, notes: clean(notes), description: nil,
         proposedLat: newPlace.map { KotlinDouble(double: $0.latitude) }, proposedLon: newPlace.map { KotlinDouble(double: $0.longitude) },
         correctionReason: nil, targetBlockId: targetId, targetLineId: nil, sectorBlockId: nil, photoUrl: nil, bloquesJson: nil,
-        topoLinesJson: nil, discipline: discipline, geometry: nil, path: nil, direction: nil, orientationsJson: nil, clientKey: nil)
+        topoLinesJson: nil, discipline: discipline, geometry: nil, path: nil, direction: nil, orientationsJson: nil, clientKey: nil, baseLineIds: nil)
 }
 
 /// Enviar y, si ha fallado, por qué.
@@ -278,9 +278,9 @@ struct PlaceDetailsSheet: View {
         FloatingSheet(title: L(parking ? "pr_new_parking" : "pr_new_sector"), subtitle: parking ? nil : L("pr_sector_hint")) {
             PlaceRow(at: at, onChange: onChangePlace)
             FieldLabel(L(parking ? "pr_name_optional" : "pr_name"))
-            SheetField(L(parking ? "pr_parking_example" : "pr_sector_example"), text: $name).autocorrectionDisabled()
+            SheetField(L(parking ? "pr_parking_example" : "pr_sector_example"), text: $name.limited { ProposalTextLimits.shared.name(text: $0) }).autocorrectionDisabled()
             FieldLabel(L("pr_notes"))
-            SheetField(L(parking ? "pr_parking_notes_example" : "pr_sector_notes_example"), text: $notes, maxLines: 5)
+            SheetField(L(parking ? "pr_parking_notes_example" : "pr_sector_notes_example"), text: $notes.limited { ProposalTextLimits.shared.notes(text: $0) }, maxLines: 5)
         } footer: {
             SendFooter(sending: sending, enabled: parking || !name.trimmingCharacters(in: .whitespaces).isEmpty) {
                 sending.send(request, schoolId: school.id, schoolName: school.name, done: onSent)
@@ -313,7 +313,7 @@ struct NameSheet: View {
         FloatingSheet(title: L(block == nil ? "pr_fix_name" : "pr_fix_place_name")) {
             NowText(current.isEmpty ? L("pr_unknown") : current)
             FieldLabel(L("pr_proposed"))
-            SheetField(L("pr_name"), text: $name).autocorrectionDisabled()
+            SheetField(L("pr_name"), text: $name.limited { ProposalTextLimits.shared.name(text: $0) }).autocorrectionDisabled()
         } footer: {
             SendFooter(sending: sending, enabled: !clean.isEmpty && clean != current) {
                 let request = block.map { proposal("BLOCK_NAME_CORRECTION", at: .init(latitude: $0.lat, longitude: $0.lon), name: name, targetId: $0.id) }

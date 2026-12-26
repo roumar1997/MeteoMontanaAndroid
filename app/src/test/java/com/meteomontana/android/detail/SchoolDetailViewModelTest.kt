@@ -141,7 +141,7 @@ class SchoolDetailViewModelTest {
         )
         val journal = com.meteomontana.android.ui.screens.detail.JournalTickController(
             mockk(relaxed = true),  // getMyJournal
-            mockk(relaxed = true),  // createJournalEntry
+            mockk(relaxed = true),  // journalOutbox
             mockk(relaxed = true),  // deleteJournalEntry
             mockk(relaxed = true),  // editAscent
             mockk<com.meteomontana.android.data.local.JournalDoneStore>(relaxed = true) {

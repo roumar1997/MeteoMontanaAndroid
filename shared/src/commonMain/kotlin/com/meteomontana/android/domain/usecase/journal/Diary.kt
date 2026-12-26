@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.usecase.journal
 
+import com.meteomontana.android.domain.journal.JournalEntries
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.JournalStats
 import com.meteomontana.android.domain.model.SchoolStats
@@ -39,7 +40,7 @@ object Diary {
 
     /** Todo lo apuntado menos lo borrado sin conexión, repeticiones incluidas: lo que vale para contar días y logros. */
     fun kept(entries: List<JournalSession>, pendingDeletes: Set<String>): List<JournalSession> =
-        entries.filter { e -> lineKey(e) !in pendingDeletes && nameKey(e) !in pendingDeletes }
+        JournalEntries.withoutDeleted(entries, pendingDeletes)
 
     /** Los números del perfil salen de lo mismo que se lista: si el diario enseña 123, el perfil dice 123. */
     fun stats(entries: List<JournalSession>, info: Map<String, ViaCatalogInfo>): JournalStats {
@@ -108,8 +109,6 @@ object Diary {
         listOf(e.blockName, e.schoolName.orEmpty(), sectorOf(e, info).orEmpty(), info[e.id]?.boulderNumber.orEmpty()).joinToString(" ")
 
     private fun gradeParts(grade: String?): List<String> = grade.orEmpty().lowercase().split('/').map { it.trim() }.filter { it.isNotEmpty() }
-
-    private fun lineKey(e: JournalSession): String? = e.lineId?.takeIf { it.isNotBlank() }?.let { "${e.schoolId.orEmpty()}|#$it" }
 
     private fun nameKey(e: JournalSession): String = "${e.schoolId.orEmpty()}|${e.blockName.trim().lowercase()}"
 }

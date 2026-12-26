@@ -6,7 +6,6 @@ import com.meteomontana.android.data.outbox.ContributionQueue
 import com.meteomontana.android.data.outbox.OutboxPhotos
 import com.meteomontana.android.data.outbox.QueueFailure
 import com.meteomontana.android.data.outbox.QueuedFace
-import com.meteomontana.android.data.outbox.QueuedLine
 import com.meteomontana.android.data.outbox.QueuedStone
 import com.meteomontana.android.data.outbox.SendOutcome
 import com.meteomontana.android.data.outbox.SendState
@@ -35,8 +34,3 @@ class SchoolContributionSender @Inject constructor(private val queue: Contributi
         return queue.sendStone(stone.copy(faces = ready))
     }
 }
-
-private fun BoulderBloqueForm.toQueued() = QueuedLine(
-    name = name, grade = grade, startType = startType, points = linePath.map { listOf(it.x.toDouble(), it.y.toDouble()) },
-    targetLineId = existingLineId, description = description, variant = variant
-)

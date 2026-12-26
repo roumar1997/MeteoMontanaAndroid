@@ -10,6 +10,8 @@ struct HalfDone: Identifiable {
     let schoolId: String?
     let schoolName: String?
     let savedAt: Date
+    /// Con qué se envía; nil en cambios guardados por versiones anteriores.
+    let clientKey: String?
     var id: String { (key.isEdit ? "edit:" : "new:") + key.id }
 }
 
@@ -24,7 +26,7 @@ final class UnsentModel: ObservableObject {
     /// Si la app se cerró justo al enviarla, está en los dos sitios: manda la que ya va de camino.
     var halfDone: [HalfDone] {
         let onTheirWay = Set(waiting.compactMap(\.clientKey))
-        return saved.filter { $0.key.isEdit || !onTheirWay.contains($0.key.id) }
+        return saved.filter { d in d.clientKey.map { !onTheirWay.contains($0) } ?? true }
     }
     var isEmpty: Bool { halfDone.isEmpty && waiting.isEmpty }
 
@@ -44,7 +46,7 @@ final class UnsentModel: ObservableObject {
                 key: d.key, title: d.key.isEdit ? changesIn(d.blockName ?? place?.blockName) : L("my_submissions_screen_v3_piedra_nueva"),
                 facts: [d.key.isEdit ? nil : d.firstLine.map { "«\($0)»" }, photos].compactMap { $0 }.joined(separator: " · "),
                 photo: d.photoFile.map { RowPhoto.local($0) } ?? place?.photo.map { RowPhoto.server($0) },
-                schoolId: d.schoolId ?? place?.schoolId, schoolName: d.schoolName ?? place?.schoolName, savedAt: d.savedAt))
+                schoolId: d.schoolId ?? place?.schoolId, schoolName: d.schoolName ?? place?.schoolName, savedAt: d.savedAt, clientKey: d.clientKey))
         }
         saved = found
     }

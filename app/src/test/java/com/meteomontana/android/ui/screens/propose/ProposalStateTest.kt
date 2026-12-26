@@ -44,6 +44,25 @@ class ProposalStateTest {
         assertEquals("de camino no cuenta por donde pasa", 3.0, (state.step as ProposeStep.Place).lat)
     }
 
+    /** Ahí no se guardaba nada: si el móvil cerraba la app, se perdía la piedra entera. */
+    @Test fun `la piedra a medias sigue ahi mientras se cambia el sitio se traza el muro o se miran las fotos`() {
+        assertNull(state.unfinished)
+        newStoneAt(1.0, 2.0)
+        val stone = ProposeStep.Stone(1.0, 2.0)
+        state.stone.path = listOf(1.0 to 1.0, 2.0 to 2.0)
+        state.changePlace()
+        assertEquals(stone, state.unfinished)
+        state.cancelPlacing(); state.traceWall(); state.tapMap(5.0, 5.0)
+        assertEquals(stone, state.unfinished)
+        assertEquals("a mitad de trazar se guarda el muro que había", 2, state.keptPath.size)
+        state.cancelWall(); state.backToPhotos()
+        assertEquals(stone, state.unfinished)
+        state.withoutPhoto(); state.sent(queued = false)
+        assertNull("lo enviado no se guarda a medias", state.unfinished)
+        state.close()
+        assertNull(state.unfinished)
+    }
+
     private fun photo(lat: Double? = null, lon: Double? = null, aspect: String? = null) = PhotoSeed(mockk(), lat, lon, aspect)
 
     /** Se acepta en el mapa el sitio que decía la foto. */
