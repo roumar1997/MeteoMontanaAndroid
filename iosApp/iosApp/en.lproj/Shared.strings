@@ -434,7 +434,7 @@
 "favs_card_best_day" = "Best day: %1$@ (%2$@)";
 "favs_card_best_today" = "Best day: today (%1$@)";
 "favs_card_empty" = "Star schools to compare them here day by day.";
-"favs_card_title" = "Your favorites, %1$@ days";
+"favs_card_title" = "Your favorites, %1$@ days · average score per day";
 "fd_cancel_reply" = "Stop replying";
 "fd_comments_failed" = "Comments could not be loaded.";
 "fd_contributions_one" = "%@ contribution";

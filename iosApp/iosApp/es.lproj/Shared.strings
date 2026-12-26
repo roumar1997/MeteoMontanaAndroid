@@ -434,7 +434,7 @@
 "favs_card_best_day" = "Mejor día: %1$@ (%2$@)";
 "favs_card_best_today" = "Mejor día: hoy (%1$@)";
 "favs_card_empty" = "Marca escuelas con la estrella para compararlas aquí día a día.";
-"favs_card_title" = "Tus favoritas, %1$@ días";
+"favs_card_title" = "Tus favoritas, %1$@ días · nota media de cada día";
 "fd_cancel_reply" = "Dejar de responder";
 "fd_comments_failed" = "No se han podido cargar los comentarios.";
 "fd_contributions_one" = "%@ aporte";

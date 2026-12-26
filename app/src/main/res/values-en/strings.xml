@@ -474,7 +474,7 @@
     <string name="search_users_suggested">They follow you, you don\'t</string>
     <string name="search_users_recent">Recent</string>
     <string name="ascent_onsight">Onsight</string>
-    <string name="favs_card_title">Your favorites, %1$d days</string>
+    <string name="favs_card_title">Your favorites, %1$d days · average score per day</string>
     <string name="favs_card_empty">Star schools to compare them here day by day.</string>
     <string name="favs_card_best_today">Best day: today (%1$d)</string>
     <string name="favs_card_best_day">Best day: %1$s (%2$d)</string>
