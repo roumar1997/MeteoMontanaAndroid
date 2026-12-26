@@ -10,7 +10,9 @@ import com.meteomontana.android.data.repository.KtorGymFavoriteRepository
 import com.meteomontana.android.data.repository.KtorGymReportRepository
 import com.meteomontana.android.data.repository.KtorGymRepository
 import com.meteomontana.android.data.repository.LocalFirstGymSessionRepository
+import com.meteomontana.android.data.local.AccountKeyValueStore
 import com.meteomontana.android.domain.port.KeyValueStore
+import com.meteomontana.android.domain.usecase.gym.MyGymPreferences
 import com.meteomontana.android.domain.usecase.gym.AdminEditGymUseCase
 import com.meteomontana.android.domain.usecase.gym.ApplyGymReportUseCase
 import com.meteomontana.android.domain.usecase.gym.ClusterGymsUseCase
@@ -37,12 +39,19 @@ import io.ktor.client.HttpClient
  * [IosDependencyContainer] no siga creciendo. Android puede usar este mismo modulo desde Hilt.
  * Sin almacen, el catalogo vive solo en memoria (no hay copia sin conexion).
  */
-class GymsModule(httpClient: HttpClient, store: KeyValueStore? = null) {
+class GymsModule(
+    httpClient: HttpClient,
+    /** El catálogo es de todos; los entrenos, de cada cuenta (ver [AccountKeyValueStore]). */
+    store: KeyValueStore? = null,
+    /** Mi rocódromo y mis órdenes: en Android están en otro fichero. */
+    preferences: KeyValueStore? = store,
+    currentUid: () -> String? = { null }
+) {
     private val api = KtorGymApi(httpClient)
     private val catalog = KtorGymRepository(api, KeyValueGymCatalogCache(store ?: InMemoryKeyValueStore()))
     private val favorites = KtorGymFavoriteRepository(api)
     private val reports = KtorGymReportRepository(KtorGymReportApi(httpClient))
-    private val sessions = LocalFirstGymSessionRepository(KtorGymSessionApi(httpClient), store ?: InMemoryKeyValueStore())
+    private val sessions = LocalFirstGymSessionRepository(KtorGymSessionApi(httpClient), store ?: InMemoryKeyValueStore(), currentUid = currentUid)
     private val admin = KtorGymAdminRepository(KtorGymAdminApi(httpClient))
 
     val getCachedGyms = GetCachedGymsUseCase(catalog)
@@ -62,9 +71,10 @@ class GymsModule(httpClient: HttpClient, store: KeyValueStore? = null) {
     val getGymStats = GetGymStatsUseCase(sessions)
     val gymTraining = GymTrainingUseCase(sessions)
     val getGymSummary = com.meteomontana.android.domain.usecase.gym.GetGymSummaryUseCase(sessions)
-    val homeGym = com.meteomontana.android.domain.usecase.gym.HomeGymUseCase(sessions)
-    val ascentOrder = com.meteomontana.android.domain.usecase.gym.AscentOrderUseCase(sessions)
-    val gymOrder = com.meteomontana.android.domain.usecase.gym.GymOrderUseCase(sessions)
+    private val homeGym = com.meteomontana.android.domain.usecase.gym.HomeGymUseCase(sessions)
+    private val ascentOrder = com.meteomontana.android.domain.usecase.gym.AscentOrderUseCase(sessions)
+    private val gymOrder = com.meteomontana.android.domain.usecase.gym.GymOrderUseCase(sessions)
+    val myPreferences = MyGymPreferences(preferences ?: InMemoryKeyValueStore(), homeGym, ascentOrder, gymOrder)
     val searchBoardProblems = com.meteomontana.android.domain.usecase.gym.SearchBoardProblemsUseCase(
         com.meteomontana.android.data.repository.KtorBoardProblemCatalogRepository(httpClient), sessions)
 

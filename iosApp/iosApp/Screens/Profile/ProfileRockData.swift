@@ -8,10 +8,10 @@ struct ProfileRockData: View {
     let go: (ProfileRoute) -> Void
 
     var body: some View {
-        let done = ui.filter.on(entries: m.journal.done)
-        let facts = ClimbCharts.shared.facts(entries: done)
+        let rock = m.journal.rock
+        let facts = rock.facts(filter: ui.filter)
         VStack(alignment: .leading, spacing: 8) {
-            FlowLayoutView(spacing: 6) { FilterPills(years: JournalStatsCalculator.shared.availableYears(entries: m.journal.done), ui: $ui) }
+            FlowLayoutView(spacing: 6) { FilterPills(years: rock.years(), ui: $ui) }
             if m.person.own { YearGoalTile { go(.goal) } }
             pair(DataTile("checkmark.circle", "\(facts.ascents)", L("pf_ascents_rock")) { go(.diary(filter: nil, uid: m.uid)) },
                  DataTile("calendar", "\(facts.days)", L("pf_days_rock")) { ui.sheet = .days })
@@ -22,8 +22,8 @@ struct ProfileRockData: View {
             pair(DataTile("bolt", "\(facts.flashPercent) %", L("pf_flash")), DataTile("eye", "\(facts.onsightPercent) %", L("pf_onsight")))
             // Rachas, trimestres y la imagen hablan de la temporada: con un día o unos grados sueltos no dirían la verdad.
             if !ui.filter.narrow {
-                if !done.isEmpty { season(done) }
-                if m.person.own { ShareStatsButton(m: m, ui: ui, done: done) }
+                if facts.ascents > 0 { season(rock) }
+                if m.person.own { ShareStatsButton(m: m, ui: ui) }
             }
         }
         .padding(.top, 11)
@@ -32,9 +32,9 @@ struct ProfileRockData: View {
     private func pair(_ a: DataTile, _ b: DataTile) -> some View { HStack(spacing: 8) { a; b }.fixedSize(horizontal: false, vertical: true) }
 
     /// Rachas, trimestres, el mejor mes y el año frente al anterior.
-    @ViewBuilder private func season(_ done: [JournalSession]) -> some View {
-        let summary = JournalStatsCalculator.shared.summary(entries: done, allEntries: m.journal.entries, today: todayIso())
-        let progress = JournalStatsCalculator.shared.progression(entries: done, today: todayIso())
+    @ViewBuilder private func season(_ rock: RockLog) -> some View {
+        let summary = rock.summary(filter: ui.filter, today: todayIso())
+        let progress = rock.progression(filter: ui.filter, today: todayIso())
         let quarters = progress.maxGradePerQuarter.suffix(5).map { (q: ($0.first as String?) ?? "", g: ($0.second as String?) ?? "") }
         if !quarters.isEmpty {
             PanelTitle(L("pf_quarters"))
@@ -68,7 +68,7 @@ struct ProfileRockData: View {
 
     @ViewBuilder private func versus(_ year: String) -> some View {
         if let n = Int(year) {
-            let c = GoalCalculator.shared.compareYears(entries: m.journal.done, year: year)
+            let c = m.journal.rock.compareYears(year: year)
             if c.previousAscents > 0 {
                 PanelTitle(L("pf_versus", year, "\(n - 1)"))
                 versusRow(L("goal_ascents"), "\(c.ascents)", "\(c.previousAscents)")
@@ -121,15 +121,14 @@ struct DataTile: View {
 private struct ShareStatsButton: View {
     let m: ProfilePageData
     let ui: ProfileStatsChoice
-    let done: [JournalSession]
     @State private var shot: StatsShot?
 
     var body: some View {
         WideButton(L("pf_share_stats"), look: .soft, icon: "square.and.arrow.up") {
             let route = ui.discipline == ProfileStatsChoice.route
-            let chosen = done.filter { Diary.shared.isRoute(e: $0) == route }
-            shot = StatsShot(handle: m.person.handle, title: L(route ? "sh_stats_routes" : "sh_stats_boulders"), year: ui.year, ascents: chosen.count,
-                             stats: JournalStatsCalculator.shared.summary(entries: chosen, allEntries: m.journal.logged, today: todayIso()))
+            let chosen = m.journal.rock.only(route: route)
+            shot = StatsShot(handle: m.person.handle, title: L(route ? "sh_stats_routes" : "sh_stats_boulders"), year: ui.year, ascents: chosen.lines(filter: ui.filter).count,
+                             stats: chosen.summary(filter: ui.filter, today: todayIso()))
         }
         .sheet(isPresented: Binding(get: { shot != nil }, set: { if !$0 { shot = nil } })) { if let shot { StatsSharePage(shot: shot) { self.shot = nil }.risen() } }
         .padding(.top, 6)

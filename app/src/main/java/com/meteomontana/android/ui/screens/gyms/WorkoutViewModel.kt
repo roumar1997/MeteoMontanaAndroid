@@ -35,6 +35,9 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import javax.inject.Inject
 
+/** Lo que ya hubiera ese día: trayéndolo, a mano, o existe y no se ha podido traer (guardar encima lo borraría). */
+enum class DayLoad { LOADING, READY, MISSING }
+
 /** Un bloque de board tal como está en el formulario. */
 data class BoardInput(val board: BoardKind, val grade: String, val angle: Int?, val name: String, val reps: Int, val attempts: Int?)
 
@@ -44,10 +47,11 @@ data class WorkoutState(
     /** Lo que ya había guardado al abrir ese día. */
     val saved: BoardLog = BoardLog(emptyList(), emptyList()),
     val saving: Boolean = false,
+    val load: DayLoad = DayLoad.READY,
     val failure: String? = null,
     /** Nombres parecidos al que se escribe: los propios y los de todas las personas. */
     val suggestions: List<BoardProblemSuggestion> = emptyList(),
-    /** El bloque que se edita; null si se apunta uno nuevo o si ese día no está en este móvil. */
+    /** El bloque que se edita; null si se apunta uno nuevo o si ese día aún no se ha podido traer. */
     val editing: BoardEntry? = null
 ) {
     val total: Int get() = log.ascents.sumOf { it.count }
@@ -70,27 +74,55 @@ class WorkoutViewModel @Inject constructor(
     val state: StateFlow<WorkoutState> = _state.asStateFlow()
     private var place: Pair<Long, LocalDate>? = null
     private var suggestJob: Job? = null
+    private var loadJob: Job? = null
 
     /** Abre ese día en ese rocódromo ([GymSession.NO_GYM] = sin rocódromo). Si había algo escrito, se lleva consigo. */
     fun open(gymId: Long, date: LocalDate) {
         val from = place
         if (from == gymId to date) return
         place = gymId to date
-        val there = training.session(gymId, date).let { BoardLog(it?.ascents.orEmpty(), it?.boardProblems.orEmpty()) }
+        val there = onPhone(gymId, date)
         _state.update { s ->
             val log = if (from == null) there else WorkoutDraft.carry(s.log, s.saved, there, keepBlocks = from.first == gymId)
-            WorkoutState(log = log, saved = there)
+            WorkoutState(log = log, saved = there, saving = s.saving)
+        }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { load(gymId, date) }
+    }
+
+    private fun onPhone(gymId: Long, date: LocalDate): BoardLog =
+        training.session(gymId, date).let { BoardLog(it?.ascents.orEmpty(), it?.boardProblems.orEmpty()) }
+
+    /** Trae lo que ya hubiera ese día y le suma lo que se haya escrito mientras. */
+    private suspend fun load(gymId: Long, date: LocalDate) {
+        _state.update { it.copy(load = DayLoad.LOADING) }
+        val ready = attempt { training.loadDay(gymId, date) } ?: false
+        if (place != gymId to date) return
+        val there = onPhone(gymId, date)
+        _state.update { s ->
+            if (!ready) s.copy(load = DayLoad.MISSING)
+            else s.copy(log = WorkoutDraft.carry(s.log, s.saved, there, keepBlocks = true), saved = there, load = DayLoad.READY)
         }
     }
 
     /** Empieza de cero: lo que quedara a medias de la vez anterior no vuelve a salir. */
     fun reset() {
         suggestJob?.cancel()
+        loadJob?.cancel()
         place = null
         _state.value = WorkoutState()
     }
 
-    fun openEntry(entry: BoardEntry) { _state.value = WorkoutState(editing = training.boardEntry(entry)) }
+    fun openEntry(entry: BoardEntry) {
+        loadJob?.cancel()
+        place = null
+        val here = training.boardEntry(entry)
+        _state.value = WorkoutState(editing = here, load = if (here == null) DayLoad.LOADING else DayLoad.READY)
+        if (here == null) loadJob = viewModelScope.launch {
+            val found = attempt { training.loadBoardEntry(entry) }
+            _state.update { it.copy(editing = found, load = if (found == null) DayLoad.MISSING else DayLoad.READY) }
+        }
+    }
 
     fun adjust(key: String, delta: Int) = _state.update { s ->
         val next = GymTraining.adjust(s.log.ascents, key, delta)
@@ -131,11 +163,15 @@ class WorkoutViewModel @Inject constructor(
     fun save(route: String?, board: BoardInput?, onDone: () -> Unit) {
         val (gymId, date) = place ?: return
         run(onDone) {
+            // Nunca encima de un día que no se ha podido traer: se espera a que llegue o se intenta otra vez.
+            loadJob?.join()
+            if (_state.value.load != DayLoad.READY) load(gymId, date)
             val s = _state.value
+            if (s.load != DayLoad.READY || place != gymId to date) return@run false
             val withRoute = if (route == null) s.log else s.log.copy(ascents = GymTraining.adjust(s.log.ascents, route, 1))
             val log = if (board == null) withRoute else withRoute.plus(board)
             // Hoy se da de alta también la visita; si no hay red, ya se subirá con el entreno.
-            if (gymId != GymSession.NO_GYM && log.ascents.isNotEmpty() && date == training.today()) quietly { record.execute(gymId, GymSessionSource.MANUAL) }
+            if (gymId != GymSession.NO_GYM && log.ascents.isNotEmpty() && date == training.today()) attempt { record.execute(gymId, GymSessionSource.MANUAL) }
             if (log.ascents.isNotEmpty() || s.hadAscents) training.saveAscents(gymId, date, log.ascents, log.problems)
             true
         }
@@ -148,7 +184,7 @@ class WorkoutViewModel @Inject constructor(
 
     fun dismissFailure() = _state.update { it.copy(failure = null) }
 
-    /** Solo se cierra si se ha guardado; [action] devuelve false si ese día no está en este móvil. */
+    /** Solo se cierra si se ha guardado; [action] devuelve false si ese día no se ha podido traer. */
     private fun run(onDone: () -> Unit, action: suspend () -> Boolean) {
         if (_state.value.saving) return
         _state.update { it.copy(saving = true, failure = null) }
@@ -165,14 +201,13 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
-    private suspend fun quietly(action: suspend () -> Unit) {
-        try {
-            action()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Se intentará otra vez al recuperar la conexión.
-        }
+    /** Null si falla: se intentará otra vez al recuperar la conexión. */
+    private suspend fun <T> attempt(action: suspend () -> T): T? = try {
+        action()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 }
 

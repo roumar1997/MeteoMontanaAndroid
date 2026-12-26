@@ -19,7 +19,8 @@ import kotlinx.serialization.json.Json
  */
 class OutboxSyncService(
     private val outbox: OutboxRepository?,
-    getMyJournal: suspend () -> List<JournalSession>,
+    /** Del servidor, nunca de la última copia. */
+    getServerJournal: suspend () -> List<JournalSession>,
     createJournalEntry: suspend (CreateJournalRequest) -> Unit,
     deleteJournalEntry: suspend (String) -> Unit,
     private val addFavorite: suspend (String) -> Unit,
@@ -28,7 +29,7 @@ class OutboxSyncService(
     private val flushPendingHeight: suspend () -> Unit = {},
 ) {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-    private val journal = JournalOutbox(outbox, getMyJournal, createJournalEntry, deleteJournalEntry)
+    private val journal = JournalOutbox(outbox, getServerJournal, createJournalEntry, deleteJournalEntry)
 
     // ─── Diario: encolar / desencolar ───────────────────────────────────────
 
@@ -144,7 +145,9 @@ class OutboxSyncService(
     suspend fun flushJournalOutbox() {
         val repo = outbox ?: return
         journal.flush()
-        repo.all().forEach { row ->
+        repo.all().forEach { waiting ->
+            // Mientras se mandaban las de antes puede haberse quitado, o haber entrado otra persona.
+            val row = repo.byId(waiting.id) ?: return@forEach
             when (row.type) {
                 OutboxType.FAVORITE -> {
                     val ok = runCatching { addFavorite(row.schoolId); true }.isSuccess

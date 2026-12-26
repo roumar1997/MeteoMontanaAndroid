@@ -11,4 +11,7 @@ interface KeyValueStore {
 
     /** Una lista guardada por el sistema (no por [putString]); vacía si no hay. Solo para leer datos de versiones anteriores. */
     fun getStringSet(key: String): Set<String> = emptySet()
+
+    /** Olvida [key], la haya guardado [putString] o el sistema. */
+    fun remove(key: String) = putString(key, "")
 }

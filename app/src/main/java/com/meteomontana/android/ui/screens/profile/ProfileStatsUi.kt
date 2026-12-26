@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.usecase.journal.RockDay
 import com.meteomontana.android.domain.usecase.journal.RockFilter
+import com.meteomontana.android.domain.usecase.journal.RockLog
 import com.meteomontana.android.domain.util.GradeSpan
 
 internal enum class StatsTab { GRADES, MONTHS, PLACES, DATA, BOARDS, COLORS }
@@ -42,7 +43,7 @@ internal class ProfileStatsUi(
     var gymMonth by mutableStateOf<String?>(null)
 
     /** Lo hecho de la modalidad elegida, con los filtros puestos. */
-    fun pick(done: List<JournalSession>): List<JournalSession> = filter.on(done).filter { it.discipline == discipline }
+    fun pick(rock: RockLog, filter: RockFilter = this.filter): List<JournalSession> = rock.lines(filter, discipline)
 
     fun choose(discipline: String) { this.discipline = discipline; grade = null; month = null }
 

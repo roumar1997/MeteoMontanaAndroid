@@ -94,10 +94,19 @@ internal fun WorkoutPage(gym: Gym?, onClose: () -> Unit, day: LocalDate = LocalD
                 WorkoutPlace.Solo -> BoardTab(board, state, vm)
                 WorkoutPlace.Unknown -> EmptyNotice(CumbreIcons.House, stringResource(R.string.wk_where), stringResource(R.string.wk_where_note))
             }
+            LoadNote(state.load)
             state.failure?.let { SheetNote(stringResource(R.string.dy_save_failed, it)) }
         }
     }
     if (picking) GymPickerPage({ picking = false; chosen = WorkoutPlace.At(it) }, { picking = false }, onSoloBoard = { picking = false; chosen = WorkoutPlace.Solo })
+}
+
+/** Mientras llega lo que ya había ese día, o si no se ha podido traer. */
+@Composable
+private fun LoadNote(load: DayLoad) = when (load) {
+    DayLoad.LOADING -> SheetNote(stringResource(R.string.pf_loading))
+    DayLoad.MISSING -> SheetNote(stringResource(R.string.wk_day_missing))
+    DayLoad.READY -> Unit
 }
 
 @Composable
@@ -156,6 +165,7 @@ internal fun BoardBlockPage(kind: BoardKind, entry: BoardEntry?, onClose: () -> 
             if (entry == null) SheetNote(stringResource(R.string.wk_solo_lead))
             WhenSection(date, today) { date = it }
             BoardFields(draft, vm, state.suggestions, fixed = true)
+            LoadNote(state.load)
             state.failure?.let { SheetNote(stringResource(R.string.dy_save_failed, it)) }
         }
     }

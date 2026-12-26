@@ -10,6 +10,12 @@ class GetMyJournalUseCase(private val repo: JournalRepository) {
     suspend operator fun invoke(): List<JournalSession> = repo.getMyJournal()
 }
 
+/** Mi diario tal como está en el servidor, o falla. Lo usan las colas: con la última copia creerían ya enviado, o ya borrado, lo que no lo está. */
+class GetMyServerJournalUseCase(private val repo: JournalRepository) {
+    @Throws(Exception::class)
+    suspend operator fun invoke(): List<JournalSession> = repo.getMyJournalFromServer()
+}
+
 class GetMyJournalStatsUseCase(private val repo: JournalRepository) {
     @Throws(Exception::class)
     suspend operator fun invoke(): JournalStats = repo.getMyJournalStats()

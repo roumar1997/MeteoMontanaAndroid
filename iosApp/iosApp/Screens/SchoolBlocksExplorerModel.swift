@@ -232,8 +232,8 @@ final class SchoolBlocksExplorerModel: ObservableObject {
 
     /// Relee el diario del móvil: qué vías de esta escuela tienes hechas o en proyecto.
     func refreshJournal(schoolId: String) {
-        let done = JournalDoneStore.shared.all
-        let projects = JournalProjectStore.shared.all
+        let done = JournalDoneStore.shared.current()
+        let projects = JournalProjectStore.shared.current()
         var d = Set<String>(), p = Set<String>()
         for h in all {
             guard let id = h.lineId else { continue }

@@ -7,7 +7,7 @@
   },
   "steps": [
     {
-      "name": "Fallos de piedras, encadenes y proponer: no borrar líneas de otros, quitar y reapuntar sin conexión, borradores y topes de texto (tests en verde; falta el servidor, compilar iOS y mirarlo en pantalla; rama feature/revision-piedras)",
+      "name": "Repaso a fondo: piedras, chats, perfil, rocódromo y sesión. Piedras y encadenes: no borrar líneas de otros, quitar y reapuntar sin conexión, borradores y topes de texto (tests en verde; falta el servidor, compilar iOS y mirarlo en pantalla; rama feature/revision-piedras)",
       "done": false
     },
     {

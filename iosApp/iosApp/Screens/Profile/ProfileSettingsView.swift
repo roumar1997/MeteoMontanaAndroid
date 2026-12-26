@@ -8,7 +8,8 @@ final class AccountExitModel: ObservableObject {
     @Published var deleteFailed = false
     private let c = AppDependencies.shared.container
 
-    func signOut() {
+    func signOut() async {
+        await PushManager.shared.forgetToken()
         c.localCacheCleaner?.clearServerCaches()
         AppDependencies.shared.authBridge.signOut {}
     }
@@ -19,7 +20,7 @@ final class AccountExitModel: ObservableObject {
         defer { deleting = false }
         do {
             _ = try await c.deleteMyAccount.invoke()
-            signOut()
+            await signOut()
         } catch { deleteFailed = true }
     }
 }
@@ -114,7 +115,7 @@ struct ProfileSettingsView: View {
             // Un toque sin querer no debe echar a nadie (Álvaro, 2026-12-25).
             ConfirmSheet(title: L("pf_sign_out_ask"), text: L("pf_sign_out_note"), confirm: L("pf_sign_out")) {
                 // Al salir se quita toda la pantalla: antes se tiene que ir la hoja.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { exit.signOut(); dismiss() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Task { await exit.signOut(); dismiss() } }
             }
         case .delete:
             ConfirmSheet(title: L("profile_screen_eliminar_tu_cuenta"), text: L("profile_screen_se_borraran_tu_perfil"), confirm: L("pf_delete_account")) {

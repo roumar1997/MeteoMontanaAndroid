@@ -98,6 +98,7 @@
     <string name="wk_save_n">Guardar · %1$d</string>
     <string name="wk_remove_all">Quitar el entreno de ese día</string>
     <string name="wk_remove">Quitar %1$s</string>
+    <string name="wk_day_missing">No se ha podido traer lo que ya había apuntado ese día. En cuanto haya conexión se podrá guardar.</string>
     <string name="wk_not_here">Ese día se apuntó en otro móvil y todavía no está en este. Ábrelo con conexión y vuelve a probar.</string>
     <plurals name="gv_ascents">
         <item quantity="one">%1$d ascensión</item>

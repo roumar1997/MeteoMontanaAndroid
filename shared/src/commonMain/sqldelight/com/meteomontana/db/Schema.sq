@@ -201,18 +201,22 @@ CREATE TABLE Outbox (
     payloadJson TEXT NOT NULL,      -- JSON del cuerpo de la petición
     createdAt   INTEGER NOT NULL,
     retries     INTEGER NOT NULL DEFAULT 0,
-    lastError   TEXT
+    lastError   TEXT,
+    uid         TEXT                -- cuenta que lo apuntó; NULL = de una versión anterior, aún sin dueño
 );
 
-outboxAll:
-SELECT * FROM Outbox ORDER BY createdAt ASC;
+outboxOf:
+SELECT * FROM Outbox WHERE uid = ? ORDER BY createdAt ASC;
+
+outboxAdopt:
+UPDATE Outbox SET uid = ? WHERE uid IS NULL;
 
 outboxAllFlow:
 SELECT * FROM Outbox ORDER BY createdAt ASC;
 
 outboxInsert:
-INSERT INTO Outbox(type, schoolId, payloadJson, createdAt, retries, lastError)
-VALUES (?, ?, ?, ?, 0, NULL);
+INSERT INTO Outbox(type, schoolId, payloadJson, createdAt, retries, lastError, uid)
+VALUES (?, ?, ?, ?, 0, NULL, ?);
 
 outboxLastId:
 SELECT MAX(id) FROM Outbox;

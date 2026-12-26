@@ -64,7 +64,9 @@ class OutboxFlusher @Inject constructor(
         val pending = outbox.all().filter { it.type !in CONTRIBUTIONS && it.type !in JournalOutbox.TYPES }
         if (pending.isEmpty()) return
         log.i("Drenando outbox: ${pending.size} pendientes")
-        pending.forEach { row ->
+        pending.forEach { waiting ->
+            // Mientras se mandaban las de antes puede haberse quitado, o haber entrado otra persona.
+            val row = outbox.byId(waiting.id) ?: return@forEach
             val result = runCatching {
                 when (row.type) {
                     OutboxType.NOTE -> {

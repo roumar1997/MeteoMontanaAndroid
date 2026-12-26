@@ -68,9 +68,9 @@ object ClimbCharts {
             compareByDescending<JournalSession> { JournalStatsCalculator.gradeRank(it.grade.orEmpty()) }.thenByDescending { it.date }
         )
 
-    /** [entries] ya sin proyectos: lo hecho. */
-    fun facts(entries: List<JournalSession>): RockFacts {
-        val days = JournalStatsCalculator.rockDays(entries)
+    /** [entries]: lo hecho, cada línea una vez. [logged]: lo mismo con las repeticiones, que también son días de roca. */
+    fun facts(entries: List<JournalSession>, logged: List<JournalSession>): RockFacts {
+        val days = JournalStatsCalculator.rockDays(logged)
         fun percent(n: Int) = if (entries.isEmpty()) 0 else (n * 100.0 / entries.size).let { kotlin.math.round(it).toInt() }
         return RockFacts(
             ascents = entries.size,

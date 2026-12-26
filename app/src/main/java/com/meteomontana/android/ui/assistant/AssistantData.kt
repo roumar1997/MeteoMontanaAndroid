@@ -78,7 +78,7 @@ class AssistantData @Inject constructor(
         return when (u?.mineTopic ?: "STATS") {
             "FAVORITES" -> MineAnswerer.favorites(getMyFavorites())
             "LAST_VISIT" -> MineAnswerer.lastVisit(getMyJournal(), schoolId, schoolName)
-            "MEETUPS" -> MineAnswerer.meetups(getMeetups.execute(schoolId = schoolId), todayIso(), schoolId, joinedOnly = false)
+            "MEETUPS" -> MineAnswerer.meetups(getMeetups.execute(schoolId = schoolId), todayIso(), schoolId, u?.dateFrom, u?.dateTo)
             else -> MineAnswerer.stats(
                 getMyJournal(), u?.discipline, u?.gradeMin, u?.gradeMax, u?.year, u?.dateFrom, u?.dateTo, schoolId, schoolName)
         }

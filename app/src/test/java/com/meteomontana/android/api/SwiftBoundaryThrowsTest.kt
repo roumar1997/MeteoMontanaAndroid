@@ -34,8 +34,8 @@ class SwiftBoundaryThrowsTest {
         "data/api/KtorFeatureFlagApi.kt", "domain/usecase/featureflags/FeatureFlagUseCases.kt",
         "data/api/KtorTitleEffectApi.kt", "domain/usecase/titleeffects/TitleEffectUseCases.kt",
         "data/api/KtorGymApi.kt", "data/api/KtorGymReportApi.kt", "data/api/KtorGymPresenceApi.kt",
-        "domain/usecase/gym/GymUseCases.kt",
-        "data/outbox/ContributionQueue.kt", "data/saved/ProposalPlaces.kt",
+        "domain/usecase/gym/GymUseCases.kt", "domain/usecase/gym/GymSessionUseCases.kt", "domain/usecase/gym/MyGymPreferences.kt",
+        "data/outbox/ContributionQueue.kt", "domain/usecase/journal/JournalUseCases.kt", "data/saved/ProposalPlaces.kt",
         // ── Use cases expuestos como val público ──
         "domain/usecase/meetups/MeetupUseCases.kt",
         "domain/usecase/profile/WeekendAlertUseCases.kt",

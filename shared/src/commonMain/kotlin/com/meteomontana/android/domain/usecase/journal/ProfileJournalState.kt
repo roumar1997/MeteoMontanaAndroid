@@ -34,6 +34,9 @@ data class ProfileJournalState(
     /** null mientras no se sepa. */
     val stats: JournalStats? = if (loading || failed) null else Diary.stats(entries, info)
 
+    /** Para las estadísticas: con las repeticiones y con el grado de hoy. Los logros y el objetivo siguen con el que se apuntó. */
+    val rock: RockLog = RockLog(logged.map { e -> gradeOf(e).let { if (it == e.grade) e else e.copy(grade = it) } })
+
     /** El grado que tiene hoy la vía; si ya no está en el catálogo, el que se apuntó. */
     fun gradeOf(e: JournalSession): String? = Diary.gradeOf(e, info)
 

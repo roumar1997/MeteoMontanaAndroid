@@ -87,7 +87,8 @@ class IosDependencyContainer(
     val refreshFeatureFlags = featureFlags.refreshFeatureFlags
 
     // Rocodromos (catalogo con copia sin conexion, filtros, mapa, reportes, presencia). Apagado hasta gyms_enabled.
-    val gyms = GymsModule(httpClient, keyValueStore)
+    val account = AccountStoresModule(keyValueStore) { authService?.currentUid() }
+    val gyms = GymsModule(httpClient, account.store, currentUid = { authService?.currentUid() })
     val presence = PlacePresenceModule(httpClient, keyValueStore)
 
     // Catálogo de efectos de título (aureola animada), con copia en disco.
@@ -197,7 +198,7 @@ class IosDependencyContainer(
     val getSunHours =
         com.meteomontana.android.domain.usecase.community.GetSunHoursUseCase(communityRepository)
     val getGradeVotes =
-        com.meteomontana.android.domain.usecase.community.GetGradeVotesUseCase(communityRepository, keyValueStore)
+        com.meteomontana.android.domain.usecase.community.GetGradeVotesUseCase(communityRepository, account.store)
     val voteGrade =
         com.meteomontana.android.domain.usecase.community.VoteGradeUseCase(communityRepository)
     val removeGradeVote =
@@ -257,8 +258,8 @@ class IosDependencyContainer(
     // Mi altura (más o menos de 1,70 m): agrupa mis votos de grado. Privada.
     // Sin red se guarda en la cola offline y se sube sola al volver (drenado de outboxSync).
     private val pendingHeight by lazy { com.meteomontana.android.data.outbox.OutboxPendingHeightStore(outbox) }
-    val getMyHeight by lazy { com.meteomontana.android.domain.usecase.profile.GetMyHeightUseCase(profileRepository, pendingHeight, keyValueStore) }
-    val setMyHeight by lazy { com.meteomontana.android.domain.usecase.profile.SetMyHeightUseCase(profileRepository, pendingHeight, keyValueStore) }
+    val getMyHeight by lazy { com.meteomontana.android.domain.usecase.profile.GetMyHeightUseCase(profileRepository, pendingHeight, account.store) }
+    val setMyHeight by lazy { com.meteomontana.android.domain.usecase.profile.SetMyHeightUseCase(profileRepository, pendingHeight, account.store) }
 
     // Restricciones de escalada (cierres por nidificación…): "!" en sectores y bloques; CRUD del admin.
     private val restrictionRepository = com.meteomontana.android.data.repository.KtorRestrictionRepository(
@@ -479,10 +480,10 @@ class IosDependencyContainer(
     // La lógica vive en OutboxSyncService (SRP); aquí solo se instancia y se
     // exponen delegadores con la MISMA firma que Swift ya llama con `try?`.
     private val outbox: com.meteomontana.android.data.outbox.OutboxRepository? =
-        database?.let { com.meteomontana.android.data.outbox.OutboxRepository(it) }
+        database?.let { com.meteomontana.android.data.outbox.OutboxRepository(it, { authService?.currentUid() }) }
     private val outboxSync = com.meteomontana.android.data.outbox.OutboxSyncService(
         outbox = outbox,
-        getMyJournal = { getMyJournal() },
+        getServerJournal = { com.meteomontana.android.domain.usecase.journal.GetMyServerJournalUseCase(journalRepository)() },
         createJournalEntry = { createJournalEntry(it) },
         deleteJournalEntry = { deleteJournalEntry(it) },
         addFavorite = { addFavorite(it) },

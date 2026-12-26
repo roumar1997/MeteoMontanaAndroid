@@ -23,8 +23,8 @@ final class StoneJournal: ObservableObject {
             JournalDoneStore.shared.sync(server: keys(kept.filter { $0.status != "PROJECT" }), pending: pendingDone)
             JournalProjectStore.shared.sync(server: keys(kept.filter { $0.status == "PROJECT" }), pending: pendingProjects)
         }
-        let ticked = StoneDiary.shared.matchedLineIds(block: block, keys: JournalDoneStore.shared.all.union(pendingDone))
+        let ticked = StoneDiary.shared.matchedLineIds(block: block, keys: JournalDoneStore.shared.current().union(pendingDone))
         done = ticked
-        projects = StoneDiary.shared.matchedLineIds(block: block, keys: JournalProjectStore.shared.all.union(pendingProjects)).subtracting(ticked)
+        projects = StoneDiary.shared.matchedLineIds(block: block, keys: JournalProjectStore.shared.current().union(pendingProjects)).subtracting(ticked)
     }
 }

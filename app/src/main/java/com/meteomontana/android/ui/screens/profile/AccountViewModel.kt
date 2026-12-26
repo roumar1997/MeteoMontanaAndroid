@@ -34,7 +34,7 @@ class AccountViewModel @Inject constructor(
     private val deleteMyAccount: DeleteMyAccountUseCase,
     private val authManager: AuthManager
 ) : ViewModel() {
-    private val _state = MutableStateFlow(AccountState().of(runCatching { profileCache.load() }.getOrNull()?.profile))
+    private val _state = MutableStateFlow(AccountState().of(runCatching { profileCache.load() }.getOrNull()?.profile?.takeIf { it.uid == authManager.currentUid() }))
     val state: StateFlow<AccountState> = _state.asStateFlow()
 
     init {

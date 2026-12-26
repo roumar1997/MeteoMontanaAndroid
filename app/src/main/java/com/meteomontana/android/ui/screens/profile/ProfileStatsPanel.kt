@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.usecase.journal.ClimbCharts
-import com.meteomontana.android.domain.usecase.journal.JournalStatsCalculator
 import com.meteomontana.android.ui.components.GradePill
 import com.meteomontana.android.ui.components.floating.ChoicePill
 import com.meteomontana.android.ui.components.floating.FitText
@@ -144,8 +143,7 @@ private fun StatsTab.look(gym: Boolean): Pair<ImageVector, Int> = when (this) {
 }
 
 private fun LazyListScope.rockStats(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
-    val done = m.journal.done
-    if (done.isEmpty()) {
+    if (m.journal.rock.isEmpty) {
         item(key = "rock_empty") { PanelSlice { PanelMessage(m) } }
         return
     }
@@ -178,7 +176,7 @@ internal fun PanelNote(text: String) = Text(
 /** Bloques o vías, de cuándo y de qué grados, y a la derecha qué se puede tocar. */
 @Composable
 private fun RockFilters(m: ProfilePageModel, ui: ProfileStatsUi, hint: Int?, go: (Destination) -> Unit) {
-    val inYear = ui.filter.on(m.journal.done)
+    val inYear = m.journal.rock.lines(ui.filter)
     HintedPills(hint?.let { stringResource(it) }, Modifier.fillMaxWidth().padding(top = 11.dp)) {
         ChoicePill(stringResource(R.string.pf_boulders_n, inYear.count { it.discipline == BOULDER }), ui.discipline == BOULDER, { ui.choose(BOULDER) })
         ChoicePill(stringResource(R.string.pf_routes_n, inYear.count { it.discipline == ROUTE }), ui.discipline == ROUTE, { ui.choose(ROUTE) })
@@ -213,7 +211,7 @@ internal fun HintText(text: String, modifier: Modifier = Modifier) = Text(
 internal fun PanelTitle(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(top = 10.dp, bottom = 4.dp), style = rowTitle(17))
 
 private fun LazyListScope.rockGrades(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
-    val picked = ui.pick(m.journal.done)
+    val picked = ui.pick(m.journal.rock)
     val columns = ClimbCharts.gradeColumns(picked)
     val day = ui.filter.day
     // De un día se ve todo lo que hizo; un grado, solo si se toca.
@@ -250,9 +248,10 @@ private fun LazyListScope.ascents(list: List<JournalSession>, m: ProfilePageMode
 }
 
 private fun LazyListScope.rockMonths(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
-    val years = JournalStatsCalculator.availableYears(m.journal.done)
+    val years = m.journal.rock.years()
     val year = ui.filter.day?.take(4) ?: ui.year ?: years.first()
-    val entries = ui.pick(m.journal.done)
+    // Se ve un año aunque estén elegidos todos: una línea repetida otro año también cuenta en este.
+    val entries = ui.pick(m.journal.rock, if (ui.filter.day == null) ui.filter.inYear(year) else ui.filter)
     val months = ClimbCharts.months(entries, year)
     val best = months.indices.filter { months[it] > 0 }.maxByOrNull { months[it] }
     val month = ui.month?.takeIf { it.startsWith(year) } ?: best?.let { "$year-${(it + 1).toString().padStart(2, '0')}" }
@@ -279,7 +278,7 @@ internal fun MonthChart(counts: List<Int>, year: String, selected: String?, onSe
 )
 
 private fun LazyListScope.rockSchools(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
-    val schools = JournalStatsCalculator.progression(ui.filter.on(m.journal.done), LocalDate.now().toString()).perSchool
+    val schools = m.journal.rock.schools(ui.filter, LocalDate.now().toString())
     val top = schools.firstOrNull()?.second ?: 1
     val uid = m.person.uidOrNull
     item(key = "rock_schools_filter") {

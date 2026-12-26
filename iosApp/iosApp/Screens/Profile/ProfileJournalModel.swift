@@ -34,7 +34,7 @@ final class ProfileJournalModel: ObservableObject {
         guard uid == self.uid else { return }
         state = state.received(kept: logged, today: todayIso())
         await shareAchievements()
-        if let info = try? await c.getJournalViaInfo.invoke(entries: state.entries), uid == self.uid { state = state.described(info: info) }
+        if let info = try? await c.getJournalViaInfo.invoke(entries: state.logged), uid == self.uid { state = state.described(info: info) }
         infoReady = true
     }
 

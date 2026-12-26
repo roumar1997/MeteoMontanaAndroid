@@ -22,9 +22,14 @@ class DiarySource @Inject constructor(
     /** Con las repeticiones: cada vez que se apuntó. */
     suspend fun logged(uid: String?): List<JournalSession> {
         if (uid != null) return getUserJournal(uid)
-        val deleted = outbox.all().filter { it.type == OutboxType.JOURNAL_DELETE }.map { it.payloadJson }.toSet()
-        return Diary.kept(getMyJournal(), deleted)
+        val waiting = outbox.all()
+        fun deleted(type: String) = waiting.filter { it.type == type }.map { it.payloadJson }.toSet()
+        val ids = deleted(OutboxType.JOURNAL_DELETE_ID)
+        return Diary.kept(getMyJournal().filter { it.id !in ids }, deleted(OutboxType.JOURNAL_DELETE))
     }
+
+    /** Apunta un borrado que no ha llegado al servidor: deja de salir ya y se manda al volver la conexión. */
+    suspend fun deleteLater(entryId: String) = outbox.enqueue(OutboxType.JOURNAL_DELETE_ID, "", entryId)
 
     /** Foto, piedra, sector y grado de hoy de cada apunte. */
     suspend fun info(entries: List<JournalSession>): Map<String, ViaCatalogInfo> = getViaInfo(entries)

@@ -83,11 +83,15 @@ object MineAnswerer {
     fun favorites(favs: List<FavoriteSchool>): MineAnswer =
         MineAnswer("FAVORITES", count = favs.size, items = favs.map { it.name }.take(MAX_ITEMS))
 
-    /** Quedadas que aún no han pasado (su último día es hoy o después), las más próximas primero. */
-    fun meetups(all: List<Meetup>, today: String, schoolId: String?, joinedOnly: Boolean = false): MineAnswer {
+    /**
+     * Quedadas que aún no han pasado (su último día es hoy o después), las más próximas primero. Con [from], solo las que tienen
+     * algún día entre [from] y [to] («¿quién va este finde?»); sin [to], ese día.
+     */
+    fun meetups(all: List<Meetup>, today: String, schoolId: String?, from: String? = null, to: String? = null, joinedOnly: Boolean = false): MineAnswer {
         val upcoming = all.filter { it.lastDay >= today }
             .filter { schoolId == null || it.schoolId == schoolId }
             .filter { !joinedOnly || it.joined }
+            .filter { m -> from == null || m.days.any { it in from..(to ?: from) } }
             .sortedBy { it.days.firstOrNull() ?: it.lastDay }
         return MineAnswer(
             "MEETUPS", count = upcoming.size,

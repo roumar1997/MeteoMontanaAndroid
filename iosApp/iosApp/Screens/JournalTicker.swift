@@ -36,7 +36,7 @@ enum JournalTicker {
     static func markDone(_ ref: JournalLineRef, wasProject: Bool, sessionDate: String? = nil,
                          aVista: Bool = false, alFlash: Bool = false, attempts: Int? = nil) async {
         if wasProject { await removeProject(ref) }
-        JournalDoneStore.shared.add(ref.key)
+        JournalDoneStore.shared.add(mark: ref.key)
         // No guardamos "Piedra: N" (el número se recicla/borra → quedaría obsoleto).
         let req = CreateJournalRequest(
             schoolId: ref.schoolId, schoolName: ref.schoolName, sector: ref.sectorName,
@@ -53,14 +53,14 @@ enum JournalTicker {
 
     /// Quita la vía HECHA del diario (también la clave legado, por si el ✓ venía de una entrada antigua sin lineId).
     static func unmarkDone(_ ref: JournalLineRef) async {
-        JournalDoneStore.shared.remove(ref.key)
-        JournalDoneStore.shared.remove(ref.legacyKey)
+        JournalDoneStore.shared.remove(mark: ref.key)
+        JournalDoneStore.shared.remove(mark: ref.legacyKey)
         await removeAscents(ref)
     }
 
     /// Apunta la vía como PROYECTO (la estás probando).
     static func markProject(_ ref: JournalLineRef) async {
-        JournalProjectStore.shared.add(ref.key)
+        JournalProjectStore.shared.add(mark: ref.key)
         let req = CreateJournalRequest(
             schoolId: ref.schoolId, schoolName: ref.schoolName, sector: ref.sectorName,
             blockName: ref.viaName, grade: ref.grade,
@@ -72,8 +72,8 @@ enum JournalTicker {
 
     /// Quita el PROYECTO (cola pendiente o ya subido).
     static func removeProject(_ ref: JournalLineRef) async {
-        JournalProjectStore.shared.remove(ref.key)
-        JournalProjectStore.shared.remove(ref.legacyKey)
+        JournalProjectStore.shared.remove(mark: ref.key)
+        JournalProjectStore.shared.remove(mark: ref.legacyKey)
         await removeEntry(ref, status: "PROJECT")
     }
 

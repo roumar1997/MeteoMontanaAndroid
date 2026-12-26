@@ -16,7 +16,7 @@ import kotlinx.serialization.json.Json
  */
 class JournalOutbox(
     private val outbox: OutboxRepository?,
-    private val getMyJournal: suspend () -> List<JournalSession>,
+    private val getServerJournal: suspend () -> List<JournalSession>,
     private val create: suspend (CreateJournalRequest) -> Unit,
     private val delete: suspend (String) -> Unit,
     private val online: () -> Boolean = { true },
@@ -60,7 +60,7 @@ class JournalOutbox(
     }
 
     private suspend fun deliver(row: Outbox) {
-        val journal = getMyJournal()
+        val journal = getServerJournal()
         when (row.type) {
             OutboxType.JOURNAL -> {
                 val request = json.decodeFromString(CreateJournalRequest.serializer(), row.payloadJson)

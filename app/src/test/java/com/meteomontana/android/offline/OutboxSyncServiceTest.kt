@@ -38,10 +38,10 @@ class OutboxSyncServiceTest {
     @Before fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         MeteoMontanaDb.Schema.create(driver)
-        outbox = OutboxRepository(MeteoMontanaDb(driver))
+        outbox = OutboxRepository(MeteoMontanaDb(driver), { "ana" })
         service = OutboxSyncService(
             outbox = outbox,
-            getMyJournal = { journal },
+            getServerJournal = { journal },
             createJournalEntry = { createdReqs += it },
             deleteJournalEntry = { deletedIds += it },
             addFavorite = { addedFavs += it },

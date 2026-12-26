@@ -52,7 +52,7 @@ class ContributionQueueTest {
     @Before fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         MeteoMontanaDb.Schema.create(driver)
-        outbox = OutboxRepository(MeteoMontanaDb(driver))
+        outbox = OutboxRepository(MeteoMontanaDb(driver), { "ana" })
         queue = ContributionQueue(
             outbox,
             object : QueuedPhotos {

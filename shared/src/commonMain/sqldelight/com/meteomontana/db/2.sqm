@@ -1,0 +1,3 @@
+-- Lo pendiente de enviar es de quien lo apuntó: sin esto, al cambiar de cuenta se mandaba en nombre de la siguiente.
+-- Las filas que ya había quedan sin dueño y las adopta la cuenta abierta (OutboxRepository.adopt).
+ALTER TABLE Outbox ADD COLUMN uid TEXT;

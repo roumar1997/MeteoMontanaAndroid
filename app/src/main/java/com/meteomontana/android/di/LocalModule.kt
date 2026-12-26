@@ -54,9 +54,9 @@ object LocalModule {
         com.meteomontana.android.data.photos.CacheFotosOffline(ctx)
 
     @Provides @Singleton
-    fun provideOutboxRepository(db: MeteoMontanaDb):
+    fun provideOutboxRepository(db: MeteoMontanaDb, auth: com.meteomontana.android.data.auth.AuthManager):
         com.meteomontana.android.data.outbox.OutboxRepository =
-        com.meteomontana.android.data.outbox.OutboxRepository(db)
+        com.meteomontana.android.data.outbox.OutboxRepository(db, auth::currentUid)
 
     /** Una sola para toda la app: es lo que impide mandar dos veces lo mismo. */
     @Provides @Singleton
@@ -79,26 +79,20 @@ object LocalModule {
     fun provideJournalOutbox(
         outbox: com.meteomontana.android.data.outbox.OutboxRepository,
         network: com.meteomontana.android.domain.port.NetworkMonitor,
-        getMyJournal: com.meteomontana.android.domain.usecase.journal.GetMyJournalUseCase,
+        getServerJournal: com.meteomontana.android.domain.usecase.journal.GetMyServerJournalUseCase,
         create: com.meteomontana.android.domain.usecase.journal.CreateJournalEntryUseCase,
         delete: com.meteomontana.android.domain.usecase.journal.DeleteJournalEntryUseCase
     ): com.meteomontana.android.data.outbox.JournalOutbox = com.meteomontana.android.data.outbox.JournalOutbox(
-        outbox, getMyJournal = { getMyJournal() }, create = { create(it) }, delete = { delete(it) }, online = { network.isOnline.value }
+        outbox, getServerJournal = { getServerJournal() }, create = { create(it) }, delete = { delete(it) }, online = { network.isOnline.value }
     )
 
     @Provides @Singleton
     fun provideProposalPlaces(db: MeteoMontanaDb, blocks: com.meteomontana.android.domain.repository.BlockRepository):
         com.meteomontana.android.data.saved.ProposalPlaces = com.meteomontana.android.data.saved.ProposalPlaces(db, blocks)
 
-    @Provides @Singleton
-    fun provideJournalDoneStore(@ApplicationContext ctx: Context):
-        com.meteomontana.android.data.local.JournalDoneStore =
-        com.meteomontana.android.data.local.JournalDoneStore(ctx)
+    @Provides fun provideJournalDoneStore(accounts: com.meteomontana.android.data.local.AccountStores) = accounts.done
 
-    @Provides @Singleton
-    fun provideJournalProjectStore(@ApplicationContext ctx: Context):
-        com.meteomontana.android.data.local.JournalProjectStore =
-        com.meteomontana.android.data.local.JournalProjectStore(ctx)
+    @Provides fun provideJournalProjectStore(accounts: com.meteomontana.android.data.local.AccountStores) = accounts.projects
 
     @Provides @Singleton
     fun provideCatalogEtagStore(@ApplicationContext ctx: Context):
@@ -114,6 +108,9 @@ object LocalModule {
     fun provideMeetupCacheRepository(db: MeteoMontanaDb):
         com.meteomontana.android.data.saved.MeetupCacheRepository =
         com.meteomontana.android.data.saved.MeetupCacheRepository(db)
+
+    @Provides
+    fun providePushTokens(impl: com.meteomontana.android.push.FirebasePushTokens): com.meteomontana.android.data.push.PushTokens = impl
 
     // LocationProvider: interfaz en shared/commonMain, impl Android (FusedLocation).
     @Provides @Singleton

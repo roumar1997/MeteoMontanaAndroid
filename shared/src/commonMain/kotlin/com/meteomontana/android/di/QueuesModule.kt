@@ -25,6 +25,11 @@ class QueuesModule internal constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    init {
+        // Lo que guardó una versión anterior es de quien tiene la sesión abierta ahora.
+        scope.launch { runCatching { outbox?.adopt() } }
+    }
+
     /** Una sola para toda la app: es lo que impide mandar dos veces lo mismo. */
     fun contributions(photos: QueuedPhotos, drafts: QueuedDrafts) = ContributionQueue(
         outbox = outbox, photos = photos,
