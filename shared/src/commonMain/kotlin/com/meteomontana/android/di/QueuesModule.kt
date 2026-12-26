@@ -2,6 +2,7 @@ package com.meteomontana.android.di
 
 import com.meteomontana.android.data.outbox.ContributionQueue
 import com.meteomontana.android.data.outbox.OutboxRepository
+import com.meteomontana.android.data.outbox.QueuedDrafts
 import com.meteomontana.android.data.outbox.QueuedPhotos
 import com.meteomontana.android.data.api.KtorPhotoApi
 import com.meteomontana.android.data.saved.ProposalPlaces
@@ -25,11 +26,12 @@ class QueuesModule internal constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Una sola para toda la app: es lo que impide mandar dos veces lo mismo. */
-    fun contributions(photos: QueuedPhotos) = ContributionQueue(
+    fun contributions(photos: QueuedPhotos, drafts: QueuedDrafts) = ContributionQueue(
         outbox = outbox, photos = photos,
         online = { networkMonitor?.isOnlineNow() ?: true },
         submit = { schoolId, request -> submitContribution(schoolId, request) },
-        upload = { bytes, schoolId -> photoApi.upload(category = "boulder", bytes = bytes, schoolId = schoolId) }
+        upload = { bytes, schoolId -> photoApi.upload(category = "boulder", bytes = bytes, schoolId = schoolId) },
+        drafts = drafts
     )
 
     /** Avisa ahora si hay conexión, y cada vez que vuelva mientras la app siga abierta. */

@@ -1,15 +1,9 @@
 package com.meteomontana.android.data.outbox
 
 import co.touchlab.kermit.Logger
-import com.meteomontana.android.data.api.dto.CreateJournalRequest
 import com.meteomontana.android.data.api.dto.CreateNoteRequest
 import com.meteomontana.android.domain.port.NetworkMonitor
-import com.meteomontana.android.domain.usecase.journal.CreateJournalEntryUseCase
-import com.meteomontana.android.domain.usecase.journal.DeleteJournalEntryUseCase
-import com.meteomontana.android.domain.usecase.journal.GetMyJournalUseCase
 import com.meteomontana.android.domain.usecase.notes.CreateNoteUseCase
-import com.meteomontana.android.domain.journal.JournalEntries
-import com.meteomontana.android.domain.journal.journalViaKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,9 +29,7 @@ class OutboxFlusher @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val contributions: ContributionQueue,
     private val createNote: CreateNoteUseCase,
-    private val createJournalEntry: CreateJournalEntryUseCase,
-    private val getMyJournal: GetMyJournalUseCase,
-    private val deleteJournalEntry: DeleteJournalEntryUseCase,
+    private val journal: JournalOutbox,
     private val addFavorite: com.meteomontana.android.domain.usecase.favorites.AddFavoriteUseCase,
     private val removeFavorite: com.meteomontana.android.domain.usecase.favorites.RemoveFavoriteUseCase,
     private val flushPendingHeight: com.meteomontana.android.domain.usecase.profile.FlushPendingHeightUseCase,
@@ -64,11 +56,12 @@ class OutboxFlusher @Inject constructor(
 
     private suspend fun flush() = flushing.withLock {
         runCatching { contributions.flush() }.onFailure { log.w("Propuestas sin enviar: ${it.message}") }
+        runCatching { journal.flush() }.onFailure { log.w("Diario sin enviar: ${it.message}") }
         flushRest()
     }
 
     private suspend fun flushRest() {
-        val pending = outbox.all().filter { it.type !in CONTRIBUTIONS }
+        val pending = outbox.all().filter { it.type !in CONTRIBUTIONS && it.type !in JournalOutbox.TYPES }
         if (pending.isEmpty()) return
         log.i("Drenando outbox: ${pending.size} pendientes")
         pending.forEach { row ->
@@ -77,26 +70,6 @@ class OutboxFlusher @Inject constructor(
                     OutboxType.NOTE -> {
                         val req = json.decodeFromString<CreateNoteRequest>(row.payloadJson)
                         createNote(row.schoolId, req.text, req.photoUrl)
-                    }
-                    OutboxType.JOURNAL -> {
-                        val req = json.decodeFromString<CreateJournalRequest>(row.payloadJson)
-                        // Idempotente: si esa vía ya está en el diario ese día (p.ej. se
-                        // marcó también en otro sitio), NO la creamos otra vez.
-                        // Clave POR lineId (journalViaKey) para no confundir homónimas.
-                        val key = journalViaKey(req.schoolId, req.lineId, req.blockName)
-                        val journal = getMyJournal()
-                        if (!JournalEntries.isRepeated(journal, key, req.date, req.status)) createJournalEntry(req)
-                        JournalEntries.projectsLeftBehind(journal, key, req.status).forEach { deleteJournalEntry(it.id) }
-                    }
-                    OutboxType.JOURNAL_DELETE -> {
-                        // payload = clave journalViaKey ("escuela|#lineId", o por
-                        // nombre en entradas antiguas sin lineId). Resolvemos la
-                        // entrada real con la MISMA función de clave y la borramos.
-                        // ANTES se comparaba solo por nombre → nunca casaba con las
-                        // claves por id → el borrado offline se perdía al reconectar
-                        // (el ✓ reaparecía). Ahora casa por id y por nombre-legado.
-                        JournalEntries.toDelete(getMyJournal(), row.payloadJson).forEach { deleteJournalEntry(it.id) }
-                        // Si no existe, ya estaba borrada → se considera hecho.
                     }
                     OutboxType.FAVORITE -> addFavorite(row.schoolId)
                     OutboxType.FAVORITE_DELETE -> removeFavorite(row.schoolId)

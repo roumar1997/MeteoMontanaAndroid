@@ -60,6 +60,33 @@ class StoneEditingTest {
         assertEquals(listOf("B", "A"), edit.faces.map { it.existingPhotoPath })
     }
 
+    /** En la foto B se cambian todas sus líneas y se pone la primera: al volver salían dibujadas sobre la A. */
+    @Test fun `una foto sin ninguna de sus lineas de antes sigue siendo la suya`() {
+        val redrawn = edit.faces[1].copy(bloques = listOf(BoulderBloqueForm(name = "nueva")))
+        val draft = EditBlockDraftStore.Draft("b", listOf(redrawn, edit.faces[0]), 0, base = edit.base)
+        edit.openFor(block)
+        edit.resume(draft)
+        assertEquals(listOf("B", "A"), edit.faces.map { it.existingPhotoPath })
+        assertEquals("nueva", edit.faces[0].bloques.single().name)
+    }
+
+    @Test fun `al seguir un borrador aparece la linea que anadio otro y se conserva lo de aqui`() {
+        editor.setLines(0, edit.faces[0].bloques.map { it.copy(grade = "7a") })
+        val draft = EditBlockDraftStore.Draft("b", edit.faces, 0, base = edit.base, clientKey = "k")
+        edit.openFor(block.copy(lines = block.lines.map { it.copy(name = it.name + " bis") } + line("l3", "A")))
+        edit.resume(draft)
+        assertEquals(listOf("l1 bis" to "7a", "l3" to "6a"), edit.faces[0].bloques.map { it.name to it.grade })
+        assertEquals(listOf("l1", "l3", "l2"), edit.base.map { it.existingLineId })
+        assertEquals("k", edit.clientKey)
+    }
+
+    @Test fun `seguir un borrador igual que la piedra no es un cambio`() {
+        val draft = EditBlockDraftStore.Draft("b", edit.faces, 0, base = edit.base)
+        edit.openFor(block)
+        edit.resume(draft)
+        assertFalse(edit.changed)
+    }
+
     @Test fun `corregir bloque o via es un cambio y se recupera del borrador`() {
         editor.discipline = "ROUTE"
         assertTrue(edit.changed)

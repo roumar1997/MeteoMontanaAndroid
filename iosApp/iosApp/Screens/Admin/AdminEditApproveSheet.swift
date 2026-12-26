@@ -81,7 +81,7 @@ struct AdminEditApproveSheet: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            WideButton("Aprobar con mis cambios", enabled: !blocks.isEmpty) { onApprove(buildBloquesJson(blocks)) }
+            WideButton("Aprobar con mis cambios", enabled: !blocks.isEmpty) { onApprove(buildBloquesJson(blocks, sent: contribution.bloquesJson)) }
                 .padding(.horizontal, Floating.side).padding(.vertical, 8)
         }
         .onAppear { if blocks.isEmpty { blocks = AdminEditApprove.parseForms(contribution.bloquesJson) } }

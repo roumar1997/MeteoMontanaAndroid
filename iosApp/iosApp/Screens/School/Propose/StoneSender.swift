@@ -48,8 +48,8 @@ struct StoneSender {
         return result
     }
 
-    /// Las claves son las de `QueuedStone`. Al editar va la piedra ENTERA, con todas sus líneas en orden: lo que falte, el servidor lo
-    /// borra.
+    /// Las claves son las de `QueuedStone`. Al editar va la piedra ENTERA, con todas sus líneas en orden: de las que tenía al empezar,
+    /// el servidor borra las que falten.
     private func payload(_ faces: [BoulderFaceForm], _ kept: [String?]) -> [String: Any] {
         var body: [String: Any] = [
             "schoolId": editor.schoolId, "lat": editor.place.latitude, "lon": editor.place.longitude,
@@ -61,14 +61,15 @@ struct StoneSender {
                 return out
             }
         ]
+        // La misma en todos los intentos: aunque se envíe dos veces, es una sola propuesta.
+        body["clientKey"] = editor.draftId
         body["schoolName"] = editor.schoolName
         body["pathJson"] = editor.wallJson
         if let block = editor.block {
             body["targetBlockId"] = block.id
             body["placeName"] = block.name
+            body["baseLines"] = editor.baseLines.map(\.stored)
         } else {
-            // La misma en todos los intentos: aunque se envíe dos veces, es una sola propuesta.
-            body["clientKey"] = editor.draftId
             body["sectorBlockId"] = editor.sectorId
             body["orientationsJson"] = editor.orientationsJson
         }

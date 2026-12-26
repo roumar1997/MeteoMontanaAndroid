@@ -32,6 +32,10 @@ enum StoneDraftStore {
         var schoolName: String?
         /// Cómo se llama la piedra que se cambia.
         var blockName: String?
+        /// Las líneas que tenía la piedra al empezar a cambiarla; nil en los de versiones anteriores.
+        var base: [BoulderBlockForm]?
+        /// Con qué se envía un cambio: dos envíos de lo mismo son una sola propuesta.
+        var clientKey: String?
     }
 
     /// Lo justo para reconocerla en una lista, sin abrir sus fotos.
@@ -45,6 +49,8 @@ enum StoneDraftStore {
         let photos: Int
         let photoFile: URL?
         let savedAt: Date
+        /// Con qué se envía; nil en cambios guardados por versiones anteriores.
+        let clientKey: String?
         var id: String { (key.isEdit ? "edit:" : "new:") + key.id }
     }
 
@@ -71,6 +77,8 @@ enum StoneDraftStore {
         root["schoolId"] = d.schoolId
         root["schoolName"] = d.schoolName
         root["blockName"] = d.blockName
+        root["base"] = d.base?.map(\.stored)
+        root["clientKey"] = d.clientKey
         root["discipline"] = d.discipline
         root["photo"] = d.photo
         root["geometry"] = d.geometry
@@ -103,7 +111,8 @@ enum StoneDraftStore {
         return Draft(lat: o["lat"] as? Double ?? 0, lon: o["lon"] as? Double ?? 0, discipline: o["discipline"] as? String,
                      geometry: o["geometry"] as? String, direction: o["direction"] as? String, sectorId: o["sectorId"] as? String,
                      orientation: o["orientation"] as? String, path: o["path"] as? [[Double]] ?? [], faces: faces, photo: o["photo"] as? Int,
-                     schoolId: o["schoolId"] as? String, schoolName: o["schoolName"] as? String, blockName: o["blockName"] as? String)
+                     schoolId: o["schoolId"] as? String, schoolName: o["schoolName"] as? String, blockName: o["blockName"] as? String,
+                     base: (o["base"] as? [[String: Any]])?.map { BoulderBlockForm(stored: $0) }, clientKey: o["clientKey"] as? String)
     }
 
     /// Todas, de la última a la primera.
@@ -115,6 +124,11 @@ enum StoneDraftStore {
     static func clear(_ key: Key) {
         try? FileManager.default.removeItem(at: file(key))
         deletePhotos(key, except: [])
+    }
+
+    /// Borra el cambio a medias que se envió con esa clave.
+    static func clearEdit(sentAs clientKey: String) {
+        for d in summaries(edits: true) where d.clientKey == clientKey { clear(d.key) }
     }
 
     private static func summaries(edits: Bool) -> [Summary] {
@@ -130,7 +144,7 @@ enum StoneDraftStore {
             return Summary(key: edits ? .edit(blockId: id) : .new(id: id), schoolId: o["schoolId"] as? String, schoolName: o["schoolName"] as? String,
                            blockName: o["blockName"] as? String, firstLine: name, photos: photos.count,
                            photoFile: photos.first.map { url.deletingLastPathComponent().appendingPathComponent($0) },
-                           savedAt: savedAt(o, url))
+                           savedAt: savedAt(o, url), clientKey: edits ? o["clientKey"] as? String : id)
         }
     }
 

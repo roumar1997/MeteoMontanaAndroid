@@ -205,6 +205,44 @@ final class StoneUnsentTests: XCTestCase {
         XCTAssertTrue(e.faces.contains { $0.blocks.contains { $0.name == "Cambiada" } })
     }
 
+    /// Dejar un cambio a medias y seguirlo después no puede llevarse la línea que otra persona añadió mientras.
+    func testALineAddedByAnotherPersonIsStillThereWhenGoingOn() {
+        let before = StoneEditor(editing: stone, line: nil)
+        before.faces[0].blocks[0].grade = "7a"
+        before.keep()
+        let theirs = BlockLine(id: "l2", name: "De otro", grade: "6b", startType: nil, linePath: nil, sortOrder: 1, photoPath: nil, faceOrder: 0, avgStars: nil,
+                               myStars: nil, lineDescription: nil, variant: nil)
+        let now = Block(id: stone.id, schoolId: "s", type: "BLOCK", name: "1", lat: 0, lon: 0, photoPath: nil, description: nil, createdByUid: "u", createdAt: "",
+                        lines: stone.lines + [theirs], sectorBlockId: nil, discipline: "BOULDER", geometry: "POINT", path: nil, direction: "LTR", faces: [],
+                        sectorDisciplines: nil)
+        let e = StoneEditor(editing: now, line: nil, resuming: true)
+        XCTAssertEqual(e.faces.flatMap(\.blocks).map(\.name), ["Vieja", "De otro"])
+        XCTAssertEqual(e.faces[0].blocks[0].grade, "7a")
+        XCTAssertEqual(e.baseLines.compactMap(\.existingLineId), ["l1", "l2"])
+        XCTAssertEqual(e.draftId, before.draftId, "retomarlo es la misma propuesta")
+    }
+
+    /// Lo que ya va de camino no sigue a medias; otro cambio empezado después, sí.
+    func testSendingClearsOnlyItsOwnDraft() {
+        let e = StoneEditor(editing: stone, line: nil)
+        e.faces[0].blocks[0].grade = "7a"
+        e.keep()
+        PhoneDrafts().clear(clientKey: "otra")
+        XCTAssertNotNil(StoneDraftStore.load(e.draftKey))
+        PhoneDrafts().clear(clientKey: e.draftId)
+        XCTAssertNil(StoneDraftStore.load(e.draftKey))
+    }
+
+    /// Al aprobar con cambios, vaciar un texto lo borra; el que la propuesta no traía sigue sin tocarse.
+    func testApprovingWithAnEmptiedTextErasesIt() throws {
+        let sent = #"[{"name":"A","targetLineId":"l1","description":"beta","variant":null}]"#
+        var forms = AdminEditApprove.parseForms(sent)
+        forms[0].descriptionText = ""
+        let out = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(buildBloquesJson(forms, sent: sent).utf8)) as? [[String: Any]])
+        XCTAssertEqual(out[0]["description"] as? String, "")
+        XCTAssertTrue(out[0]["variant"] is NSNull)
+    }
+
     func testComingFromMyProposalsDoesNotAsk() {
         let before = StoneEditor(editing: stone, line: nil)
         before.faces[0].blocks[0].name = "Cambiada"

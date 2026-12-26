@@ -37,7 +37,6 @@ enum JournalTicker {
                          aVista: Bool = false, alFlash: Bool = false, attempts: Int? = nil) async {
         if wasProject { await removeProject(ref) }
         JournalDoneStore.shared.add(ref.key)
-        try? await container.dequeueJournalDelete(key: ref.key)   // cancela borrado pendiente
         // No guardamos "Piedra: N" (el número se recicla/borra → quedaría obsoleto).
         let req = CreateJournalRequest(
             schoolId: ref.schoolId, schoolName: ref.schoolName, sector: ref.sectorName,
@@ -48,8 +47,8 @@ enum JournalTicker {
             status: "DONE",
             // Estilo excluyente: si llegaran los dos, gana a vista.
             aVista: aVista, alFlash: alFlash && !aVista, attempts: attempts.map { KotlinInt(int: Int32($0)) })
-        let ok = (try? await container.createJournalEntry.invoke(req: req)) != nil
-        if !ok { try? await container.enqueueJournal(req: req) }   // sin red → cola
+        // Sin red → cola, detrás del «quitar» de la entrada vieja si lo hubiera.
+        _ = try? await container.recordJournal(req: req)
     }
 
     /// Quita la vía HECHA del diario (también la clave legado, por si el ✓ venía de una entrada antigua sin lineId).
@@ -62,15 +61,13 @@ enum JournalTicker {
     /// Apunta la vía como PROYECTO (la estás probando).
     static func markProject(_ ref: JournalLineRef) async {
         JournalProjectStore.shared.add(ref.key)
-        try? await container.dequeueJournalDelete(key: ref.key)
         let req = CreateJournalRequest(
             schoolId: ref.schoolId, schoolName: ref.schoolName, sector: ref.sectorName,
             blockName: ref.viaName, grade: ref.grade,
             notes: nil, date: today(),
             discipline: ref.discipline, lineId: ref.lineId, status: "PROJECT",
             aVista: false, alFlash: false, attempts: nil)
-        let ok = (try? await container.createJournalEntry.invoke(req: req)) != nil
-        if !ok { try? await container.enqueueJournal(req: req) }
+        _ = try? await container.recordJournal(req: req)
     }
 
     /// Quita el PROYECTO (cola pendiente o ya subido).

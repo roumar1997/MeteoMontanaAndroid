@@ -27,7 +27,9 @@ data class ContributionRequest(
      *  {"block":"NE","faces":{"0":"N"}} → su primer voto al aprobarse. */
     val orientationsJson: String? = null,
     /** Lo pone el móvil y no cambia entre reintentos: si la respuesta se pierde, el servidor sabe que es la misma y no la duplica. */
-    val clientKey: String? = null
+    val clientKey: String? = null,
+    /** Al cambiar una piedra, las líneas que tenía al empezar: solo se borran las de aquí que ya no vengan, nunca las que otros hayan añadido. */
+    val baseLineIds: List<String>? = null
 )
 
 @Serializable

@@ -236,6 +236,7 @@ dependencies {
     testImplementation("org.json:json:20240303")
     // Driver JVM de SQLDelight (BD en memoria) para testear el outbox offline.
     testImplementation("app.cash.sqldelight:sqlite-driver:2.0.2")
+    testImplementation(libs.sqldelight.android.driver)
     // Capturas de pantalla en JVM (Roborazzi + Robolectric): ver app/src/test/java/.../screenshots
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)

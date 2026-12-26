@@ -494,17 +494,13 @@ class IosDependencyContainer(
     )
 
     @Throws(Exception::class)
-    suspend fun enqueueJournal(req: com.meteomontana.android.data.api.dto.CreateJournalRequest) =
-        outboxSync.enqueueJournal(req)
+    suspend fun recordJournal(req: com.meteomontana.android.data.api.dto.CreateJournalRequest): Boolean = outboxSync.recordJournal(req)
 
     @Throws(Exception::class)
     suspend fun dequeueJournal(key: String): Boolean = outboxSync.dequeueJournal(key)
 
     @Throws(Exception::class)
     suspend fun enqueueJournalDelete(key: String) = outboxSync.enqueueJournalDelete(key)
-
-    @Throws(Exception::class)
-    suspend fun dequeueJournalDelete(key: String) = outboxSync.dequeueJournalDelete(key)
 
     @Throws(Exception::class)
     suspend fun pendingJournalKeys(): Set<String> = outboxSync.pendingJournalKeys()

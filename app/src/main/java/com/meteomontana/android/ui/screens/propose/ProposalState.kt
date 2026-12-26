@@ -137,6 +137,18 @@ internal class ProposalState {
     /** El muro que se está trazando. */
     val wall: List<Pair<Double, Double>> get() = if (step is ProposeStep.TraceWall) stone.path else emptyList()
 
+    /** La piedra a medio rellenar y su sitio, también mientras se cambia el sitio, se traza su muro o se miran sus fotos; null = no hay ninguna. */
+    val unfinished: ProposeStep.Stone?
+        get() = when (val s = step) {
+            is ProposeStep.Stone -> s
+            is ProposeStep.TraceWall -> ProposeStep.Stone(s.lat, s.lon)
+            null, is ProposeStep.Sent -> null
+            else -> filling as? ProposeStep.Stone ?: place?.takeIf { addingPhotos }?.let { (lat, lon) -> ProposeStep.Stone(lat, lon) }
+        }
+
+    /** El muro que se guarda: a mitad de trazar otro, el que había. */
+    val keptPath: List<Pair<Double, Double>> get() = if (step is ProposeStep.TraceWall) wallBefore else stone.path
+
     fun start() { step = ProposeStep.Choose }
 
     /** La última piedra enviada: la siguiente estará al lado. */

@@ -30,6 +30,8 @@ data class QueuedStone(
     /** Solo para enseñarla mientras espera. */
     val schoolName: String? = null,
     val placeName: String? = null,
+    /** Las líneas que tenía la piedra al empezar a cambiarla; null si es nueva o de versiones anteriores. */
+    val baseLines: List<QueuedLine>? = null,
 )
 
 /** Una foto con sus líneas. */
@@ -62,18 +64,20 @@ data class QueuedLine(
 /** Las líneas de todas las fotos, en orden, cada una con la foto a la que pertenece: es como las agrupa el servidor. */
 internal fun QueuedStone.bloquesJson(photos: List<String?>): String = buildJsonArray {
     var idx = 0
+    val before = baseLines.orEmpty().associateBy { it.targetLineId }
     faces.forEachIndexed { i, face ->
         face.vias.forEach { via ->
+            val old = via.targetLineId?.let(before::get)
             addJsonObject {
                 put("idx", idx++)
-                put("name", via.name)
+                if (old == null) put("name", via.name) else edited("name", via.name, old.name)
                 text("grade", via.grade)
                 text("startType", via.startType)
                 put("linePath", via.pathJson())
                 text("photoUrl", photos[i])
                 text("targetLineId", via.targetLineId)
-                text("description", (via.description ?: via.descriptionText)?.trim())
-                text("variant", via.variant?.trim())
+                edited("description", via.description ?: via.descriptionText, old?.description)
+                edited("variant", via.variant, old?.variant)
             }
         }
     }
@@ -82,6 +86,11 @@ internal fun QueuedStone.bloquesJson(photos: List<String?>): String = buildJsonA
 private fun QueuedLine.pathJson(): String = buildJsonArray {
     points.ifEmpty { line }.filter { it.size >= 2 }.forEach { p -> addJsonObject { put("x", p[0]); put("y", p[1]) } }
 }.toString()
+
+/** Un texto que se ha vaciado va como "", que es borrarlo; null es no tocarlo. */
+private fun JsonObjectBuilder.edited(key: String, value: String?, before: String?) {
+    if (value.isNullOrBlank() && !before.isNullOrBlank()) put(key, "") else text(key, value?.trim())
+}
 
 private fun JsonObjectBuilder.text(key: String, value: String?) {
     if (value.isNullOrEmpty()) put(key, JsonNull) else put(key, value)

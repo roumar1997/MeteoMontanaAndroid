@@ -15,15 +15,16 @@ final class StoneJournal: ObservableObject {
         let pendingProjects = (try? await container.pendingJournalKeysByStatus(status: "PROJECT")) ?? []
         let pendingDeletes = (try? await container.pendingJournalDeleteKeys()) ?? []
         if let server {
+            // Lo quitado sin red ya no cuenta, aunque el servidor todavía lo tenga. Lo apuntado después está en la cola y sí.
+            let kept = JournalEntries.shared.withoutDeleted(journal: server, pendingDeletes: pendingDeletes)
             func keys(_ entries: [JournalSession]) -> Set<String> {
                 Set(entries.filter { $0.schoolId != nil }.map { JournalKeysKt.journalViaKey(schoolId: $0.schoolId, lineId: $0.lineId, viaName: $0.blockName) })
             }
-            JournalDoneStore.shared.sync(server: keys(server.filter { $0.status != "PROJECT" }).subtracting(pendingDeletes), pending: pendingDone)
-            JournalProjectStore.shared.sync(server: keys(server.filter { $0.status == "PROJECT" }).subtracting(pendingDeletes), pending: pendingProjects)
+            JournalDoneStore.shared.sync(server: keys(kept.filter { $0.status != "PROJECT" }), pending: pendingDone)
+            JournalProjectStore.shared.sync(server: keys(kept.filter { $0.status == "PROJECT" }), pending: pendingProjects)
         }
-        let removed = StoneDiary.shared.matchedLineIds(block: block, keys: pendingDeletes)
-        let ticked = StoneDiary.shared.matchedLineIds(block: block, keys: JournalDoneStore.shared.all.union(pendingDone)).subtracting(removed)
+        let ticked = StoneDiary.shared.matchedLineIds(block: block, keys: JournalDoneStore.shared.all.union(pendingDone))
         done = ticked
-        projects = StoneDiary.shared.matchedLineIds(block: block, keys: JournalProjectStore.shared.all.union(pendingProjects)).subtracting(removed).subtracting(ticked)
+        projects = StoneDiary.shared.matchedLineIds(block: block, keys: JournalProjectStore.shared.all.union(pendingProjects)).subtracting(ticked)
     }
 }

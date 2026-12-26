@@ -29,6 +29,7 @@ import com.meteomontana.android.ui.screens.detail.FaceToSend
 import com.meteomontana.android.ui.screens.detail.SchoolDetailViewModel
 import com.meteomontana.android.ui.screens.detail.buildOrientationsJson
 import com.meteomontana.android.ui.screens.detail.toPathJson
+import com.meteomontana.android.ui.screens.detail.toQueued
 import com.meteomontana.android.ui.screens.schools.map.WallEditState
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.util.AppText
@@ -95,11 +96,11 @@ internal class ProposalSender(private val viewModel: SchoolDetailViewModel) {
         ).toResult()
     }
 
-    /** Manda la piedra ENTERA, con todas sus líneas en orden: lo que falte, el servidor lo borra. */
+    /** Manda la piedra ENTERA, con todas sus líneas en orden: de las que tenía al empezar, el servidor borra las que falten. */
     suspend fun sendEdit(block: Block, edit: WallEditState): SendResult = viewModel.submitStone(
         QueuedStone(
             lat = block.lat, lon = block.lon, discipline = edit.discipline, geometry = edit.geometry, pathJson = edit.pathJson, direction = edit.direction,
-            targetBlockId = block.id, placeName = block.name
+            targetBlockId = block.id, placeName = block.name, clientKey = edit.clientKey, baseLines = edit.base.map { it.toQueued() }
         ),
         edit.faces.map { face -> FaceToSend(face.newPhotoUri, face.existingPhotoPath, face.bloques.filterNot { it.isBlank }) }
     ).toResult()

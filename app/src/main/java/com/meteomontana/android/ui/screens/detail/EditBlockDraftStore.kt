@@ -23,7 +23,11 @@ internal object EditBlockDraftStore {
         /** De quién es, para enseñarlo fuera de la escuela; null en los de versiones anteriores. */
         val schoolId: String? = null,
         val schoolName: String? = null,
-        val blockName: String? = null
+        val blockName: String? = null,
+        /** Las líneas que tenía la piedra al empezar; null en los de versiones anteriores. */
+        val base: List<BoulderBloqueForm>? = null,
+        /** Con qué se identifica al enviarlo: dos envíos de lo mismo son una sola propuesta. */
+        val clientKey: String? = null
     )
 
     private const val CARPETA = "borradores-edicion-piedra"
@@ -54,23 +58,7 @@ internal object EditBlockDraftStore {
             val obj = JSONObject()
             obj.put("existingPhotoPath", face.existingPhotoPath ?: JSONObject.NULL)
             obj.put("photoFile", files[i] ?: JSONObject.NULL)
-            val bloquesArr = JSONArray()
-            face.bloques.forEach { b ->
-                val bo = JSONObject()
-                bo.put("id", b.id)
-                bo.put("name", b.name)
-                bo.put("grade", b.grade ?: JSONObject.NULL)
-                bo.put("startType", b.startType ?: JSONObject.NULL)
-                bo.put("facePhoto", b.facePhoto ?: JSONObject.NULL)
-                bo.put("existingLineId", b.existingLineId ?: JSONObject.NULL)
-                bo.put("description", b.description ?: JSONObject.NULL)
-                bo.put("variant", b.variant ?: JSONObject.NULL)
-                val pathArr = JSONArray()
-                b.linePath.forEach { p -> pathArr.put(JSONArray().put(p.x.toDouble()).put(p.y.toDouble())) }
-                bo.put("linePath", pathArr)
-                bloquesArr.put(bo)
-            }
-            obj.put("bloques", bloquesArr)
+            obj.put("bloques", writeLines(face.bloques))
             facesJson.put(obj)
         }
         val raiz = JSONObject()
@@ -84,7 +72,43 @@ internal object EditBlockDraftStore {
         raiz.put("discipline", draft.discipline ?: JSONObject.NULL)
         raiz.put("direction", draft.direction ?: JSONObject.NULL)
         raiz.put("path", draft.path?.toPathJson() ?: JSONObject.NULL)
+        raiz.put("base", draft.base?.let(::writeLines) ?: JSONObject.NULL)
+        raiz.put("clientKey", draft.clientKey ?: JSONObject.NULL)
         return raiz
+    }
+
+    private fun writeLines(lines: List<BoulderBloqueForm>) = JSONArray().apply {
+        lines.forEach { b ->
+            val bo = JSONObject()
+            bo.put("id", b.id)
+            bo.put("name", b.name)
+            bo.put("grade", b.grade ?: JSONObject.NULL)
+            bo.put("startType", b.startType ?: JSONObject.NULL)
+            bo.put("facePhoto", b.facePhoto ?: JSONObject.NULL)
+            bo.put("existingLineId", b.existingLineId ?: JSONObject.NULL)
+            bo.put("description", b.description ?: JSONObject.NULL)
+            bo.put("variant", b.variant ?: JSONObject.NULL)
+            val pathArr = JSONArray()
+            b.linePath.forEach { p -> pathArr.put(JSONArray().put(p.x.toDouble()).put(p.y.toDouble())) }
+            bo.put("linePath", pathArr)
+            put(bo)
+        }
+    }
+
+    private fun readLines(lines: JSONArray): List<BoulderBloqueForm> = (0 until lines.length()).map { j ->
+        val bo = lines.getJSONObject(j)
+        val pathArr = bo.getJSONArray("linePath")
+        BoulderBloqueForm(
+            id = bo.optString("id", UUID.randomUUID().toString()),
+            name = bo.optString("name", ""),
+            grade = bo.optString("grade", null).takeIf { bo.isNull("grade").not() },
+            startType = bo.optString("startType", null).takeIf { bo.isNull("startType").not() },
+            linePath = (0 until pathArr.length()).map { k -> pathArr.getJSONArray(k).let { Offset(it.getDouble(0).toFloat(), it.getDouble(1).toFloat()) } },
+            facePhoto = bo.optString("facePhoto", null).takeIf { bo.isNull("facePhoto").not() },
+            existingLineId = bo.optString("existingLineId", null).takeIf { bo.isNull("existingLineId").not() },
+            description = bo.optString("description", null).takeIf { bo.isNull("description").not() },
+            variant = bo.optString("variant", null).takeIf { bo.isNull("variant").not() }
+        )
     }
 
     /** null ante cualquier problema: un borrador roto no puede bloquear editar. */
@@ -97,36 +121,17 @@ internal object EditBlockDraftStore {
             val obj = facesArr.getJSONObject(i)
             // Con un JSON null, optString devuelve la CADENA "null"; y si el fichero no está, mejor la foto del servidor que una rota.
             val newUri = DraftPhotos(context, carpeta(context)).uri(obj.textoONull("photoFile"))
-            val bloquesArr = obj.getJSONArray("bloques")
-            val bloques = (0 until bloquesArr.length()).map { j ->
-                val bo = bloquesArr.getJSONObject(j)
-                val pathArr = bo.getJSONArray("linePath")
-                val linePath = (0 until pathArr.length()).map { k ->
-                    val pt = pathArr.getJSONArray(k)
-                    Offset(pt.getDouble(0).toFloat(), pt.getDouble(1).toFloat())
-                }
-                BoulderBloqueForm(
-                    id = bo.optString("id", UUID.randomUUID().toString()),
-                    name = bo.optString("name", ""),
-                    grade = bo.optString("grade", null).takeIf { bo.isNull("grade").not() },
-                    startType = bo.optString("startType", null).takeIf { bo.isNull("startType").not() },
-                    linePath = linePath,
-                    facePhoto = bo.optString("facePhoto", null).takeIf { bo.isNull("facePhoto").not() },
-                    existingLineId = bo.optString("existingLineId", null).takeIf { bo.isNull("existingLineId").not() },
-                    description = bo.optString("description", null).takeIf { bo.isNull("description").not() },
-                    variant = bo.optString("variant", null).takeIf { bo.isNull("variant").not() }
-                )
-            }
             EditFace(
                 existingPhotoPath = obj.optString("existingPhotoPath", null).takeIf { obj.isNull("existingPhotoPath").not() },
                 newPhotoUri = newUri,
-                bloques = bloques
+                bloques = readLines(obj.getJSONArray("bloques"))
             )
         }
         Draft(
             raiz.getString("blockId"), faces, raiz.optLong("savedAt", 0), raiz.textoONull("geometry"), raiz.textoONull("direction"),
             raiz.textoONull("path")?.let { json -> MapGeometry.parseWallPath(json).map { it.lat to it.lon } },
-            raiz.textoONull("discipline"), raiz.textoONull("schoolId"), raiz.textoONull("schoolName"), raiz.textoONull("blockName")
+            raiz.textoONull("discipline"), raiz.textoONull("schoolId"), raiz.textoONull("schoolName"), raiz.textoONull("blockName"),
+            raiz.optJSONArray("base")?.let(::readLines), raiz.textoONull("clientKey")
         )
     }.getOrNull()
 

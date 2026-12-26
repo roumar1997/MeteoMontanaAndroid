@@ -14,8 +14,9 @@ enum StoneGuideStep: Int, CaseIterable { case photo, data, draw, send }
 final class StoneEditor: ObservableObject {
     let schoolId: String
     let schoolName: String?
-    /// El borrador de una piedra nueva, que también la identifica al enviarla: dos envíos de lo mismo son una sola propuesta.
-    let draftId: String
+    /// Identifica lo que se envía, también al retomarlo: dos envíos de lo mismo son una sola propuesta. En una piedra nueva es además el
+    /// nombre de su borrador.
+    private(set) var draftId: String
     /// La piedra que se edita; nil = una nueva.
     let block: Block?
     @Published var place: CLLocationCoordinate2D
@@ -62,7 +63,7 @@ final class StoneEditor: ObservableObject {
         self.block = block
         self.schoolName = schoolName
         schoolId = block.schoolId
-        draftId = ""
+        draftId = UUID().uuidString.lowercased()
         place = block.coordinate
         faces = Self.faces(of: block)
         original = faces
@@ -333,21 +334,17 @@ final class StoneEditor: ObservableObject {
     var draft: StoneDraftStore.Draft {
         StoneDraftStore.Draft(lat: place.latitude, lon: place.longitude, discipline: discipline, geometry: geometry, direction: direction,
                               sectorId: sectorId, orientation: orientation, path: wall.map { [$0.latitude, $0.longitude] }, faces: faces,
-                              photo: tour.resumeAt?.intValue, schoolId: schoolId, schoolName: schoolName, blockName: block?.name)
+                              photo: tour.resumeAt?.intValue, schoolId: schoolId, schoolName: schoolName, blockName: block?.name,
+                              base: block == nil ? nil : baseLines, clientKey: block == nil ? nil : draftId)
     }
 
-    /// Recupera lo que se dejó a medias. Las fotos ya subidas se cogen de la piedra: las direcciones guardadas caducan.
+    /// Las líneas que tenía la piedra al empezar: solo ellas se pueden borrar al enviar.
+    var baseLines: [BoulderBlockForm] { original.flatMap(\.blocks).filter { $0.existingLineId != nil } }
+
+    /// Recupera lo que se dejó a medias. Un cambio se mezcla con lo que otros hayan tocado mientras en la piedra.
     func resume(_ d: StoneDraftStore.Draft) {
-        var photos: [String: String] = [:]
-        for f in original { for l in f.blocks { if let id = l.existingLineId, let photo = f.existingPhoto { photos[id] = photo } } }
-        faces = d.faces.enumerated().map { i, f in
-            var f = f
-            guard block != nil else { return f }
-            // Las fotos pueden estar en otro orden que en la piedra: manda la de sus líneas.
-            f.existingPhoto = f.blocks.compactMap { $0.existingLineId.flatMap { photos[$0] } }.first
-                ?? (f.existingPhoto != nil && original.indices.contains(i) ? original[i].existingPhoto : nil)
-            return f
-        }
+        faces = block == nil ? d.faces : mergeEdit(d.faces, base: d.base, current: original)
+        if block != nil, let key = d.clientKey { draftId = key }
         if faces.isEmpty { faces = [BoulderFaceForm()] }
         if let g = d.geometry { geometry = g }
         if let s = d.direction { direction = s }

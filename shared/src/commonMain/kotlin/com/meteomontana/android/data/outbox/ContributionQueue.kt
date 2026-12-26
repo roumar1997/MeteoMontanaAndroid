@@ -31,6 +31,12 @@ interface QueuedPhotos {
     fun delete(path: String)
 }
 
+/** Lo que se dejó a medias en el móvil. */
+interface QueuedDrafts {
+    /** Lo de esa propuesta ya va de camino o se ha descartado: no puede quedarse también a medias. */
+    fun clear(clientKey: String)
+}
+
 /** Por qué algo no va a salir solo. */
 enum class QueueFailure {
     /** El servidor no lo acepta. */
@@ -74,6 +80,7 @@ class ContributionQueue(
     private val online: () -> Boolean,
     private val submit: suspend (schoolId: String, request: ContributionRequest) -> Unit,
     private val upload: suspend (bytes: ByteArray, schoolId: String) -> String,
+    private val drafts: QueuedDrafts? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
@@ -109,7 +116,7 @@ class ContributionQueue(
                 row != null && !online() -> SendOutcome(SendState.QUEUED)
                 row != null -> sendNow(row)
                 else -> sendUnsaved(Outbox(NO_ROW, type, schoolId, payload, 0, 0, null))
-            }
+            }.also { if (it.state != SendState.FAILED) forgetDraft(key) }
         }
     }
 
@@ -160,7 +167,7 @@ class ContributionQueue(
 
     @Throws(Exception::class)
     suspend fun delete(id: Long) = withContext(dispatcher) {
-        busy.withLock { outbox?.byId(id)?.let { remove(it) } }
+        busy.withLock { outbox?.byId(id)?.let { remove(it); forgetDraft(keyOf(it)) } }
         Unit
     }
 
@@ -177,7 +184,7 @@ class ContributionQueue(
         val problem = if (row.type == OutboxType.CONTRIBUTION) attemptSimple(row) else attemptStone(row)
         when {
             row.id == NO_ROW -> Unit
-            problem == null -> remove(row)
+            problem == null -> { remove(row); forgetDraft(keyOf(row)) }
             else -> outbox?.markRetry(row.id, problem.failure?.let { DEFINITIVE + it.name })
         }
         return problem
@@ -225,7 +232,8 @@ class ContributionQueue(
         return ContributionRequest(
             type = "BOULDER", name = name?.takeIf { it.isNotBlank() }, lat = lat, lon = lon, targetBlockId = targetBlockId,
             sectorBlockId = sectorBlockId, photoUrl = if (new) urls.firstNotNullOfOrNull { it } else null, bloquesJson = bloquesJson(urls),
-            discipline = discipline, geometry = geometry, path = pathJson, direction = direction, orientationsJson = orientationsJson, clientKey = clientKey
+            discipline = discipline, geometry = geometry, path = pathJson, direction = direction, orientationsJson = orientationsJson, clientKey = clientKey,
+            baseLineIds = if (new) null else baseLines?.mapNotNull { it.targetLineId }
         )
     }
 
@@ -237,6 +245,8 @@ class ContributionQueue(
         outbox?.delete(row.id)
         photosOf(row).forEach(photos::delete)
     }
+
+    private fun forgetDraft(key: String?) { key?.let { runCatching { drafts?.clear(it) } } }
 
     private fun photosOf(row: Outbox): Set<String> = stoneOf(row)?.faces?.mapNotNull { it.localPhotoPath }?.toSet().orEmpty()
 

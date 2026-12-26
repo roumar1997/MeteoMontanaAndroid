@@ -65,15 +65,43 @@ struct BoulderFaceForm: Identifiable, Equatable {
     var replaced: Bool { photo != nil && existingPhoto != nil }
 }
 
-/// Las líneas como las espera el servidor. `linePath` es un texto JSON dentro del JSON.
-func buildBloquesJson(_ blocks: [BoulderBlockForm]) -> String {
-    json(blocks.enumerated().map { idx, b -> [String: Any] in
-        ["idx": idx, "name": b.name, "grade": orNull(b.grade), "startType": orNull(b.startType),
+/// Las líneas como las espera el servidor. `linePath` es un texto JSON dentro del JSON. `sent` = cómo venían en la propuesta: un texto
+/// que se ha vaciado va como «», que es borrarlo, y uno que no venía sigue sin tocarse.
+func buildBloquesJson(_ blocks: [BoulderBlockForm], sent: String?) -> String {
+    let before = ((sent?.data(using: .utf8)).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [[String: Any]] } ?? [])
+        .reduce(into: [String: [String: Any]]()) { all, line in if let id = line["targetLineId"] as? String { all[id] = line } }
+    func text(_ now: String, _ key: String, of b: BoulderBlockForm) -> Any {
+        if !now.isEmpty { return now }
+        guard let id = b.existingLineId, before[id]?[key] is String else { return NSNull() }
+        return ""
+    }
+    return json(blocks.enumerated().map { idx, b -> [String: Any] in
+        ["idx": idx, "name": text(b.name, "name", of: b), "grade": orNull(b.grade), "startType": orNull(b.startType),
          "linePath": json(b.line.map { ["x": Double($0.x), "y": Double($0.y)] }),
          "targetLineId": orNull(b.existingLineId), "photoUrl": orNull(b.facePhoto),
-         "description": b.descriptionText.isEmpty ? NSNull() : b.descriptionText,
-         "variant": b.variant.isEmpty ? NSNull() : b.variant]
+         "description": text(b.descriptionText, "description", of: b), "variant": text(b.variant, "variant", of: b)]
     })
+}
+
+/// Un cambio a medias puesto al día con la piedra de ahora: lo que se tocó aquí manda, y lo que otros añadieron o corrigieron mientras no
+/// se pierde. `base` = las líneas que tenía al empezar. Lo decide `StoneEditMerge`, común con Android.
+func mergeEdit(_ draft: [BoulderFaceForm], base: [BoulderBlockForm]?, current: [BoulderFaceForm]) -> [BoulderFaceForm] {
+    func plain(_ f: BoulderFaceForm, photo: String?) -> [String: Any] {
+        var out: [String: Any] = ["vias": f.blocks.map(\.stored)]
+        out["existingPhotoPath"] = f.existingPhoto
+        out["localPhotoPath"] = photo
+        return out
+    }
+    // La foto nueva no se toca: basta con saber de cuál de las del borrador es.
+    let merged = StoneEditMerge.shared.mergeJson(
+        draft: json(draft.enumerated().map { i, f in plain(f, photo: f.photo == nil ? nil : String(i)) }),
+        base: base.map { json($0.map(\.stored)) }, current: json(current.map { plain($0, photo: nil) }))
+    guard let data = merged.data(using: .utf8), let faces = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return draft }
+    return faces.map { f in
+        let from = (f["localPhotoPath"] as? String).flatMap { Int($0) }.map { draft[$0] }
+        return BoulderFaceForm(photo: from?.photo, existingPhoto: f["existingPhotoPath"] as? String,
+                               blocks: (f["vias"] as? [[String: Any]] ?? []).map { BoulderBlockForm(stored: $0) }, orientation: from?.orientation)
+    }
 }
 
 extension BoulderBlockForm {

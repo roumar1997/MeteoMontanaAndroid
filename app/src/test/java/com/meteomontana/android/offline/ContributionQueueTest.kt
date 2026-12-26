@@ -6,6 +6,7 @@ import com.meteomontana.android.data.outbox.ContributionQueue
 import com.meteomontana.android.data.outbox.OutboxRepository
 import com.meteomontana.android.data.outbox.OutboxType
 import com.meteomontana.android.data.outbox.QueueFailure
+import com.meteomontana.android.data.outbox.QueuedDrafts
 import com.meteomontana.android.data.outbox.QueuedFace
 import com.meteomontana.android.data.outbox.QueuedLine
 import com.meteomontana.android.data.outbox.QueuedPhotos
@@ -21,6 +22,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -39,6 +45,7 @@ class ContributionQueueTest {
     private val files = mutableMapOf("a.jpg" to byteArrayOf(1), "b.jpg" to byteArrayOf(2))
     private val sent = mutableListOf<ContributionRequest>()
     private val uploads = mutableListOf<Byte>()
+    private val cleared = mutableListOf<String>()
     private var onSubmit: suspend () -> Unit = {}
     private var onUpload: suspend () -> Unit = {}
 
@@ -52,7 +59,8 @@ class ContributionQueueTest {
                 override fun read(path: String) = files[path]
                 override fun delete(path: String) { files.remove(path) }
             },
-            { online }, { _, request -> onSubmit(); sent += request }, { bytes, _ -> onUpload(); uploads += bytes[0]; "https://p/${bytes[0]}.jpg" }
+            { online }, { _, request -> onSubmit(); sent += request }, { bytes, _ -> onUpload(); uploads += bytes[0]; "https://p/${bytes[0]}.jpg" },
+            object : QueuedDrafts { override fun clear(clientKey: String) { cleared += clientKey } }
         )
     }
 
@@ -181,6 +189,47 @@ class ContributionQueueTest {
         queue.delete(waiting().single().id)
         assertTrue(files.isEmpty())
         assertTrue(waiting().isEmpty())
+    }
+
+    private fun edit(key: String, added: String) = QueuedStone(
+        schoolId = "s", lat = 1.0, lon = 2.0, targetBlockId = "b", clientKey = key, baseLines = listOf(QueuedLine("Vieja", targetLineId = "l1")),
+        faces = listOf(QueuedFace(vias = listOf(QueuedLine("Vieja", targetLineId = "l1"), QueuedLine(added))))
+    )
+
+    /** Dos cambios sin conexión sobre la misma copia de la piedra: el segundo se llevaba la línea del primero. */
+    @Test fun `el segundo cambio en cola no borra la linea que anadio el primero`() = runTest {
+        online = false; queue.sendStone(edit("k1", "A")); queue.sendStone(edit("k2", "B")); online = true
+        val stone = mutableListOf("l1" to "Vieja")
+        queue.flush()
+        // Lo que hace el servidor con cada una.
+        sent.forEach { request ->
+            val lines = Json.parseToJsonElement(request.bloquesJson!!).jsonArray.map { it.jsonObject }
+            val kept = lines.mapNotNull { it["targetLineId"]?.jsonPrimitive?.contentOrNull }
+            stone.removeAll { (id, _) -> id in request.baseLineIds!! && id !in kept }
+            lines.filter { it["targetLineId"]?.jsonPrimitive?.contentOrNull == null }.forEach { stone += "new${stone.size}" to it["name"]!!.jsonPrimitive.content }
+        }
+        assertEquals(listOf(listOf("l1"), listOf("l1")), sent.map { it.baseLineIds })
+        assertEquals(listOf("Vieja", "A", "B"), stone.map { it.second })
+    }
+
+    @Test fun `una piedra nueva y un cambio guardado por una version anterior no dicen que lineas habia`() = runTest {
+        queue.sendStone(stone())
+        outbox.add(OutboxType.CONTRIBUTION_EDIT_BLOCK, "s", """{"lat":1.0,"lon":2.0,"targetBlockId":"b","faces":[{"vias":[{"name":"A","targetLineId":"l1"}]}]}""")
+        queue.flush()
+        assertEquals(listOf(null, null), sent.map { it.baseLineIds })
+    }
+
+    /** Si la app se cierra a mitad de enviar, quien borra lo que quedó a medias es la cola. */
+    @Test fun `lo que va de camino sale de lo que esta a medias y lo rechazado no`() = runTest {
+        online = false; queue.sendStone(edit("k1", "A"))
+        assertEquals(listOf("k1"), cleared)
+        outbox.add(OutboxType.CONTRIBUTION_EDIT_BLOCK, "s", """{"lat":1.0,"lon":2.0,"targetBlockId":"b","clientKey":"k2"}""")
+        online = true; queue.flush()
+        assertEquals(setOf("k1", "k2"), cleared.toSet())
+        cleared.clear()
+        onSubmit = { answer(HttpStatusCode.BadRequest) }
+        queue.sendStone(edit("k3", "C"))
+        assertTrue(cleared.isEmpty())
     }
 
     @Test fun `la que se cambia se llama como su piedra`() = runTest {

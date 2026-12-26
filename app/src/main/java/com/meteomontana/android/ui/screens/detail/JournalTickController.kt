@@ -3,6 +3,7 @@ package com.meteomontana.android.ui.screens.detail
 import com.meteomontana.android.data.api.dto.CreateJournalRequest
 import com.meteomontana.android.data.local.JournalDoneStore
 import com.meteomontana.android.data.local.JournalProjectStore
+import com.meteomontana.android.data.outbox.JournalOutbox
 import com.meteomontana.android.data.outbox.OutboxRepository
 import com.meteomontana.android.data.outbox.OutboxType
 import com.meteomontana.android.domain.model.Block
@@ -12,10 +13,10 @@ import com.meteomontana.android.domain.journal.journalViaKey
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.gym.StyleAttempts
 import com.meteomontana.android.domain.port.NetworkMonitor
-import com.meteomontana.android.domain.usecase.journal.CreateJournalEntryUseCase
 import com.meteomontana.android.domain.usecase.journal.DeleteJournalEntryUseCase
 import com.meteomontana.android.domain.usecase.journal.EditAscentUseCase
 import com.meteomontana.android.domain.usecase.journal.GetMyJournalUseCase
+import com.meteomontana.db.Outbox
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +39,7 @@ import javax.inject.Inject
  */
 class JournalTickController @Inject constructor(
     private val getMyJournal: GetMyJournalUseCase,
-    private val createJournalEntry: CreateJournalEntryUseCase,
+    private val journalOutbox: JournalOutbox,
     private val deleteJournalEntry: DeleteJournalEntryUseCase,
     private val editAscent: EditAscentUseCase,
     private val journalDoneStore: JournalDoneStore,
@@ -69,16 +70,14 @@ class JournalTickController @Inject constructor(
             val keys = mutableSetOf<String>()
             keys.addAll(local)   // registro local: funciona también SIN conexión
             // Solo las entradas DONE cuentan como "hecha" — un PROYECTO no lo es.
-            journal.filter { it.status != "PROJECT" }.forEach { keys.add(entryKey(it.schoolId, it.lineId, it.blockName)) }
+            // Las que se quitaron sin red ya no, aunque el servidor todavía las tenga.
+            val kept = JournalEntries.withoutDeleted(journal, pendingDeletes(pending))
+            kept.filter { it.status != "PROJECT" }.forEach { keys.add(entryKey(it.schoolId, it.lineId, it.blockName)) }
             pending.filter { it.type == OutboxType.JOURNAL }.forEach { row ->
                 runCatching {
                     journalJson.decodeFromString(CreateJournalRequest.serializer(), row.payloadJson)
                 }.getOrNull()?.takeIf { it.status != "PROJECT" }?.let { keys.add(entryKey(it.schoolId, it.lineId, it.blockName)) }
             }
-            // Vías con borrado pendiente (desmarcadas sin red) → fuera, aunque el
-            // diario del servidor todavía las tenga.
-            pending.filter { it.type == OutboxType.JOURNAL_DELETE }
-                .forEach { keys.remove(it.payloadJson) }
             keys
         }
 
@@ -90,16 +89,17 @@ class JournalTickController @Inject constructor(
         combine(_myJournal, outboxRepo.observePending(), journalProjectStore.keys) { journal, pending, local ->
             val keys = mutableSetOf<String>()
             keys.addAll(local)
-            journal.filter { it.status == "PROJECT" }.forEach { keys.add(entryKey(it.schoolId, it.lineId, it.blockName)) }
+            val kept = JournalEntries.withoutDeleted(journal, pendingDeletes(pending))
+            kept.filter { it.status == "PROJECT" }.forEach { keys.add(entryKey(it.schoolId, it.lineId, it.blockName)) }
             pending.filter { it.type == OutboxType.JOURNAL }.forEach { row ->
                 runCatching {
                     journalJson.decodeFromString(CreateJournalRequest.serializer(), row.payloadJson)
                 }.getOrNull()?.takeIf { it.status == "PROJECT" }?.let { keys.add(entryKey(it.schoolId, it.lineId, it.blockName)) }
             }
-            pending.filter { it.type == OutboxType.JOURNAL_DELETE }
-                .forEach { keys.remove(it.payloadJson) }
             keys
         }
+
+    private fun pendingDeletes(rows: List<Outbox>): Set<String> = rows.filter { it.type == OutboxType.JOURNAL_DELETE }.map { it.payloadJson }.toSet()
 
     private fun viaKey(schoolId: String?, name: String) =
         "${schoolId ?: ""}|${name.trim().lowercase()}"
@@ -133,14 +133,12 @@ class JournalTickController @Inject constructor(
             .map { entryKey(it.schoolId, it.lineId, it.blockName) }.toSet()
         val pendingCreateProject = pendingRequests.filter { it.status == "PROJECT" }
             .map { entryKey(it.schoolId, it.lineId, it.blockName) }.toSet()
-        // Vías con borrado pendiente: aún no se deben mostrar como hechas/proyecto.
-        val pendingDelete = all
-            .filter { it.type == OutboxType.JOURNAL_DELETE }
-            .map { it.payloadJson }.toSet()
-        val serverDoneKeys = net.filter { it.status != "PROJECT" }
-            .map { entryKey(it.schoolId, it.lineId, it.blockName) }.toSet() - pendingDelete
-        val serverProjectKeys = net.filter { it.status == "PROJECT" }
-            .map { entryKey(it.schoolId, it.lineId, it.blockName) }.toSet() - pendingDelete
+        // Entradas con borrado pendiente: aún no se deben mostrar como hechas/proyecto.
+        val kept = JournalEntries.withoutDeleted(net, pendingDeletes(all))
+        val serverDoneKeys = kept.filter { it.status != "PROJECT" }
+            .map { entryKey(it.schoolId, it.lineId, it.blockName) }.toSet()
+        val serverProjectKeys = kept.filter { it.status == "PROJECT" }
+            .map { entryKey(it.schoolId, it.lineId, it.blockName) }.toSet()
         journalDoneStore.sync(serverDoneKeys, pendingCreateDone)
         journalProjectStore.sync(serverProjectKeys, pendingCreateProject)
     }
@@ -233,8 +231,7 @@ class JournalTickController @Inject constructor(
             }
             // MARCAR HECHA: registro local primero (dedup offline), luego crear/encolar.
             journalDoneStore.add(key)
-            // Cancela cualquier BORRADO pendiente de esta vía (la re-marcamos).
-            removeOutboxByKey(OutboxType.JOURNAL_DELETE, key)
+            // Un BORRADO pendiente de esta vía no se cancela: es de la entrada vieja, y sale antes que esta.
             val req = CreateJournalRequest(
                 schoolId = block.schoolId,
                 schoolName = schoolName.ifBlank { null },
@@ -258,15 +255,7 @@ class JournalTickController @Inject constructor(
                 alFlash = alFlash && !aVista,
                 attempts = attempts
             )
-            val sent = networkMonitor.isOnline.value && runCatching { createJournalEntry(req) }.isSuccess
-            if (sent) {
-                refresh()
-            } else {
-                outboxRepo.enqueue(
-                    OutboxType.JOURNAL, block.schoolId,
-                    journalJson.encodeToString(CreateJournalRequest.serializer(), req)
-                )
-            }
+            if (journalOutbox.record(req)) refresh()
             true
         }
     }
@@ -306,7 +295,6 @@ class JournalTickController @Inject constructor(
         } else {
             // MARCAR proyecto
             journalProjectStore.add(key)
-            removeOutboxByKey(OutboxType.JOURNAL_DELETE, key)
             val req = CreateJournalRequest(
                 schoolId = block.schoolId,
                 schoolName = schoolName.ifBlank { null },
@@ -319,15 +307,7 @@ class JournalTickController @Inject constructor(
                 lineId = line.id.takeIf { it.isNotBlank() },
                 status = "PROJECT"
             )
-            val sent = networkMonitor.isOnline.value && runCatching { createJournalEntry(req) }.isSuccess
-            if (sent) {
-                refresh()
-            } else {
-                outboxRepo.enqueue(
-                    OutboxType.JOURNAL, block.schoolId,
-                    journalJson.encodeToString(CreateJournalRequest.serializer(), req)
-                )
-            }
+            if (journalOutbox.record(req)) refresh()
             true
         }
     }

@@ -7,6 +7,10 @@
   },
   "steps": [
     {
+      "name": "Fallos de piedras, encadenes y proponer: no borrar líneas de otros, quitar y reapuntar sin conexión, borradores y topes de texto (tests en verde; falta el servidor, compilar iOS y mirarlo en pantalla; rama feature/revision-piedras)",
+      "done": false
+    },
+    {
       "name": "Tercera ronda del rediseño: proponer con guardado y sin conexión, fichas en los pines, filtros y encadenes (probado en el emulador de Android con tests en verde; build 389 probada en el iPhone por Álvaro; builds 390 y 391 probadas por Álvaro; build 392 probada en el iPhone; notas del Radar corregidas para la próxima build; dentro de feature/rediseno-flotante)",
       "done": false
     },
