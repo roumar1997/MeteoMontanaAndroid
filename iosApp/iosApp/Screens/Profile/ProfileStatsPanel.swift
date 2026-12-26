@@ -30,7 +30,7 @@ struct ProfileStatsChoice {
     init(gym: Bool = false) { scope = gym ? .gym : .rock }
 
     /// Lo hecho de la modalidad elegida, con los filtros puestos.
-    func pick(_ done: [JournalSession]) -> [JournalSession] { filter.on(entries: done).filter { $0.discipline == discipline } }
+    func pick(_ rock: RockLog, _ filter: RockFilter? = nil) -> [JournalSession] { rock.lines(filter: filter ?? self.filter, discipline: discipline) }
     mutating func choose(_ discipline: String) { self.discipline = discipline; grade = nil; month = nil }
     mutating func chooseYear(_ year: String?) { narrow(filter.inYear(year: year)) }
     mutating func tapGrade(_ grade: String) { narrow(filter.tapGrade(grade: grade)) }
@@ -123,7 +123,7 @@ struct ProfileStatsPanel: View {
     // MARK: Roca
 
     @ViewBuilder private var rock: some View {
-        if m.journal.done.isEmpty {
+        if m.journal.rock.isEmpty {
             PanelNote(L(m.journal.loading ? "pf_loading" : (m.journal.failed ? "pf_load_failed" : (m.person.own ? "pf_empty_own" : "pf_empty_other")))).panelSlice()
         } else {
             switch ui.rockTab {
@@ -135,11 +135,11 @@ struct ProfileStatsPanel: View {
         }
     }
 
-    private var years: [String] { JournalStatsCalculator.shared.availableYears(entries: m.journal.done) }
+    private var years: [String] { m.journal.rock.years() }
 
     /// Bloques o vías, de cuándo y de qué grados, y a la derecha qué se puede tocar.
     private func filters(hint: String?) -> some View {
-        let inYear = ui.filter.on(entries: m.journal.done)
+        let inYear = m.journal.rock.lines(filter: ui.filter)
         let pills = Group {
             ForEach([(ProfileStatsChoice.boulder, "pf_boulders_n"), (ProfileStatsChoice.route, "pf_routes_n")], id: \.0) { d, label in
                 ChoicePill(L(label, inYear.filter { $0.discipline == d }.count), ui.discipline == d) { ui.choose(d) }
@@ -161,7 +161,7 @@ struct ProfileStatsPanel: View {
     }
 
     @ViewBuilder private var grades: some View {
-        let picked = ui.pick(m.journal.done)
+        let picked = ui.pick(m.journal.rock)
         let columns = ClimbCharts.shared.gradeColumns(entries: picked)
         let day = ui.filter.day
         // De un día se ve todo lo que hizo; un grado, solo si se toca.
@@ -199,7 +199,8 @@ struct ProfileStatsPanel: View {
 
     @ViewBuilder private var months: some View {
         let year = ui.filter.day.map { String($0.prefix(4)) } ?? ui.year ?? years.first ?? String(todayIso().prefix(4))
-        let entries = ui.pick(m.journal.done)
+        // Se ve un año aunque estén elegidos todos: una línea repetida otro año también cuenta en este.
+        let entries = ui.pick(m.journal.rock, ui.filter.day == nil ? ui.filter.inYear(year: year) : ui.filter)
         let counts = ClimbCharts.shared.months(entries: entries, year: year).map { Int(truncating: $0) }
         let best = counts.enumerated().filter { $0.element > 0 }.max { $0.element < $1.element }?.offset
         let month = ui.month?.hasPrefix(year) == true ? ui.month : best.map { MonthChart.key(year, $0) }
@@ -220,7 +221,7 @@ struct ProfileStatsPanel: View {
     }
 
     @ViewBuilder private var places: some View {
-        let all = JournalStatsCalculator.shared.progression(entries: ui.filter.on(entries: m.journal.done), today: todayIso()).perSchool.map(SchoolShare.init)
+        let all = m.journal.rock.schools(filter: ui.filter, today: todayIso()).map(SchoolShare.init)
         VStack(spacing: 0) {
             FlowLayoutView(spacing: 6) { FilterPills(years: years, ui: $ui) }.frame(maxWidth: .infinity, alignment: .leading)
             if all.isEmpty { PanelNote(L("pf_nothing_here")) }

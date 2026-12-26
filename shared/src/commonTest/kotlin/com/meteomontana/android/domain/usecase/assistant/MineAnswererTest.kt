@@ -122,5 +122,9 @@ class MineAnswererTest {
         assertEquals(2, r.count)
         assertEquals("Mañana", r.items.first().substringBefore(" ·"))
         assertEquals(1, MineAnswerer.meetups(all, "2026-10-08", null, joinedOnly = true).count)
+        // «¿Quién va este finde?»: solo las que tienen algún día dentro.
+        assertEquals(0, MineAnswerer.meetups(all, "2026-10-08", null, from = "2026-10-10", to = "2026-10-11").count)
+        assertTrue(MineAnswerer.meetups(all, "2026-10-08", null, from = "2026-10-16", to = "2026-10-18").items.single().startsWith("Sábado"))
+        assertEquals(1, MineAnswerer.meetups(all, "2026-10-08", null, from = "2026-10-09").count)
     }
 }

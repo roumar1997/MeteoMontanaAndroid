@@ -6,6 +6,7 @@ import com.meteomontana.android.domain.model.gym.GymSession
 import com.meteomontana.android.domain.usecase.gym.GymTrainingUseCase
 import com.meteomontana.android.domain.usecase.gym.RecordGymSessionUseCase
 import com.meteomontana.android.ui.screens.gyms.BoardInput
+import com.meteomontana.android.ui.screens.gyms.DayLoad
 import com.meteomontana.android.ui.screens.gyms.WorkoutViewModel
 import com.meteomontana.android.EsTextSource
 import io.mockk.coEvery
@@ -44,6 +45,7 @@ class WorkoutViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher())
         every { training.today() } returns today
         every { training.session(any(), any()) } returns null
+        coEvery { training.loadDay(any(), any()) } returns true
         coEvery { training.saveAscents(any(), any(), capture(sent), any()) } returns mockk(relaxed = true)
     }
 
@@ -81,6 +83,25 @@ class WorkoutViewModelTest {
         coVerify(exactly = 0) { record.execute(any(), any()) }
         vm().apply { open(1, today); adjust("verde", 1); save(null, null) {} }; advanceUntilIdle()
         coVerify(exactly = 1) { record.execute(1, any()) }
+    }
+
+    @Test fun `no se guarda encima de un dia que no se ha podido traer`() = runTest {
+        coEvery { training.loadDay(any(), any()) } returns false
+        val vm = vm().apply { open(1, yesterday); adjust("verde", 2) }; advanceUntilIdle()
+        assertEquals(DayLoad.MISSING, vm.state.value.load)
+        var closed = false
+        vm.save(null, null) { closed = true }; advanceUntilIdle()
+        assertFalse(closed)
+        assertTrue(sent.isEmpty())
+        assertEquals(2, vm.state.value.total)
+        // Con conexión llega lo que había, y se suma lo escrito.
+        coEvery { training.loadDay(any(), any()) } coAnswers {
+            every { training.session(any(), any()) } returns com.meteomontana.android.domain.model.gym.GymSession(1, yesterday, ascents = listOf(GymAscent("rojo", 5)))
+            true
+        }
+        vm.save(null, null) { closed = true }; advanceUntilIdle()
+        assertTrue(closed)
+        assertEquals(7, sent.single().sumOf { it.count })
     }
 
     @Test fun `guardar sin nada no crea un entreno vacio`() = runTest {

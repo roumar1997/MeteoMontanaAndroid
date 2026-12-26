@@ -10,28 +10,25 @@ final class HomeGymModel: ObservableObject {
     /// Elegido en el móvil pero sin llegar todavía al servidor: se sube la próxima vez.
     @Published private(set) var failed = false
     private let c = AppDependencies.shared.container
+    private var prefs: MyGymPreferences { c.gyms.myPreferences }
 
     static func savedName() -> String? {
-        ProfilePrefs.homeGymId.flatMap { id in AppDependencies.shared.container.gyms.getCachedGyms.invoke().first { $0.id == id }?.name }
+        let gyms = AppDependencies.shared.container.gyms
+        return gyms.myPreferences.homeGymId().flatMap { id in gyms.getCachedGyms.invoke().first { $0.id == id.int64Value }?.name }
     }
 
     func load() async {
-        show(ProfilePrefs.homeGymId)
-        do {
-            if let home = try await c.gyms.homeGym.mine() {
-                ProfilePrefs.homeGymId = home.id
-                show(home.id)
-            } else if let mine = ProfilePrefs.homeGymId {
-                // Elegido aquí sin conexión: se sube ahora.
-                _ = try await c.gyms.homeGym.set(gymId: KotlinLong(value: mine))
-            }
-        } catch { /* sin red vale la copia del móvil */ }
+        show(prefs.homeGymId()?.int64Value)
+        // Sin red vale la copia del móvil.
+        _ = try? await prefs.syncHomeGym()
+        show(prefs.homeGymId()?.int64Value)
     }
 
     func set(_ g: Gym?) {
-        ProfilePrefs.homeGymId = g?.id
+        let id = g.map { KotlinLong(value: $0.id) }
+        prefs.storeHomeGym(id: id)
         show(g?.id, picked: g)
-        Task { failed = (try? await c.gyms.homeGym.set(gymId: g.map { KotlinLong(value: $0.id) })) == nil }
+        Task { failed = (try? await prefs.setHomeGym(id: id))?.boolValue != true }
     }
 
     private func show(_ id: Int64?, picked: Gym? = nil) {

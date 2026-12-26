@@ -1,30 +1,13 @@
 import Foundation
+import Shared
 
-/// Registro LOCAL de las vías marcadas como hechas (clave "escuelaId|nombreVía").
-///
-/// Igual que en Android: el diario vive en el servidor y SIN conexión no se
-/// puede consultar, así que sin este registro la app no sabría qué ya marcaste
-/// y dejaría volver a sumarlo (duplicados). Persiste en UserDefaults.
-final class JournalDoneStore {
-    static let shared = JournalDoneStore()
-    private let key = "journal_done_via_keys"
-    private var cached: Set<String>
+/// Las vías marcadas en este iPhone (clave «escuelaId|nombreVía»), para que el ✓ se vea sin conexión y no se apunte dos veces.
+/// Cada cuenta tiene las suyas; el guardado vive en shared (`JournalMarks`).
+enum JournalDoneStore {
+    static var shared: JournalMarks { AppDependencies.shared.container.account.done }
+}
 
-    private init() {
-        cached = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
-    }
-
-    var all: Set<String> { cached }
-    func contains(_ k: String) -> Bool { cached.contains(k) }
-
-    func add(_ k: String) { cached.insert(k); persist() }
-    func remove(_ k: String) { cached.remove(k); persist() }
-
-    /// Sincroniza con la verdad del servidor (al cargar el diario online),
-    /// conservando las marcadas offline aún sin subir (pendientes en cola).
-    func sync(server: Set<String>, pending: Set<String>) {
-        cached = server.union(pending); persist()
-    }
-
-    private func persist() { UserDefaults.standard.set(Array(cached), forKey: key) }
+/// Las que se están probando.
+enum JournalProjectStore {
+    static var shared: JournalMarks { AppDependencies.shared.container.account.projects }
 }

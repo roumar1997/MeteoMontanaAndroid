@@ -22,11 +22,12 @@ class OutboxRepositoryTest {
 
     private lateinit var driver: JdbcSqliteDriver
     private lateinit var repo: OutboxRepository
+    private var uid: String? = "ana"
 
     @Before fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         MeteoMontanaDb.Schema.create(driver)
-        repo = OutboxRepository(MeteoMontanaDb(driver))
+        repo = OutboxRepository(MeteoMontanaDb(driver), { uid })
     }
 
     @After fun tearDown() { driver.close() }
@@ -36,6 +37,33 @@ class OutboxRepositoryTest {
         assertEquals(1, repo.all().size)
         repo.delete(repo.all().first().id)
         assertTrue(repo.all().isEmpty())
+    }
+
+    @Test fun `lo de una cuenta no lo ve la siguiente`() = runTest {
+        repo.enqueueFavorite("esc-1", favorite = true)
+        val id = repo.all().first().id
+        uid = "luis"
+        assertTrue(repo.all().isEmpty())
+        assertEquals(null, repo.byId(id))
+        // Desmarcar no puede anular lo de la otra persona.
+        repo.enqueueFavorite("esc-1", favorite = false)
+        uid = "ana"
+        assertEquals(setOf("esc-1"), repo.pendingFavoriteIds())
+    }
+
+    @Test fun `una app ya instalada conserva la cola y se la queda la cuenta abierta`() = runTest {
+        val old = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        old.execute(null, "CREATE TABLE Outbox (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, schoolId TEXT NOT NULL, " +
+            "payloadJson TEXT NOT NULL, createdAt INTEGER NOT NULL, retries INTEGER NOT NULL DEFAULT 0, lastError TEXT)", 0)
+        old.execute(null, "INSERT INTO Outbox(type, schoolId, payloadJson, createdAt) VALUES ('FAVORITE', 'esc-1', '', 1)", 0)
+        MeteoMontanaDb.Schema.migrate(old, 2, MeteoMontanaDb.Schema.version)
+        val migrated = OutboxRepository(MeteoMontanaDb(old), { uid })
+        migrated.adopt()
+        uid = "luis"
+        assertTrue(migrated.all().isEmpty())
+        uid = "ana"
+        assertEquals(setOf("esc-1"), migrated.pendingFavoriteIds())
+        old.close()
     }
 
     @Test fun `marcar y desmarcar favorita sin red se cancelan y no queda nada`() = runTest {

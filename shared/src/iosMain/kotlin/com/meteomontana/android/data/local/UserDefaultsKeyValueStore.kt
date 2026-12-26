@@ -16,4 +16,6 @@ class UserDefaultsKeyValueStore(
 
     override fun getStringSet(key: String): Set<String> =
         defaults.arrayForKey(key)?.filterIsInstance<String>()?.toSet().orEmpty()
+
+    override fun remove(key: String) = defaults.removeObjectForKey(key)
 }

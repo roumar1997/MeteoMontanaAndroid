@@ -6,9 +6,8 @@ import com.meteomontana.android.data.auth.AuthManager
 import com.meteomontana.android.domain.model.gym.Gym
 import com.meteomontana.android.domain.usecase.gym.GetCachedGymsUseCase
 import com.meteomontana.android.domain.usecase.gym.GetGymSummaryUseCase
-import com.meteomontana.android.domain.usecase.gym.HomeGymUseCase
+import com.meteomontana.android.domain.usecase.gym.MyGymPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,9 +26,8 @@ data class HomeGymState(
 /** Mi rocódromo. Manda el servidor; el móvil guarda una copia para tenerlo sin conexión. */
 @HiltViewModel
 class HomeGymViewModel @Inject constructor(
-    private val pref: HomeGymPreference,
+    private val prefs: MyGymPreferences,
     private val cached: GetCachedGymsUseCase,
-    private val server: HomeGymUseCase,
     private val getSummary: GetGymSummaryUseCase,
     private val auth: AuthManager
 ) : ViewModel() {
@@ -37,23 +35,18 @@ class HomeGymViewModel @Inject constructor(
     val state: StateFlow<HomeGymState> = _state.asStateFlow()
 
     init {
-        show(pref.get())
-        viewModelScope.launch {
-            // Si el servidor no tiene ninguno y aquí sí hay uno (elegido sin conexión), se sube.
-            val mine = attempt { server.mine() to true } ?: return@launch
-            val home = mine.first
-            if (home != null) { pref.set(home.id); show(home.id) } else pref.get()?.let { attempt { server.set(it) } }
-        }
+        load()
+        viewModelScope.launch { show(prefs.syncHomeGym()) }
     }
 
     /** Vuelve a leer lo del móvil: otra pantalla puede haberlo cambiado. */
-    fun load() = show(pref.get())
+    fun load() = show(prefs.homeGymId())
 
     fun set(id: Long?) {
-        pref.set(id)
+        prefs.storeHomeGym(id)
         show(id)
         viewModelScope.launch {
-            val sent = attempt { server.set(id) } != null
+            val sent = prefs.setHomeGym(id)
             _state.update { it.copy(failed = !sent) }
         }
     }
@@ -63,13 +56,5 @@ class HomeGymViewModel @Inject constructor(
         val been = auth.currentUid()?.let { uid -> getSummary.offline(uid) { gyms[it]?.name }.byGym.mapNotNull { gyms[it.gymId] } }.orEmpty()
         val current = gyms[id]
         _state.update { it.copy(current = current, options = (listOfNotNull(current) + been).distinctBy { g -> g.id }) }
-    }
-
-    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
     }
 }

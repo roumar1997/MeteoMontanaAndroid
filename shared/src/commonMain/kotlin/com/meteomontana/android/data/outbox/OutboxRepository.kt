@@ -7,6 +7,8 @@ import com.meteomontana.db.Outbox
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.datetime.Clock
 
 /** Tipos de petición que pueden encolarse en el outbox. */
@@ -32,34 +34,54 @@ object OutboxType {
     const val HEIGHT          = "HEIGHT"          // mi altura elegida sin red (payload = HeightGroup.apiValue)
 }
 
+/** Lo pendiente de enviar, de cada cuenta por separado: solo se ve y se manda lo de la que está abierta ([currentUid]). */
 class OutboxRepository(
     private val db: MeteoMontanaDb,
+    private val currentUid: () -> String?,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
 
     private val q get() = db.schemaQueries
 
-    fun observePending(): Flow<List<Outbox>> =
-        q.outboxAllFlow().asFlow().mapToList(dispatcher)
+    private var adopted = false
 
-    suspend fun all(): List<Outbox> = q.outboxAll().executeAsList()
+    /** La cuenta abierta se queda con lo que dejó sin dueño una versión anterior. Una vez, y antes de que entre nadie más. */
+    private fun owner(): String? {
+        val uid = currentUid() ?: return null
+        if (!adopted) {
+            q.outboxAdopt(uid)
+            adopted = true
+        }
+        return uid
+    }
+
+    /** Al arrancar la app, para que lo de antes no se lo quede la siguiente persona que entre. */
+    @Throws(Exception::class)
+    suspend fun adopt() { owner() }
+
+    fun observePending(): Flow<List<Outbox>> =
+        q.outboxAllFlow().asFlow().onStart { owner() }.mapToList(dispatcher).map { rows -> currentUid()?.let { uid -> rows.filter { it.uid == uid } }.orEmpty() }
+
+    suspend fun all(): List<Outbox> = owner()?.let { q.outboxOf(it).executeAsList() }.orEmpty()
 
     suspend fun enqueue(type: String, schoolId: String, payloadJson: String) {
         q.outboxInsert(
             type = type,
             schoolId = schoolId,
             payloadJson = payloadJson,
-            createdAt = Clock.System.now().toEpochMilliseconds()
+            createdAt = Clock.System.now().toEpochMilliseconds(),
+            uid = owner()
         )
     }
 
     /** Como [enqueue], pero devuelve la fila: el envío directo la procesa a continuación. */
     suspend fun add(type: String, schoolId: String, payloadJson: String): Outbox = db.transactionWithResult {
-        q.outboxInsert(type, schoolId, payloadJson, Clock.System.now().toEpochMilliseconds())
+        q.outboxInsert(type, schoolId, payloadJson, Clock.System.now().toEpochMilliseconds(), owner())
         q.outboxById(requireNotNull(q.outboxLastId().executeAsOne().MAX)).executeAsOne()
     }
 
-    suspend fun byId(id: Long): Outbox? = q.outboxById(id).executeAsOneOrNull()
+    /** null si ya no está o si es de otra cuenta. */
+    suspend fun byId(id: Long): Outbox? = q.outboxById(id).executeAsOneOrNull()?.takeIf { it.uid == currentUid() }
 
     suspend fun updatePayload(id: Long, payloadJson: String) { q.outboxUpdatePayload(payloadJson, id) }
 

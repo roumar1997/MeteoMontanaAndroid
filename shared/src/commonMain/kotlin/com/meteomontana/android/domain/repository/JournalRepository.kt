@@ -6,7 +6,10 @@ import com.meteomontana.android.domain.model.JournalStats
 
 interface JournalRepository {
     suspend fun createJournalSession(req: CreateJournalRequest): JournalSession
+    /** Sin conexión, la última copia. */
     suspend fun getMyJournal(): List<JournalSession>
+    /** Lo que hay ahora mismo en el servidor, o falla: para decidir qué crear o borrar no vale una copia. */
+    suspend fun getMyJournalFromServer(): List<JournalSession>
     suspend fun getMyJournalStats(): JournalStats
     suspend fun getUserStats(uid: String): JournalStats
     suspend fun getUserJournal(uid: String): List<JournalSession>

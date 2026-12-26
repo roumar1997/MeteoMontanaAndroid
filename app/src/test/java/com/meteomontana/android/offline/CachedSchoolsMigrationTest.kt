@@ -21,6 +21,9 @@ class CachedSchoolsMigrationTest {
             "style TEXT, rockType TEXT, lat REAL NOT NULL, lon REAL NOT NULL, source TEXT)", 0)
         driver.execute(null, "INSERT INTO CachedSchool VALUES ('z', 'Zarzalejo', NULL, 'Madrid', 'Bloque', 'Granito', 40.5, -4.1, NULL)", 0)
 
+        driver.execute(null, "CREATE TABLE Outbox (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, schoolId TEXT NOT NULL, " +
+            "payloadJson TEXT NOT NULL, createdAt INTEGER NOT NULL, retries INTEGER NOT NULL DEFAULT 0, lastError TEXT)", 0)
+
         MeteoMontanaDb.Schema.migrate(driver, 1, MeteoMontanaDb.Schema.version)
         val repo = CachedSchoolsRepository(MeteoMontanaDb(driver))
 

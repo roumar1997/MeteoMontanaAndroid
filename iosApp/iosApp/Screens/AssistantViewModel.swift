@@ -549,7 +549,7 @@ final class AssistantViewModel: ObservableObject {
             let req = AssistantActions.shared.journalRequest(hit: hit, status: status, date: date)
             let ok = (try? await container.createJournalEntry.invoke(req: req)) != nil
             if !ok { try? await container.enqueueJournal(req: req) }      // sin red → cola, como en la ficha
-            if status == "DONE" { JournalDoneStore.shared.add(AssistantActions.shared.doneKey(hit: hit)) }
+            if status == "DONE" { JournalDoneStore.shared.add(mark: AssistantActions.shared.doneKey(hit: hit)) }
             let line = hit.lineName ?? hit.blockName
             if !ok { return L("Sin conexión: apuntaré «%@» cuando vuelvas a tener red.", line) }
             return status == "DONE"

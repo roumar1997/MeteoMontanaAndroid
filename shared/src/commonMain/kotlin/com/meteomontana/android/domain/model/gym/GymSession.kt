@@ -24,6 +24,7 @@ data class GymSession(
     val boardProblems: List<BoardProblem> = emptyList()
 ) {
     val totalAscents: Int get() = ascents.sumOf { it.count }
+    val day: GymDay get() = GymDay(gymId, date)
 
     /** false = «Solo board»: boards sin rocodromo (tablero de casa); cuenta en Boards y totales, pero no en ningun rocodromo ni en las rachas. */
     val hasGym: Boolean get() = gymId != NO_GYM
@@ -32,6 +33,14 @@ data class GymSession(
         /** gymId de las sesiones «Solo board» (el servidor las guarda aparte: PUT me/board-sessions/{fecha}). */
         const val NO_GYM = 0L
     }
+}
+
+/** Un día en un rocódromo (gymId 0 = «Solo board»): lo que distingue un entreno de otro. */
+data class GymDay(val gymId: Long, val date: LocalDate)
+
+/** Qué ha llegado del servidor: el historial de rocódromos y el de «Solo board» se piden aparte y puede fallar uno solo. */
+data class GymPull(val gyms: Boolean, val boards: Boolean) {
+    fun of(gymId: Long): Boolean = if (gymId == GymSession.NO_GYM) boards else gyms
 }
 
 /**

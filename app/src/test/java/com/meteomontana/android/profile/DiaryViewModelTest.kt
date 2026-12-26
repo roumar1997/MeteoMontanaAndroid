@@ -45,8 +45,22 @@ class DiaryViewModelTest {
 
     private fun vm(uid: String? = null) = DiaryViewModel(SavedStateHandle(mapOf("uid" to uid)), source, mockk(relaxed = true), delete, mockk(relaxed = true))
 
-    @Test fun `si no se puede borrar se dice y el ascenso sigue`() = runTest {
+    @Test fun `sin red el borrado queda en la cola y el ascenso deja de salir`() = runTest {
         coEvery { delete(any()) } throws IOException()
+        coEvery { source.deleteLater(any()) } returns Unit
+        val vm = vm(); advanceUntilIdle()
+        coEvery { source.entries(any()) } throws IOException()
+        var closed = false
+        vm.delete(entry) { closed = true }; advanceUntilIdle()
+        assertTrue(closed)
+        assertTrue(vm.state.value.entries.isEmpty())
+        assertNull(vm.state.value.failure)
+        coVerify(exactly = 1) { source.deleteLater("a") }
+    }
+
+    @Test fun `si no se puede ni borrar ni apuntar el borrado se dice y el ascenso sigue`() = runTest {
+        coEvery { delete(any()) } throws IOException()
+        coEvery { source.deleteLater(any()) } throws IOException()
         val vm = vm(); advanceUntilIdle()
         var closed = false
         vm.delete(entry) { closed = true }; advanceUntilIdle()

@@ -272,7 +272,7 @@ object GoalCalculator {
         return StyleShare(done.size, done.count { it.alFlash } * 100 / done.size, done.count { it.aVista } * 100 / done.size)
     }
 
-    /** Año [year] frente al anterior, con las entradas ya filtradas por modalidad. */
+    /** Año [year] frente al anterior. [entries] con las repeticiones: en cada año una línea cuenta una vez, y los días salen de todas. */
     fun compareYears(entries: List<JournalSession>, year: String): YearComparison {
         val prev = (year.toInt() - 1).toString()
         fun of(y: String) = entries.filter { it.status == "DONE" && it.date.startsWith(y) }
@@ -280,7 +280,7 @@ object GoalCalculator {
             .maxByOrNull { JournalStatsCalculator.gradeRank(it) }
         val now = of(year)
         val before = of(prev)
-        return YearComparison(year, now.size, before.size, now.map { it.date }.distinct().size,
+        return YearComparison(year, Diary.clean(now).size, Diary.clean(before).size, now.map { it.date }.distinct().size,
             before.map { it.date }.distinct().size, maxOf(now), maxOf(before))
     }
 }

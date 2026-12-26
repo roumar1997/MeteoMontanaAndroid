@@ -20,9 +20,9 @@ data class RockFilter(val year: String? = null, val day: String? = null, val gra
 
     fun anyGrade(): RockFilter = copy(grades = GradeSpan())
 
-    /** Los días que se pueden elegir, el último primero, con lo hecho en cada uno. */
+    /** Los días que se pueden elegir, el último primero, con lo hecho en cada uno: una línea repetida sale en todos sus días. */
     fun days(entries: List<JournalSession>): List<RockDay> =
-        onDay(null).on(entries).groupBy { it.date }.map { (day, list) -> RockDay(day, list) }.sortedByDescending { it.day }
+        onDay(null).on(entries).groupBy { it.date }.map { (day, list) -> RockDay(day, Diary.clean(list)) }.sortedByDescending { it.day }
 
     private fun inTime(e: JournalSession): Boolean = (day ?: year)?.let { e.date.startsWith(it) } ?: true
 

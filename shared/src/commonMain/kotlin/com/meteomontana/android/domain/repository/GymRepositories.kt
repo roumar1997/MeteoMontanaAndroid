@@ -56,6 +56,15 @@ interface GymSessionRepository {
     suspend fun undoToday(gymId: Long)
     suspend fun refresh(): List<GymSession>
 
+    /** Como [refresh], diciendo qué ha llegado: que falle no es lo mismo que no haber nada. No lanza por la red. */
+    suspend fun pull(): com.meteomontana.android.domain.model.gym.GymPull
+
+    /** Días con cambios que el servidor aún no tiene. */
+    fun pendingDays(): Set<com.meteomontana.android.domain.model.gym.GymDay>
+
+    /** Alguna vez se ha bajado el historial entero: lo que no está en el móvil, entonces no existía. */
+    fun historyLoaded(gymId: Long): Boolean
+
     /** Sube lo apuntado sin red (altas, cambios y borrados de entrenos). No lanza por la red; [refresh] ya lo hace antes. */
     suspend fun syncPending()
 
@@ -68,6 +77,9 @@ interface GymSessionRepository {
 
     /** Última copia buena del resumen de [uidOrUsername] guardada en el móvil (sin red); null si nunca se guardó. */
     fun cachedSummary(uidOrUsername: String): com.meteomontana.android.domain.model.gym.GymSummary?
+
+    /** El mío. */
+    fun myCachedSummary(): com.meteomontana.android.domain.model.gym.GymSummary?
 
     /** Mi rocódromo habitual según el servidor; null si no tiene. Lanza si no hay red. */
     suspend fun myHomeGym(): com.meteomontana.android.domain.model.gym.HomeGym?

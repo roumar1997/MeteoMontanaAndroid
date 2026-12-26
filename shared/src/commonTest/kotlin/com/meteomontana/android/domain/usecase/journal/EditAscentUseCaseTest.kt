@@ -18,6 +18,7 @@ class EditAscentUseCaseTest {
     private val repo = object : JournalRepository {
         override suspend fun createJournalSession(req: CreateJournalRequest): JournalSession = error("no")
         override suspend fun getMyJournal(): List<JournalSession> = error("no")
+        override suspend fun getMyJournalFromServer(): List<JournalSession> = error("no")
         override suspend fun getMyJournalStats(): JournalStats = error("no")
         override suspend fun getUserStats(uid: String): JournalStats = error("no")
         override suspend fun getUserJournal(uid: String): List<JournalSession> = error("no")

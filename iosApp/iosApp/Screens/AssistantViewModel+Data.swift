@@ -18,13 +18,8 @@ extension AssistantViewModel {
             return MineAnswerer.shared.lastVisit(
                 journal: try await container.getMyJournal.invoke(), schoolId: schoolId, schoolName: schoolName)
         case "MEETUPS":
-            var all = try await container.getMeetups?.execute(schoolId: schoolId, date: nil, relation: nil) ?? []
-            // "¿Quién va este finde?": solo las quedadas con algún día dentro del periodo.
-            if let from = u?.dateFrom {
-                let to = u?.dateTo ?? from
-                all = all.filter { m in m.days.contains { $0 >= from && $0 <= to } }
-            }
-            return MineAnswerer.shared.meetups(all: all, today: Self.todayISO(), schoolId: schoolId, joinedOnly: false)
+            let all = try await container.getMeetups?.execute(schoolId: schoolId, date: nil, relation: nil) ?? []
+            return MineAnswerer.shared.meetups(all: all, today: Self.todayISO(), schoolId: schoolId, from: u?.dateFrom, to: u?.dateTo, joinedOnly: false)
         default:
             return MineAnswerer.shared.stats(
                 journal: try await container.getMyJournal.invoke(),

@@ -20,6 +20,7 @@ class KtorJournalRepository(
         api.createJournalSession(req).toDomain()
     override suspend fun getMyJournal(): List<JournalSession> =
         cache.load("journal/me", ListSerializer(JournalSessionDto.serializer())) { api.getMyJournal() }.map { it.toDomain() }
+    override suspend fun getMyJournalFromServer(): List<JournalSession> = api.getMyJournal().map { it.toDomain() }
     override suspend fun getMyJournalStats(): JournalStats =
         cache.load("journal/me/stats", JournalStatsDto.serializer()) { api.getMyJournalStats() }.toDomain()
     override suspend fun getUserStats(uid: String): JournalStats =

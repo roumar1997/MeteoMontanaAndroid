@@ -4,6 +4,13 @@ import UserNotifications
 import FirebaseMessaging
 import Shared
 
+/// Lo primero que llegue, la respuesta o el tope de tiempo; lo segundo no hace nada. Siempre desde el hilo principal.
+private final class Once {
+    private var action: (() -> Void)?
+    init(_ action: @escaping () -> Void) { self.action = action }
+    func run() { action?(); action = nil }
+}
+
 /// Notificaciones push (APNs → FCM) para iOS.
 ///
 /// ACTIVO desde 2026-07-03: capability Push en el App ID, APNs key en Firebase
@@ -39,10 +46,29 @@ final class PushManager: NSObject, MessagingDelegate, UNUserNotificationCenterDe
     /// El token FCM → backend (PUT /api/me/fcm-token), igual que Android.
     func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
         guard let token = fcmToken else { return }
-        Task {
-            await attempt("updateFcmToken") {
-                try await deps.updateFcmToken.invoke(req: FcmTokenRequest(token: token))
-            }
+        Task { await upload(token) }
+    }
+
+    /// Al entrar una cuenta: Firebase solo avisa cuando el token cambia, y quien entra tiene que recibir aquí sus avisos.
+    func sendToken() async {
+        guard Self.enabled, let token = try? await Messaging.messaging().token() else { return }
+        await upload(token)
+    }
+
+    /// Este iPhone deja de recibir los avisos de la cuenta que se va. Sin conexión no se queda esperando.
+    @MainActor
+    func forgetToken() async {
+        guard Self.enabled else { return }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            let once = Once { done.resume() }
+            Messaging.messaging().deleteToken { _ in DispatchQueue.main.async { once.run() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { once.run() }
+        }
+    }
+
+    private func upload(_ token: String) async {
+        await attempt("updateFcmToken") {
+            try await deps.updateFcmToken.invoke(req: FcmTokenRequest(token: token))
         }
     }
 

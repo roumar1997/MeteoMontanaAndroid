@@ -22,8 +22,8 @@ final class StoneJournal: ObservableObject {
             JournalProjectStore.shared.sync(server: keys(server.filter { $0.status == "PROJECT" }).subtracting(pendingDeletes), pending: pendingProjects)
         }
         let removed = StoneDiary.shared.matchedLineIds(block: block, keys: pendingDeletes)
-        let ticked = StoneDiary.shared.matchedLineIds(block: block, keys: JournalDoneStore.shared.all.union(pendingDone)).subtracting(removed)
+        let ticked = StoneDiary.shared.matchedLineIds(block: block, keys: JournalDoneStore.shared.current().union(pendingDone)).subtracting(removed)
         done = ticked
-        projects = StoneDiary.shared.matchedLineIds(block: block, keys: JournalProjectStore.shared.all.union(pendingProjects)).subtracting(removed).subtracting(ticked)
+        projects = StoneDiary.shared.matchedLineIds(block: block, keys: JournalProjectStore.shared.current().union(pendingProjects)).subtracting(removed).subtracting(ticked)
     }
 }

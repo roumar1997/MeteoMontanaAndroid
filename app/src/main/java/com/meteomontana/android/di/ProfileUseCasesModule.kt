@@ -39,17 +39,17 @@ object ProfileUseCasesModule {
     @Provides @Singleton
     fun provideGetMyHeightUseCase(
         repo: ProfileRepository, pending: com.meteomontana.android.domain.port.PendingHeightStore,
-        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context
+        accounts: com.meteomontana.android.data.local.AccountStores
     ) = com.meteomontana.android.domain.usecase.profile.GetMyHeightUseCase(
-        repo, pending, com.meteomontana.android.data.local.SharedPrefsKeyValueStore(context))
+        repo, pending, accounts.height)
 
     // Sin red la altura se guarda en la cola offline y la sube el OutboxFlusher al volver la conexión.
     @Provides @Singleton
     fun provideSetMyHeightUseCase(
         repo: ProfileRepository, pending: com.meteomontana.android.domain.port.PendingHeightStore,
-        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context
+        accounts: com.meteomontana.android.data.local.AccountStores
     ) = com.meteomontana.android.domain.usecase.profile.SetMyHeightUseCase(
-        repo, pending, com.meteomontana.android.data.local.SharedPrefsKeyValueStore(context))
+        repo, pending, accounts.height)
 
     @Provides @Singleton
     fun providePendingHeightStore(outbox: com.meteomontana.android.data.outbox.OutboxRepository):
@@ -172,6 +172,10 @@ object ProfileUseCasesModule {
     @Provides @Singleton
     fun provideGetMyJournalUseCase(repo: JournalRepository) = GetMyJournalUseCase(repo)
 
+    @Provides @Singleton
+    fun provideGetMyServerJournalUseCase(repo: JournalRepository) =
+        com.meteomontana.android.domain.usecase.journal.GetMyServerJournalUseCase(repo)
+
     @Provides
     fun provideUpdateJournalDateUseCase(repo: JournalRepository) =
         com.meteomontana.android.domain.usecase.journal.UpdateJournalDateUseCase(repo)
@@ -203,9 +207,9 @@ object ProfileUseCasesModule {
     @Provides
     fun provideGetGradeVotesUseCase(
         repo: com.meteomontana.android.domain.repository.CommunityRepository,
-        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+        accounts: com.meteomontana.android.data.local.AccountStores,
     ) = com.meteomontana.android.domain.usecase.community.GetGradeVotesUseCase(
-        repo, com.meteomontana.android.data.local.SharedPrefsKeyValueStore(context))
+        repo, accounts.height)
 
     @Provides
     fun provideVoteGradeUseCase(repo: com.meteomontana.android.domain.repository.CommunityRepository) =

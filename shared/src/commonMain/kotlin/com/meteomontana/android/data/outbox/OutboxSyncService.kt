@@ -21,7 +21,8 @@ import kotlinx.serialization.json.Json
  */
 class OutboxSyncService(
     private val outbox: OutboxRepository?,
-    private val getMyJournal: suspend () -> List<JournalSession>,
+    /** Del servidor, nunca de la última copia. */
+    private val getServerJournal: suspend () -> List<JournalSession>,
     private val createJournalEntry: suspend (CreateJournalRequest) -> Unit,
     private val deleteJournalEntry: suspend (String) -> Unit,
     private val addFavorite: suspend (String) -> Unit,
@@ -157,7 +158,9 @@ class OutboxSyncService(
      */
     suspend fun flushJournalOutbox() {
         val repo = outbox ?: return
-        repo.all().forEach { row ->
+        repo.all().forEach { waiting ->
+            // Mientras se mandaban las de antes puede haberse quitado, o haber entrado otra persona.
+            val row = repo.byId(waiting.id) ?: return@forEach
             when (row.type) {
                 OutboxType.JOURNAL -> {
                     val ok = runCatching {
@@ -165,7 +168,7 @@ class OutboxSyncService(
                         // Idempotente: no crear si esa vía ya está en el diario ese día.
                         // Clave POR lineId (journalViaKey) para no confundir homónimas.
                         val key = journalViaKey(req.schoolId, req.lineId, req.blockName)
-                        val journal = getMyJournal()
+                        val journal = getServerJournal()
                         if (!JournalEntries.isRepeated(journal, key, req.date, req.status)) createJournalEntry(req)
                         JournalEntries.projectsLeftBehind(journal, key, req.status).forEach { deleteJournalEntry(it.id) }
                         true
@@ -178,7 +181,7 @@ class OutboxSyncService(
                     // (antes se comparaba por nombre → el borrado por id nunca casaba
                     // → se perdía al reconectar). Resolvemos el id real y borramos.
                     val ok = runCatching {
-                        JournalEntries.toDelete(getMyJournal(), row.payloadJson).forEach { deleteJournalEntry(it.id) }
+                        JournalEntries.toDelete(getServerJournal(), row.payloadJson).forEach { deleteJournalEntry(it.id) }
                         true   // si no existe ya, también se considera hecho
                     }.isSuccess
                     if (ok) repo.delete(row.id)
@@ -186,7 +189,7 @@ class OutboxSyncService(
                 OutboxType.JOURNAL_DELETE_ID -> {
                     // payload = uid exacto de la entrada; solo borra esa.
                     val ok = runCatching {
-                        val exists = getMyJournal().any { it.id == row.payloadJson }
+                        val exists = getServerJournal().any { it.id == row.payloadJson }
                         if (exists) deleteJournalEntry(row.payloadJson)
                         true   // si ya no está, también hecho
                     }.isSuccess

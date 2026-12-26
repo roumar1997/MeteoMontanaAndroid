@@ -49,6 +49,7 @@ struct WorkoutPage: View {
             AscentWhen(day: $day).frame(maxWidth: .infinity, alignment: .leading)
             placeRow
             what
+            LoadNote(load: vm.load)
             if let failure = vm.failure { SheetNote(L("dy_save_failed", failure)) }
         }, footer: {
             WideButton(total == 0 && vm.hadAscents ? L("wk_remove_all") : (total > 0 ? L("wk_save_n", total) : L("dy_save")),
@@ -120,6 +121,18 @@ struct WorkoutPage: View {
     }
 }
 
+/// Mientras llega lo que ya había ese día, o si no se ha podido traer.
+private struct LoadNote: View {
+    let load: DayLoad
+    var body: some View {
+        switch load {
+        case .loading: SheetNote(L("pf_loading"))
+        case .missing: SheetNote(L("wk_day_missing"))
+        case .ready: EmptyView()
+        }
+    }
+}
+
 /// Un solo bloque de un tablero, sin rocódromo; o, con `entry`, el de un día que se corrige.
 struct BoardBlockPage: View {
     let kind: BoardKind
@@ -143,14 +156,15 @@ struct BoardBlockPage: View {
             if entry == nil { SheetNote(L("wk_solo_lead")) }
             AscentWhen(day: $day).frame(maxWidth: .infinity, alignment: .leading)
             BoardFields(d: $draft, vm: vm, fixed: true)
+            LoadNote(load: vm.load)
             if let failure = vm.failure { SheetNote(L("dy_save_failed", failure)) }
         }, footer: {
             WideButton(L(vm.saving ? "dy_saving" : "dy_save"), enabled: draft.input != nil && !vm.saving && (entry == nil || vm.editing != nil)) { save() }
         })
         .interactiveDismissDisabled(vm.saving || (entry == nil && draft.input != nil))
-        .onAppear {
+        .task {
             guard let entry, vm.editing == nil else { return }
-            vm.openEntry(entry)
+            await vm.openEntry(entry)
             if let found = vm.editing { draft.fill(found) } else { draft.fill(entry) }
         }
         .onChange(of: IsoDay.text(day), initial: true) { _, _ in if entry == nil { vm.open(gymId: WorkoutModel.noGym, day: day) } }

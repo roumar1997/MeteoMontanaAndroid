@@ -1,7 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
 import com.meteomontana.android.domain.util.oneDecimal
-import com.meteomontana.android.domain.usecase.journal.Diary
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,10 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.screens.share.StatsSharePage
 import com.meteomontana.android.ui.screens.share.StatsShot
-import com.meteomontana.android.domain.model.JournalSession
-import com.meteomontana.android.domain.usecase.journal.ClimbCharts
-import com.meteomontana.android.domain.usecase.journal.GoalCalculator
-import com.meteomontana.android.domain.usecase.journal.JournalStatsCalculator
+import com.meteomontana.android.domain.usecase.journal.RockLog
 import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.PillFlow
 import com.meteomontana.android.ui.components.floating.WideButton
@@ -64,8 +60,8 @@ internal fun RockData(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination)
     Modifier.padding(top = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
 ) {
     val uid = m.person.uidOrNull
-    val done = ui.filter.on(m.journal.done)
-    val facts = remember(done) { ClimbCharts.facts(done) }
+    val rock = m.journal.rock
+    val facts = remember(rock, ui.filter) { rock.facts(ui.filter) }
     var days by remember { mutableStateOf(false) }
     PillFlow { FilterPills(m, ui, go) }
     if (m.person.own) YearGoalTile { go(Destination.YearGoal) }
@@ -87,8 +83,8 @@ internal fun RockData(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination)
     )
     // Rachas, trimestres y la imagen hablan de la temporada: con un día o unos grados sueltos no dirían la verdad.
     if (!ui.filter.narrow) {
-        SeasonBlocks(m, ui, done)
-        if (m.person.own) ShareStatsButton(m, ui, done)
+        if (facts.ascents > 0) SeasonBlocks(m, ui)
+        if (m.person.own) ShareStatsButton(m, ui)
     }
     if (days) RockDaysSheet(m, ui, go) { days = false }
 }
@@ -114,11 +110,11 @@ internal fun DataTile(icon: ImageVector, value: String, label: String, modifier:
 
 /** Rachas, trimestres, el mejor mes y el año frente al anterior. */
 @Composable
-private fun SeasonBlocks(m: ProfilePageModel, ui: ProfileStatsUi, done: List<JournalSession>) {
-    if (done.isEmpty()) return
+private fun SeasonBlocks(m: ProfilePageModel, ui: ProfileStatsUi) {
+    val rock = m.journal.rock
     val today = LocalDate.now().toString()
-    val summary = remember(done) { JournalStatsCalculator.summary(done, m.journal.entries, today) }
-    val progress = remember(done) { JournalStatsCalculator.progression(done, today) }
+    val summary = remember(rock, ui.filter) { rock.summary(ui.filter, today) }
+    val progress = remember(rock, ui.filter) { rock.progression(ui.filter, today) }
     if (progress.maxGradePerQuarter.isNotEmpty()) {
         PanelTitle(stringResource(R.string.pf_quarters))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -149,7 +145,7 @@ private fun SeasonBlocks(m: ProfilePageModel, ui: ProfileStatsUi, done: List<Jou
         )
     }
     if (summary.projectsFallen > 0) PanelLine(pluralStringResource(R.plurals.pf_projects_fallen, summary.projectsFallen, summary.projectsFallen))
-    ui.year?.let { YearVersus(m.journal.done, it) }
+    ui.year?.let { YearVersus(rock, it) }
 }
 
 /** «Q3 '26» en los dos idiomas: tercer trimestre. */
@@ -163,8 +159,8 @@ private fun lineStyle() = TextStyle(fontFamily = Sans, fontSize = 13.sp, lineHei
 private fun tinyMono() = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 10.sp, platformStyle = NoFontPadding)
 
 @Composable
-private fun YearVersus(done: List<JournalSession>, year: String) {
-    val c = remember(done, year) { year.toIntOrNull()?.let { GoalCalculator.compareYears(done, year) } } ?: return
+private fun YearVersus(rock: RockLog, year: String) {
+    val c = remember(rock, year) { year.toIntOrNull()?.let { rock.compareYears(year) } } ?: return
     if (c.previousAscents == 0) return
     PanelTitle(stringResource(R.string.pf_versus, c.year, (c.year.toInt() - 1).toString()))
     listOf(
@@ -207,12 +203,12 @@ private fun YearGoalTile(onClick: () -> Unit) {
 }
 
 @Composable
-private fun ShareStatsButton(m: ProfilePageModel, ui: ProfileStatsUi, done: List<JournalSession>) {
+private fun ShareStatsButton(m: ProfilePageModel, ui: ProfileStatsUi) {
     var open by rememberSaveable { mutableStateOf(false) }
     WideButton(stringResource(R.string.pf_share_stats), { open = true }, Modifier.fillMaxWidth().padding(top = 6.dp), look = WideButtonLook.Soft, icon = CumbreIcons.Share)
     if (!open) return
-    val chosen = remember(done, ui.discipline) { done.filter { Diary.isRoute(it) == (ui.discipline == ROUTE) } }
-    val stats = remember(chosen, m.journal) { JournalStatsCalculator.summary(chosen, m.journal.logged, LocalDate.now().toString()) }
+    val chosen = remember(m.journal.rock, ui.discipline) { m.journal.rock.only(route = ui.discipline == ROUTE) }
+    val stats = remember(chosen, ui.filter) { chosen.summary(ui.filter, LocalDate.now().toString()) }
     val title = stringResource(if (ui.discipline == ROUTE) R.string.sh_stats_routes else R.string.sh_stats_boulders)
-    StatsSharePage(StatsShot(m.person.handle, title, ui.year, chosen.size, stats)) { open = false }
+    StatsSharePage(StatsShot(m.person.handle, title, ui.year, chosen.lines(ui.filter).size, stats)) { open = false }
 }

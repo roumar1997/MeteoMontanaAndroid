@@ -41,9 +41,10 @@ class ClimbChartsTest {
     }
 
     @Test fun `los datos redondean y no dividen entre cero`() {
-        val f = ClimbCharts.facts(listOf(entry("a", "6a", flash = true), entry("b", "7b"), entry("c", "6c", "2026-07-07", school = "p")))
+        val list = listOf(entry("a", "6a", flash = true), entry("b", "7b"), entry("c", "6c", "2026-07-07", school = "p"))
+        val f = ClimbCharts.facts(list, list)
         assertEquals(RockFacts(3, 2, 1.5, 2, "7b", 33, 0), f)
-        assertEquals(RockFacts(0, 0, 0.0, 0, null, 0, 0), ClimbCharts.facts(emptyList()))
+        assertEquals(RockFacts(0, 0, 0.0, 0, null, 0, 0), ClimbCharts.facts(emptyList(), emptyList()))
     }
 
     @Test fun `en rocodromo los colores no cuentan como grado`() {

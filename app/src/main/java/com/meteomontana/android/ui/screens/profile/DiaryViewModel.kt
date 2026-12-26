@@ -86,11 +86,21 @@ class DiaryViewModel @Inject constructor(
 
     fun edit(entry: JournalSession, date: LocalDate, style: StyleAttempts, onDone: () -> Unit) = change(onDone) { editAscent(entry, date.toString(), style) }
 
-    fun delete(entry: JournalSession, onDone: () -> Unit) = change(onDone) { deleteEntry(entry.id) }
+    /** Sin conexión queda en la cola y no vuelve a salir; solo falla si tampoco se ha podido apuntar. */
+    fun delete(entry: JournalSession, onDone: () -> Unit) = change(onDone) {
+        try {
+            deleteEntry(entry.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            source.deleteLater(entry.id)
+        }
+        _state.update { s -> s.copy(entries = s.entries.filter { it.id != entry.id }) }
+    }
 
     fun dismissFailure() = _state.update { it.copy(failure = null) }
 
-    /** Solo se da por hecho si el servidor lo ha aceptado; si no, se dice por qué y la lista sigue como estaba. */
+    /** Solo se da por hecho si se ha podido guardar; si no, se dice por qué y la lista sigue como estaba. */
     private fun change(onDone: () -> Unit, action: suspend () -> Unit) {
         if (!own || _state.value.busy) return
         _state.update { it.copy(busy = true, failure = null) }

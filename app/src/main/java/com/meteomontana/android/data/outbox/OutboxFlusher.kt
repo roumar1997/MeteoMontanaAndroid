@@ -6,7 +6,7 @@ import com.meteomontana.android.data.api.dto.CreateNoteRequest
 import com.meteomontana.android.domain.port.NetworkMonitor
 import com.meteomontana.android.domain.usecase.journal.CreateJournalEntryUseCase
 import com.meteomontana.android.domain.usecase.journal.DeleteJournalEntryUseCase
-import com.meteomontana.android.domain.usecase.journal.GetMyJournalUseCase
+import com.meteomontana.android.domain.usecase.journal.GetMyServerJournalUseCase
 import com.meteomontana.android.domain.usecase.notes.CreateNoteUseCase
 import com.meteomontana.android.domain.journal.JournalEntries
 import com.meteomontana.android.domain.journal.journalViaKey
@@ -36,7 +36,7 @@ class OutboxFlusher @Inject constructor(
     private val contributions: ContributionQueue,
     private val createNote: CreateNoteUseCase,
     private val createJournalEntry: CreateJournalEntryUseCase,
-    private val getMyJournal: GetMyJournalUseCase,
+    private val getServerJournal: GetMyServerJournalUseCase,
     private val deleteJournalEntry: DeleteJournalEntryUseCase,
     private val addFavorite: com.meteomontana.android.domain.usecase.favorites.AddFavoriteUseCase,
     private val removeFavorite: com.meteomontana.android.domain.usecase.favorites.RemoveFavoriteUseCase,
@@ -71,7 +71,9 @@ class OutboxFlusher @Inject constructor(
         val pending = outbox.all().filter { it.type !in CONTRIBUTIONS }
         if (pending.isEmpty()) return
         log.i("Drenando outbox: ${pending.size} pendientes")
-        pending.forEach { row ->
+        pending.forEach { waiting ->
+            // Mientras se mandaban las de antes puede haberse quitado, o haber entrado otra persona.
+            val row = outbox.byId(waiting.id) ?: return@forEach
             val result = runCatching {
                 when (row.type) {
                     OutboxType.NOTE -> {
@@ -84,7 +86,7 @@ class OutboxFlusher @Inject constructor(
                         // marcó también en otro sitio), NO la creamos otra vez.
                         // Clave POR lineId (journalViaKey) para no confundir homónimas.
                         val key = journalViaKey(req.schoolId, req.lineId, req.blockName)
-                        val journal = getMyJournal()
+                        val journal = getServerJournal()
                         if (!JournalEntries.isRepeated(journal, key, req.date, req.status)) createJournalEntry(req)
                         JournalEntries.projectsLeftBehind(journal, key, req.status).forEach { deleteJournalEntry(it.id) }
                     }
@@ -95,9 +97,11 @@ class OutboxFlusher @Inject constructor(
                         // ANTES se comparaba solo por nombre → nunca casaba con las
                         // claves por id → el borrado offline se perdía al reconectar
                         // (el ✓ reaparecía). Ahora casa por id y por nombre-legado.
-                        JournalEntries.toDelete(getMyJournal(), row.payloadJson).forEach { deleteJournalEntry(it.id) }
+                        JournalEntries.toDelete(getServerJournal(), row.payloadJson).forEach { deleteJournalEntry(it.id) }
                         // Si no existe, ya estaba borrada → se considera hecho.
                     }
+                    // Borrada por su id: si ya no está, se considera hecho.
+                    OutboxType.JOURNAL_DELETE_ID -> if (getServerJournal().any { it.id == row.payloadJson }) deleteJournalEntry(row.payloadJson)
                     OutboxType.FAVORITE -> addFavorite(row.schoolId)
                     OutboxType.FAVORITE_DELETE -> removeFavorite(row.schoolId)
                     // Altura elegida sin red: la sube su caso de uso (y él mismo limpia la fila).

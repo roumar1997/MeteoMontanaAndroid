@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.usecase.journal.ClimbCharts
-import com.meteomontana.android.domain.usecase.journal.JournalStatsCalculator
 import com.meteomontana.android.ui.components.GradeSpanPicker
 import com.meteomontana.android.ui.components.floating.FloatingPill
 import com.meteomontana.android.ui.components.floating.FloatingSheet
@@ -40,7 +39,7 @@ import com.meteomontana.android.ui.theme.Sans
 /** Qué parte del diario se mira: el año, un día suelto y unos grados. Valen para todos los apartados de roca. */
 @Composable
 internal fun FilterPills(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit) {
-    YearPill(JournalStatsCalculator.availableYears(m.journal.done), ui)
+    YearPill(m.journal.rock.years(), ui)
     DayPill(m, ui, go)
     GradesPill(ui)
 }
@@ -71,7 +70,7 @@ private fun GradesPill(ui: ProfileStatsUi) {
 /** Los días que ha escalado en roca; al tocar uno se ve qué hizo y se puede dejar el panel solo con él. */
 @Composable
 internal fun RockDaysSheet(m: ProfilePageModel, ui: ProfileStatsUi, go: (Destination) -> Unit, onDismiss: () -> Unit) {
-    val days = remember(m.journal.done, ui.filter) { ui.filter.days(m.journal.done) }
+    val days = remember(m.journal.rock, ui.filter) { m.journal.rock.days(ui.filter) }
     var open by remember { mutableStateOf<String?>(null) }
     FloatingSheet(stringResource(if (m.person.own) R.string.pf_days_own else R.string.pf_days_other), onDismiss) {
         if (days.isEmpty()) PanelNote(stringResource(R.string.pf_nothing_here))

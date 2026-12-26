@@ -2024,6 +2024,7 @@
 "wk_added_one" = "%1$@ apuntado";
 "wk_added_other" = "%1$@ apuntados";
 "wk_board_name" = "Nombre del bloque (opcional)";
+"wk_day_missing" = "No se ha podido traer lo que ya había apuntado ese día. En cuanto haya conexión se podrá guardar.";
 "wk_how" = "Cómo";
 "wk_not_here" = "Ese día se apuntó en otro móvil y todavía no está en este. Ábrelo con conexión y vuelve a probar.";
 "wk_pick" = "Elegir rocódromo";

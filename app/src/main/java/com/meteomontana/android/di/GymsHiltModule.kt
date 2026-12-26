@@ -1,11 +1,10 @@
 package com.meteomontana.android.di
 
-import android.content.Context
-import com.meteomontana.android.data.local.SharedPrefsKeyValueStore
+import com.meteomontana.android.data.auth.AuthManager
+import com.meteomontana.android.data.local.AccountStores
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.ktor.client.HttpClient
 import javax.inject.Singleton
@@ -19,8 +18,8 @@ import javax.inject.Singleton
 object GymsHiltModule {
 
     @Provides @Singleton
-    fun provideGymsModule(client: HttpClient, @ApplicationContext context: Context): GymsModule =
-        GymsModule(client, SharedPrefsKeyValueStore(context, "cumbre_gyms"))
+    fun provideGymsModule(client: HttpClient, accounts: AccountStores, auth: AuthManager): GymsModule =
+        GymsModule(client, accounts.gyms, accounts.gymPreferences, auth::currentUid)
 
     @Provides fun provideGetCachedGyms(m: GymsModule) = m.getCachedGyms
     @Provides fun provideGetGyms(m: GymsModule) = m.getGyms
@@ -38,8 +37,6 @@ object GymsHiltModule {
     @Provides fun provideGetGymStats(m: GymsModule) = m.getGymStats
     @Provides fun provideGymTraining(m: GymsModule) = m.gymTraining
     @Provides fun provideGetGymSummary(m: GymsModule) = m.getGymSummary
-    @Provides fun provideHomeGym(m: GymsModule) = m.homeGym
-    @Provides fun provideAscentOrder(m: GymsModule) = m.ascentOrder
-    @Provides fun provideGymOrder(m: GymsModule) = m.gymOrder
+    @Provides fun provideMyGymPreferences(m: GymsModule) = m.myPreferences
     @Provides fun provideSearchBoardProblems(m: GymsModule) = m.searchBoardProblems
 }

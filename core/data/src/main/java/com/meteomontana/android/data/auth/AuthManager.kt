@@ -38,7 +38,8 @@ import javax.inject.Singleton
 class AuthManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val firebaseAuth: FirebaseAuth,
-    private val cacheCleaner: com.meteomontana.android.data.local.LocalCacheCleaner
+    private val cacheCleaner: com.meteomontana.android.data.local.LocalCacheCleaner,
+    private val pushTokens: com.meteomontana.android.data.push.PushTokens
 ) {
     sealed interface AuthState {
         data object Loading : AuthState
@@ -119,6 +120,7 @@ class AuthManager @Inject constructor(
     }
 
     suspend fun signOut() {
+        pushTokens.forget()
         firebaseAuth.signOut()
         try {
             credentialManager.clearCredentialState(ClearCredentialStateRequest())

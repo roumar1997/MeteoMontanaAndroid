@@ -2024,6 +2024,7 @@
 "wk_added_one" = "%1$@ logged";
 "wk_added_other" = "%1$@ logged";
 "wk_board_name" = "Boulder name (optional)";
+"wk_day_missing" = "We couldn't load what was already logged that day. You'll be able to save once you're back online.";
 "wk_how" = "How";
 "wk_not_here" = "That day was logged on another phone and isn’t here yet. Go online and try again.";
 "wk_pick" = "Choose a gym";

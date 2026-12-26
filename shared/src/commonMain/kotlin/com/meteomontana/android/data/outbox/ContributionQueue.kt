@@ -108,7 +108,7 @@ class ContributionQueue(
             when {
                 row != null && !online() -> SendOutcome(SendState.QUEUED)
                 row != null -> sendNow(row)
-                else -> sendUnsaved(Outbox(NO_ROW, type, schoolId, payload, 0, 0, null))
+                else -> sendUnsaved(Outbox(NO_ROW, type, schoolId, payload, 0, 0, null, null))
             }
         }
     }

@@ -30,7 +30,7 @@ struct StatsSheets: ViewModifier {
             switch s {
             case .years: years
             case .days:
-                RockDaysSheet(own: m.person.own, days: ui.filter.days(entries: m.journal.done), journal: m.journal, onOnly: { day in ui.sheet = nil; ui.chooseDay(day) }) { route in
+                RockDaysSheet(own: m.person.own, days: m.journal.rock.days(filter: ui.filter), journal: m.journal, onOnly: { day in ui.sheet = nil; ui.chooseDay(day) }) { route in
                     ui.sheet = nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { go(route) }
                 }
@@ -40,7 +40,7 @@ struct StatsSheets: ViewModifier {
     }
 
     private var years: some View {
-        let all = JournalStatsCalculator.shared.availableYears(entries: m.journal.done)
+        let all = m.journal.rock.years()
         return FloatingSheet(title: L("pf_which_year")) {
             ForEach([nil] + all.map { Optional($0) }, id: \.self) { y in
                 SheetAction(icon: ui.year == y ? "checkmark.circle" : "circle", label: y ?? L("pf_all_years")) { ui.chooseYear(y); ui.sheet = nil }

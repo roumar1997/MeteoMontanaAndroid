@@ -47,7 +47,7 @@ class ProfileJournalViewModel @Inject constructor(
             }
             _state.update { it.received(logged, today()) }
             shareAchievements()
-            attempt { diary.info(_state.value.entries) }?.let { info -> _state.update { it.described(info) } }
+            attempt { diary.info(_state.value.logged) }?.let { info -> _state.update { it.described(info) } }
         }.also { job = it }
     }
 

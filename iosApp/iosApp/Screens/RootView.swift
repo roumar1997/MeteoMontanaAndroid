@@ -98,6 +98,7 @@ struct RootView: View {
                 // Offline: no bloqueamos la app; se reintenta al próximo arranque.
                 needsUsername = false
             }
+            await PushManager.shared.sendToken()
         }
     }
 }
