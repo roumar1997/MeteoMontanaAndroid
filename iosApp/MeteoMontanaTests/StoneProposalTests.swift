@@ -50,6 +50,37 @@ final class StoneProposalTests: XCTestCase {
         XCTAssertEqual(p.editor?.faces.count, 2)
     }
 
+    func testGoingBackToThePhotosAddsAnotherWithoutLosingAnything() {
+        let p = proposal()
+        _ = p.start(with: StoneShot(image: photo()))
+        _ = p.placed(here, blocks: [])
+        _ = p.withPhotos(blocks: [])
+        let stone = p.editor
+        stone?.faces[0].blocks[0].name = "Escrita"
+        XCTAssertEqual(name(p.backToPhotos()), "photos")
+        XCTAssertEqual(p.shotsInUse, [0], "con líneas no se quita desde ahí")
+        XCTAssertEqual(name(p.add(StoneShot(image: photo()))), "photos")
+        XCTAssertEqual(name(p.withPhotos(blocks: [])), "form")
+        XCTAssertTrue(p.editor === stone)
+        XCTAssertEqual(stone?.faces.map { $0.blocks[0].name }, ["Escrita", ""])
+        XCTAssertEqual(stone?.face, 1, "se va a la nueva")
+        XCTAssertEqual(name(p.backToPhotos()), "photos")
+        p.remove(1)
+        XCTAssertEqual(name(p.withPhotos(blocks: [])), "form")
+        XCTAssertEqual(stone?.faces.count, 1)
+        XCTAssertEqual(stone?.face, 0)
+    }
+
+    func testStonesOnTheSameSpotAreShownApart() {
+        func stone(_ id: String, _ created: String) -> Block {
+            Block(id: id, schoolId: "s", type: "BLOCK", name: id, lat: 40.5, lon: -4.1, photoPath: nil, description: nil, createdByUid: "u", createdAt: created,
+                  lines: [], sectorBlockId: nil, discipline: "BOULDER", geometry: "POINT", path: nil, direction: "LTR", faces: [], sectorDisciplines: nil)
+        }
+        let spots = StonePlace.shared.spread(blocks: [stone("2", "b"), stone("1", "a")])
+        XCTAssertEqual(Array(spots.keys), ["2"], "la más antigua se queda en su sitio")
+        XCTAssertGreaterThan(abs((spots["2"]?.lon ?? -4.1) + 4.1), 0.00005)
+    }
+
     func testChangingThePlaceKeepsWhatIsWritten() {
         let p = proposal()
         _ = p.start()

@@ -10,6 +10,8 @@ struct StoneEditorPage: View {
     var context: [CumbreMarker] = []
     /// Volver al mapa a cambiar el sitio, sin perder nada. Solo al crearla.
     var onChangePlace: (() -> Void)?
+    /// Volver a la hoja de las fotos a añadir otra, sin perder nada. Solo al crearla.
+    var onBackToPhotos: (() -> Void)?
     let onClose: () -> Void
     /// `true` = guardada en el móvil hasta que haya cobertura.
     let onSent: (Bool) -> Void
@@ -32,7 +34,7 @@ struct StoneEditorPage: View {
             }
         }
         .onBackGesture { back() }
-        .modifier(StoneDraftKeeper(editor: editor, finished: $finished, leaving: $leaving, onClose: onClose))
+        .modifier(StoneDraftKeeper(editor: editor, finished: $finished, leaving: $leaving, onBackToPhotos: onBackToPhotos, onClose: onClose))
         // Al pasar de escribir a dibujar (o a otra foto) el teclado se quedaba puesto y la foto salía diminuta.
         .onChange(of: editor.stage) { _, _ in hideKeyboard() }
         .onChange(of: editor.face) { _, _ in hideKeyboard() }
@@ -98,6 +100,7 @@ struct StoneEditorPage: View {
         return SendFooter(sending: sending, enabled: changed && problem == nil, onSend: send) {
             if !changed { SheetNote(L("pr_no_changes")).frame(maxWidth: .infinity, alignment: .leading) }
             else if let problem { SheetNote(L(problem.key)).frame(maxWidth: .infinity, alignment: .leading) }
+            else if editor.faces.count > 1, let undrawn = editor.undrawnNote { SheetNote(undrawn).frame(maxWidth: .infinity, alignment: .leading) }
             // Con todo puesto solo hace falta «Enviar»: la guía se comía media pantalla.
             else if editor.guideStep != .send { StoneGuide(step: editor.guideStep) }
         }
@@ -165,16 +168,19 @@ private struct StoneDraftKeeper: ViewModifier {
     @ObservedObject var editor: StoneEditor
     @Binding var finished: Bool
     @Binding var leaving: Bool
+    let onBackToPhotos: (() -> Void)?
     let onClose: () -> Void
     @State private var asking = false
     /// Lo contestado en la hoja: se hace cuando ya se ha ido, que la página de debajo no puede cerrarse a la vez.
     @State private var answer: Bool?
+    @State private var goingBack = false
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $leaving, onDismiss: left) {
-                TwoWaySheet(title: L("pr_keep_title"), note: L("pr_keep_note"), yes: L("pr_keep")) { answer = $0 }
+                TwoWaySheet(title: L(onBackToPhotos == nil ? "pr_keep_title" : "pr_back_title"), note: L(onBackToPhotos == nil ? "pr_keep_note" : "pr_back_note"),
+                            yes: L("pr_keep"), onBack: onBackToPhotos == nil ? nil : { goingBack = true }) { answer = $0 }
             }
             .sheet(isPresented: $asking, onDismiss: asked) {
                 TwoWaySheet(title: L("pr_unsent_title"), note: L("pr_unsent_note"), yes: L("pr_unsent_continue")) { answer = $0 }
@@ -191,6 +197,11 @@ private struct StoneDraftKeeper: ViewModifier {
     }
 
     private func left() {
+        if goingBack {
+            goingBack = false
+            onBackToPhotos?()
+            return
+        }
         guard let keep = answer else { return }
         answer = nil
         if keep { guard editor.keepAndTell() else { return } } else { StoneDraftStore.clear(editor.draftKey) }
@@ -261,19 +272,23 @@ private struct StoneGuide: View {
     }
 }
 
-/// Seguir o descartar.
+/// Seguir o descartar; `onBack` = además, volver al paso de antes.
 private struct TwoWaySheet: View {
     let title: String
     let note: String
     let yes: String
+    var onBack: (() -> Void)?
     let onAnswer: (Bool) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         FloatingSheet(title: title) { SheetNote(note) } footer: {
-            WeightedRow(spacing: 8) {
-                WideButton(L("pr_discard"), look: .danger) { onAnswer(false); dismiss() }.rowWeight(1)
-                WideButton(yes) { onAnswer(true); dismiss() }.rowWeight(1.4)
+            VStack(spacing: 8) {
+                if let onBack { WideButton(L("pr_back_to_photos"), icon: "chevron.left") { onBack(); dismiss() } }
+                WeightedRow(spacing: 8) {
+                    WideButton(L("pr_discard"), look: .danger) { onAnswer(false); dismiss() }.rowWeight(1)
+                    WideButton(yes, look: onBack == nil ? .primary : .soft) { onAnswer(true); dismiss() }.rowWeight(1.4)
+                }
             }
         }
     }

@@ -31,6 +31,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -71,10 +74,7 @@ internal fun FacesCard(editor: StoneFacesEditor, focus: EditorFocus) {
     var adding by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     PageCard(stringResource(R.string.pr_photos)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            faces.forEachIndexed { i, f -> FaceThumb(f, i, i == selected) { onSelect(i) } }
-            AddFace { adding = true }
-        }
+        FaceStrip(faces, selected, onSelect) { AddFace { adding = true } }
         if (faces.size > 1) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.pr_photo_of, selected + 1, faces.size), Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground,
@@ -131,18 +131,41 @@ internal fun FacePhotoSource(asking: Boolean, onClose: () -> Unit, onPhoto: (Uri
 
 private val ThumbShape = RoundedCornerShape(12.dp)
 
+/** Las fotos en fila, para pasar de una a otra; [more] = lo que va detrás de la última. */
+@Composable
+internal fun FaceStrip(faces: List<EditorFace>, selected: Int, onSelect: (Int) -> Unit, more: @Composable () -> Unit = {}) =
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        faces.forEachIndexed { i, f -> FaceThumb(f, i, i == selected) { onSelect(i) } }
+        more()
+    }
+
+/** Qué fotos quedan por dibujar; null si no falta ninguna. */
+@Composable
+internal fun undrawnNote(editor: StoneFacesEditor): String? {
+    val left = editor.undrawnPhotos()
+    return when {
+        left.isEmpty() -> null
+        editor.faces.size == 1 -> stringResource(R.string.pr_undrawn_lines)
+        left.size == 1 -> stringResource(R.string.pr_undrawn_photo, left.first())
+        else -> stringResource(R.string.pr_undrawn_photos, left.joinToString(", "))
+    }
+}
+
 @Composable
 private fun FaceThumb(face: EditorFace, index: Int, on: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.fl_photo_number, index + 1)
+    // Con un ✓ cuando ya está dibujada entera: de un vistazo se ve cuál falta.
+    val drawn = face.photo != null && face.lines.isNotEmpty() && !face.undrawn
+    val state = stringResource(if (drawn) R.string.pr_drawn else R.string.pr_not_drawn)
     Box(
         Modifier.size(66.dp, 56.dp).clip(ThumbShape).background(MaterialTheme.colorScheme.background)
-            .border(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, ThumbShape).clickable(role = Role.Tab, onClickLabel = label, onClick = onClick),
+            .border(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, ThumbShape).clickable(role = Role.Tab, onClickLabel = label, onClick = onClick).semantics { selected = on; stateDescription = state },
         contentAlignment = Alignment.Center
     ) {
         if (face.photo != null) AsyncImage(face.photo, contentDescription = label, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         else Icon(CumbreIcons.Photo, contentDescription = label, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            "${index + 1}", Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = 6.dp),
+            if (drawn) "${index + 1} ✓" else "${index + 1}", Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = 6.dp),
             color = Color.White, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         )
     }

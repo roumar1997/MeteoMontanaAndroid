@@ -85,6 +85,8 @@ struct StonePhotoSheet: View {
 /// Las fotos elegidas: se ponen todas y luego se va foto a foto. Con una, es solo decir «empezar».
 struct StonePhotosSheet: View {
     let photos: [UIImage]
+    /// Ya tienen líneas: no se quitan desde aquí.
+    let inUse: Set<Int>
     let onRemove: (Int) -> Void
     let onAnother: () -> Void
     let onStart: () -> Void
@@ -108,11 +110,13 @@ struct StonePhotosSheet: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityElement().accessibilityLabel(L("fl_photo_number", i + 1)).accessibilityAddTraits(.isImage)
             .overlay(alignment: .topTrailing) {
-                Button { onRemove(i) } label: {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 26, height: 26)
-                        .background(Color.black.opacity(0.62), in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle())
+                if !inUse.contains(i) {
+                    Button { onRemove(i) } label: {
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 26, height: 26)
+                            .background(Color.black.opacity(0.62), in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(L("pr_photo_remove"))
                 }
-                .buttonStyle(.plain).accessibilityLabel(L("pr_photo_remove"))
             }
     }
 }

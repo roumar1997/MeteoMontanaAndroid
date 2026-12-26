@@ -34,6 +34,14 @@ internal class EditorFocus(start: StoneTour, target: String? = null, private val
     /** Elegir una foto en el repaso. */
     fun open(index: Int) { target = null; go(tour.select(index)) }
 
+    /** Pasar a otra foto sin salir de las líneas. */
+    fun visit(editor: StoneFacesEditor, index: Int) {
+        if (index == face) return
+        tidy(editor)
+        open(index)
+        askFirst(editor)
+    }
+
     /** A las líneas de la foto elegida, con esta desplegada. */
     fun show(lineId: String) { line = lineId; go(tour.lines()) }
     fun toggle(lineId: String) { line = lineId.takeIf { it != line } }

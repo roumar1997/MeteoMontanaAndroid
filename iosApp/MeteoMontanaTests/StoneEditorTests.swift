@@ -38,6 +38,20 @@ final class StoneEditorTests: XCTestCase {
         XCTAssertFalse(e.back())
     }
 
+    func testAPhotoIsChosenWithoutLeavingTheLinesAndItSaysWhichIsMissing() {
+        let e = withPhotos(2)
+        XCTAssertEqual(e.undrawnPhotos, [1, 2])
+        e.visit(face: 1)
+        XCTAssertEqual(e.face, 1)
+        XCTAssertEqual(e.stage, .photo)
+        XCTAssertEqual(e.openLine, e.faces[1].blocks[0].id)
+        e.faces[1].blocks[0].line = [CGPoint(x: 0, y: 1), CGPoint(x: 0, y: 0)]
+        XCTAssertEqual(e.undrawnPhotos, [1])
+        XCTAssertNotNil(e.undrawnNote)
+        e.faces[0].blocks[0].line = e.faces[1].blocks[0].line
+        XCTAssertNil(e.undrawnNote)
+    }
+
     func testAnotherLineFoldsTheOneBeforeAndDoesNotPileUpBlanks() {
         let e = withPhotos(1)
         e.faces[0].blocks[0].grade = "6a"

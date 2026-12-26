@@ -47,18 +47,16 @@ import com.meteomontana.android.ui.components.floating.floatingBar
 import com.meteomontana.android.ui.guide.LocalGuideController
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.presence.rememberPresenceToggle
 import com.meteomontana.android.ui.screens.schools.map.openDirections
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Serif
 
-/** La cabecera de una escuela: arriba su nombre entero, con el chat y «Estoy aquí»; debajo, todo lo que se puede hacer con ella, a la vista. */
+/** La cabecera de una escuela: arriba su nombre entero, con el chat (dentro está «Aquí»); debajo, todo lo que se puede hacer con ella, a la vista. */
 @Composable
 internal fun SchoolHeader(
     s: SchoolDetailUiState.Success, tab: SchoolTab, ui: SchoolDetailUi, models: SchoolDetailModels, finder: SchoolPhotoFinderViewModel, exits: SchoolDetailExits
 ) {
     val presence by models.presence.state.collectAsStateWithLifecycle()
-    val toggleHere = rememberPresenceToggle(presence, models.presence)
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = Floating.Side).fillMaxWidth().floatingBar(Floating.HeaderShape).padding(start = 3.dp, end = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -68,9 +66,9 @@ internal fun SchoolHeader(
                 style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 23.sp, platformStyle = NoFontPadding)
             )
             if (s.approaches.isNotEmpty()) FloatingHeaderIcon(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.fl_menu_approaches), { ui.sheet = DetailSheet.APPROACHES })
-            FloatingHeaderIcon(CumbreIcons.Bubbles, stringResource(R.string.fl_menu_chat), { exits.onOpenSchoolChat(s.school.name) })
+            // En terra mientras se está marcado como que se está allí: marcarse y quitarse se hace dentro.
             FloatingHeaderIcon(
-                CumbreIcons.Pin, stringResource(if (presence.here) R.string.fl_menu_leave else R.string.fl_menu_here), toggleHere,
+                CumbreIcons.Bubbles, stringResource(R.string.fl_menu_chat), { exits.onOpenSchoolChat(s.school.name) },
                 tint = if (presence.here) colors.primary else colors.onSurfaceVariant
             )
         }

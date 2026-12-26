@@ -15,15 +15,12 @@ struct StoneFacesCard: View {
     var body: some View {
         let face = editor.faces[editor.face]
         PageCard(L("pr_photos")) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(Array(editor.faces.enumerated()), id: \.element.id) { i, f in FaceThumb(face: f, label: "\(i + 1)", index: i, on: i == editor.face) { editor.open(face: i) } }
-                    Button { adding = true } label: {
-                        Image(systemName: "plus").font(.system(size: 19, weight: .medium)).foregroundStyle(Cumbre.onSoftTerra)
-                            .frame(width: 66, height: 56).background(Cumbre.softTerra, in: thumb)
-                    }
-                    .buttonStyle(.plain).accessibilityLabel(L("pr_add_photo"))
+            FaceStrip(faces: editor.faces, selected: editor.face, onSelect: { editor.open(face: $0) }) {
+                Button { adding = true } label: {
+                    Image(systemName: "plus").font(.system(size: 19, weight: .medium)).foregroundStyle(Cumbre.onSoftTerra)
+                        .frame(width: 66, height: 56).background(Cumbre.softTerra, in: thumb)
                 }
+                .buttonStyle(.plain).accessibilityLabel(L("pr_add_photo"))
             }
             if editor.faces.count > 1 { order }
             if face.hasPhoto {
@@ -100,13 +97,31 @@ extension View {
     }
 }
 
-/// Una foto de la piedra en pequeño. `label` = lo que pone en su esquina.
-struct FaceThumb: View {
+/// Las fotos en fila, para pasar de una a otra; `more` = lo que va detrás de la última.
+struct FaceStrip<More: View>: View {
+    let faces: [BoulderFaceForm]
+    let selected: Int
+    let onSelect: (Int) -> Void
+    @ViewBuilder let more: () -> More
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(faces.enumerated()), id: \.element.id) { i, f in FaceThumb(face: f, index: i, on: i == selected) { onSelect(i) } }
+                more()
+            }
+        }
+    }
+}
+
+/// Una foto de la piedra en pequeño, con un ✓ cuando ya está dibujada entera: de un vistazo se ve cuál falta.
+private struct FaceThumb: View {
     let face: BoulderFaceForm
-    let label: String
     let index: Int
     let on: Bool
     let action: () -> Void
+
+    private var drawn: Bool { face.hasPhoto && !face.blocks.isEmpty && !face.undrawn }
 
     var body: some View {
         Button(action: action) {
@@ -118,12 +133,12 @@ struct FaceThumb: View {
             }
             .frame(width: 66, height: 56).clipShape(thumb)
             .overlay(alignment: .bottomTrailing) {
-                Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 1)
+                Text(drawn ? "\(index + 1) ✓" : "\(index + 1)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 1)
                     .background(Color.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 8)).padding(4)
             }
             .overlay(thumb.strokeBorder(on ? Cumbre.terra : .clear, lineWidth: 2)).contentShape(thumb)
         }
-        .buttonStyle(.plain).accessibilityLabel(L("fl_photo_number", index + 1)).accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(.plain).accessibilityLabel(L("fl_photo_number", index + 1)).accessibilityValue(L(drawn ? "pr_drawn" : "pr_not_drawn")).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

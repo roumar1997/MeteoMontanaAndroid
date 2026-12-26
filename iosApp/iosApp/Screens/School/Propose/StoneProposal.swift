@@ -61,6 +61,17 @@ final class StoneProposal: ObservableObject {
         return placeThenPhotos
     }
 
+    /// Desde las líneas, atrás: a las fotos, para añadir otra, sin perder nada de lo escrito.
+    func backToPhotos() -> Next {
+        guard let editor else { return .photo }
+        place = editor.place; asked = true
+        shots = editor.shots
+        return shots.isEmpty ? .photo : .photos
+    }
+
+    /// Las que ya tienen algo puesto: quitarlas aquí lo perdería sin avisar.
+    var shotsInUse: Set<Int> { Set(shots.indices.filter { editor?.isUsed(shots[$0].image) ?? false }) }
+
     func remove(_ index: Int) {
         if shots.indices.contains(index) { shots.remove(at: index) }
     }
@@ -118,7 +129,9 @@ final class StoneProposal: ObservableObject {
     private var byHand: Next {
         let taken = shots.lazy.compactMap(\.at).first
         let photo: SchoolPlacing.PhotoPlace? = shots.isEmpty ? nil : taken != nil ? .here : shots.lazy.compactMap(\.farKm).first.map { .far(km: $0) } ?? .unknown
-        return .placeByHand(at: taken ?? lastStone, photo: photo)
+        // Al lado de la anterior y no encima: sin mover la punta, una taparía a la otra.
+        let next = lastStone.map { StonePlace.shared.beside(lat: $0.latitude, lon: $0.longitude, blocks: []) }
+        return .placeByHand(at: taken ?? next.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }, photo: photo)
     }
 
     private var placeThenPhotos: Next { place == nil ? byHand : .photos }
@@ -135,6 +148,8 @@ final class StoneProposal: ObservableObject {
 
     private func fill() -> Next {
         guard let place else { return byHand }
+        // Se había vuelto a las fotos con la piedra a medio rellenar.
+        if let editor { editor.take(shots); return .form }
         let stone = StoneEditor(schoolId: schoolId, schoolName: schoolName, at: place, photos: shots)
         stone.guess(sector: sectorId)
         editor = stone

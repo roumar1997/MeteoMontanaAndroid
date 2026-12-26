@@ -97,8 +97,6 @@
     <string name="fl_card_more">See more of today\'s weather</string>
     <string name="fl_card_less">See less of today\'s weather</string>
     <string name="fl_menu_chat">School chat</string>
-    <string name="fl_menu_here">I am here</string>
-    <string name="fl_menu_leave">I am no longer here</string>
     <string name="fl_menu_share">Share</string>
     <string name="fl_favorite">Add to favorites</string>
     <string name="fl_unfavorite">Remove from favorites</string>
@@ -384,6 +382,13 @@
     <string name="pr_keep_note">It stays on this phone, photos included, and you can carry on whenever you like.</string>
     <string name="pr_keep">Save</string>
     <string name="pr_discard">Discard</string>
+    <string name="pr_back_title">Go back?</string>
+    <string name="pr_back_note">You go back to the photos without losing anything, in case you want to add another. If you save it, it stays on this phone and you can carry on whenever you like.</string>
+    <string name="pr_back_to_photos">Back to the photos</string>
+    <string name="pr_undrawn_lines">Some lines are not drawn yet.</string>
+    <string name="pr_undrawn_photo">Photo %1$d is not drawn yet.</string>
+    <string name="pr_undrawn_photos">Photos %1$s are not drawn yet.</string>
+    <string name="pr_all_drawn">All photos are drawn.</string>
     <string name="pr_unsent_title">You have unsent changes</string>
     <string name="pr_unsent_note">You left this boulder half done last time.</string>
     <string name="pr_unsent_continue">Carry on</string>

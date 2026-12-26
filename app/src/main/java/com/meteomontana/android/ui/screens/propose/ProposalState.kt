@@ -147,7 +147,7 @@ internal class ProposalState {
         photos = emptyList(); place = null; asked = false
         placeName = ""; placeNotes = ""
         sectorByHand = false
-        filling = null; aim = null; lastStone = null; travelling = false
+        filling = null; aim = null; lastStone = null; travelling = false; addingPhotos = false
         step = if (kind == PlaceKind.STONE) ProposeStep.Photo else ProposeStep.Place(kind)
         val chosen = kept
         kept = emptyList()
@@ -163,7 +163,39 @@ internal class ProposalState {
     private var kept: List<PhotoSeed> = emptyList()
 
     /** Cerrar la hoja de las fotos no las pierde: al volver a «Piedra» siguen ahí. */
-    fun closePhotos() { val chosen = photos; close(); kept = chosen }
+    fun closePhotos() {
+        if (addingPhotos) return backToStone()
+        val chosen = photos
+        close()
+        kept = chosen
+    }
+
+    /** Se ha vuelto a las fotos con la piedra ya a medio rellenar. */
+    private var addingPhotos = false
+
+    /** Las que ya tienen algo puesto: quitarlas aquí lo perdería sin avisar. */
+    val photosInUse: Set<Uri> get() = if (addingPhotos) stone.faces.filter { f -> f.bloques.any { !it.isBlank } }.mapNotNull { it.photoUri }.toSet() else emptySet()
+
+    /** Desde las líneas, atrás: a las fotos, para añadir otra, sin perder nada de lo escrito. */
+    fun backToPhotos() {
+        val s = step as? ProposeStep.Stone ?: return
+        place = s.lat to s.lon; asked = true; addingPhotos = true
+        photos = stone.faces.mapNotNull { f -> f.photoUri?.let { PhotoSeed(it, null, null, f.orientation) } }
+        step = if (photos.isEmpty()) ProposeStep.Photo else ProposeStep.Photos
+    }
+
+    /** De las fotos a la piedra: entran las nuevas, salen las quitadas y las demás siguen como estaban. */
+    private fun backToStone() {
+        val (lat, lon) = place ?: return
+        addingPhotos = false
+        val chosen = photos.map { it.photoUri }
+        val added = photos.filter { p -> stone.faces.none { it.photoUri == p.photoUri } }
+        val left = stone.faces.filter { if (it.photoUri == null) it.bloques.any { l -> !l.isBlank } else it.photoUri in chosen }
+        stone.faces = (left + added.map { BoulderFaceForm(photoUri = it.photoUri, orientation = it.aspect) }).ifEmpty { listOf(BoulderFaceForm()) }
+        if (stone.orientation == null) stone.orientation = added.firstNotNullOfOrNull { it.aspect }
+        stone.tour = if (added.isEmpty()) stone.tour.select(stone.tour.photo.coerceIn(stone.faces.indices)) else StoneTour.start(stone.faces.size, left.size)
+        step = ProposeStep.Stone(lat, lon)
+    }
 
     /** «Otra piedra aquí al lado». */
     fun another() {
@@ -198,13 +230,13 @@ internal class ProposalState {
     fun anotherPhoto() { step = ProposeStep.Photo }
 
     /** Cerrar la hoja de elegir foto: si ya había alguna, se vuelve a ellas. */
-    fun cancelPhoto() { if (photos.isEmpty()) close() else step = ProposeStep.Photos }
+    fun cancelPhoto() { if (photos.isEmpty()) closePhotos() else step = ProposeStep.Photos }
 
     fun withoutPhoto() { if (place == null) placeByHand() else fillStone() }
 
     private fun placeByHand() {
         aim = null; travelling = false
-        (takenAt ?: lastStone)?.let { (lat, lon) -> aimAt(lat, lon) }
+        (takenAt ?: lastStone?.let { (lat, lon) -> StonePlace.beside(lat, lon, emptyList()).let { it.lat to it.lon } })?.let { (lat, lon) -> aimAt(lat, lon) }
         step = ProposeStep.Place(PlaceKind.STONE)
     }
 
@@ -229,6 +261,7 @@ internal class ProposalState {
 
     /** Con el sitio y las fotos puestos, a rellenarla. */
     private fun fillStone() {
+        if (addingPhotos) return backToStone()
         val (lat, lon) = place ?: return
         if (photos.isNotEmpty()) stone.apply {
             faces = photos.map { BoulderFaceForm(photoUri = it.photoUri, orientation = it.aspect) }
@@ -367,7 +400,7 @@ internal class ProposalState {
         step = null
         filling = null; aim = null; lastStone = null
         stone = BoulderDraft()
-        photos = emptyList(); place = null; asked = false
+        photos = emptyList(); place = null; asked = false; addingPhotos = false
         placeName = ""; placeNotes = ""
     }
 

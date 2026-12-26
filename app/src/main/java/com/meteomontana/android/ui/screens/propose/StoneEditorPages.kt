@@ -157,7 +157,11 @@ private fun EditorFooter(editor: StoneFacesEditor, focus: EditorFocus, sending: 
                 StoneProblem.WALL_NOT_TRACED -> R.string.pr_problem_wall
             }
         // Con todo puesto, al repasar solo hace falta «Enviar»: la guía se comía media pantalla.
-        )) else guideStep(face).takeIf { it != GuideStep.SEND }?.let { Guide(it) }
+        )) else {
+            // Se puede enviar sin dibujar, pero sabiéndolo.
+            val undrawn = undrawnNote(editor)
+            if (undrawn != null && editor.faces.size > 1) SheetNote(undrawn) else guideStep(face).takeIf { it != GuideStep.SEND }?.let { Guide(it) }
+        }
     }
 }
 
@@ -212,10 +216,11 @@ private fun kindLabel(editor: StoneFacesEditor) = stringResource(if (editor.disc
 @Composable
 private fun shapeLabel(editor: StoneFacesEditor) = stringResource(if (editor.isWall) R.string.pr_shape_wall else R.string.pr_shape_stone)
 
-/** Salir con cosas sin enviar: guardarlas en el móvil para seguir otro día, o tirarlas. */
+/** Salir con cosas sin enviar: guardarlas en el móvil para seguir otro día, o tirarlas. [onBack] = volver a las fotos, si la piedra es nueva. */
 @Composable
-internal fun KeepDraftSheet(onKeep: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit) = TwoWaySheet(
-    stringResource(R.string.pr_keep_title), stringResource(R.string.pr_keep_note), stringResource(R.string.pr_keep), stringResource(R.string.pr_discard), onKeep, onDiscard, onDismiss
+internal fun KeepDraftSheet(onKeep: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit, onBack: (() -> Unit)? = null) = TwoWaySheet(
+    stringResource(if (onBack != null) R.string.pr_back_title else R.string.pr_keep_title), stringResource(if (onBack != null) R.string.pr_back_note else R.string.pr_keep_note),
+    stringResource(R.string.pr_keep), stringResource(R.string.pr_discard), onKeep, onDiscard, onDismiss, onBack
 )
 
 /** Al volver a una piedra que se dejó a medias. */
@@ -225,10 +230,13 @@ internal fun ResumeDraftSheet(onResume: () -> Unit, onDiscard: () -> Unit, onDis
 )
 
 @Composable
-private fun TwoWaySheet(title: String, note: String, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit, onDismiss: () -> Unit) =
+private fun TwoWaySheet(title: String, note: String, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit, onDismiss: () -> Unit, onBack: (() -> Unit)? = null) =
     FloatingSheet(title, onDismiss, footer = {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WideButton(no, onNo, Modifier.weight(1f), WideButtonLook.Danger)
-            WideButton(yes, onYes, Modifier.weight(1.4f))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            onBack?.let { WideButton(stringResource(R.string.pr_back_to_photos), it, Modifier.fillMaxWidth(), icon = CumbreIcons.ChevronLeft) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WideButton(no, onNo, Modifier.weight(1f), WideButtonLook.Danger)
+                WideButton(yes, onYes, Modifier.weight(1.4f), if (onBack != null) WideButtonLook.Soft else WideButtonLook.Primary)
+            }
         }
     }) { SheetNote(note) }

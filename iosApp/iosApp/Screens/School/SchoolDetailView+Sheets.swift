@@ -30,7 +30,6 @@ struct SchoolDetailSheets: ViewModifier {
                     s.after { if let found = s.data.resolve(lineId) { s.open(found.stone, line: found.line) } }
                 }
             }
-            .sheet(isPresented: s.$presence.askingPrivacy) { HerePrivacySheet { s.presence.acceptPrivacy() } }
             .fullScreenCover(item: s.$following) { a in
                 ApproachFollowView(approach: a, schoolName: s.school.name, isAdmin: s.data.isAdmin) { s.approaches.reload(schoolId: s.school.id) }
             }
@@ -47,6 +46,8 @@ struct SchoolDetailSheets: ViewModifier {
             .cameraDeniedSheet(s.$shooter.denied) { s.backToPhotos() }
             .onChange(of: s.shooter.unreadable) { _, bad in if bad { s.shooter.unreadable = false; s.photoProblem = L("pr_photo_unreadable") } }
             .navigationDestination(isPresented: s.$showsProposals) { MyProposalsView() }
+            // «Aquí» se marca dentro del chat: al volver, el icono y el chip tienen que saberlo.
+            .onChange(of: s.showsChat) { _, open in if !open { Task { await s.presence.load(quiet: true) } } }
             .navigationDestination(isPresented: s.$showsChat) { PlaceChatView(schoolId: s.school.id, schoolName: s.school.name) }
             .navigationDestination(isPresented: Binding(get: { s.chatWith != nil }, set: { if !$0 { s.chatWith = nil } })) {
                 if let person = s.chatWith { ChatView(otherUid: person.uid, otherName: person.name) }
@@ -100,9 +101,9 @@ extension SchoolDetailView {
             sheet = nil
             switch closed {
             // Sin elegir otra, se vuelve a las fotos que ya había.
-            case .stonePhoto: if stone.shots.isEmpty { closeProposal() } else { backToPhotos() }
+            case .stonePhoto: if !stone.shots.isEmpty { backToPhotos() } else if stone.editor != nil { backToStone() } else { closeProposal() }
             // Cerrar la hoja no pierde las fotos: al volver a «Piedra» siguen ahí.
-            case .stonePhotos: closeProposal(keepingPhotos: true)
+            case .stonePhotos: if stone.editor != nil { backToStone() } else { closeProposal(keepingPhotos: true) }
             // Ninguna de esas: puede que el sitio no esté bien puesto.
             case .same(let at, _): after { placing.start(.stone, at: at) }
             case .placeDetails(_, let at): changingPlace = (closed, at)
@@ -113,6 +114,9 @@ extension SchoolDetailView {
 
     /// Las fotos elegidas hasta ahora; sin ninguna, elegir la primera.
     fileprivate func backToPhotos() { after { if sheet == nil, !placing.onMap { sheet = stone.shots.isEmpty ? .stonePhoto : .stonePhotos } } }
+
+    /// Se había vuelto a las fotos con la piedra a medio rellenar: cerrar la hoja vuelve a ella.
+    private func backToStone() { after { if sheet == nil { go(stone.withPhotos(blocks: data.blocks)) } } }
 
     fileprivate var stoneOpen: Binding<Bool> {
         Binding(get: { sheet?.place == .page }, set: { open in
@@ -228,6 +232,7 @@ extension SchoolDetailView {
         case .stoneForm:
             if let editor = stone.editor {
                 StoneEditorPage(editor: editor, sectors: sectors, context: contextMarkers, onChangePlace: { changePlace(from: editor.place) },
+                                onBackToPhotos: { go(stone.backToPhotos()) },
                                 onClose: { sheet = nil; closeProposal() }) { queued in
                     stone.sent()
                     sent(queued: queued, stone: true)
@@ -237,7 +242,7 @@ extension SchoolDetailView {
             StonePhotoSheet(onCamera: { sheet = nil; after { shooter.camera() } }, onGallery: { sheet = nil; after { shooter.gallery() } },
                             onWithout: stone.shots.isEmpty ? { go(stone.withoutPhoto()) } : nil)
         case .stonePhotos:
-            StonePhotosSheet(photos: stone.shots.map(\.image), onRemove: { i in
+            StonePhotosSheet(photos: stone.shots.map(\.image), inUse: stone.shotsInUse, onRemove: { i in
                 stone.remove(i)
                 if stone.shots.isEmpty { swap(.stonePhoto) }
             }, onAnother: { swap(.stonePhoto) }) { go(stone.withPhotos(blocks: data.blocks)) }

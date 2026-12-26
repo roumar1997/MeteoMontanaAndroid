@@ -80,7 +80,7 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
             ), state::close
         )
         ProposeStep.Photo -> StonePhotoSheet(photo.camera, photo.gallery, (state::withoutPhoto).takeIf { state.photos.isEmpty() }, state::cancelPhoto)
-        ProposeStep.Photos -> StonePhotosSheet(state.photos.map { it.photoUri }, state::removePhoto, state::anotherPhoto, { state.withPhotos(blocks) }, state::closePhotos)
+        ProposeStep.Photos -> StonePhotosSheet(state.photos.map { it.photoUri }, state.photosInUse, state::removePhoto, state::anotherPhoto, { state.withPhotos(blocks) }, state::closePhotos)
         is ProposeStep.Same -> SameStoneSheet(step, onThis = { block ->
             val taken = state.photos.map { it.photoUri }
             state.close()
@@ -128,7 +128,9 @@ internal fun ProposalFlow(state: ProposalState, school: School, blocks: List<Blo
             DisposableEffect(Unit) { onDispose { (state.step as? ProposeStep.Stone)?.let(draft)?.takeIf { it.tieneContenido() }?.let(drafts::save) } }
             if (leaving) KeepDraftSheet(
                 onKeep = { leaving = false; keep() },
-                onDiscard = { drafts.clear(state.draftId); leaving = false; state.close() }, onDismiss = { leaving = false }
+                onDiscard = { drafts.clear(state.draftId); leaving = false; state.close() }, onDismiss = { leaving = false },
+                // Se guarda antes: si el móvil cierra la app con la cámara abierta, lo hecho sigue ahí.
+                onBack = { drafts.save(draft(step)); leaving = false; state.backToPhotos() }
             )
         }
         ProposeStep.SchoolName -> NameSheet(stringResource(R.string.pr_fix_name), school.name, sending, { name ->

@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.width
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.usecase.map.GeoPoint
 import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.annotations.PolylineOptions
@@ -45,6 +46,8 @@ internal class MarkerPlacer {
         userLoc: com.meteomontana.android.domain.model.UserLocation? = null,
         wallPreview: List<Pair<Double, Double>> = emptyList(),
         headingDeg: Float? = null,
+        /** Las que quedarían tapadas por otra puesta en el mismo punto: dónde se pintan. */
+        spread: Map<String, GeoPoint> = emptyMap(),
         onBlockTap: (Block) -> Unit
     ) {
         map.clear()
@@ -104,7 +107,7 @@ internal class MarkerPlacer {
             }
             val marker = map.addMarker(
                 MarkerOptions()
-                    .position(LatLng(b.lat, b.lon))
+                    .position(spread[b.id]?.let { LatLng(it.lat, it.lon) } ?: LatLng(b.lat, b.lon))
                     .icon(icon)
                     .title(b.name)
             )

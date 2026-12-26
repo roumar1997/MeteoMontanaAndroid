@@ -97,8 +97,8 @@ internal val HELP_EN: List<HelpTopic> = listOf(
             ),
             HelpItem(
                 "When you are there",
-                "At the top, the pin (\"I'm here\") lets others know you are at the school. The school chat is open to everyone, wherever " +
-                    "you are.",
+                "The icon at the top right opens the school chat, open to everyone, wherever you are. Inside, \"Here\" lets others know you are " +
+                    "at the school.",
                 icon = "chat"
             ),
             HelpItem(

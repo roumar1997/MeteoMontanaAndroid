@@ -111,6 +111,14 @@ final class StoneEditor: ObservableObject {
         tour = tour.select(photo: Int32(min(max(index, 0), max(faces.count - 1, 0))))
     }
 
+    /// Pasar a otra foto sin salir de las líneas.
+    func visit(face index: Int) {
+        guard index != face else { return }
+        tidy()
+        open(face: index)
+        askFirst()
+    }
+
     /// A las líneas de la foto elegida, con esta desplegada.
     func show(_ line: UUID) { openLine = line; tour = tour.lines() }
     func toggle(_ line: UUID) { openLine = openLine == line ? nil : line }
@@ -146,6 +154,29 @@ final class StoneEditor: ObservableObject {
         fresh = nil
         openLine = nil
         target = nil
+    }
+
+    /// Las fotos nuevas de la piedra, para volver a la hoja donde se eligen.
+    var shots: [StoneShot] { faces.compactMap { f in f.photo.map { StoneShot(image: $0, aspect: f.orientation) } } }
+
+    func isUsed(_ photo: UIImage) -> Bool { faces.contains { $0.photo === photo && $0.blocks.contains { !$0.isBlank } } }
+
+    /// De las fotos a la piedra: entran las nuevas, salen las quitadas y las demás siguen como estaban.
+    func take(_ chosen: [StoneShot]) {
+        let added = chosen.filter { shot in !faces.contains { $0.photo === shot.image } }
+        faces.removeAll { f in
+            if let photo = f.photo { return !chosen.contains { $0.image === photo } }
+            return !f.hasPhoto && f.blocks.allSatisfy(\.isBlank)
+        }
+        let first = faces.count
+        faces += added.map { BoulderFaceForm(photo: $0.image, orientation: $0.aspect) }
+        if faces.isEmpty { faces = [BoulderFaceForm()] }
+        if orientation == nil { orientation = added.lazy.compactMap(\.aspect).first }
+        guard !added.isEmpty else { return open(face: face) }
+        openLine = nil
+        target = nil
+        tour = StoneTour.companion.start(photos: Int32(faces.count), from: Int32(first))
+        askFirst()
     }
 
     /// Otra foto: se añade ya con ella puesta y se pasa a sus líneas.
@@ -233,6 +264,17 @@ final class StoneEditor: ObservableObject {
     var wallJson: String? { isWall ? (wall.isEmpty ? block?.path : buildPathJson(wall)) : nil }
 
     // MARK: - ¿Se puede enviar?
+
+    /// Qué fotos quedan por dibujar; nil si no falta ninguna. Se puede enviar así, pero sabiéndolo.
+    var undrawnNote: String? {
+        let left = undrawnPhotos
+        if left.isEmpty { return nil }
+        if faces.count == 1 { return L("pr_undrawn_lines") }
+        return left.count == 1 ? L("pr_undrawn_photo", left[0]) : L("pr_undrawn_photos", left.map(String.init).joined(separator: ", "))
+    }
+
+    /// Las fotos a las que les falta dibujo, contando desde 1.
+    var undrawnPhotos: [Int] { faces.indices.filter { faces[$0].undrawn }.map { $0 + 1 } }
 
     /// Una foto solo se guarda con sus líneas: sin ninguna se perdería al enviar, y hay que decirlo antes.
     var problem: StoneProblem? {
@@ -338,6 +380,11 @@ final class StoneEditor: ObservableObject {
             })
         }
     }
+}
+
+extension BoulderFaceForm {
+    /// Tiene foto y alguna de sus líneas está sin dibujar encima.
+    var undrawn: Bool { hasPhoto && blocks.contains { $0.line.count < 2 } }
 }
 
 private extension Block {

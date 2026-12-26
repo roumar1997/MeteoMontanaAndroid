@@ -665,8 +665,6 @@
 "fl_menu_caterpillar_alert" = "Processionary caterpillar alert";
 "fl_menu_chat" = "School chat";
 "fl_menu_directions" = "Directions";
-"fl_menu_here" = "I am here";
-"fl_menu_leave" = "I am no longer here";
 "fl_menu_save" = "Save for offline use";
 "fl_menu_saved" = "Saved offline";
 "fl_menu_share" = "Share";
@@ -1479,11 +1477,15 @@
 "pr_add_line" = "Add another line";
 "pr_add_line_short" = "+ Line";
 "pr_add_photo" = "Add another photo";
+"pr_all_drawn" = "All photos are drawn.";
 "pr_another" = "Another boulder right here";
 "pr_another_line" = "Another line";
 "pr_aspect" = "Which way it faces (if you know)";
 "pr_aspect_photo" = "And photo %1$@:";
 "pr_back" = "Back";
+"pr_back_note" = "You go back to the photos without losing anything, in case you want to add another. If you save it, it stays on this phone and you can carry on whenever you like.";
+"pr_back_title" = "Go back?";
+"pr_back_to_photos" = "Back to the photos";
 "pr_before" = "Before: %1$@";
 "pr_change_photo" = "Change photo";
 "pr_change_place" = "Change";
@@ -1633,6 +1635,9 @@
 "pr_trace_note" = "Tap several points along the foot of the wall.";
 "pr_trace_title" = "Trace the wall";
 "pr_undo" = "Undo";
+"pr_undrawn_lines" = "Some lines are not drawn yet.";
+"pr_undrawn_photo" = "Photo %1$@ is not drawn yet.";
+"pr_undrawn_photos" = "Photos %1$@ are not drawn yet.";
 "pr_unknown" = "Nothing";
 "pr_unsent_continue" = "Carry on";
 "pr_unsent_note" = "You left this boulder half done last time.";

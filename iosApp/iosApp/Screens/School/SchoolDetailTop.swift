@@ -1,7 +1,7 @@
 import SwiftUI
 import Shared
 
-/// La cabecera de una escuela: arriba su nombre entero, con el chat y «Estoy aquí»; debajo, todo lo que se puede hacer con ella, a la
+/// La cabecera de una escuela: arriba su nombre entero, con el chat (dentro está «Aquí»); debajo, todo lo que se puede hacer con ella, a la
 /// vista. Gemela de `SchoolHeader.kt`.
 struct SchoolDetailHeader: View {
     let school: School
@@ -23,9 +23,9 @@ struct SchoolDetailHeader: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4).padding(.trailing, 6)
                     .accessibilityAddTraits(.isHeader)
                 if hasApproaches { FloatingHeaderIcon(icon: "figure.walk", label: L("fl_menu_approaches")) { onSheet(.approaches) }.frame(width: 40) }
-                FloatingHeaderIcon(icon: "bubble.left.and.bubble.right", label: L("fl_menu_chat"), action: onChat).frame(width: 44)
-                FloatingHeaderIcon(icon: presence.here ? "mappin.circle.fill" : "mappin", label: L(presence.here ? "fl_menu_leave" : "fl_menu_here"),
-                                   tint: presence.here ? Cumbre.terra : Cumbre.ink2) { presence.tap() }.frame(width: 40)
+                // En terra mientras se está marcado como que se está allí: marcarse y quitarse se hace dentro.
+                FloatingHeaderIcon(icon: "bubble.left.and.bubble.right", label: L("fl_menu_chat"), tint: presence.here ? Cumbre.terra : Cumbre.ink2, action: onChat)
+                    .frame(width: 44)
             }
             Rectangle().fill(Cumbre.rule).frame(height: 1).padding(.horizontal, 10)
             actions

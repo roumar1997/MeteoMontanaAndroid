@@ -98,8 +98,6 @@
     <string name="fl_card_more">Ver más del tiempo de hoy</string>
     <string name="fl_card_less">Ver menos del tiempo de hoy</string>
     <string name="fl_menu_chat">Chat de la escuela</string>
-    <string name="fl_menu_here">Estoy aquí</string>
-    <string name="fl_menu_leave">Ya no estoy aquí</string>
     <string name="fl_menu_share">Compartir</string>
     <string name="fl_favorite">Añadir a favoritas</string>
     <string name="fl_unfavorite">Quitar de favoritas</string>
@@ -385,6 +383,13 @@
     <string name="pr_keep_note">Se queda en este móvil, con sus fotos, y sigues cuando quieras.</string>
     <string name="pr_keep">Guardar</string>
     <string name="pr_discard">Descartar</string>
+    <string name="pr_back_title">¿Quieres ir atrás?</string>
+    <string name="pr_back_note">Vuelves a las fotos sin perder nada, por si quieres añadir otra. Si la guardas, se queda en este móvil y sigues cuando quieras.</string>
+    <string name="pr_back_to_photos">Atrás, a las fotos</string>
+    <string name="pr_undrawn_lines">Te faltan líneas por dibujar.</string>
+    <string name="pr_undrawn_photo">Te falta por dibujar la foto %1$d.</string>
+    <string name="pr_undrawn_photos">Te faltan por dibujar las fotos %1$s.</string>
+    <string name="pr_all_drawn">Todas las fotos están dibujadas.</string>
     <string name="pr_unsent_title">Tienes cambios sin enviar</string>
     <string name="pr_unsent_note">Dejaste esta piedra a medias la última vez.</string>
     <string name="pr_unsent_continue">Seguir con ellos</string>

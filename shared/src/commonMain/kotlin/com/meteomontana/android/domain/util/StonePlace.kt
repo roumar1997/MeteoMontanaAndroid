@@ -4,7 +4,11 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.usecase.map.GeoPoint
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** Lo que se sabe de una piedra nueva solo por dónde está: si ya hay otra ahí mismo y en qué sector cae. */
 object StonePlace {
@@ -18,6 +22,12 @@ object StonePlace {
     const val HERE_KM = 3.0
     /** Desde más lejos, la punta tapa medio valle y el sitio no diría nada. */
     const val PRECISE_ZOOM = 15.5
+    /** Más cerca que esto, el marcador de una piedra tapa entero al de la otra. */
+    const val SAME_SPOT_M = 1.5
+    /** Lo que se aparta en el mapa la que quedaría tapada: al ampliar se ven y se tocan las dos. */
+    const val APART_M = 6.0
+    /** Una piedra nueva sin sitio conocido no empieza más cerca de otra que esto. */
+    const val CLEAR_M = 5.0
     /** Se aprecia la roca y se distinguen piedras de al lado. */
     const val CLOSE_LOOK = 18.0
 
@@ -51,7 +61,57 @@ object StonePlace {
      */
     fun startingPoint(user: UserLocation?, school: School, look: CameraSpot, blocks: List<Block>): GeoPoint {
         if (user != null && Geo.haversineKm(user.lat, user.lon, school.lat, school.lon) <= HERE_KM) return GeoPoint(user.lat, user.lon)
-        if (look.zoom < PRECISE_ZOOM) blocks.filter { it.isStone }.minByOrNull { meters(look.lat, look.lon, it.lat, it.lon) }?.let { return GeoPoint(it.lat, it.lon) }
-        return GeoPoint(look.lat, look.lon)
+        val nearest = blocks.filter { it.isStone }.minByOrNull { exactMeters(look.lat, look.lon, it.lat, it.lon) } ?: return GeoPoint(look.lat, look.lon)
+        val overIt = exactMeters(look.lat, look.lon, nearest.lat, nearest.lon) < CLEAR_M
+        return if (look.zoom < PRECISE_ZOOM || overIt) beside(nearest.lat, nearest.lon, blocks) else GeoPoint(look.lat, look.lon)
     }
+
+    /** Al lado de un sitio y no encima: sin mover la punta, la piedra nueva acabaría justo donde está la otra. */
+    fun beside(lat: Double, lon: Double, blocks: List<Block>): GeoPoint {
+        val stones = blocks.filter { it.isStone }
+        val options = (0 until RING).map { around(lat, lon, it, BESIDE_M) }
+        return options.firstOrNull { o -> stones.none { exactMeters(o.lat, o.lon, it.lat, it.lon) < CLEAR_M } } ?: options.first()
+    }
+
+    /**
+     * Dónde se pinta cada piedra que quedaría tapada por otra puesta en el mismo punto; las que no salen aquí van en su sitio. La más
+     * antigua no se mueve y las demás la rodean. Solo cambia el dibujo: el sitio guardado es el que es.
+     */
+    fun spread(blocks: List<Block>): Map<String, GeoPoint> {
+        val stones = blocks.filter { it.isStone && !it.geometry.equals("LINE", ignoreCase = true) }.sortedWith(compareBy({ it.createdAt }, { it.id }))
+        // Por cuadrículas: en una escuela con miles de piedras, compararlas todas con todas se notaría.
+        val grid = HashMap<Pair<Int, Int>, MutableList<GeoPoint>>()
+        fun cell(degrees: Double) = floor(degrees / CELL).toInt()
+        fun put(at: GeoPoint) { grid.getOrPut(cell(at.lat) to cell(at.lon)) { mutableListOf() } += at }
+        fun under(s: Block): GeoPoint? {
+            for (y in -1..1) for (x in -1..1) grid[cell(s.lat) + y to cell(s.lon) + x]?.firstOrNull { exactMeters(s.lat, s.lon, it.lat, it.lon) < SAME_SPOT_M }?.let { return it }
+            return null
+        }
+        blocks.filterNot { it.isStone }.forEach { put(GeoPoint(it.lat, it.lon)) }
+        val crowd = HashMap<GeoPoint, Int>()
+        val moved = HashMap<String, GeoPoint>()
+        for (s in stones) {
+            val centre = under(s)
+            if (centre == null) { put(GeoPoint(s.lat, s.lon)); continue }
+            val turn = crowd[centre] ?: 0
+            crowd[centre] = turn + 1
+            moved[s.id] = around(centre.lat, centre.lon, turn, APART_M)
+        }
+        return moved
+    }
+
+    /** El hueco número [turn] alrededor de un punto: seis por vuelta, empezando por el este, y cada vuelta más lejos. */
+    private fun around(lat: Double, lon: Double, turn: Int, apart: Double): GeoPoint {
+        val angle = 2 * PI * (turn % RING) / RING
+        val away = apart * (1 + turn / RING)
+        return GeoPoint(lat + sin(angle) * away / METERS_PER_DEGREE, lon + cos(angle) * away / (METERS_PER_DEGREE * cos(lat * PI / 180)))
+    }
+
+    private fun exactMeters(fromLat: Double, fromLon: Double, lat: Double, lon: Double): Double = Geo.haversineKm(fromLat, fromLon, lat, lon) * 1000
+
+    private const val RING = 6
+    /** Unos 3 m: más que [SAME_SPOT_M], para que baste con mirar las cuadrículas de al lado. */
+    private const val CELL = 0.00003
+    private const val BESIDE_M = 8.0
+    private const val METERS_PER_DEGREE = 111_195.0
 }

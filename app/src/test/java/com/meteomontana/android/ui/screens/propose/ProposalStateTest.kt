@@ -2,6 +2,7 @@ package com.meteomontana.android.ui.screens.propose
 
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.School
+import com.meteomontana.android.domain.util.StonePlace
 import io.mockk.every
 import io.mockk.mockk
 import com.meteomontana.android.domain.util.PlacePin
@@ -210,8 +211,38 @@ class ProposalStateTest {
         newStoneAt(1.0, 2.0); state.sent(queued = false)
         assertTrue((state.step as ProposeStep.Sent).stone)
         state.another(); state.withoutPhoto()
-        assertEquals(1.0, state.aim?.lat)
+        assertEquals(1.0, state.aim!!.lat, 1e-9)
+        assertEquals("al lado, no encima", 8, StonePlace.meters(1.0, 2.0, state.aim!!.lat, state.aim!!.lon))
     }
+
+    @Test fun `de las lineas se vuelve a las fotos y otra mas no pierde lo escrito`() {
+        state.add(PlaceKind.STONE); state.addPhoto(photo()); accept0(); state.withPhotos(emptyList())
+        val first = state.stone.faces[0].let { f -> f.copy(bloques = f.bloques.map { it.copy(name = "Escrita") }) }
+        state.stone.faces = listOf(first)
+        state.backToPhotos()
+        assertEquals(ProposeStep.Photos, state.step)
+        assertEquals("con líneas no se quita desde aquí", setOf(first.photoUri), state.photosInUse)
+        state.anotherPhoto(); state.addPhoto(photo())
+        assertEquals("el sitio ya se sabe", ProposeStep.Photos, state.step)
+        state.withPhotos(emptyList())
+        assertEquals(ProposeStep.Stone(1.0, 2.0), state.step)
+        assertEquals(listOf("Escrita", ""), state.stone.faces.map { it.bloques[0].name })
+        assertEquals("se va a la nueva", 1, state.stone.tour.photo)
+    }
+
+    @Test fun `cerrar la hoja de las fotos al volver no tira la piedra`() {
+        state.add(PlaceKind.STONE); state.addPhoto(photo()); accept0(); state.withPhotos(emptyList())
+        val before = state.stone.faces
+        state.backToPhotos(); state.closePhotos()
+        assertEquals(ProposeStep.Stone(1.0, 2.0), state.step)
+        assertEquals(before, state.stone.faces)
+        state.backToPhotos(); state.removePhoto(0)
+        assertEquals(ProposeStep.Photo, state.step)
+        state.cancelPhoto()
+        assertEquals("sin ninguna, una cara vacía", listOf<Any?>(null), state.stone.faces.map { it.photoUri })
+    }
+
+    private fun accept0() { point(1.0, 2.0); state.confirmPlace(emptyList()) }
 
     @Test fun `cerrar lo deja todo limpio`() {
         state.add(PlaceKind.PARKING); state.placeName = "Área"; point(1.0, 1.0)

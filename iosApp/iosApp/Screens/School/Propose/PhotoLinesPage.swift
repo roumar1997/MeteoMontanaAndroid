@@ -18,7 +18,7 @@ struct PhotoLinesPage: View {
             FullPage(title: title, onClose: onBack) {
                 if let onKeep { KeepButton(action: onKeep) }
             } content: {
-                if editor.faces[editor.face].hasPhoto { photo }
+                if editor.faces.count > 1 { chooser } else if editor.faces[editor.face].hasPhoto { photo }
                 list
             } footer: {
                 footer
@@ -33,6 +33,14 @@ struct PhotoLinesPage: View {
         .sheet(item: $deleting) { line in
             ConfirmSheet(title: L("pr_delete_line"), text: L(line.existingLineId != nil ? "pr_delete_existing_note" : "pr_delete_new_note"),
                          confirm: L("pr_delete_line")) { editor.delete(line) }
+        }
+    }
+
+    /// Con varias fotos se elige aquí cuál se rellena y se dibuja, sin tener que ir en orden.
+    private var chooser: some View {
+        PageCard {
+            FaceStrip(faces: editor.faces, selected: editor.face, onSelect: { editor.visit(face: $0) }) { EmptyView() }
+            SheetNote(editor.undrawnNote ?? L("pr_all_drawn")).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

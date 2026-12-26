@@ -665,8 +665,6 @@
 "fl_menu_caterpillar_alert" = "Hay aviso de procesionaria";
 "fl_menu_chat" = "Chat de la escuela";
 "fl_menu_directions" = "Cómo llegar";
-"fl_menu_here" = "Estoy aquí";
-"fl_menu_leave" = "Ya no estoy aquí";
 "fl_menu_save" = "Guardar para usar sin conexión";
 "fl_menu_saved" = "Guardada sin conexión";
 "fl_menu_share" = "Compartir";
@@ -1479,11 +1477,15 @@
 "pr_add_line" = "Añadir otra línea";
 "pr_add_line_short" = "+ Línea";
 "pr_add_photo" = "Añadir otra foto";
+"pr_all_drawn" = "Todas las fotos están dibujadas.";
 "pr_another" = "Otra piedra aquí al lado";
 "pr_another_line" = "Otra línea";
 "pr_aspect" = "Hacia dónde mira (si lo sabes)";
 "pr_aspect_photo" = "Y la foto %1$@:";
 "pr_back" = "Volver";
+"pr_back_note" = "Vuelves a las fotos sin perder nada, por si quieres añadir otra. Si la guardas, se queda en este móvil y sigues cuando quieras.";
+"pr_back_title" = "¿Quieres ir atrás?";
+"pr_back_to_photos" = "Atrás, a las fotos";
 "pr_before" = "Antes: %1$@";
 "pr_change_photo" = "Cambiar foto";
 "pr_change_place" = "Cambiar";
@@ -1633,6 +1635,9 @@
 "pr_trace_note" = "Toca varios puntos siguiendo el pie de la pared.";
 "pr_trace_title" = "Traza el muro";
 "pr_undo" = "Deshacer";
+"pr_undrawn_lines" = "Te faltan líneas por dibujar.";
+"pr_undrawn_photo" = "Te falta por dibujar la foto %1$@.";
+"pr_undrawn_photos" = "Te faltan por dibujar las fotos %1$@.";
 "pr_unknown" = "Nada";
 "pr_unsent_continue" = "Seguir con ellos";
 "pr_unsent_note" = "Dejaste esta piedra a medias la última vez.";

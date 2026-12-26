@@ -41,6 +41,7 @@ import com.meteomontana.android.domain.util.TourNext
 import com.meteomontana.android.ui.screens.PageCard
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.components.floating.ConfirmSheet
+import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.WideButton
 import com.meteomontana.android.ui.components.floating.WideButtonLook
 import com.meteomontana.android.ui.icons.CumbreIcons
@@ -58,7 +59,11 @@ internal fun PhotoLinesPage(editor: StoneFacesEditor, focus: EditorFocus, title:
     var deleting by remember { mutableStateOf<BoulderBloqueForm?>(null) }
     fun update(change: (MutableList<BoulderBloqueForm>) -> Unit) = editor.setLines(face, lines.toMutableList().also(change))
     EditorPage(title, onBack, onKeep, footer = { PhotoLinesFooter(editor, focus, current) }) {
-        if (current.photo != null) PageCard {
+        // Con varias fotos se elige aquí cuál se rellena y se dibuja, sin tener que ir en orden.
+        if (editor.faces.size > 1) PageCard {
+            FaceStrip(editor.faces, face, { focus.visit(editor, it) })
+            SheetNote(undrawnNote(editor) ?: stringResource(R.string.pr_all_drawn))
+        } else if (current.photo != null) PageCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AsyncImage(current.photo, null, Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
                 Text(

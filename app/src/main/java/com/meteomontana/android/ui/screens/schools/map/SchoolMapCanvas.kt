@@ -36,6 +36,7 @@ import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.UserLocation
+import com.meteomontana.android.domain.usecase.map.GeoPoint
 import com.meteomontana.android.ui.components.MapViewLifecycleEffect
 import com.meteomontana.android.ui.components.floating.MapInsets
 import com.meteomontana.android.ui.components.rememberDeviceHeading
@@ -52,7 +53,8 @@ private class Scene(
     val markers: List<Block>,
     val user: UserLocation?,
     val headingDeg: Float?,
-    val wall: List<Pair<Double, Double>>
+    val wall: List<Pair<Double, Double>>,
+    val spread: Map<String, GeoPoint>
 )
 
 /**
@@ -74,12 +76,14 @@ internal fun SchoolMapCanvas(
     val schoolMarker = remember(school.id, school.name) { schoolMarker(school) }
     val markers = remember(blocks, schoolMarker, state.collapsedSectors, state.hiddenTypes) { listOf(schoolMarker) + state.visible(blocks) }
     val wall = if (state.edit.tracing) state.edit.preview else state.proposal.wall
-    val scene = rememberUpdatedState(Scene(markers, user, heading, wall))
+    // Con todas, también las filtradas: si no, al filtrar cambiarían de sitio.
+    val spread = remember(blocks) { StonePlace.spread(blocks) }
+    val scene = rememberUpdatedState(Scene(markers, user, heading, wall, spread))
     val allBlocks = rememberUpdatedState(blocks)
 
     fun paint(map: MapLibreMap) {
         val s = scene.value
-        placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg) { tapped ->
+        placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg, s.spread) { tapped ->
             // Señalando algo, tocar una piedra es señalar ahí: abrir su ficha taparía lo que se está haciendo.
             when {
                 state.edit.tracing -> state.edit.addPoint(tapped.lat, tapped.lon)

@@ -39,6 +39,12 @@ internal val StoneFacesEditor.descending: Boolean get() = LineNumbering.descends
 /** El número de una línea, el mismo que tendrá en la ficha de la piedra. */
 internal fun StoneFacesEditor.number(face: Int, line: Int): Int = LineNumbering.number(faces.map { it.lines.size }, face, line, descending)
 
+/** Tiene foto y alguna de sus líneas está sin dibujar encima. */
+internal val EditorFace.undrawn: Boolean get() = photo != null && lines.any { it.linePath.size < 2 }
+
+/** Las fotos a las que les falta dibujo, contando desde 1. */
+internal fun StoneFacesEditor.undrawnPhotos(): List<Int> = faces.indices.filter { faces[it].undrawn }.map { it + 1 }
+
 /** Por qué no se puede enviar todavía. */
 internal enum class StoneProblem { NO_LINES, PHOTO_WITHOUT_LINES, WALL_NOT_TRACED }
 

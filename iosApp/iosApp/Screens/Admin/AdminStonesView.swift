@@ -100,7 +100,7 @@ struct AdminStonesMap: View {
     var body: some View {
         let blocks = loader.value ?? []
         ZStack(alignment: .topLeading) {
-            MapLibreView(center: center, zoom: 15, markers: blocks.map(marker), style: style,
+            MapLibreView(center: center, zoom: 15, markers: markers, style: style,
                          onTapMarker: { id in if moving == nil { editing = blocks.first { $0.id == id } } },
                          onMapTap: moving == nil || busy ? nil : { at in Task { await move(to: at) } })
             MapStyleChips(selection: $style)
@@ -125,8 +125,15 @@ struct AdminStonesMap: View {
         CLLocationCoordinate2D(latitude: moving?.lat ?? school.lat, longitude: moving?.lon ?? school.lon)
     }
 
-    private func marker(_ b: Block) -> CumbreMarker {
-        CumbreMarker(id: b.id, coordinate: CLLocationCoordinate2D(latitude: b.lat, longitude: b.lon), title: b.placeName, kind: markerKindFor(b.type),
+    /// Las que están en el mismo punto se pintan separadas, como en la escuela: si no, una taparía a la otra.
+    private var markers: [CumbreMarker] {
+        let blocks = loader.value ?? []
+        let spread = StonePlace.shared.spread(blocks: blocks)
+        return blocks.map { marker($0, at: spread[$0.id]) }
+    }
+
+    private func marker(_ b: Block, at: GeoPoint?) -> CumbreMarker {
+        CumbreMarker(id: b.id, coordinate: CLLocationCoordinate2D(latitude: at?.lat ?? b.lat, longitude: at?.lon ?? b.lon), title: b.placeName, kind: markerKindFor(b.type),
                      color: blockTypeColor(b.type), name: b.name)
     }
 

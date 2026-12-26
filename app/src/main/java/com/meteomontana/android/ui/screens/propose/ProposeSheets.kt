@@ -130,9 +130,9 @@ internal fun StonePhotoSheet(onCamera: () -> Unit, onGallery: () -> Unit, onWith
         }
     }
 
-/** Las fotos elegidas: se ponen todas y luego se va foto a foto. Con una, es solo decir «empezar». */
+/** Las fotos elegidas: se ponen todas y luego se va foto a foto. Con una, es solo decir «empezar». [inUse] = ya tienen líneas: no se quitan desde aquí. */
 @Composable
-internal fun StonePhotosSheet(photos: List<Uri>, onRemove: (Int) -> Unit, onAnother: () -> Unit, onStart: () -> Unit, onDismiss: () -> Unit) = FloatingSheet(
+internal fun StonePhotosSheet(photos: List<Uri>, inUse: Set<Uri>, onRemove: (Int) -> Unit, onAnother: () -> Unit, onStart: () -> Unit, onDismiss: () -> Unit) = FloatingSheet(
     stringResource(R.string.pr_photos_ready), onDismiss, subtitle = stringResource(R.string.pr_photos_ready_note),
     footer = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -145,7 +145,7 @@ internal fun StonePhotosSheet(photos: List<Uri>, onRemove: (Int) -> Unit, onAnot
         photos.forEachIndexed { i, photo ->
             Box(Modifier.size(104.dp)) {
                 AsyncImage(photo, stringResource(R.string.fl_photo_number, i + 1), Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
-                Box(
+                if (photo !in inUse) Box(
                     Modifier.align(Alignment.TopEnd).size(44.dp).clickable(onClickLabel = stringResource(R.string.pr_photo_remove), role = Role.Button) { onRemove(i) },
                     contentAlignment = Alignment.Center
                 ) {

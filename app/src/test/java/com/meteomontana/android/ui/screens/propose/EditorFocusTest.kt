@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.propose
 
+import androidx.compose.ui.geometry.Offset
 import com.meteomontana.android.domain.util.StoneStage
 import com.meteomontana.android.domain.util.StoneTour
 import com.meteomontana.android.domain.util.TourNext
@@ -45,6 +46,19 @@ class EditorFocusTest {
         focus.advance(editor)
         assertEquals(StoneStage.REVIEW, focus.stage)
         assertNull(stone.tour.resumeAt)
+    }
+
+    @Test fun `se cambia de foto sin salir de las lineas y se sabe cual falta`() {
+        assertEquals(listOf(1, 2), editor.undrawnPhotos())
+        focus.visit(editor, 1)
+        assertEquals(1, focus.face)
+        assertEquals(StoneStage.PHOTO, focus.stage)
+        assertEquals(lines(1)[0].id, focus.line)
+        editor.setLines(1, lines(1).map { it.copy(linePath = listOf(Offset(0f, 0f), Offset(1f, 1f))) })
+        assertEquals(listOf(1), editor.undrawnPhotos())
+        focus.visit(editor, 0)
+        assertEquals(0, focus.face)
+        assertEquals(TourNext.SKIP_PHOTO, focus.next(editor))
     }
 
     @Test fun `saltar una foto no la pierde aunque se hayan borrado sus lineas`() {

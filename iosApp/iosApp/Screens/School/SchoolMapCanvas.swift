@@ -76,10 +76,12 @@ struct SchoolMapCanvas: View {
 enum SchoolMarkers {
     static func of(school: School, visible: [Block], all: [Block], collapsed: Set<String> = [], sectorNames: Bool = false,
                    movingId: String? = nil) -> [CumbreMarker] {
+        // Con todas, también las filtradas: si no, al filtrar cambiarían de sitio.
+        let spread = StonePlace.shared.spread(blocks: all)
         let schoolColor = UIColor(red: 0.11, green: 0.11, blue: 0.10, alpha: 1)
         let list = [CumbreMarker(id: school.id, coordinate: school.coordinate, title: school.name, kind: .school,
                                  color: movingId == school.id ? schoolColor.withAlphaComponent(0.35) : schoolColor)]
-            + visible.map { marker($0, all: all, collapsed: collapsed, sectorNames: sectorNames, moving: movingId == $0.id) }
+            + visible.map { marker($0, at: spread[$0.id], all: all, collapsed: collapsed, sectorNames: sectorNames, moving: movingId == $0.id) }
         // Las piedras, debajo: si no, taparían parkings, sectores y la escuela.
         return list.sorted { rank($0.kind) < rank($1.kind) }
     }
@@ -96,11 +98,12 @@ enum SchoolMarkers {
         }
     }
 
-    private static func marker(_ b: Block, all: [Block], collapsed: Set<String>, sectorNames: Bool, moving: Bool) -> CumbreMarker {
+    /// `at` = dónde se pinta si en su punto la taparía otra.
+    private static func marker(_ b: Block, at: GeoPoint?, all: [Block], collapsed: Set<String>, sectorNames: Bool, moving: Bool) -> CumbreMarker {
         let isSector = b.type.uppercased() == "ZONE"
         let hidden = isSector && collapsed.contains(b.id) ? all.filter { $0.sectorBlockId == b.id }.count : 0
         let color = blockTypeColor(b.type)
-        return CumbreMarker(id: b.id, coordinate: b.coordinate, title: b.name.isEmpty ? L("fl_unnamed") : b.name,
+        return CumbreMarker(id: b.id, coordinate: at.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) } ?? b.coordinate, title: b.name.isEmpty ? L("fl_unnamed") : b.name,
                             kind: markerKindFor(b.type), color: moving ? color.withAlphaComponent(0.35) : color,
                             name: hidden > 0 ? "\(b.name) (+\(hidden))" : b.name,
                             showName: isSector && !b.name.isEmpty && sectorNames,
