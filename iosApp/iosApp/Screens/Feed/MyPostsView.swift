@@ -29,7 +29,7 @@ struct MyPostsView: View {
     }
 
     @ViewBuilder private var posts: some View {
-        let shown = FeedPages.shared.shown(posts: pager.posts, filter: .sends, hidden: moderation.hiddenIds)
+        let shown = FeedPages.shared.shown(posts: pager.posts, filter: .sends, hidden: moderation.hiddenIds, gone: moderation.blockedNow)
         if pager.loading {
             ForEach(0..<2, id: \.self) { _ in SkeletonFeedCard().shimmer() }
         } else if let failure = pager.failure {

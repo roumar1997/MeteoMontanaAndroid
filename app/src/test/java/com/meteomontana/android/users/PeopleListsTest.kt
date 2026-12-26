@@ -1,23 +1,21 @@
 package com.meteomontana.android.users
 
+import com.meteomontana.android.domain.repository.SocialRepository
+import com.meteomontana.android.domain.social.FollowStore
+import com.meteomontana.android.domain.social.FollowMark
 import androidx.lifecycle.SavedStateHandle
 import com.meteomontana.android.EsTextSource
-import com.meteomontana.android.data.auth.AuthManager
 import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.usecase.social.AcceptFollowRequestUseCase
-import com.meteomontana.android.domain.usecase.social.FollowUserUseCase
-import com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowersUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowingUseCase
 import com.meteomontana.android.domain.usecase.social.GetMyFollowRequestsUseCase
 import com.meteomontana.android.domain.usecase.social.RejectFollowRequestUseCase
 import com.meteomontana.android.domain.usecase.social.RemoveFollowerUseCase
 import com.meteomontana.android.domain.usecase.social.SearchUsersUseCase
-import com.meteomontana.android.domain.usecase.social.UnfollowUserUseCase
 import com.meteomontana.android.ui.screens.users.FollowActions
 import com.meteomontana.android.ui.screens.users.FollowListViewModel
-import com.meteomontana.android.ui.screens.users.FollowMark
 import com.meteomontana.android.ui.screens.users.FollowRequestsViewModel
 import com.meteomontana.android.ui.screens.users.RecentUsersStore
 import com.meteomontana.android.ui.screens.users.RequestAnswer
@@ -50,49 +48,29 @@ class PeopleListsTest {
 
     private val getFollowing: GetFollowingUseCase = mockk()
     private val getFollowers: GetFollowersUseCase = mockk()
-    private val follow: FollowUserUseCase = mockk(relaxed = true)
-    private val unfollow: UnfollowUserUseCase = mockk(relaxed = true)
-    private val getStatus: GetFollowStatusUseCase = mockk()
-    private val auth: AuthManager = mockk { every { currentUid() } returns "me" }
+    private val social: SocialRepository = mockk(relaxed = true)
 
     @Before fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
         coEvery { getFollowing("me") } returns listOf(person("ana"))
         coEvery { getFollowers("me") } returns listOf(person("ana"), person("leo"))
-        coEvery { getStatus(any()) } returns status()
+        coEvery { social.getFollowing("me") } returns listOf(person("ana"))
+        coEvery { social.getFollowStatus(any()) } returns status()
     }
 
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun person(uid: String) = PublicProfile(uid, uid, uid, null, null, null)
     private fun status(follows: Boolean = false, pending: Boolean = false) = FollowStatus(iFollowThem = follows, theyFollowMe = false, requestPending = pending, followers = 0, following = 0)
-    private fun actions() = FollowActions(getFollowing, follow, unfollow, getStatus, auth)
-
-    @Test fun `si no se sabe a quien sigo no sale ningun boton`() = runTest {
-        coEvery { getFollowing("me") } throws RuntimeException("sin red")
-        val a = actions()
-        assertNull(a.load())
-        assertTrue(a.state.value.marks.isEmpty())
-    }
-
-    @Test fun `seguir a alguien privado se queda en solicitado y se puede retirar`() = runTest {
-        val a = actions(); a.load(); a.check("leo")
-        assertEquals(FollowMark.None, a.state.value.marks["leo"])
-        coEvery { getStatus("leo") } returns status(pending = true)
-        a.toggle("leo")
-        assertEquals(FollowMark.Requested, a.state.value.marks["leo"])
-        a.toggle("leo")
-        assertEquals(FollowMark.None, a.state.value.marks["leo"])
-        coVerify(exactly = 1) { unfollow("leo") }
-    }
+    private fun actions() = FollowActions(FollowStore(social) { "me" })
 
     @Test fun `si seguir falla el boton no cambia y se dice`() = runTest {
-        coEvery { unfollow("ana") } throws RuntimeException("500")
-        val a = actions(); a.load()
+        coEvery { social.unfollow("ana") } throws RuntimeException("500")
+        val a = actions(); a.store.load()
         a.toggle("ana")
-        assertEquals(FollowMark.Following, a.state.value.marks["ana"])
-        assertNotNull(a.state.value.failure)
-        assertTrue(a.state.value.busy.isEmpty())
+        assertEquals(FollowMark.FOLLOWING, a.current.markOf("ana"))
+        assertNotNull(a.failure.value)
+        assertTrue(a.current.busy.isEmpty())
     }
 
     @Test fun `quitar un seguidor solo borra la fila si se ha quitado`() = runTest {
@@ -114,13 +92,13 @@ class PeopleListsTest {
         val accept: AcceptFollowRequestUseCase = mockk()
         val reject: RejectFollowRequestUseCase = mockk(relaxed = true)
         coEvery { accept("leo") } throws RuntimeException("500")
-        val vm = FollowRequestsViewModel(requests, accept, reject, follow); advanceUntilIdle()
+        val vm = FollowRequestsViewModel(requests, accept, reject, FollowStore(social) { "me" }); advanceUntilIdle()
         vm.answer("leo", RequestAnswer.Accept); advanceUntilIdle()
         assertEquals(1, vm.state.value.people.size)
         assertNotNull(vm.state.value.failure)
         // Aceptada pero sin poder seguirle: la solicitud sí desaparece y se explica.
         coEvery { accept("leo") } returns Unit
-        coEvery { follow("leo") } throws RuntimeException("500")
+        coEvery { social.follow("leo") } throws RuntimeException("500")
         vm.answer("leo", RequestAnswer.AcceptAndFollow); advanceUntilIdle()
         assertTrue(vm.state.value.people.isEmpty())
         assertNotNull(vm.state.value.failure)

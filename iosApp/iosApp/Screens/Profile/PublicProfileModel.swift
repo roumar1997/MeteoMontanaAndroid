@@ -30,7 +30,11 @@ final class PublicProfileModel: ObservableObject {
         do {
             let p = try await c.getPublicProfile.invoke(uid: profile?.uid ?? uid)
             profile = p
-            if let s = try? await c.getFollowStatus.invoke(uid: p.uid) { status = s }
+            let since = c.follows.moment()
+            if let s = try? await c.getFollowStatus.invoke(uid: p.uid) {
+                status = s
+                c.follows.know(uid: p.uid, status: s, since: since)
+            }
             if p.locked { posts = nil } else if let n = try? await c.getFeedPostCount.invoke(uid: p.uid) { posts = n.intValue }
         } catch is CancellationError {
             return
@@ -43,7 +47,9 @@ final class PublicProfileModel: ObservableObject {
         busy = true
         defer { busy = false }
         do {
-            if s.iFollowThem || s.requestPending { _ = try await c.unfollowUser.invoke(uid: uid) } else { _ = try await c.followUser.invoke(uid: uid) }
+            // Lo que dice el botón que se ha tocado.
+            c.follows.know(uid: uid, status: s, since: Int64.max)
+            try await c.follows.toggle(uid: uid)
             await load(uid)
         } catch { failure = ErrorPresenter.friendly(error) }
     }

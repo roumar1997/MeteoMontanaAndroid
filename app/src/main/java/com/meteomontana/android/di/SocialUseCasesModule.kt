@@ -1,5 +1,7 @@
 package com.meteomontana.android.di
 
+import com.meteomontana.android.domain.port.AuthService
+import com.meteomontana.android.domain.social.FollowStore
 import com.meteomontana.android.domain.repository.SocialRepository
 import com.meteomontana.android.domain.usecase.social.AcceptFollowRequestUseCase
 import com.meteomontana.android.domain.usecase.social.FollowUserUseCase
@@ -56,6 +58,9 @@ object SocialUseCasesModule {
 
     @Provides @Singleton
     fun provideGetFollowingUseCase(repo: SocialRepository) = GetFollowingUseCase(repo)
+
+    @Provides @Singleton
+    fun provideFollowStore(repo: SocialRepository, auth: AuthService) = FollowStore(repo) { auth.currentUid() }
 
     @Provides @Singleton
     fun provideFollowUserUseCase(repo: SocialRepository) = FollowUserUseCase(repo)

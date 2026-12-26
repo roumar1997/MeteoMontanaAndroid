@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.community
 
+import com.meteomontana.android.domain.usecase.feed.sendAll
+import com.meteomontana.android.domain.usecase.feed.LikeTaps
+import com.meteomontana.android.domain.usecase.feed.LikeState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.FeedComment
@@ -38,6 +41,8 @@ class FeedCommentsViewModel @Inject constructor(
     private val _state = MutableStateFlow(FeedCommentsState())
     val state: StateFlow<FeedCommentsState> = _state.asStateFlow()
 
+    private val likes = LikeTaps()
+
     fun load(postId: Long) {
         _state.update { if (it.postId == postId) it.copy(loading = it.comments.isEmpty(), failed = false) else FeedCommentsState(postId) }
         viewModelScope.launch {
@@ -73,12 +78,12 @@ class FeedCommentsViewModel @Inject constructor(
 
     /** Se ve al momento; si el servidor no lo acepta, vuelve a como estaba. */
     fun toggleLike(comment: FeedComment) {
-        val on = !comment.likedByMe
-        patch(comment.id) { it.withLike(on) }
-        viewModelScope.launch {
-            runCatching { if (on) likeComment(comment.id) else unlikeComment(comment.id) }
-                .onSuccess { count -> patch(comment.id) { it.copy(likeCount = count) } }
-                .onFailure { patch(comment.id) { it.copy(likedByMe = comment.likedByMe, likeCount = comment.likeCount) } }
+        val now = _state.value.comments.firstOrNull { it.id == comment.id } ?: comment
+        patch(comment.id) { it.withLike(!now.likedByMe) }
+        if (likes.tap(comment.id, LikeState(now.likedByMe, now.likeCount), !now.likedByMe)) viewModelScope.launch {
+            likes.sendAll(comment.id, { on -> if (on) likeComment(comment.id) else unlikeComment(comment.id) }) { like ->
+                patch(comment.id) { it.withLikes(like.mine, like.count) }
+            }
         }
     }
 

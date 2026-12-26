@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.users
 
+import com.meteomontana.android.domain.social.FollowStore
 import com.meteomontana.android.util.toUserMessage
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -11,10 +12,8 @@ import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.JournalStats
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.usecase.journal.GetUserStatsUseCase
-import com.meteomontana.android.domain.usecase.social.FollowUserUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase
 import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
-import com.meteomontana.android.domain.usecase.social.UnfollowUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -45,8 +44,7 @@ class PublicProfileViewModel @Inject constructor(
     private val getPublicProfile: GetPublicProfileUseCase,
     private val getFollowStatus: GetFollowStatusUseCase,
     private val getUserStats: GetUserStatsUseCase,
-    private val followUser: FollowUserUseCase,
-    private val unfollowUser: UnfollowUserUseCase,
+    private val follows: FollowStore,
     private val auth: AuthManager
 ) : ViewModel() {
     private val uid: String = checkNotNull(savedStateHandle["uid"])
@@ -78,11 +76,13 @@ class PublicProfileViewModel @Inject constructor(
     }
 
     private suspend fun fetch(before: PublicProfileUiState.Success?): PublicProfileUiState.Success = coroutineScope {
+        val since = follows.moment()
         val profileD = async { getPublicProfile(uid) }
         val statusD = async { attempt { getFollowStatus(uid) } }
         val profile = profileD.await()
         val stats = if (profile.locked) null else attempt { getUserStats(uid) } ?: before?.stats
-        PublicProfileUiState.Success(profile, statusD.await() ?: before?.status, stats, me = profile.uid == auth.currentUid())
+        val status = statusD.await()?.also { follows.know(profile.uid, it, since) }
+        PublicProfileUiState.Success(profile, status ?: before?.status, stats, me = profile.uid == auth.currentUid())
     }
 
     /** Seguir, dejar de seguir o retirar la solicitud, según lo que haya. */
@@ -92,7 +92,9 @@ class PublicProfileViewModel @Inject constructor(
         if (following?.isActive == true) return
         following = viewModelScope.launch {
             try {
-                if (status.iFollowThem || status.requestPending) unfollowUser(uid) else followUser(uid)
+                // Lo que dice el botón que se ha tocado, y con el uid de verdad: «uid» puede ser su usuario (menciones).
+                follows.know(cur.profile.uid, status, Long.MAX_VALUE)
+                follows.toggle(cur.profile.uid)
                 _state.value = fetch(cur)
             } catch (e: CancellationException) {
                 throw e

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.community
 
+import com.meteomontana.android.domain.model.FeedPost
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +56,9 @@ fun FeedScreen(
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val moderation: ModerationViewModel = hiltViewModel()
     val hidden by moderation.hiddenIds.collectAsStateWithLifecycle()
+    val blocked by moderation.blocked.collectAsStateWithLifecycle()
+    val notFollowed by viewModel.notFollowed.collectAsStateWithLifecycle()
+    val gone = if (tab == FeedTab.FOLLOWING) blocked + notFollowed else blocked
     var ask by remember { mutableStateOf<FeedAsk?>(null) }
     var filtering by remember { mutableStateOf(false) }
     // Cada vista recuerda por dónde ibas.
@@ -78,7 +82,7 @@ fun FeedScreen(
                 )
             }
             FeedTray(header, list, refreshing = state.refreshing, onRefresh = { pager.load(pulled = true) }) {
-                feedPosts(tab, filter, state, hidden, events, pager, onSearchUsers)
+                feedPosts(tab, filter, state, { FeedPages.shown(it, filter, hidden, gone) }, events, pager, onSearchUsers)
             }
             FeedSheets(ask, FeedSheetHost(moderation, onOpenUser, { id, delta -> pager.update(id) { it.withComments(delta) } }, pager::delete)) { ask = null }
         }
@@ -87,24 +91,24 @@ fun FeedScreen(
 }
 
 private fun LazyListScope.feedPosts(
-    tab: FeedTab, filter: FeedFilter, state: FeedPageState, hidden: Set<String>, events: FeedPostEvents, pager: FeedPager, onSearchUsers: () -> Unit
+    tab: FeedTab, filter: FeedFilter, state: FeedPageState, visible: (List<FeedPost>) -> List<FeedPost>, events: FeedPostEvents, pager: FeedPager, onSearchUsers: () -> Unit
 ) {
     if (state.loading) { items(3) { SkeletonFeedCard() }; return }
     if (state.offline || state.error != null) { item { FeedProblem(state) { pager.load() } }; return }
     if (state.posts.isEmpty()) { item { EmptyFeed(tab, onSearchUsers) }; return }
-    val shown = FeedPages.shown(state.posts, filter, hidden)
+    val shown = visible(state.posts)
     items(shown, key = { it.id }, contentType = { "post" }) { post ->
         FeedPostCard(post, events, Modifier.guideTarget("community.post", enabled = post.id == shown.first().id))
     }
     if (state.endReached) {
-        if (shown.isEmpty()) item { EmptyState(CumbreIcons.Sliders, stringResource(R.string.fd_empty_filter_title), stringResource(R.string.fd_empty_filter)) }
+        if (shown.isEmpty()) item { if (filter == FeedFilter.ALL) EmptyFeed(tab, onSearchUsers) else EmptyState(CumbreIcons.Sliders, stringResource(R.string.fd_empty_filter_title), stringResource(R.string.fd_empty_filter)) }
         return
     }
     item(key = "more") {
         if (state.moreFailed) MoreFailed(pager::loadMore)
         else {
-            // Al llegar aquí se pide la página siguiente.
-            LaunchedEffect(state.posts.size) { pager.loadMore() }
+            // Al llegar aquí se pide la página siguiente; si con ella sigue a la vista (venía corta, o no se enseña nada de ella), otra más.
+            LaunchedEffect(state.posts.last().id, state.loadingMore) { pager.loadMore() }
             Box(Modifier.fillMaxWidth().padding(20.dp), Alignment.Center) { CircularProgressIndicator() }
         }
     }

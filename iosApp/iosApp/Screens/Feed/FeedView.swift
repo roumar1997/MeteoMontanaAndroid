@@ -117,7 +117,7 @@ struct FeedView: View {
 
     @ViewBuilder private func screen(_ tab: FeedTab, visible: Bool) -> some View {
         if let pager = vm.pager(tab) {
-            FeedTray(tab: tab, filter: vm.filter, visible: visible, onTab: vm.select, onFilter: { filtering = true }, onRefresh: { await pager.load() }) {
+            FeedTray(tab: tab, filter: vm.filter, visible: visible, onTab: vm.select, onFilter: { filtering = true }, onRefresh: { await pager.load(pulled: true) }) {
                 FeedPosts(tab: tab, filter: vm.filter, pager: pager, visible: visible, events: FeedPostEvents(ask: $ask, nav: $nav, onLike: pager.toggleLike)) { searching = true }
             }
         } else {
@@ -135,6 +135,7 @@ private struct FeedPosts: View {
     let events: FeedPostEvents
     let onSearchUsers: () -> Void
     @ObservedObject private var moderation = ModerationStore.shared
+    @StateObject private var follow = FollowModel()
 
     var body: some View {
         if pager.loading {
@@ -144,12 +145,12 @@ private struct FeedPosts: View {
         } else if pager.posts.isEmpty {
             empty
         } else {
-            let shown = FeedPages.shared.shown(posts: pager.posts, filter: filter, hidden: moderation.hiddenIds)
+            let shown = FeedPages.shared.shown(posts: pager.posts, filter: filter, hidden: moderation.hiddenIds, gone: gone)
             ForEach(shown) { post in
                 FeedPostCard(post: post, events: events).guideTarget("community.post", when: visible && post.id == shown.first?.id)
             }
             if pager.endReached {
-                if shown.isEmpty { MessageCard(title: L("fd_empty_filter_title"), text: L("fd_empty_filter")) }
+                if shown.isEmpty, filter == .all { empty } else if shown.isEmpty { MessageCard(title: L("fd_empty_filter_title"), text: L("fd_empty_filter")) }
             } else if pager.moreFailed {
                 VStack(spacing: 4) {
                     SheetNote(L("fd_more_failed"))
@@ -157,11 +158,14 @@ private struct FeedPosts: View {
                 }
                 .padding(16)
             } else {
-                // Al llegar aquí se pide la página siguiente; si con ella sigue a la vista, otra más.
-                ProgressView().frame(maxWidth: .infinity).padding(20).task(id: pager.posts.count) { await Task { await pager.loadMore() }.value }
+                // Al llegar aquí se pide la página siguiente; si con ella sigue a la vista (venía corta, o no se enseña nada de ella), otra más.
+                ProgressView().frame(maxWidth: .infinity).padding(20).task(id: "\(pager.posts.last?.id ?? 0)-\(pager.loadingMore)") { await Task { await pager.loadMore() }.value }
             }
         }
     }
+
+    /// Gente bloqueada y, en «Siguiendo», a quien se ha dejado de seguir: desaparece sin esperar a recargar.
+    private var gone: Set<String> { tab == .following ? moderation.blockedNow.union(follow.now.notFollowed) : moderation.blockedNow }
 
     @ViewBuilder private var empty: some View {
         switch tab {

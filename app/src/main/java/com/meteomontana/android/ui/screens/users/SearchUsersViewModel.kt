@@ -49,7 +49,7 @@ class SearchUsersViewModel @Inject constructor(
     private suspend fun suggest() {
         val me = follow.me ?: return
         // Sin saber a quién sigo no se sugiere a nadie: saldría gente a la que ya sigo.
-        val following = follow.load() ?: return
+        val following = follow.store.load() ?: return
         val followers = try {
             getFollowers(me)
         } catch (e: CancellationException) {

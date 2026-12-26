@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.users
 
+import com.meteomontana.android.domain.social.FollowMarks
+import com.meteomontana.android.domain.social.FollowMark
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -54,13 +56,13 @@ internal fun FollowButton(uid: String, name: String, state: FollowMarks, me: Str
     val mark = state.marks[uid] ?: return
     var asking by remember { mutableStateOf(false) }
     val label = when (mark) {
-        FollowMark.None -> R.string.pf_follow
-        FollowMark.Following -> R.string.pf_unfollow
-        FollowMark.Requested -> R.string.profile_requested
+        FollowMark.NOT_FOLLOWING -> R.string.pf_follow
+        FollowMark.FOLLOWING -> R.string.pf_unfollow
+        FollowMark.REQUESTED -> R.string.profile_requested
     }
-    ChoicePill(stringResource(label), mark == FollowMark.None, { if (uid !in state.busy) { if (mark == FollowMark.None) onToggle() else asking = true } })
+    ChoicePill(stringResource(label), mark == FollowMark.NOT_FOLLOWING, { if (uid !in state.busy) { if (mark == FollowMark.NOT_FOLLOWING) onToggle() else asking = true } })
     if (!asking) return
-    val pending = mark == FollowMark.Requested
+    val pending = mark == FollowMark.REQUESTED
     ConfirmSheet(
         stringResource(if (pending) R.string.pf_cancel_request_title else R.string.public_profile_unfollow_title, name),
         stringResource(if (pending) R.string.pf_cancel_request_note else R.string.pf_unfollow_note),

@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.community
 
+import com.meteomontana.android.domain.usecase.feed.sendAll
+import com.meteomontana.android.domain.usecase.feed.LikeTaps
+import com.meteomontana.android.domain.usecase.feed.LikeState
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +55,8 @@ class FeedPostDetailViewModel @Inject constructor(
     private val _state = MutableStateFlow(FeedPostDetailUiState())
     val state: StateFlow<FeedPostDetailUiState> = _state.asStateFlow()
 
+    private val likes = LikeTaps()
+
     init { load() }
 
     fun load() {
@@ -69,11 +74,11 @@ class FeedPostDetailViewModel @Inject constructor(
     }
 
     fun toggleLike(post: FeedPost) {
-        change { it.withLike(!post.likedByMe) }
-        viewModelScope.launch {
-            runCatching { actions.like(post.id, !post.likedByMe) }
-                .onSuccess { count -> change { it.copy(likeCount = count) } }
-                .onFailure { change { it.copy(likedByMe = post.likedByMe, likeCount = post.likeCount) } }
+        val now = _state.value.post ?: post
+        val id = post.id.toString()
+        change { it.withLike(!now.likedByMe) }
+        if (likes.tap(id, LikeState(now.likedByMe, now.likeCount), !now.likedByMe)) viewModelScope.launch {
+            likes.sendAll(id, { on -> actions.like(post.id, on) }) { like -> change { it.withLikes(like.mine, like.count) } }
         }
     }
 

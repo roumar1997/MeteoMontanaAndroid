@@ -29,15 +29,65 @@ class FeedPagerTest {
 
     private val like: LikeFeedPostUseCase = mockk()
     private val delete: DeleteFeedPostUseCase = mockk()
-    private val actions = FeedPostActions(like, mockk<UnlikeFeedPostUseCase>(), delete)
+    private val unlike: UnlikeFeedPostUseCase = mockk()
+    private val actions = FeedPostActions(like, unlike, delete)
 
-    private fun TestScope.pager(fetch: suspend (Long?) -> List<FeedPost>) = FeedPager(this, actions, 20, fetch).also { it.load(); advanceUntilIdle() }
+    private fun TestScope.pager(fetch: suspend (Long?) -> List<FeedPost>) = FeedPager(this, actions, fetch).also { it.load(); advanceUntilIdle() }
     private val FeedPager.ids get() = state.value.posts.map { it.id }
 
-    @Test fun `una pagina corta es la ultima`() = runTest {
-        val pager = pager { listOf(post(2), post(1)) }
-        assertTrue(pager.state.value.endReached)
+    /** El servidor quita de la página a gente bloqueada: con una corta se daba por terminado el Feed. */
+    @Test fun `una pagina corta no es la ultima, una vacia si`() = runTest {
+        val pager = pager { before -> if (before == null) listOf(post(5), post(4)) else if (before == 4L) listOf(post(2)) else emptyList() }
+        assertFalse(pager.state.value.endReached)
         assertFalse(pager.state.value.loading)
+        pager.loadMore(); advanceUntilIdle()
+        assertFalse(pager.state.value.endReached)
+        pager.loadMore(); advanceUntilIdle()
+        assertEquals(listOf(5L, 4L, 2L), pager.ids)
+        assertTrue(pager.state.value.endReached)
+    }
+
+    @Test fun `tirar para recargar empieza de cero sin vaciar mientras llega`() = runTest {
+        var hold: CompletableDeferred<List<FeedPost>>? = null
+        val pager = pager { before -> hold?.await() ?: if (before == null) page(40) else page(before - 1) }
+        pager.loadMore(); advanceUntilIdle()
+        hold = CompletableDeferred()
+        pager.load(); advanceUntilIdle()
+        // Se tira mientras ya se estaba poniendo al día sola: cuenta igual.
+        pager.load(pulled = true); advanceUntilIdle()
+        assertEquals(40, pager.ids.size)
+        hold!!.complete(page(40).drop(1)); advanceUntilIdle()
+        assertEquals((39L downTo 21L).toList(), pager.ids)
+        assertFalse(pager.state.value.refreshing)
+        assertFalse(pager.state.value.endReached)
+    }
+
+    @Test fun `una recarga pedida antes del me gusta no lo apaga`() = runTest {
+        coEvery { like(1) } returns 4L
+        var hold: CompletableDeferred<List<FeedPost>>? = null
+        val pager = pager { hold?.await() ?: listOf(post(1, likes = 3)) }
+        hold = CompletableDeferred()
+        pager.load(); advanceUntilIdle()
+        pager.toggleLike(pager.state.value.posts.first()); advanceUntilIdle()
+        hold!!.complete(listOf(post(1, likes = 3))); advanceUntilIdle()
+        assertTrue(pager.state.value.posts.first().likedByMe)
+        assertEquals(4, pager.state.value.posts.first().likeCount)
+    }
+
+    @Test fun `dos toques seguidos se mandan en orden y queda el ultimo`() = runTest {
+        val answer = CompletableDeferred<Long>()
+        val sent = mutableListOf<String>()
+        coEvery { like(1) } coAnswers { sent += "si"; answer.await() }
+        coEvery { unlike(1) } answers { sent += "no"; 3L }
+        val pager = pager { listOf(post(1, likes = 3)) }
+        val painted = pager.state.value.posts.first()
+        pager.toggleLike(painted); advanceUntilIdle()
+        pager.toggleLike(painted); advanceUntilIdle()
+        assertEquals("el segundo espera al primero", listOf("si"), sent)
+        answer.complete(4); advanceUntilIdle()
+        assertEquals(listOf("si", "no"), sent)
+        assertFalse(pager.state.value.posts.first().likedByMe)
+        assertEquals(3, pager.state.value.posts.first().likeCount)
     }
 
     @Test fun `el me gusta se ve al momento y luego vale lo que dice el servidor`() = runTest {
@@ -47,6 +97,7 @@ class FeedPagerTest {
         assertEquals(4, pager.state.value.posts.first().likeCount)
         advanceUntilIdle()
         assertEquals(10, pager.state.value.posts.first().likeCount)
+        assertTrue(pager.state.value.posts.first().likedByMe)
     }
 
     @Test fun `el me gusta que falla vuelve a como estaba`() = runTest {
@@ -61,7 +112,6 @@ class FeedPagerTest {
         val pager = pager { before -> if (before == null) page(40) else listOf(post(21), post(20)).also { assertEquals(21L, before) } }
         pager.loadMore(); advanceUntilIdle()
         assertEquals((40L downTo 20L).toList(), pager.ids)
-        assertTrue(pager.state.value.endReached)
     }
 
     @Test fun `si la pagina siguiente falla se puede reintentar`() = runTest {

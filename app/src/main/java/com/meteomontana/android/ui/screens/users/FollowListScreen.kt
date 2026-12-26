@@ -36,7 +36,8 @@ import com.meteomontana.android.ui.screens.profile.cardOf
 @Composable
 fun FollowListScreen(onBack: () -> Unit, onUserClick: (String) -> Unit, viewModel: FollowListViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val marks by viewModel.follow.state.collectAsStateWithLifecycle()
+    val marks by viewModel.follow.marks.collectAsStateWithLifecycle(viewModel.follow.current)
+    val followFailure by viewModel.follow.failure.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     val closeKeyboard = rememberKeyboardDismisser()
     val people = remember(state.people, query) { state.people.filter { it.matches(query) } }
@@ -51,13 +52,13 @@ fun FollowListScreen(onBack: () -> Unit, onUserClick: (String) -> Unit, viewMode
             }
             else -> cardOf("people", people, { it.uid }) { p ->
                 PersonRow(p, { closeKeyboard(); onUserClick(p.uid) }, trailing = {
-                    FollowButton(p, marks, viewModel.follow.me, { viewModel.follow.check(p.uid) }) { viewModel.toggle(p.uid) }
+                    FollowButton(p, marks, viewModel.follow.me, { viewModel.follow.store.check(p.uid) }) { viewModel.toggle(p.uid) }
                     if (viewModel.canRemove) RemoveFollower(p) { viewModel.remove(p.uid) }
                 })
             }
         }
     }
-    FailureSheet(state.failure ?: marks.failure, viewModel::dismissFailure)
+    FailureSheet(state.failure ?: followFailure, viewModel::dismissFailure)
 }
 
 @Composable

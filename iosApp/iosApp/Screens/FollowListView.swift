@@ -14,11 +14,12 @@ final class FollowListViewModel: ObservableObject {
         error = nil
         let mine = uid == follow.me
         do {
+            let since = follow.store.moment()
             let list = try await (mode == .followers ? c.getFollowers.invoke(uid: uid) : c.getFollowing.invoke(uid: uid))
             var seen = Set<String>()
             people = list.filter { seen.insert($0.uid).inserted }
             loading = false
-            if mine && mode == .following { follow.know(seen) } else { await follow.load() }
+            if mine && mode == .following { follow.store.knowFollowing(uids: seen, since: since) } else { await follow.load() }
         } catch {
             self.error = ErrorPresenter.friendly(error)
             loading = false

@@ -25,12 +25,13 @@ import com.meteomontana.android.ui.screens.profile.cardOf
 @Composable
 fun SearchUsersScreen(onBack: () -> Unit, onUserClick: (String) -> Unit, viewModel: SearchUsersViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val marks by viewModel.follow.state.collectAsStateWithLifecycle()
+    val marks by viewModel.follow.marks.collectAsStateWithLifecycle(viewModel.follow.current)
+    val followFailure by viewModel.follow.failure.collectAsStateWithLifecycle()
     val closeKeyboard = rememberKeyboardDismisser()
     val row: @Composable (PublicProfile) -> Unit = { p ->
         PersonRow(p, { closeKeyboard(); viewModel.remember(p); onUserClick(p.uid) }, trailing = {
             GradePill(p.topGrade?.takeIf { it.isNotBlank() })
-            FollowButton(p, marks, viewModel.follow.me, { viewModel.follow.check(p.uid) }) { viewModel.toggle(p.uid) }
+            FollowButton(p, marks, viewModel.follow.me, { viewModel.follow.store.check(p.uid) }) { viewModel.toggle(p.uid) }
         })
     }
     FloatingListPage(stringResource(R.string.ac_search_people), onBack) {
@@ -52,5 +53,5 @@ fun SearchUsersScreen(onBack: () -> Unit, onUserClick: (String) -> Unit, viewMod
             PersonRow(r.uid, r.name.ifBlank { stringResource(com.meteomontana.android.feature.chat.R.string.w_user) }, r.username, r.photoUrl, { closeKeyboard(); onUserClick(r.uid) })
         }
     }
-    FailureSheet(marks.failure, viewModel.follow::dismissFailure)
+    FailureSheet(followFailure, viewModel.follow::dismissFailure)
 }

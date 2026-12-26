@@ -1,11 +1,11 @@
 package com.meteomontana.android.ui.screens.users
 
+import com.meteomontana.android.domain.social.FollowStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.usecase.social.AcceptFollowRequestUseCase
-import com.meteomontana.android.domain.usecase.social.FollowUserUseCase
 import com.meteomontana.android.domain.usecase.social.GetMyFollowRequestsUseCase
 import com.meteomontana.android.domain.usecase.social.RejectFollowRequestUseCase
 import com.meteomontana.android.util.AppText
@@ -35,7 +35,7 @@ class FollowRequestsViewModel @Inject constructor(
     private val getRequests: GetMyFollowRequestsUseCase,
     private val accept: AcceptFollowRequestUseCase,
     private val reject: RejectFollowRequestUseCase,
-    private val follow: FollowUserUseCase
+    private val follows: FollowStore
 ) : ViewModel() {
     private val _state = MutableStateFlow(FollowRequestsState())
     val state: StateFlow<FollowRequestsState> = _state.asStateFlow()
@@ -77,7 +77,7 @@ class FollowRequestsViewModel @Inject constructor(
     /** La solicitud ya está aceptada: si seguirle falla, se dice solo eso. */
     private suspend fun followBack(uid: String) {
         try {
-            follow(uid)
+            follows.follow(uid)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

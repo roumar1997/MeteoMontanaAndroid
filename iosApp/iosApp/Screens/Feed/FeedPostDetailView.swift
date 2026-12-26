@@ -9,6 +9,7 @@ final class FeedPostDetailModel: ObservableObject {
     @Published private(set) var failure: FeedFailure?
     // Un aviso puede traer algo que no es un número: entonces no hay publicación que enseñar.
     private let postId: Int64?
+    private let likes = LikeTaps()
 
     init(postId: Int64?) { self.postId = postId }
 
@@ -23,11 +24,11 @@ final class FeedPostDetailModel: ObservableObject {
     }
 
     func toggleLike(_ post: FeedPost) {
-        let on = !post.likedByMe
+        let now = self.post ?? post
+        let on = !now.likedByMe
         change { $0.withLike(on: on) }
-        Task {
-            let count = await FeedPostActions.like(post.id, on: on)
-            change { $0.withLikes(mine: count == nil ? post.likedByMe : on, count: count ?? post.likeCount) }
+        likes.send("\(post.id)", before: LikeState(mine: now.likedByMe, count: now.likeCount), on: on, to: { await FeedPostActions.like(post.id, on: $0) }) { like in
+            self.change { $0.withLikes(mine: like.mine, count: like.count) }
         }
     }
 

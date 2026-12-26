@@ -42,17 +42,20 @@ final class FeedPager: ObservableObject {
     @Published private(set) var endReached = false
     @Published private(set) var failure: FeedFailure?
 
-    private let pageSize: Int32
     private let fetch: (KotlinLong?) async throws -> [FeedPost]
     private var first: Task<Void, Never>?
+    /// Se ha tirado de la lista: lo que llegue empieza de cero.
+    private var fresh = false
+    private let likes = LikeTaps()
 
-    init(pageSize: Int32, fetch: @escaping (KotlinLong?) async throws -> [FeedPost]) {
-        self.pageSize = pageSize
+    init(fetch: @escaping (KotlinLong?) async throws -> [FeedPost]) {
         self.fetch = fetch
     }
 
-    /// Pide la primera página sin vaciar lo que ya se ve. Si ya se está pidiendo, espera a esa.
-    func load() async {
+    /// Pide la primera página sin vaciar lo que ya se ve. Si ya se está pidiendo, espera a esa. `pulled`: lo ha pedido la persona
+    /// tirando de la lista, y empieza de cero.
+    func load(pulled: Bool = false) async {
+        if pulled { fresh = true }
         if let first { return await first.value }
         let task = Task { await loadFirst() }
         first = task
@@ -64,14 +67,16 @@ final class FeedPager: ObservableObject {
         loading = posts.isEmpty
         if posts.isEmpty { failure = nil }
         do {
+            let since = likes.moment()
             let page = try await fetch(nil)
-            set(FeedPages.shared.refreshed(old: current, page: page, pageSize: pageSize))
+            set(FeedPages.shared.refreshed(old: current, page: likes.kept(posts: page, since: since), fresh: fresh))
             failure = nil
             moreFailed = false
         } catch {
             // Con algo que enseñar, un fallo no borra la lista.
             if posts.isEmpty { failure = FeedFailure(error) }
         }
+        fresh = false
         loading = false
     }
 
@@ -80,8 +85,9 @@ final class FeedPager: ObservableObject {
         loadingMore = true
         moreFailed = false
         do {
+            let since = likes.moment()
             let page = try await fetch(KotlinLong(value: cursor))
-            if let all = FeedPages.shared.appended(old: current, cursor: cursor, page: page, pageSize: pageSize) { set(all) }
+            if let all = FeedPages.shared.appended(old: current, cursor: cursor, page: likes.kept(posts: page, since: since)) { set(all) }
         } catch {
             moreFailed = true
         }
@@ -90,11 +96,12 @@ final class FeedPager: ObservableObject {
 
     /// Se ve al momento; si el servidor no lo acepta, vuelve a como estaba.
     func toggleLike(_ post: FeedPost) {
-        let on = !post.likedByMe
+        // Lo que hay ahora, no lo pintado: dos toques en el mismo instante traen la misma publicación.
+        let now = posts.first { $0.id == post.id } ?? post
+        let on = !now.likedByMe
         update(post.id) { $0.withLike(on: on) }
-        Task {
-            let count = await FeedPostActions.like(post.id, on: on)
-            update(post.id) { $0.withLikes(mine: count == nil ? post.likedByMe : on, count: count ?? post.likeCount) }
+        likes.send("\(post.id)", before: LikeState(mine: now.likedByMe, count: now.likeCount), on: on, to: { await FeedPostActions.like(post.id, on: $0) }) { like in
+            self.update(post.id) { $0.withLikes(mine: like.mine, count: like.count) }
         }
     }
 
@@ -113,10 +120,24 @@ final class FeedPager: ObservableObject {
     private func set(_ all: FeedPosts) { posts = all.posts; endReached = all.endReached }
 }
 
+extension LikeTaps {
+    /// Manda lo tocado hasta que el servidor tiene lo último; `show` recibe cómo queda. Si ya se estaba mandando, sale detrás.
+    @MainActor
+    func send(_ id: String, before: LikeState, on: Bool, to server: @escaping (Bool) async -> Int64?, show: @escaping (LikeState) -> Void) {
+        guard tap(id: id, before: before, on: on) else { return }
+        Task {
+            while let wanted = next(id: id)?.boolValue {
+                answered(id: id, sent: wanted, count: await server(wanted).map { KotlinLong(value: $0) })
+            }
+            if let like = finish(id: id) { show(like) }
+        }
+    }
+}
+
 extension FeedPager {
     /// Las publicaciones de un ámbito del Feed (o de una persona).
     convenience init(scope: String, uid: String? = nil, pageSize: Int32) {
         let useCase = AppDependencies.shared.container.getFeedPage
-        self.init(pageSize: pageSize) { before in try await useCase.invoke(scope: scope, before: before, limit: pageSize, uid: uid) }
+        self.init { before in try await useCase.invoke(scope: scope, before: before, limit: pageSize, uid: uid) }
     }
 }
