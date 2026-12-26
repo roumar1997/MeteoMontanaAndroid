@@ -36,8 +36,11 @@ data class WeatherAlertState(
     val results: List<School> = emptyList(),
     val saving: Boolean = false,
     val saved: Boolean = false,
-    val failure: String? = null
+    val failure: String? = null,
+    /** Lo que hay guardado en el servidor. */
+    val stored: Pair<WeekendAlert, SchoolAlerts?>? = null
 ) {
+    val changed: Boolean get() = stored != null && !saved && stored != alert to schools
     val nearby: Boolean get() = WeekendAlertRules.isNearby(alert)
 }
 
@@ -64,7 +67,7 @@ class WeatherAlertViewModel @Inject constructor(
             try {
                 val alert = getWeekendAlert()
                 savedSchools = attempt { getSchoolAlerts() }
-                _state.update { it.copy(loading = false, alert = alert, schools = savedSchools) }
+                _state.update { it.copy(loading = false, alert = alert, schools = savedSchools, stored = alert to savedSchools) }
                 // Los nombres son un adorno: sin ellos las escuelas elegidas siguen elegidas.
                 catalog = attempt { cachedSchools.load() }.orEmpty()
                 _state.update { s -> s.copy(names = catalog.associate { it.id to it.name }) }

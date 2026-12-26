@@ -14,7 +14,9 @@ final class WeekendAlertViewModel: ObservableObject {
     @Published private(set) var saving = false
     @Published private(set) var saved = false
     @Published var failure: String?
+    private var savedAlert: WeekendAlert?
     private var savedSchools: SchoolAlerts?
+    var changed: Bool { savedAlert != nil && !saved && (alert != savedAlert || schools != savedSchools) }
     private let c = AppDependencies.shared.container
 
     func load() async {
@@ -22,6 +24,7 @@ final class WeekendAlertViewModel: ObservableObject {
         error = nil
         do {
             alert = try await c.getWeekendAlert.invoke()
+            savedAlert = alert
             savedSchools = (try? await c.getSchoolAlerts.invoke()) ?? nil
             schools = savedSchools
             loading = false
@@ -71,16 +74,18 @@ final class WeekendAlertViewModel: ObservableObject {
 struct WeekendAlertView: View {
     @StateObject private var vm = WeekendAlertViewModel()
     @State private var picking = false
+    @State private var asking = false
     @Environment(\.dismiss) private var dismiss
     private let rules = WeekendAlertRules.shared
 
     var body: some View {
-        FullPage(title: L("weekend_alert_screen_v2_alerta_de_tiempo"), onClose: { dismiss() }) { EmptyView() } content: {
+        FullPage(title: L("weekend_alert_screen_v2_alerta_de_tiempo"), onClose: { if vm.changed { asking = true } else { dismiss() } }) { EmptyView() } content: {
             if let a = vm.alert { choices(a) } else { LoadNotice(loading: vm.loading, error: vm.error) { await vm.load() } }
         } footer: {
             if vm.alert != nil { WideButton(L(vm.saving ? "ac_saving" : "ac_save"), enabled: !vm.saving) { Task { await vm.save() } } }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .confirmsDiscard(vm.changed, asking: $asking) { dismiss() }
         .task { if vm.alert == nil { await vm.load() } }
         .onChange(of: vm.saved) { _, saved in if saved { dismiss() } }
         .sheet(isPresented: $picking) { SchoolPickerSheet { vm.add($0) } }

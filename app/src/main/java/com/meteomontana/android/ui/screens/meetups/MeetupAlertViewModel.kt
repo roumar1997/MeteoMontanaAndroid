@@ -36,8 +36,13 @@ data class MeetupAlertUi(
     val isWoman: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
-    val failure: String? = null
-)
+    val failure: String? = null,
+    /** Lo que hay guardado en el servidor. */
+    val stored: MeetupAlertForm? = null
+) {
+    /** Apagados y sin encender, lo demás no cuenta. */
+    val changed: Boolean get() = stored != null && !saved && form != stored && (form?.enabled == true || stored.enabled)
+}
 
 /** Avisos de quedadas nuevas. La pantalla se cierra cuando el servidor los ha guardado, no antes. */
 @HiltViewModel
@@ -61,7 +66,7 @@ class MeetupAlertViewModel @Inject constructor(
                 stored = alert
                 val chosen = alert.days()
                 val ahead = chosen.filter { it >= LocalDate.now().toString() }.toSet()
-                _state.update { it.copy(loading = false, form = alert.form(ahead), daysExpired = chosen.isNotEmpty() && ahead.isEmpty()) }
+                _state.update { it.copy(loading = false, form = alert.form(ahead), stored = alert.form(ahead), daysExpired = chosen.isNotEmpty() && ahead.isEmpty()) }
                 val gender = attempt { getMyProfile().gender }
                 _state.update { it.copy(isWoman = gender == WOMAN) }
             } catch (e: CancellationException) {
@@ -99,7 +104,7 @@ class MeetupAlertViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 stored = send()
-                _state.update { it.copy(saving = false, saved = closeWhenDone) }
+                _state.update { it.copy(saving = false, saved = closeWhenDone, stored = it.form) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

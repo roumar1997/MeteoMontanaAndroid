@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.profile
 
+import com.meteomontana.android.ui.navigation.rememberLeaving
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +43,7 @@ import com.meteomontana.android.util.CalendarLabels
 internal fun WeekendAlertScreen(onBack: () -> Unit, vm: WeatherAlertViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) { if (state.saved) onBack() }
-    FloatingPage(stringResource(R.string.weekend_alert_screen_v2_alerta_de_tiempo), onBack, footer = {
+    FloatingPage(stringResource(R.string.weekend_alert_screen_v2_alerta_de_tiempo), rememberLeaving(state.changed, onBack = onBack), footer = {
         if (state.alert != null) WideButton(stringResource(if (state.saving) R.string.ac_saving else R.string.ac_save), vm::save, Modifier.fillMaxWidth(), enabled = !state.saving)
     }) {
         val alert = state.alert

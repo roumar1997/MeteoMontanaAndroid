@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.meteomontana.android.ui
 
+import com.meteomontana.android.ui.navigation.LocalLeaveGuard
+import com.meteomontana.android.ui.navigation.LeaveQuestion
+import com.meteomontana.android.ui.navigation.LeaveGuard
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -114,9 +117,13 @@ fun MainScreen(
     var pendingSheetRoute by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
 
     // Abre el sheet en un destino.
+    // Con un formulario a medias, primero se pregunta: abrir otra cosa encima lo borra.
+    val leaving = remember { LeaveGuard() }
     val openSheet: (String) -> Unit = { route ->
-        pendingSheetRoute = route
-        sheetVisible = true
+        leaving.leave {
+            pendingSheetRoute = route
+            sheetVisible = true
+        }
     }
     // Oculta el overlay y limpia el backstack del sheetNav. Ya no hay
     // ModalBottomSheet: basta con bajar la bandera (AnimatedVisibility hace la
@@ -143,6 +150,9 @@ fun MainScreen(
         }
     }
 
+    // Una pestaña pedida desde fuera: lo que haya abierto encima la taparía.
+    val openTab: (String) -> Unit = { route -> leaving.leave { if (sheetVisible) dismissSheet(); selectedTab = route } }
+
     // Consume el deep link entrante del push. Las pantallas overlay se abren en
     // el sheet; el detalle de escuela es pantalla completa.
     androidx.compose.runtime.LaunchedEffect(deepLink) {
@@ -166,11 +176,11 @@ fun MainScreen(
                 // Push de actividad del feed Comunidad → detalle del post.
                 "feed_post" -> deepLink.targetId?.let { openSheet(Routes.feedPost(it)) }
                 // Deep link antiguo a la pestaña Radar → Tiempo en modo radar.
-                "radar" -> { selectedTab = Tab.Weather.route; weatherShowsRadar = true }
+                "radar" -> openTab(Tab.Weather.route).also { weatherShowsRadar = true }
                 // Mensajes del equipo, avisos y denuncias revisadas: se leen en la bandeja.
                 "notifications", "team", "warning", "report" -> openSheet(Routes.NOTIFICATIONS)
                 // Título nuevo por tus aportaciones: se ve en tu perfil.
-                "profile" -> selectedTab = Tab.Profile.route
+                "profile" -> openTab(Tab.Profile.route)
                 "follow_request" -> openSheet(Routes.FOLLOW_REQUESTS)
                 "compare" -> deepLink.targetId?.let { openSheet("compare/$it") }
             }
@@ -187,19 +197,23 @@ fun MainScreen(
     val sheetEntry by sheetNav.currentBackStackEntryAsState()
     val sheetShowsChat = sheetVisible &&
         sheetEntry?.destination?.route in setOf(Routes.CHAT, Routes.GROUP_CHAT, Routes.SCHOOL_CHAT, com.meteomontana.android.ui.navigation.GymNav.CHAT)
+    // Rellenando algo, un toque en la barra se lo llevaba.
+    val sheetShowsForm = sheetVisible && sheetEntry?.destination?.route in FORM_ROUTES
     // Mientras se enseña la bienvenida no hay barra de pestañas ni burbuja: taparían "Ahora no" y el interruptor.
     var onboardingActive by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val showBottomBar = currentRoute == TABS_HOST && !sheetShowsChat && !onboardingActive
+    val showBottomBar = currentRoute == TABS_HOST && !sheetShowsChat && !sheetShowsForm && !onboardingActive
 
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
                 MainTabBar(selectedTab) { tab, selected ->
-                    // Con el overlay abierto, pulsar una pestaña lo cierra y cambia de tab.
-                    if (sheetVisible) dismissSheet()
-                    // Ya estabas en esta pestaña: el segundo toque lleva arriba, como en cualquier app.
-                    if (!selected) selectedTab = tab.route
-                    else volverArriba[tab.route] = (volverArriba[tab.route] ?: 0) + 1
+                    leaving.leave {
+                        // Con el overlay abierto, pulsar una pestaña lo cierra y cambia de tab.
+                        if (sheetVisible) dismissSheet()
+                        // Ya estabas en esta pestaña: el segundo toque lleva arriba, como en cualquier app.
+                        if (!selected) selectedTab = tab.route
+                        else volverArriba[tab.route] = (volverArriba[tab.route] ?: 0) + 1
+                    }
                 }
             }
         },
@@ -288,6 +302,7 @@ fun MainScreen(
                     androidx.compose.runtime.CompositionLocalProvider(
                         com.meteomontana.android.ui.components.LocalBubbleLift provides bubbleLift,
                         com.meteomontana.android.ui.components.LocalSheetChrome provides sheetChrome,
+                        LocalLeaveGuard provides leaving,
                         com.meteomontana.android.ui.components.LocalSheetInsets provides
                             com.meteomontana.android.ui.components.SheetInsets(statusTop, reservaAbajo),
                         com.meteomontana.android.ui.components.LocalTabBarInset provides
@@ -509,4 +524,8 @@ fun MainScreen(
 
     // El overlay daba el "atrás" via ModalBottomSheet; ahora se maneja a mano.
     BackHandler(enabled = sheetVisible) { popSheetOrDismiss() }
+    LeaveQuestion(leaving)
 }
+
+/** Páginas en las que se está rellenando algo. */
+private val FORM_ROUTES = setOf(Routes.CREATE_MEETUP_PATTERN, com.meteomontana.android.ui.navigation.GymNav.MEETUP, Routes.SUBMIT_SCHOOL, Routes.EDIT_PROFILE)

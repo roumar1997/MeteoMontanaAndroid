@@ -18,6 +18,7 @@ final class SubmitSchoolViewModel: ObservableObject {
     @Published private(set) var sending = false
     @Published private(set) var error: String?
     @Published var sent = false
+    @Published private(set) var done = false
     /// Del servidor y no de las escuelas que hay: el primer país que se abre no tendría ninguna.
     @Published private(set) var countries: [Country] = []
     @Published private var schools: [School] = []
@@ -46,6 +47,9 @@ final class SubmitSchoolViewModel: ObservableObject {
 
     private func unique(_ raw: [String?]) -> [String] { Array(Set(raw.compactMap { $0?.nilIfBlank })).sorted() }
 
+    /// Hay algo escrito sin enviar.
+    var changed: Bool { !done && (at != nil || !styles.isEmpty || [name, region, town, rock, notes].contains { $0.nilIfBlank != nil }) }
+
     var canSend: Bool { name.nilIfBlank != nil && at != nil && !sending }
 
     func send() {
@@ -56,7 +60,7 @@ final class SubmitSchoolViewModel: ObservableObject {
             name: name.trimmingCharacters(in: .whitespacesAndNewlines), region: region.nilIfBlank, style: styles.isEmpty ? nil : styles.sorted().joined(separator: ","),
             rockType: rock.nilIfBlank, lat: at.latitude, lon: at.longitude, location: town.nilIfBlank, source: nil, notes: notes.nilIfBlank, country: country)
         Task {
-            do { _ = try await container.submitSchool.invoke(req: request); sent = true } catch { self.error = ErrorPresenter.friendly(error, fallback: L("pr_send_error")) }
+            do { _ = try await container.submitSchool.invoke(req: request); done = true; sent = true } catch { self.error = ErrorPresenter.friendly(error, fallback: L("pr_send_error")) }
             sending = false
         }
     }
@@ -65,10 +69,11 @@ final class SubmitSchoolViewModel: ObservableObject {
 struct SubmitSchoolView: View {
     let onMyProposals: () -> Void
     @StateObject private var vm = SubmitSchoolViewModel()
+    @State private var asking = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        FullPage(title: L("submit_school_title"), onClose: { dismiss() }) {
+        FullPage(title: L("submit_school_title"), onClose: { if vm.changed { asking = true } else { dismiss() } }) {
             EmptyView()
         } content: {
             PageCard(L("submit_school_name")) { SheetField(L("submit_school_screen_v2_ej_la_pedriza"), text: $vm.name).autocorrectionDisabled() }
@@ -99,6 +104,7 @@ struct SubmitSchoolView: View {
                 WideButton(L(vm.sending ? "pr_sending" : "pr_send"), enabled: vm.canSend) { vm.send() }
             }
         }
+        .confirmsDiscard(vm.changed, asking: $asking) { dismiss() }
         .task { await vm.load() }
         .sheet(isPresented: $vm.sent, onDismiss: { dismiss() }) {
             ProposalSentSheet(queued: false, direct: false, onMyProposals: { vm.sent = false; onMyProposals() }) { vm.sent = false }

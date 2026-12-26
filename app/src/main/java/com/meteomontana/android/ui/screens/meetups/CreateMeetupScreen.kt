@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.navigation.rememberLeaving
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -74,6 +75,8 @@ fun CreateMeetupScreen(
 
     val draftState = rememberSaveable(saver = DraftSaver) { mutableStateOf(MeetupDraft()) }
     var draft by draftState
+    // Como venía al abrir: lo que trae el asistente o la ficha no es algo que se pierda.
+    var start by rememberSaveable(saver = DraftSaver) { mutableStateOf(MeetupDraft()) }
     var step by rememberSaveable { mutableIntStateOf(1) }
     var submitting by remember { mutableStateOf(false) }
 
@@ -90,6 +93,7 @@ fun CreateMeetupScreen(
         d = if (p.gymId != null) d.withGym(p.gymId, p.schoolName) else if (p.schoolId.isNotBlank()) d.withSchool(p.schoolId, p.schoolName) else d
         p.day?.let { d = d.toggleDay(it) }
         draft = d.copy(name = p.name, description = p.description)
+        start = draft
     }
 
     // Notas del día con escuela elegida.
@@ -104,7 +108,8 @@ fun CreateMeetupScreen(
         viewModel.uploadMeetupPhoto(uri.toString()) { url -> draft = draft.copy(photoUrl = url) }
     }
     val defaultName = AppText.get(R.string.gym_meetup_default_name, draft.placeName.ifBlank { AppText.get(R.string.create_meetup_title) })
-    val goBack = { if (step > 1) step -= 1 else onBack() }
+    val leave = rememberLeaving(draft != start, ownsBack = step == 1, onBack)
+    val goBack = { if (step > 1) step -= 1 else leave() }
     BackHandler(enabled = step > 1) { step -= 1 }
 
     val submit = {

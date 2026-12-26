@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.submissions
 
+import com.meteomontana.android.ui.navigation.rememberLeaving
 import com.meteomontana.android.ui.components.floating.SheetField
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,8 +72,9 @@ fun SubmitSchoolScreen(onBack: () -> Unit, onMyProposals: () -> Unit, viewModel:
             lat = la, lon = lo, location = location.ifBlank { null }, source = null, notes = notes.trim().ifBlank { null }, country = country
         ))
     }
+    val changed = state !is SubmitState.Done && (lat != null || styles.isNotEmpty() || listOf(name, region, location, rock, notes).any { it.isNotBlank() })
     val sending = state is SubmitState.Submitting
-    FloatingPage(stringResource(R.string.submit_school_title), onBack, footer = {
+    FloatingPage(stringResource(R.string.submit_school_title), rememberLeaving(changed, onBack = onBack), footer = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (state as? SubmitState.Error)?.let { Problem(it.message) }
             WideButton(

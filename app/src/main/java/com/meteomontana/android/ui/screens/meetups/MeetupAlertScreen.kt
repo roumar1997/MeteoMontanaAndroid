@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import com.meteomontana.android.ui.navigation.rememberLeaving
 import com.meteomontana.android.ui.screens.users.FailureSheet
 import com.meteomontana.android.ui.screens.profile.DiaryNotice
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +44,7 @@ fun MeetupAlertScreen(onBack: () -> Unit = {}, vm: MeetupAlertViewModel = hiltVi
     val form = state.form
     LaunchedEffect(state.saved) { if (state.saved) onBack() }
 
-    FloatingPage(stringResource(R.string.meetup_alert_title), onBack, footer = if (form?.enabled != true) null else ({
+    FloatingPage(stringResource(R.string.meetup_alert_title), rememberLeaving(state.changed, onBack = onBack), footer = if (form?.enabled != true) null else ({
         WideButton(stringResource(if (state.saving) R.string.ac_saving else R.string.fl_save), vm::save, Modifier.fillMaxWidth(), enabled = !state.saving)
     })) {
         if (form == null) {
