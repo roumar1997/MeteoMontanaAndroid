@@ -7,7 +7,7 @@
   },
   "steps": [
     {
-      "name": "Tercera ronda del rediseño: proponer con guardado y sin conexión, fichas en los pines, filtros y encadenes (probado en el emulador de Android con tests en verde; build 389 probada en el iPhone por Álvaro; builds 390 y 391 probadas por Álvaro; falta probar en el iPhone la 392: un solo chat, volver a las fotos, elegir foto y piedras en el mismo punto; dentro de feature/rediseno-flotante)",
+      "name": "Tercera ronda del rediseño: proponer con guardado y sin conexión, fichas en los pines, filtros y encadenes (probado en el emulador de Android con tests en verde; build 389 probada en el iPhone por Álvaro; builds 390 y 391 probadas por Álvaro; build 392 probada en el iPhone; notas del Radar corregidas para la próxima build; dentro de feature/rediseno-flotante)",
       "done": false
     },
     {
