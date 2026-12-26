@@ -39,7 +39,8 @@ class SchoolListViewModel @Inject constructor(
     private val savedSchoolRepo: com.meteomontana.android.data.saved.SavedSchoolRepository,
     private val cachedSchoolsRepo: com.meteomontana.android.data.saved.CachedSchoolsRepository,
     private val etagStore: com.meteomontana.android.data.local.CatalogEtagStore,
-    private val chatService: com.meteomontana.android.domain.port.ChatService,
+    private val chatInbox: com.meteomontana.android.domain.chat.ChatInbox,
+    private val inboxActions: com.meteomontana.android.domain.usecase.notifications.InboxActions,
     private val chatMutes: com.meteomontana.android.domain.chat.ChatMutes,
     private val outbox: com.meteomontana.android.data.outbox.OutboxRepository,
     private val getPublicProfile: com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase,
@@ -168,10 +169,12 @@ class SchoolListViewModel @Inject constructor(
             refreshFromNetwork()
             refreshUnread()
         }
+        // Lo leído en la bandeja ya ha llegado al servidor: el número de la campana baja.
+        viewModelScope.launch { inboxActions.changes().collect { refreshUnread() } }
         // Badge de chats sin leer: suma de unread de todas mis conversaciones.
         viewModelScope.launch {
             runCatching {
-                chatService.observeMyConversations().collect { convs ->
+                chatInbox.conversations().collect { convs ->
                     _chatUnread.value = convs
                         .filterNot { com.meteomontana.android.domain.chat.ChatRows.isHidden(it) || chatMutes.isMuted(it.id) }
                         .sumOf { it.unreadCount }

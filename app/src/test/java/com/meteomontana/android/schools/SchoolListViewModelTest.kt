@@ -22,6 +22,9 @@ import com.meteomontana.android.ui.screens.schools.SchoolListUiState
 import com.meteomontana.android.ui.screens.schools.SchoolListViewModel
 import com.meteomontana.android.ui.screens.schools.SortBy
 import com.meteomontana.android.ui.screens.schools.StyleFilter
+import com.meteomontana.android.domain.chat.BlockedPeople
+import com.meteomontana.android.domain.chat.ChatInbox
+import com.meteomontana.android.domain.usecase.notifications.InboxActions
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
@@ -107,11 +110,23 @@ class SchoolListViewModelTest {
     private val appContext: android.content.Context = mockk(relaxed = true)
     private val searchLines: com.meteomontana.android.domain.usecase.schools.SearchLinesUseCase = mockk(relaxed = true)
 
+    private val inboxActions = InboxActions(mockk(relaxed = true), kotlinx.coroutines.CoroutineScope(testDispatcher))
+
     private fun newVm() = SchoolListViewModel(
         getSchoolCatalog, getTodayScores, getRangeScores, getMyFavorites, addFavorite, removeFavorite,
-        getMyNotifications, location, savedRepo, cachedRepo, etagStore, chatService, mockk(relaxed = true), outbox, getPublicProfile,
+        getMyNotifications, location, savedRepo, cachedRepo, etagStore, ChatInbox(chatService, BlockedPeople(mockk { every { getString(any()) } returns null }, mockk(relaxed = true), { 0 }) { null }), inboxActions,
+        mockk(relaxed = true), outbox, getPublicProfile,
         searchLines, appContext, com.meteomontana.android.ui.screens.schools.PhotoProposalSeed()
     )
+
+    @Test fun `al quedar leidos los avisos baja el numero de la campana`() = runTest {
+        coEvery { getMyNotifications(any()) } returns Inbox(unreadCount = 3, items = emptyList())
+        val vm = newVm(); advanceUntilIdle()
+        assertEquals(3L, vm.unreadCount.value)
+        coEvery { getMyNotifications(any()) } returns Inbox(unreadCount = 0, items = emptyList())
+        inboxActions.readAll(); advanceUntilIdle()
+        assertEquals(0L, vm.unreadCount.value)
+    }
 
     @Test fun `init baja el catalogo completo sin filtros y filtra en local`() = runTest {
         val vm = newVm()

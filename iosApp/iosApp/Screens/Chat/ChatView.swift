@@ -8,7 +8,7 @@ private final class PersonSource: ConversationSource {
     /// Ya hay conversación: se escribe directo y, sin red, sale al volver. Una nueva la tiene que crear el servidor.
     var exists = false
     private let chat = AppDependencies.shared.container.chatService
-    private let push = AppDependencies.shared.container.chatPushApi
+    private let sender = AppDependencies.shared.container.chatSender
     private let me = AppDependencies.shared.authBridge.currentUid() ?? ""
     var convId: String { chat?.convIdFor(uidA: me, uidB: otherUid) ?? "" }
 
@@ -22,14 +22,9 @@ private final class PersonSource: ConversationSource {
     func seen() async { try? await chat?.markRead(convId: convId) }
 
     func send(_ text: String, reply: ChatServiceChatMessage?) async throws {
-        guard let chat else { throw CancellationError() }
-        if !exists {
-            try await push.startConversation(toUid: otherUid)
-            exists = true
-        }
-        try await chat.sendMessage(otherUid: otherUid, text: text, replyToId: reply?.id, replyText: reply?.text, replyFromUid: reply?.fromUid)
-        // El aviso va aparte: si falla, el mensaje ya ha llegado.
-        try? await push.notifyMessage(toUid: otherUid, preview: ChatLinks.shared.preview(raw: text))
+        guard let sender else { throw CancellationError() }
+        try await sender.toPerson(uid: otherUid, text: text, reply: reply, exists: exists)
+        exists = true
     }
 }
 

@@ -17,9 +17,8 @@ private final class GroupSource: ConversationSource {
     func seen() async { try? await chat?.markRead(convId: convId) }
 
     func send(_ text: String, reply: ChatServiceChatMessage?) async throws {
-        guard let chat else { throw CancellationError() }
-        try await chat.sendGroupMessage(convId: convId, text: text, replyToId: reply?.id, replyText: reply?.text, replyFromUid: reply?.fromUid)
-        try? await AppDependencies.shared.container.chatPushApi.notifyGroup(convId: convId, preview: ChatLinks.shared.preview(raw: text))
+        guard let sender = AppDependencies.shared.container.chatSender else { throw CancellationError() }
+        try await sender.toGroup(convId: convId, text: text, reply: reply)
     }
 }
 

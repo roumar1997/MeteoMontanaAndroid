@@ -90,9 +90,9 @@ class KtorModerationApi(private val client: HttpClient) {
     @Throws(Exception::class)
     suspend fun unblockUser(uid: String) = alreadyDoneIsFine { client.delete("users/$uid/block") }
 
-    /** Uids que tengo bloqueados (para pintar "Desbloquear" y filtrar en local). */
-    suspend fun getBlocked(): Set<String> =
-        try { client.get("me/blocked").body() } catch (_: Throwable) { emptySet() }
+    /** Uids que tengo bloqueados. LANZA si falla: una lista vacía borraría lo que el móvil ya sabe (ver `BlockedPeople`). */
+    @Throws(Exception::class)
+    suspend fun getBlocked(): Set<String> = client.get("me/blocked").body()
 
     // ── Admin ────────────────────────────────────────────────────────────
 

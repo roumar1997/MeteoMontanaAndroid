@@ -90,7 +90,7 @@ struct ConversationPage<Leading: View, Actions: View, Banner: View>: View {
         guard !message.isEmpty else { return }
         Task {
             guard await !chat.send(message) else { return }
-            if text.isEmpty, ChatLinks.shared.parse(raw: message).link == nil { text = message }
+            text = ChatMessages.shared.draftAfterFailure(current: text, failed: message)
             ErrorPresenter.shared.show(L("chat_send_failed"))
         }
     }

@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.BlockedPeople
+import com.meteomontana.android.domain.chat.ChatInbox
 import com.meteomontana.android.domain.chat.ChatPerson
 import com.meteomontana.android.domain.chat.ChatRow
 import com.meteomontana.android.domain.chat.ChatRows
@@ -49,6 +51,8 @@ data class ChatListUi(
 class ChatListViewModel @Inject constructor(
     private val mutes: ChatMutes,
     private val chatService: ChatService,
+    private val inbox: ChatInbox,
+    private val blocked: BlockedPeople,
     private val placeChats: SchoolChatService,
     private val log: PlaceChatLog,
     private val people: ChatPeople,
@@ -76,7 +80,7 @@ class ChatListViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(chatService.observeMyConversations(), meetups, mutes.observe()) { convs, byConv, _ -> convs.filterNot(ChatRows::isHidden) to byConv }
+            combine(inbox.conversations(), meetups, mutes.observe()) { convs, byConv, _ -> convs.filterNot(ChatRows::isHidden) to byConv }
                 .catch { _ui.update { it.copy(loading = false) } }
                 .collect { (convs, byConv) ->
                     val known = people.resolve(ChatRows.peopleIn(convs, me))
@@ -144,7 +148,7 @@ class ChatListViewModel @Inject constructor(
     private suspend fun watchPlace(chat: PlaceChat) {
         val place = chat.place
         val school = (place as? PresencePlace.School)?.let { s -> try { getSchool(s.id) } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
-        combine(placeChats.observeMessages(place.chatId, ChatRows.PLACE_WINDOW), mutes.observe()) { messages, _ -> messages }.catch { }.collect { messages ->
+        combine(placeChats.observeMessages(place.chatId, ChatRows.PLACE_WINDOW), mutes.observe(), blocked.observe()) { messages, _, list -> list.visible(messages) }.catch { }.collect { messages ->
             val known = people.resolve(listOfNotNull(messages.lastOrNull()?.fromUid))
             placeRows[place] = ChatRows.place(
                 chat, if (place is PresencePlace.Gym) chat.name else AppText.get(R.string.chat_of_place, chat.name), messages, me, known,

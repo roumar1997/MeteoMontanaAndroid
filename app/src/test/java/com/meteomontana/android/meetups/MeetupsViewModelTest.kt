@@ -103,6 +103,23 @@ class MeetupsViewModelTest {
         getRangeScores, getMyProfile, location, photoUploader, mockk(relaxed = true),
         mockk(relaxed = true), mockk(relaxed = true), context)
 
+    @Test fun `una quedada que ya no existe se dice, no se queda en blanco`() = runTest {
+        coEvery { getMeetup.execute("m1") } returns null
+        val vm = vm(); advanceUntilIdle()
+        vm.loadMeetup("m1"); advanceUntilIdle()
+        assertTrue(vm.detailState.value.error != null && !vm.detailState.value.isLoading)
+    }
+
+    @Test fun `sin red, el filtro de seguidos no deja en pantalla las de todos`() = runTest {
+        coEvery { getMeetups.execute(null, null, null) } returns listOf(meetup("m1"))
+        coEvery { getMeetups.execute(null, null, "following") } throws java.io.IOException()
+        val vm = vm(); advanceUntilIdle()
+        assertEquals(1, vm.listState.value.meetups.size)
+        vm.loadMeetups(relation = "following"); advanceUntilIdle()
+        assertTrue(vm.listState.value.meetups.isEmpty())
+        assertTrue(vm.listState.value.error != null)
+    }
+
     @Test fun `join mapea MEETUP_FULL a mensaje claro`() = runTest {
         coEvery { joinMeetup.execute("m1") } throws RuntimeException("MEETUP_FULL")
         val vm = vm(); advanceUntilIdle()

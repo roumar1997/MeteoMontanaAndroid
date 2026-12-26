@@ -1,8 +1,8 @@
 package com.meteomontana.android.chat
 
 import androidx.lifecycle.SavedStateHandle
-import com.meteomontana.android.domain.usecase.chat.NotifyChatMessageUseCase
-import com.meteomontana.android.domain.usecase.chat.StartConversationUseCase
+import com.meteomontana.android.domain.chat.ChatSender
+import com.meteomontana.android.domain.repository.ChatPushRepository
 import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.port.AuthService
@@ -15,6 +15,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -45,8 +46,7 @@ class ChatViewModelTest {
     private lateinit var getPublic: GetPublicProfileUseCase
     private lateinit var getFollow: GetFollowStatusUseCase
     private lateinit var getMyProfile: GetMyProfileUseCase
-    private lateinit var startConversation: StartConversationUseCase
-    private lateinit var notifyChatMessage: NotifyChatMessageUseCase
+    private lateinit var push: ChatPushRepository
 
     private fun publicProfile(isPublic: Boolean) = PublicProfile(
         uid = "otro", username = "otro", displayName = "Otro", photoUrl = null,
@@ -61,15 +61,14 @@ class ChatViewModelTest {
         }
         auth = mockk { every { currentUid() } returns "me" }
         getPublic = mockk(); getFollow = mockk(); getMyProfile = mockk(relaxed = true)
-        startConversation = mockk(relaxed = true)
-        notifyChatMessage = mockk(relaxed = true)
+        push = mockk(relaxed = true)
         coEvery { getMyProfile() } returns mockk(relaxed = true)
     }
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun vm() = ChatViewModel(
         SavedStateHandle(mapOf("uid" to "otro")),
-        chat, auth, getPublic, getFollow, getMyProfile, startConversation, notifyChatMessage)
+        chat, auth, getPublic, getFollow, getMyProfile, ChatSender(chat, push, CoroutineScope(d)))
 
     @Test fun `canWrite true si el receptor es publico`() = runTest {
         coEvery { getPublic("otro") } returns publicProfile(isPublic = true)
@@ -104,12 +103,23 @@ class ChatViewModelTest {
     @Test fun `send con permiso muestra el eco optimista al momento`() = runTest {
         coEvery { getPublic("otro") } returns publicProfile(isPublic = true)
         coEvery { getFollow("otro") } returns FollowStatus(0, 0, false, false)
-        coEvery { startConversation("otro") } returns Unit
         val vm = vm(); advanceUntilIdle()
         vm.send("hola")
         // Antes incluso de avanzar la corrutina de red, el mensaje ya se ve.
         assertEquals(listOf("hola"), vm.state.value.messages.map { it.text })
         advanceUntilIdle()
+    }
+
+    @Test fun `si no se puede empezar la conversacion, lo escrito se devuelve`() = runTest {
+        coEvery { getPublic("otro") } returns publicProfile(isPublic = true)
+        coEvery { getFollow("otro") } returns FollowStatus(0, 0, false, false)
+        coEvery { push.startConversation("otro") } throws java.io.IOException()
+        val vm = vm(); advanceUntilIdle()
+        vm.send("hola"); advanceUntilIdle()
+        assertTrue(vm.state.value.messages.isEmpty())
+        assertEquals("hola", vm.state.value.failedText)
+        vm.sendFailedShown()
+        assertEquals(null, vm.state.value.failedText)
     }
 
     @Test fun `startReply y cancelReply gestionan la cita`() = runTest {

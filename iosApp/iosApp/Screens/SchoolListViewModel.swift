@@ -220,9 +220,9 @@ final class SchoolListViewModel: ObservableObject {
 
     /// Observa mis conversaciones para el badge de chats sin leer (suma de unread).
     func startObservingChats() {
-        guard chatTask == nil, let chat = AppDependencies.shared.container.chatService else { return }
+        guard chatTask == nil, let chat = AppDependencies.shared.container.chatInbox else { return }
         chatTask = Task { [weak self] in
-            for await convs in chat.observeMyConversations() {
+            for await convs in chat.conversations() {
                 guard let self else { return }
                 self.unreadChats = convs
                     .filter { !ChatRows.shared.isHidden(c: $0) && !MutedChats.contains($0.id) }

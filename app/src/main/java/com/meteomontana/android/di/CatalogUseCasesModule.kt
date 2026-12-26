@@ -184,23 +184,6 @@ object CatalogUseCasesModule {
     fun provideGetMyContributionsUseCase(repo: ContributionRepository) =
         GetMyContributionsUseCase(repo)
 
-    // Chat push (crear conversación + notificar) — antes ChatViewModel usaba
-    // KtorChatPushApi directamente (bypass de capas).
-    @Provides @Singleton
-    fun provideStartConversationUseCase(
-        repo: com.meteomontana.android.domain.repository.ChatPushRepository
-    ) = com.meteomontana.android.domain.usecase.chat.StartConversationUseCase(repo)
-
-    @Provides @Singleton
-    fun provideNotifyChatMessageUseCase(
-        repo: com.meteomontana.android.domain.repository.ChatPushRepository
-    ) = com.meteomontana.android.domain.usecase.chat.NotifyChatMessageUseCase(repo)
-
-    @Provides @Singleton
-    fun provideNotifyGroupMessageUseCase(
-        repo: com.meteomontana.android.domain.repository.ChatPushRepository
-    ) = com.meteomontana.android.domain.usecase.chat.NotifyGroupMessageUseCase(repo)
-
     // Notes
     @Provides @Singleton
     fun provideGetNotesUseCase(repo: NoteRepository) = GetNotesUseCase(repo)

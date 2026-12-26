@@ -3,11 +3,8 @@ package com.meteomontana.android.ui.screens.notifications
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.Notification
-import com.meteomontana.android.domain.usecase.notifications.DeleteAllNotificationsUseCase
-import com.meteomontana.android.domain.usecase.notifications.DeleteNotificationUseCase
 import com.meteomontana.android.domain.usecase.notifications.GetMyNotificationsUseCase
-import com.meteomontana.android.domain.usecase.notifications.MarkAllNotificationsReadUseCase
-import com.meteomontana.android.domain.usecase.notifications.MarkNotificationReadUseCase
+import com.meteomontana.android.domain.usecase.notifications.InboxActions
 import com.meteomontana.android.domain.usecase.notifications.NotificationGroup
 import com.meteomontana.android.domain.usecase.notifications.NotificationGrouping
 import com.meteomontana.android.ui.screens.users.FollowActions
@@ -40,10 +37,7 @@ data class NotificationsState(
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
     private val getMine: GetMyNotificationsUseCase,
-    private val markRead: MarkNotificationReadUseCase,
-    private val markAllRead: MarkAllNotificationsReadUseCase,
-    private val deleteOne: DeleteNotificationUseCase,
-    private val deleteEvery: DeleteAllNotificationsUseCase,
+    private val actions: InboxActions,
     val follow: FollowActions
 ) : ViewModel() {
     private val _state = MutableStateFlow(NotificationsState())
@@ -70,18 +64,18 @@ class NotificationsViewModel @Inject constructor(
         val unread = group.members.filter { it.readAt == null }.map { it.id }
         if (unread.isEmpty()) return
         seen { it.id in unread }
-        viewModelScope.launch { unread.forEach { id -> attempt { markRead(id) } } }
+        actions.read(unread)
     }
 
     fun readAll() {
         if (!_state.value.anyUnread) return
         seen { true }
-        viewModelScope.launch { attempt { markAllRead() } }
+        actions.readAll()
     }
 
-    fun delete(group: NotificationGroup) = remove(group.members) { group.memberIds.forEach { deleteOne(it) } }
+    fun delete(group: NotificationGroup) = remove(group.members) { actions.delete(group.memberIds) }
 
-    fun deleteAll() = remove(_state.value.items) { deleteEvery() }
+    fun deleteAll() = remove(_state.value.items) { actions.deleteAll() }
 
     fun failureSeen() {
         follow.dismissFailure()

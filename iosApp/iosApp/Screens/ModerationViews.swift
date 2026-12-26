@@ -11,9 +11,12 @@ final class ModerationStore: ObservableObject {
     @Published private(set) var blocked: Set<String> = []
 
     private var api: KtorModerationApi { AppDependencies.shared.container.moderationApi }
+    /// La lista vive en la parte común: los chats también la usan.
+    private var people: BlockedPeople { AppDependencies.shared.container.blockedPeople }
 
     func loadBlocked() async {
-        if let set = try? await api.getBlocked() { blocked = Set(set.compactMap { $0 as? String }) }
+        try? await people.refresh()
+        blocked = people.current.uids
     }
 
     /// Si ha llegado al servidor. Sigue aunque se cierre la hoja, y lo denunciado solo se esconde cuando ha llegado.
@@ -21,7 +24,7 @@ final class ModerationStore: ObservableObject {
         await Task {
             do {
                 try await api.report(targetType: targetType, targetId: targetId, reason: reason, details: details)
-                if let uid = alsoBlockUid { try await api.blockUser(uid: uid); blocked.insert(uid) }
+                if let uid = alsoBlockUid { try await people.block(uid: uid); blocked.insert(uid) }
                 hiddenIds.insert("\(targetType):\(targetId)")
                 return true
             } catch { return false }
@@ -29,12 +32,12 @@ final class ModerationStore: ObservableObject {
     }
 
     func block(_ uid: String) async {
-        let done: Bool? = await reporting(L("error_unknown")) { try await api.blockUser(uid: uid); return true }
+        let done: Bool? = await reporting(L("error_unknown")) { try await people.block(uid: uid); return true }
         if done == true { blocked.insert(uid) }
     }
 
     func unblock(_ uid: String) async {
-        let done: Bool? = await reporting(L("error_unknown")) { try await api.unblockUser(uid: uid); return true }
+        let done: Bool? = await reporting(L("error_unknown")) { try await people.unblock(uid: uid); return true }
         if done == true { blocked.remove(uid) }
     }
 }

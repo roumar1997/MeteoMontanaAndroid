@@ -64,10 +64,20 @@ class FeedCommentsViewModelTest {
         coEvery { get(1) } returns listOf(comment("c1"))
         coEvery { delete("c1") } throws RuntimeException("500")
         val vm = vm(); vm.load(1); advanceUntilIdle()
-        var done: Boolean? = null
+        var done: Int? = 9
         vm.delete(comment("c1")) { done = it }; advanceUntilIdle()
-        assertEquals(false, done)
+        assertEquals(null, done)
         assertEquals(1, vm.state.value.comments.size)
+    }
+
+    @Test fun `borrar uno con respuestas las quita y dice cuantos se han ido`() = runTest {
+        coEvery { get(1) } returns listOf(comment("a"), comment("a1", "a"), comment("a2", "a1"), comment("b"))
+        coEvery { delete("a") } returns Unit
+        val vm = vm(); vm.load(1); advanceUntilIdle()
+        var gone: Int? = null
+        vm.delete(comment("a")) { gone = it }; advanceUntilIdle()
+        assertEquals(3, gone)
+        assertEquals(listOf("b"), vm.state.value.comments.map { it.id })
     }
 
     @Test fun `el me gusta que falla vuelve a como estaba`() = runTest {

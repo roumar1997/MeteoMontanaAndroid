@@ -83,6 +83,8 @@ struct SchoolListView: View {
             }
         }
         .task { await vm.load() }
+        // Lo leído al salir de los avisos llega al servidor después de cerrarlos: entonces baja el número.
+        .task { for await _ in AppDependencies.shared.container.inboxActions.changes() { await vm.refreshUnread() } }
         .task(id: vm.schools.isEmpty) { await firstGuide() }
         .onAppear { explore.setContext(exploreContext); consumeAssistantRequest() }
         .onChange(of: exploreContext) { _, c in explore.setContext(c) }

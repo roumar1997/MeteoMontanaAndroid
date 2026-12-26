@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.FeedComment
 import com.meteomontana.android.domain.usecase.feed.AddFeedCommentUseCase
 import com.meteomontana.android.domain.usecase.feed.DeleteFeedCommentUseCase
+import com.meteomontana.android.domain.usecase.feed.FeedThreads
 import com.meteomontana.android.domain.usecase.feed.GetFeedCommentsUseCase
 import com.meteomontana.android.domain.usecase.feed.LikeFeedCommentUseCase
 import com.meteomontana.android.domain.usecase.feed.UnlikeFeedCommentUseCase
@@ -59,11 +60,14 @@ class FeedCommentsViewModel @Inject constructor(
         }
     }
 
-    fun delete(comment: FeedComment, onDone: (Boolean) -> Unit) {
+    /** [onDone] dice cuántos se han ido (con el comentario caen sus respuestas); null si no se ha podido borrar. */
+    fun delete(comment: FeedComment, onDone: (Int?) -> Unit) {
         viewModelScope.launch {
-            val done = runCatching { deleteComment(comment.id) }.isSuccess
-            if (done) _state.update { s -> s.copy(comments = s.comments.filter { it.id != comment.id }) }
-            onDone(done)
+            if (runCatching { deleteComment(comment.id) }.isFailure) return@launch onDone(null)
+            val before = _state.value.comments
+            val left = FeedThreads.without(before, comment.id)
+            _state.update { it.copy(comments = left) }
+            onDone(before.size - left.size)
         }
     }
 

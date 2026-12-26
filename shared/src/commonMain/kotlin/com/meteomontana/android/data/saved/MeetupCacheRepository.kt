@@ -2,6 +2,8 @@ package com.meteomontana.android.data.saved
 
 import com.meteomontana.android.data.api.dto.MeetupDto
 import com.meteomontana.android.data.api.dto.MeetupMemberDto
+import com.meteomontana.android.data.api.dto.epochMillisToIso
+import com.meteomontana.android.data.api.dto.isoToEpochMillis
 import com.meteomontana.android.data.api.dto.toDomain
 import com.meteomontana.android.domain.model.Meetup
 import com.meteomontana.db.MeteoMontanaDb
@@ -163,34 +165,5 @@ class MeetupCacheRepository(
                 )
             }.filterNotNull()
         } catch (e: Exception) { emptyList() }
-    }
-
-    private fun isoToEpochMillis(iso: String): Long {
-        return try {
-            val parts = iso.split("T")[0].split("-")
-            val y = parts[0].toInt(); val m = parts[1].toInt(); val d = parts[2].toInt()
-            var yr = y.toLong(); var mo = m.toLong()
-            if (mo <= 2) { yr--; mo += 12 }
-            val a = yr / 100; val b = 2 - a + a / 4
-            ((365.25 * (yr + 4716)).toLong() + (30.6001 * (mo + 1)).toLong() + d + b - 2451163L - 1L) * 86_400_000L
-        } catch (e: Exception) { 0L }
-    }
-
-    private fun epochMillisToIso(millis: Long): String {
-        val totalDays = millis / 86_400_000L
-        var z = totalDays + 2440588L
-        val a = (z - 1867216.25).toLong() / 36524
-        z += 1 + a - a / 4
-        val b = z + 1524
-        val c = ((b - 122.1) / 365.25).toLong()
-        val d = (365.25 * c).toLong()
-        val e = ((b - d) / 30.6001).toLong()
-        val day = (b - d - (30.6001 * e).toLong()).toInt()
-        val month = if (e < 14) (e - 1).toInt() else (e - 13).toInt()
-        val year = if (month > 2) (c - 4716).toInt() else (c - 4715).toInt()
-        val yy = year.toString().padStart(4, '0')
-        val mm = month.toString().padStart(2, '0')
-        val dd = day.toString().padStart(2, '0')
-        return "${yy}-${mm}-${dd}T00:00:00"
     }
 }

@@ -101,16 +101,18 @@ final class ChatBridge: NSObject, IosChatBridge {
         guard !trimmed.isEmpty, trimmed.count <= 1000 else { completion(L("Mensaje vacío o muy largo")); return }
         let ref = convs.document(convIdFor(me, otherUid))
         let now = Timestamp(date: Date())
-        ref.collection("messages").addDocument(data: messageData(me, trimmed, now, replyToId, replyText, replyFromUid)) { err in
-            if let err = err { completion(err.localizedDescription); return }
-            ref.setData([
-                "participants": [me, otherUid].sorted(),
-                "lastMessage": trimmed,
-                "lastFromUid": me,
-                "lastAt": now,
-                "unread_\(otherUid)": FieldValue.increment(Int64(1))
-            ], merge: true) { err2 in completion(err2?.localizedDescription) }
-        }
+        // Mensaje y conversación, los dos o ninguno (espejo de FirebaseChatService.kt): por separado, cerrar la app entre medias
+        // dejaba el mensaje entregado pero sin «sin leer». La conversación tiene que existir ya: la crea el servidor.
+        let batch = db.batch()
+        batch.setData(messageData(me, trimmed, now, replyToId, replyText, replyFromUid), forDocument: ref.collection("messages").document())
+        batch.setData([
+            "participants": [me, otherUid].sorted(),
+            "lastMessage": trimmed,
+            "lastFromUid": me,
+            "lastAt": now,
+            "unread_\(otherUid)": FieldValue.increment(Int64(1))
+        ], forDocument: ref, merge: true)
+        batch.commit { err in completion(err?.localizedDescription) }
     }
 
     func sendGroupMessage(convId: String, text: String,
@@ -124,14 +126,14 @@ final class ChatBridge: NSObject, IosChatBridge {
         ref.getDocument { snap, _ in
             let participants = (snap?.data()?["participants"] as? [String]) ?? []
             let now = Timestamp(date: Date())
-            ref.collection("messages").addDocument(data: self.messageData(me, trimmed, now, replyToId, replyText, replyFromUid)) { err in
-                if let err = err { completion(err.localizedDescription); return }
-                var update: [String: Any] = ["lastMessage": trimmed, "lastFromUid": me, "lastAt": now]
-                for uid in participants where uid != me {
-                    update["unread_\(uid)"] = FieldValue.increment(Int64(1))
-                }
-                ref.setData(update, merge: true) { err2 in completion(err2?.localizedDescription) }
+            var update: [String: Any] = ["lastMessage": trimmed, "lastFromUid": me, "lastAt": now]
+            for uid in participants where uid != me {
+                update["unread_\(uid)"] = FieldValue.increment(Int64(1))
             }
+            let batch = self.db.batch()
+            batch.setData(self.messageData(me, trimmed, now, replyToId, replyText, replyFromUid), forDocument: ref.collection("messages").document())
+            batch.setData(update, forDocument: ref, merge: true)
+            batch.commit { err in completion(err?.localizedDescription) }
         }
     }
 

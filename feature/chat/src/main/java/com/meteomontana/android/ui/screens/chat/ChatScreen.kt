@@ -23,7 +23,7 @@ fun ChatScreen(exits: ChatExits, bottomInset: Dp, viewModel: ChatViewModel = hil
         ConversationUi(
             state.myUid.orEmpty(), state.messages, mapOf(state.otherUid to ChatPerson(name, other?.photoUrl)), group = false, loading = state.loading,
             canLoadMore = state.canLoadMore, canWrite = state.canWrite, closedReason = stringResource(R.string.chat_screen_v2_no_puedes_escribir_este_perfil),
-            replyingTo = state.replyingTo, sendFailed = state.sendFailed
+            replyingTo = state.replyingTo, failedText = state.failedText
         ),
         ConversationActions(
             exits.onBack, viewModel::send, viewModel::startReply, viewModel::cancelReply, viewModel::loadOlder, exits.onOpenProfile, exits.onOpenLink, viewModel::sendFailedShown

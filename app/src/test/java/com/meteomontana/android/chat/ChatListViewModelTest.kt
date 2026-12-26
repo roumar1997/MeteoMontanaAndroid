@@ -21,7 +21,10 @@ import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.ui.screens.chat.ChatListViewModel
 import com.meteomontana.android.ui.screens.chat.ChatPeople
 import com.meteomontana.android.domain.chat.ChatRowKind
+import com.meteomontana.android.domain.chat.BlockedPeople
+import com.meteomontana.android.domain.chat.ChatInbox
 import com.meteomontana.android.domain.chat.ChatRows
+import com.meteomontana.android.domain.repository.BlockedPeopleRepository
 import com.meteomontana.android.util.AppText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -101,6 +104,8 @@ class ChatListViewModelTest {
     private val log = PlaceChatLog(memory)
     private val muteServer = mockk<ChatMuteRepository> { coEvery { mine() } returns emptySet() }
     private val mutes = ChatMutes(memory, muteServer, CoroutineScope(d)) { "me" }
+    private val blockServer = mockk<BlockedPeopleRepository>(relaxed = true) { coEvery { mine() } returns emptySet() }
+    private val blocked = BlockedPeople(memory, blockServer, { 200 }) { "me" }
     private val chat = mockk<ChatService>(relaxed = true)
     private val placeChats = mockk<SchoolChatService>(relaxed = true)
     private val getMeetups = mockk<GetMeetupsUseCase>()
@@ -117,7 +122,7 @@ class ChatListViewModelTest {
         val auth = mockk<AuthService> { every { currentUid() } returns "me" }
         val location = mockk<LocationProvider> { coEvery { current() } returns null }
         return ChatListViewModel(
-            mutes, chat, placeChats, log, ChatPeople(getPublic), getMeetups, mockk(relaxed = true), getPlaces, location,
+            mutes, chat, ChatInbox(chat, blocked), blocked, placeChats, log, ChatPeople(getPublic), getMeetups, mockk(relaxed = true), getPlaces, location,
             getFollowers, getFollowing, auth
         )
     }
@@ -192,6 +197,15 @@ class ChatListViewModelTest {
         assertEquals(listOf(false, false), vm.ui.value.rows.map { it.muted })
         vm.refresh(); advanceUntilIdle()
         assertEquals(listOf(true, false), vm.ui.value.rows.map { it.muted })
+    }
+
+    @Test fun `lo que escribe alguien bloqueado no sube el chat ni cuenta`() = runTest {
+        coEvery { blockServer.mine() } returns setOf("otro")
+        val c = conv("c1", null, 300).copy(participants = listOf("me", "otro"), lastFromUid = "otro", unreadCount = 2)
+        val vm = vm(listOf(c)); advanceUntilIdle()
+        val row = vm.ui.value.rows.single()
+        assertEquals(0L, row.unread)
+        assertEquals(200L, row.atMillis)
     }
 
     @Test fun `sin conexion la lista se abre igual y conserva lo silenciado`() = runTest {
