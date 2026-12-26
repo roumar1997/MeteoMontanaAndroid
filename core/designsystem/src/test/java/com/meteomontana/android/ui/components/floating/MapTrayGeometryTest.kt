@@ -46,4 +46,10 @@ class MapTrayGeometryTest {
     @Test fun `sin nada que plegar cuenta como plegado`() {
         assertEquals(1f, g.copy(shrink = 0f).progress(0f))
     }
+
+    @Test fun `buscando se encuadra justo en la ventana que queda a la vista`() {
+        val (top, bottom) = g.foldedInsets(844f)
+        assertEquals(g.controls, top + g.mapShift(1f))
+        assertEquals(g.clipTop, 844f - bottom + g.mapShift(1f))
+    }
 }

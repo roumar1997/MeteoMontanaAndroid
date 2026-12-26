@@ -114,6 +114,8 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
     var onRefresh: (() async -> Void)?
     /// La tarjeta del punto tocado: sale sobre el mapa, sin tapar el punto, y la lista no se mueve (Álvaro, 2026-12-25).
     var card: AnyView?
+    /// Se está buscando: la bandeja se queda plegada y el mapa encuadra en la ventana pequeña.
+    var folded = false
     @ViewBuilder var map: (MapInsets) -> Map
     /// Columna de botones del mapa; recibe si la bandeja está plegada.
     @ViewBuilder var mapControls: (Bool) -> Controls
@@ -143,7 +145,8 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
                 ? full - bottom - miniBarRoom - Floating.gap - cardHeight
                 : geometry.cardTop(cardHeight, minMap: pinRoom, limit: full - bottom - Floating.gap)
             let covered = cardHeight > 0 ? full - cardTop : (state.mapOnly ? bottom + miniBarRoom : max(0, full - state.controls - geometry.window + 40))
-            let insets = MapInsets(top: state.controls + extra, bottom: covered + extra)
+            let small = folded && !state.mapOnly && cardHeight == 0 ? geometry.foldedInsets(full: full) : nil
+            let insets = MapInsets(top: (small?.top ?? state.controls) + extra, bottom: (small?.bottom ?? covered) + extra)
             ZStack(alignment: .top) {
                 MapTrayLayers(state: state, geometry: geometry, bottom: bottom + Floating.bubbleRoom, cardOpen: card != nil, onRefresh: onRefresh, map: map(insets), rows: rows())
                     .ignoresSafeArea()

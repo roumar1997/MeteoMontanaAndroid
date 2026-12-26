@@ -123,6 +123,8 @@ private val MiniBarRoom = 70.dp
 @Composable
 fun MapTrayScaffold(
     state: MapTrayState,
+    /** Se está buscando: la bandeja se queda plegada y el mapa encuadra en la ventana pequeña. */
+    folded: Boolean = false,
     map: @Composable BoxScope.(MapInsets) -> Unit,
     mapControls: @Composable (collapsed: Boolean) -> Unit,
     header: @Composable () -> Unit,
@@ -156,6 +158,7 @@ fun MapTrayScaffold(
         val insets = when {
             state.mapOnly -> MapInsets(controlsDp, bottomInset + MiniBarRoom + if (cardDp > 0.dp) cardDp + Floating.Gap else 0.dp)
             cardDp > 0.dp -> MapInsets(controlsDp, full - cardTop)
+            folded -> with(density) { geometry.foldedInsets(full.toPx()).let { (top, bottom) -> MapInsets(top.toDp(), bottom.toDp()) } }
             else -> MapInsets(controlsDp, (full - controlsDp - window + 40.dp).coerceAtLeast(0.dp))
         }
 

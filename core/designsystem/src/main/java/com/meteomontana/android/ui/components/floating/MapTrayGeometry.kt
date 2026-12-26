@@ -39,6 +39,13 @@ data class MapTrayGeometry(
     fun mapShift(progress: Float): Float = -shrink / 2f * progress
 
     /**
+     * Lo que tapan arriba y abajo, en una pantalla de alto [full], con la bandeja plegada: la ventana es [shrink] más baja y el mapa
+     * ya ha subido la mitad. Encuadrando para la ventana entera, lo buscado quedaba debajo del buscador (Álvaro, 2026-12-26).
+     */
+    fun foldedInsets(full: Float): Pair<Float, Float> =
+        controls + shrink / 2f to (full - controls - window + shrink / 2f).coerceAtLeast(0f)
+
+    /**
      * Dónde empieza la tarjeta del punto tocado, de alto [card]: apoyada en el borde de abajo de la ventana de mapa, pero
      * dejando siempre [minMap] de mapa encima para que se vea el punto; si no cabe, monta sobre la lista. Nunca por debajo de [limit].
      */

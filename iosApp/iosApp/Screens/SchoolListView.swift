@@ -103,7 +103,7 @@ struct SchoolListView: View {
     private var screen: some View {
         let content = tabContent
         let me = vm.userLat.flatMap { la in vm.userLon.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } }
-        return MapTrayScaffold(state: tray, onRefresh: refresh, card: pinCard) { insets in
+        return MapTrayScaffold(state: tray, onRefresh: refresh, card: pinCard, folded: typing) { insets in
             PinMap(pins: content.pins, paint: PinImages.paint, state: map, user: me, frame: tray.measured ? content.frame : nil, frameKey: content.frameKey,
                    padding: PinMapPadding(top: insets.top, bottom: insets.bottom), clustered: tab == .gyms, onSelect: onPin, onTapEmpty: closePin)
         } mapControls: { collapsed in

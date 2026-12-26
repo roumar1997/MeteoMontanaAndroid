@@ -83,7 +83,7 @@ internal fun SchoolsTray(
     LaunchedEffect(search.query.isNotBlank()) { if (search.query.isNotBlank()) tray.collapse() }
     MapTrayScaffold(
         state = tray, isRefreshing = refreshing, onRefresh = onRefresh, listModifier = Modifier.dismissKeyboardOnScroll(), overlay = overlay,
-        card = content.pinCard,
+        card = content.pinCard, folded = search.query.isNotBlank(),
         map = { insets ->
             PinMap(
                 content.pins, painter, map, modifier = Modifier.fillMaxSize(),

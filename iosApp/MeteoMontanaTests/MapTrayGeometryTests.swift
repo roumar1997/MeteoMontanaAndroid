@@ -35,4 +35,10 @@ final class MapTrayGeometryTests: XCTestCase {
         XCTAssertNotEqual(L("tab_radar"), "tab_radar")
         XCTAssertNotEqual(Cumbre.scoreLabel(90), Cumbre.scoreLabel(10))
     }
+
+    func testSearchingFramesTheWindowThatStaysVisible() {
+        let insets = g.foldedInsets(full: 844)
+        XCTAssertEqual(insets.top + g.mapShift(1), g.controls, accuracy: 0.01)
+        XCTAssertEqual(844 - insets.bottom + g.mapShift(1), g.clipTop, accuracy: 0.01)
+    }
 }

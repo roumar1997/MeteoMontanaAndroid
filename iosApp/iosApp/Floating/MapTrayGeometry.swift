@@ -28,6 +28,11 @@ struct MapTrayGeometry: Equatable {
     func touchTop(_ scrolled: CGFloat) -> CGFloat { max(clipTop, listTop - scrolled) }
     /// Cuánto se sube el mapa al plegar, para que lo centrado siga centrado en la ventana que queda.
     func mapShift(_ progress: CGFloat) -> CGFloat { -shrink / 2 * progress }
+    /// Lo que tapan arriba y abajo, en una pantalla de alto `full`, con la bandeja plegada: la ventana es `shrink` más baja y el mapa
+    /// ya ha subido la mitad. Encuadrando para la ventana entera, lo buscado quedaba debajo del buscador (Álvaro, 2026-12-26).
+    func foldedInsets(full: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
+        (controls + shrink / 2, max(0, full - controls - window + shrink / 2))
+    }
     /// Dónde empieza la tarjeta del punto tocado, de alto `card`: apoyada en el borde de abajo de la ventana de mapa, pero dejando
     /// siempre `minMap` de mapa encima para que se vea el punto; si no cabe, monta sobre la lista. Nunca por debajo de `limit`.
     func cardTop(_ card: CGFloat, minMap: CGFloat, limit: CGFloat) -> CGFloat {
