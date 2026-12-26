@@ -36,12 +36,12 @@ class FirebaseSchoolChatService(
                 val msgs = snap?.documents?.map { d ->
                     ChatService.ChatMessage(
                         id = d.id,
-                        fromUid = d.getString("fromUid") ?: "",
-                        text = d.getString("text") ?: "",
-                        createdAtMillis = d.getDate("createdAt")?.time,
-                        replyToId = d.getString("replyToId"),
-                        replyText = d.getString("replyText"),
-                        replyFromUid = d.getString("replyFromUid")
+                        fromUid = d.textOf("fromUid") ?: "",
+                        text = d.textOf("text") ?: "",
+                        createdAtMillis = d.dateOf("createdAt")?.time,
+                        replyToId = d.textOf("replyToId"),
+                        replyText = d.textOf("replyText"),
+                        replyFromUid = d.textOf("replyFromUid")
                     )
                 } ?: emptyList()
                 trySend(ChatMessages.recent(msgs, System.currentTimeMillis()))

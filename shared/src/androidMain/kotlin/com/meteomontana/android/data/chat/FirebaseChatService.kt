@@ -2,6 +2,7 @@ package com.meteomontana.android.data.chat
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
@@ -43,13 +44,13 @@ class FirebaseChatService(
                     ChatService.Conversation(
                         id = doc.id,
                         participants = participants,
-                        lastMessage = doc.getString("lastMessage"),
-                        lastFromUid = doc.getString("lastFromUid"),
-                        lastAtMillis = doc.getDate("lastAt").toMillis(),
-                        unreadCount = doc.getLong("unread_$me") ?: 0L,
-                        clearedAtMillis = doc.getDate("cleared_$me").toMillis(),
-                        isGroup = doc.getBoolean("isGroup") ?: false,
-                        name = doc.getString("name")
+                        lastMessage = doc.textOf("lastMessage"),
+                        lastFromUid = doc.textOf("lastFromUid"),
+                        lastAtMillis = doc.dateOf("lastAt").toMillis(),
+                        unreadCount = doc.countOf("unread_$me") ?: 0L,
+                        clearedAtMillis = doc.dateOf("cleared_$me").toMillis(),
+                        isGroup = doc.flagOf("isGroup") ?: false,
+                        name = doc.textOf("name")
                     )
                 } ?: emptyList()
                 trySend(list)
@@ -71,12 +72,12 @@ class FirebaseChatService(
                 val msgs = snap?.documents?.map { d ->
                     ChatService.ChatMessage(
                         id = d.id,
-                        fromUid = d.getString("fromUid") ?: "",
-                        text = d.getString("text") ?: "",
-                        createdAtMillis = d.getDate("createdAt").toMillis(),
-                        replyToId = d.getString("replyToId"),
-                        replyText = d.getString("replyText"),
-                        replyFromUid = d.getString("replyFromUid")
+                        fromUid = d.textOf("fromUid") ?: "",
+                        text = d.textOf("text") ?: "",
+                        createdAtMillis = d.dateOf("createdAt").toMillis(),
+                        replyToId = d.textOf("replyToId"),
+                        replyText = d.textOf("replyText"),
+                        replyFromUid = d.textOf("replyFromUid")
                     )
                 } ?: emptyList()
                 trySend(msgs)
@@ -187,3 +188,9 @@ class FirebaseChatService(
         ).await()
     }
 }
+
+// Un campo con otro tipo (un cliente manipulado) no puede cerrar la app: `getString`, `getLong` y `getDate` lanzan si no cuadra.
+fun DocumentSnapshot.textOf(field: String): String? = get(field) as? String
+fun DocumentSnapshot.countOf(field: String): Long? = (get(field) as? Number)?.toLong()
+fun DocumentSnapshot.flagOf(field: String): Boolean? = get(field) as? Boolean
+fun DocumentSnapshot.dateOf(field: String): java.util.Date? = (get(field) as? com.google.firebase.Timestamp)?.toDate()
