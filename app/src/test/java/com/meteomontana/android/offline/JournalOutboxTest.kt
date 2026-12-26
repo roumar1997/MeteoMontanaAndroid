@@ -1,11 +1,11 @@
 package com.meteomontana.android.offline
 
 import android.app.Application
-import android.content.Context
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.meteomontana.android.data.api.dto.CreateJournalRequest
 import com.meteomontana.android.data.local.JournalDoneStore
 import com.meteomontana.android.data.local.JournalProjectStore
+import com.meteomontana.android.data.local.SharedPrefsKeyValueStore
 import com.meteomontana.android.data.outbox.JournalOutbox
 import com.meteomontana.android.data.outbox.OutboxRepository
 import com.meteomontana.android.data.outbox.OutboxType
@@ -63,16 +63,16 @@ class JournalOutboxTest {
     private fun request(date: String, status: String = "DONE") = CreateJournalRequest(schoolId = "s", blockName = "Techo", date = date, lineId = "l1", status = status)
 
     @Before fun setUp() {
-        outbox = OutboxRepository(MeteoMontanaDb(driver))
+        outbox = OutboxRepository(MeteoMontanaDb(driver), { "ana" })
         journal = JournalOutbox(outbox, ::read, { r ->
             if (!online.value) throw IOException("sin red")
             server += entry("new${server.size}", r.date, r.status ?: "DONE")
         }, ::erase, { online.value })
-        val context: Context = RuntimeEnvironment.getApplication()
+        fun file(name: String) = SharedPrefsKeyValueStore(RuntimeEnvironment.getApplication(), name)
         ticks = JournalTickController(
             mockk<GetMyJournalUseCase> { coEvery { this@mockk.invoke() } answers { read() } }, journal,
             mockk<DeleteJournalEntryUseCase> { coEvery { this@mockk.invoke(any()) } answers { erase(firstArg()) } }, mockk(relaxed = true),
-            JournalDoneStore(context), JournalProjectStore(context), outbox, mockk<NetworkMonitor> { every { isOnline } returns online }
+            JournalDoneStore(file("done")), JournalProjectStore(file("projects")), outbox, mockk<NetworkMonitor> { every { isOnline } returns online }
         )
     }
 
