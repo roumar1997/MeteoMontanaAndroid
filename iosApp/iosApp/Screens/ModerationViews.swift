@@ -11,8 +11,8 @@ final class ModerationStore: ObservableObject {
     @Published private(set) var blocked: Set<String> = []
 
     private var api: KtorModerationApi { AppDependencies.shared.container.moderationApi }
-    /// La lista vive en la parte común: los chats también la usan.
     private var follows: FollowStore { AppDependencies.shared.container.follows }
+    /// La lista vive en la parte común: los chats también la usan.
     private var people: BlockedPeople { AppDependencies.shared.container.blockedPeople }
 
     /// Los de la cuenta con la que se está, también antes de volver a preguntar al servidor.
