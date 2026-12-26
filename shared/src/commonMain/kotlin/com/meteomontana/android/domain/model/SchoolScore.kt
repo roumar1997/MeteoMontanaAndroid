@@ -1,5 +1,7 @@
 package com.meteomontana.android.domain.model
 
+import com.meteomontana.android.domain.util.nowInSpain
+import com.meteomontana.android.domain.util.startingAt
 import kotlin.math.roundToInt
 
 data class SchoolScore(
@@ -15,8 +17,13 @@ data class SchoolScore(
     val hourlyWindDirection: List<Int?> = emptyList()
 ) {
     companion object {
-        /** La nota de la lista a partir del pronóstico guardado (sin red). */
-        fun fromForecast(id: String, forecast: Forecast) = SchoolScore(
+        /** La nota de la lista a partir del pronóstico guardado (sin red), desde la hora [now]. Null si ya no llega hasta hoy. */
+        fun fromSaved(id: String, forecast: Forecast, now: String = nowInSpain()): SchoolScore? =
+            forecast.startingAt(now)?.let { left -> fromForecast(id, left.copy(hours = left.hours.filter { it.time.take(HOUR_CHARS) >= now.take(HOUR_CHARS) })) }
+
+        private const val HOUR_CHARS = 13
+
+        private fun fromForecast(id: String, forecast: Forecast) = SchoolScore(
             id = id,
             todayScore = forecast.current.score,
             hourlyScores = forecast.hours.map { it.score },

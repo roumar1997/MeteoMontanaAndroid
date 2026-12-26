@@ -1208,6 +1208,7 @@
 "new_group_screen_v2_nombre_del_grupo" = "Group name";
 "new_group_screen_v2_nuevo_grupo" = "New group";
 "notes_add_photo" = "Add photo";
+"notes_failed" = "The notes could not be loaded.";
 "notes_order_least_voted" = "Least voted";
 "notes_order_most_voted" = "Most voted";
 "notes_photo_needs_network" = "The photo can’t be uploaded offline. Remove it to send just the text, or try again later.";

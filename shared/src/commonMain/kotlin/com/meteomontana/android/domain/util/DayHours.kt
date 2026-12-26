@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.util
 
+import com.meteomontana.android.domain.model.Current
 import com.meteomontana.android.domain.model.Forecast
 import com.meteomontana.android.domain.model.HourForecast
 import kotlin.math.PI
@@ -94,13 +95,28 @@ object Daylight {
 fun nowInSpain(): String = Clock.System.now().toLocalDateTime(TimeZone.of("Europe/Madrid")).toString()
 
 /**
- * Una previsión guardada hace días empieza en el pasado: se queda en lo que vale desde [today] (AAAA-MM-DD). Null si no le
- * queda ningún día por delante.
+ * Una previsión guardada hace días empieza en el pasado: se queda en lo que vale desde [today] (AAAA-MM-DD, o con su hora).
+ * Null si no le queda ningún día por delante. Con la hora, lo de «ahora» sale de esa hora y no de cuando se descargó.
  */
 fun Forecast.startingAt(today: String): Forecast? {
     val left = days.filter { it.date.take(DATE_CHARS) >= today.take(DATE_CHARS) }
     if (left.isEmpty()) return null
-    return copy(days = left, hours = hours.filter { it.time.take(DATE_CHARS) >= today.take(DATE_CHARS) })
+    return copy(current = currentAt(today), days = left, hours = hours.filter { it.time.take(DATE_CHARS) >= today.take(DATE_CHARS) })
+}
+
+private fun Forecast.currentAt(now: String): Current {
+    val hour = hours.firstOrNull { now.length >= HOUR_CHARS && it.time.take(HOUR_CHARS) == now.take(HOUR_CHARS) }
+    if (hour == null || current.time.take(HOUR_CHARS) == now.take(HOUR_CHARS)) return current
+    val rainSince = hours.filter { it.time.take(HOUR_CHARS) in current.time.take(HOUR_CHARS)..now.take(HOUR_CHARS) }.sumOf { it.precipitation }
+    return current.copy(
+        time = hour.time, temperature = hour.temperature, humidity = hour.humidity, windSpeed = hour.windSpeed,
+        precipitation = hour.precipitation, precipitationProbability = hour.precipitationProbability, cloudCover = hour.cloudCover,
+        dewPoint = hour.dewPoint, score = hour.score, scoreLabel = hour.scoreLabel, windGust = hour.windGust, windDirection = hour.windDirection,
+        // Lo que ha debido llover desde entonces moja la roca; los motivos y el secado eran los de aquella hora.
+        dryRock = current.dryRock && rainSince < WETTING_MM, factors = emptyList(), drying = null
+    )
 }
 
 private const val DATE_CHARS = 10
+private const val HOUR_CHARS = 13
+private const val WETTING_MM = 0.2

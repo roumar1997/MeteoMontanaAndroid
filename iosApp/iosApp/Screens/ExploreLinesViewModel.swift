@@ -132,7 +132,7 @@ final class ExploreLinesViewModel: ObservableObject {
                 withRepetitions: true)
             // Una búsqueda cancelada por otra más nueva no escribe nada.
             do {
-                let result = try await self.exploreLines.invoke(criteria: criteria)
+                let result = try await self.exploreLines.all(criteria: criteria)
                 guard !Task.isCancelled else { return }
                 self.failed = false
                 self.shown = criteria

@@ -9,4 +9,8 @@ import com.meteomontana.android.domain.repository.SchoolRepository
 class ExploreLinesUseCase(private val repo: SchoolRepository) {
     @Throws(Exception::class)
     suspend operator fun invoke(criteria: LineExploreCriteria): List<LineSearchHit> = repo.exploreLines(criteria)
+
+    /** Todas las que cumplen: el servidor las da por páginas y la primera sola dejaría fuera las demás sin decirlo. */
+    @Throws(Exception::class)
+    suspend fun all(criteria: LineExploreCriteria): List<LineSearchHit> = fetchAllLinePages(criteria, fetch = { repo.exploreLines(it) })
 }

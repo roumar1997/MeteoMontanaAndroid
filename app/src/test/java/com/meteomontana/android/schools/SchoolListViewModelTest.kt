@@ -287,6 +287,26 @@ class SchoolListViewModelTest {
         assertEquals(RuntimeException("boom").toUserMessage(), (state as SchoolListUiState.Error).message)
     }
 
+    @Test fun `tocar un filtro tras el error no deja la pantalla cargando para siempre`() = runTest {
+        coEvery { getSchoolCatalog(any()) } throws RuntimeException("boom")
+        val vm = newVm()
+        advanceUntilIdle()
+        vm.setSort(SortBy.Distance)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value is SchoolListUiState.Error)
+    }
+
+    @Test fun `al volver a la app se repiden las notas que ya se tenian`() = runTest {
+        coEvery { getSchoolCatalog(any()) } returns SchoolCatalog(schools = listOf(schoolB), etag = null)
+        coEvery { getTodayScores(any()) } returns listOf(SchoolScore("B", 40, emptyList(), true))
+        val vm = newVm()
+        advanceUntilIdle()
+        coEvery { getTodayScores(any()) } returns listOf(SchoolScore("B", 90, emptyList(), true))
+        vm.refreshStaleScores()
+        advanceUntilIdle()
+        assertEquals(90, vm.scores.value["B"]?.todayScore)
+    }
+
     @Test fun `unreadCount se actualiza desde getMyNotifications`() = runTest {
         coEvery { getMyNotifications(any()) } returns Inbox(unreadCount = 7, items = emptyList())
         val vm = newVm()

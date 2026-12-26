@@ -278,7 +278,7 @@ struct SchoolDetailView: View {
                 NotesSectionView(notes: vm.notes, publishing: vm.publishing,
                                  onPublish: { text, image in await vm.publishNote(schoolId: school.id, text: text, image: image) },
                                  onVote: { note, v in Task { await vm.voteNote(note, value: v) } },
-                                 schoolName: school.name)
+                                 schoolName: school.name, failed: vm.notesFailed) { Task { await vm.loadNotes(schoolId: school.id) } }
                 if !vm.monthlyScores.isEmpty {
                     MonthlyStatsSection(scores: vm.monthlyScores, bestRange: vm.monthlyBestRange).padding(.horizontal, Floating.side)
                 }

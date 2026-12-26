@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.meteomontana.android.domain.util.Geo
@@ -131,6 +132,7 @@ class SchoolListViewModel @Inject constructor(
                 else         -> it + isoDay
             }
         }
+        rangeJob?.cancel()
         _rangeScores.value = emptyMap()   // el set de fechas cambió → recomputar
         load()
     }
@@ -262,6 +264,18 @@ class SchoolListViewModel @Inject constructor(
         }
     }
 
+    /** Al volver a la app: las notas de hace rato no valen, y las barras empiezan en la hora de ahora. No vacía la lista. */
+    fun refreshStaleScores() {
+        val shown = (_uiState.value as? SchoolListUiState.Success)?.schools?.map { it.id }.orEmpty()
+        if (shown.isEmpty()) return
+        val f = _filters.value
+        val dates = targetDates()
+        if (dates.isNotEmpty()) loadRangeScoresFor(shown, dates, force = true) { applySort(f) } else loadScoresFor(shown, force = true) { applySort(f) }
+    }
+
+    /** Al volver a verse la lista: la estrella puede haber cambiado en una ficha. */
+    fun refreshFavorites() { viewModelScope.launch { reconcileFavorites(fallback = _favoriteIds.value) } }
+
     fun refreshUnread() {
         viewModelScope.launch {
             runCatching { getMyNotifications(limit = 1) }.onSuccess {
@@ -297,7 +311,8 @@ class SchoolListViewModel @Inject constructor(
             // Catálogo aún sin datos (primer arranque sin caché): spinner mientras
             // refreshFromNetwork() termina.
             if (allSchools.isEmpty()) {
-                _uiState.value = SchoolListUiState.Loading
+                // Si ya falló, se queda el aviso con su «Reintentar»: nadie está bajando nada.
+                if (_uiState.value !is SchoolListUiState.Error) _uiState.value = SchoolListUiState.Loading
                 return@launch
             }
             // Filtrado 100% local sobre el catálogo en memoria — cero red.
@@ -349,14 +364,19 @@ class SchoolListViewModel @Inject constructor(
         }
     }
 
+    private var rangeJob: kotlinx.coroutines.Job? = null
+
     /** Carga los scores del tramo por lotes (≤60 ids/call). Van llegando y la
      *  lista se reordena progresivamente, igual que today-scores. */
-    private fun loadRangeScoresFor(ids: List<String>, dates: List<String>, onDone: () -> Unit = {}) {
-        val missing = ids.filter { it !in _rangeScores.value }
+    private fun loadRangeScoresFor(ids: List<String>, dates: List<String>, force: Boolean = false, onDone: () -> Unit = {}) {
+        rangeJob?.cancel()
+        val missing = if (force) ids else ids.filter { it !in _rangeScores.value }
         if (missing.isEmpty()) { onDone(); return }
-        viewModelScope.launch {
+        rangeJob = viewModelScope.launch {
             missing.chunked(60).forEach { batch ->
                 runCatching { getRangeScores(batch, dates) }.onSuccess { results ->
+                    // Una respuesta de los días de antes no se mezcla con los de ahora.
+                    if (!isActive || dates != targetDates()) return@launch
                     _rangeScores.update { it + results.associateBy { r -> r.id } }
                     onDone()
                 }
@@ -364,11 +384,11 @@ class SchoolListViewModel @Inject constructor(
         }
     }
 
-    private fun loadScoresFor(ids: List<String>, onDone: () -> Unit = {}) {
+    private fun loadScoresFor(ids: List<String>, force: Boolean = false, onDone: () -> Unit = {}) {
         // Solo pedimos los que aún no tenemos: teclear en el buscador re-llama
         // a load() y sin esto cada letra disparaba una llamada de red + un
         // re-sort que hacía saltar la lista.
-        val missing = ids.filter { it !in _scores.value }
+        val missing = if (force) ids else ids.filter { it !in _scores.value }
         if (missing.isEmpty()) { onDone(); return }
         viewModelScope.launch {
             // El backend acepta máximo 50 ids por petición → lotes EN PARALELO, y UNA sola
@@ -399,7 +419,7 @@ class SchoolListViewModel @Inject constructor(
     /** Construye un SchoolScore desde el forecast cacheado (offline), o null. */
     private suspend fun cachedScore(id: String): com.meteomontana.android.domain.model.SchoolScore? {
         val forecast = runCatching { savedSchoolRepo.loadCachedForecast(id)?.first }.getOrNull() ?: return null
-        return com.meteomontana.android.domain.model.SchoolScore.fromForecast(id, forecast)
+        return com.meteomontana.android.domain.model.SchoolScore.fromSaved(id, forecast)
     }
 
     /** Distancia entre el usuario y una escuela en km (Haversine). */

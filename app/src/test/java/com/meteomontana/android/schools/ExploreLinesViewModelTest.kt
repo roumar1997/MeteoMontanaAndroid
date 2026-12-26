@@ -48,12 +48,12 @@ class ExploreLinesViewModelTest {
         val vm = newVm()
         vm.tapGrade("6a")
         advanceUntilIdle()
-        coVerify(exactly = 0) { exploreLines(any()) }
+        coVerify(exactly = 0) { exploreLines.all(any()) }
     }
 
     @Test fun `manda al servidor los filtros comunes del contexto`() = runTest(dispatcher) {
         val sent = slot<LineExploreCriteria>()
-        coEvery { exploreLines(capture(sent)) } returns emptyList()
+        coEvery { exploreLines.all(capture(sent)) } returns emptyList()
         val vm = newVm()
         vm.setContext(ExploreContext(style = StyleFilter.Boulder, rockTypes = listOf("Granito"), maxDistanceKm = 30.0, lat = 1.0, lon = 2.0))
         vm.setTab(ExploreTab.Blocks)
@@ -66,7 +66,7 @@ class ExploreLinesViewModelTest {
 
     @Test fun `video y altura son filtros aparte`() = runTest(dispatcher) {
         val sent = mutableListOf<LineExploreCriteria>()
-        coEvery { exploreLines(capture(sent)) } returns emptyList()
+        coEvery { exploreLines.all(capture(sent)) } returns emptyList()
         val vm = newVm()
         vm.setTab(ExploreTab.Blocks)
         vm.setWithVideo(true)
@@ -80,7 +80,7 @@ class ExploreLinesViewModelTest {
 
     @Test fun `un grado tocado es minimo y maximo`() = runTest(dispatcher) {
         val sent = slot<LineExploreCriteria>()
-        coEvery { exploreLines(capture(sent)) } returns emptyList()
+        coEvery { exploreLines.all(capture(sent)) } returns emptyList()
         val vm = newVm()
         vm.setTab(ExploreTab.Blocks)
         vm.tapGrade("6b")
@@ -92,7 +92,7 @@ class ExploreLinesViewModelTest {
     }
 
     @Test fun `si falla con otros filtros no deja los resultados de los anteriores`() = runTest(dispatcher) {
-        coEvery { exploreLines(any()) } returns listOf(hit("A", "1")) andThenThrows RuntimeException("sin red") andThen listOf(hit("B", "2"))
+        coEvery { exploreLines.all(any()) } returns listOf(hit("A", "1")) andThenThrows RuntimeException("sin red") andThen listOf(hit("B", "2"))
         val vm = newVm()
         backgroundScope.launch { vm.hits.collect {} }
         vm.setTab(ExploreTab.Blocks)
@@ -109,17 +109,17 @@ class ExploreLinesViewModelTest {
     }
 
     @Test fun `si solo cambian las notas no se vuelve a pedir`() = runTest(dispatcher) {
-        coEvery { exploreLines(any()) } returns emptyList()
+        coEvery { exploreLines.all(any()) } returns emptyList()
         val vm = newVm()
         vm.setTab(ExploreTab.Blocks)
         advanceUntilIdle()
         vm.setContext(ExploreContext(scoreBySchool = mapOf("A" to 90)))
         advanceUntilIdle()
-        coVerify(exactly = 1) { exploreLines(any()) }
+        coVerify(exactly = 1) { exploreLines.all(any()) }
     }
 
     @Test fun `mejores condiciones ordena los grupos por la nota`() = runTest(dispatcher) {
-        coEvery { exploreLines(any()) } returns listOf(hit("A", "1"), hit("B", "2"))
+        coEvery { exploreLines.all(any()) } returns listOf(hit("A", "1"), hit("B", "2"))
         val vm = newVm()
         backgroundScope.launch(dispatcher) { vm.groups.collect {} }
         vm.setContext(ExploreContext(scoreBySchool = mapOf("A" to 40, "B" to 95)))

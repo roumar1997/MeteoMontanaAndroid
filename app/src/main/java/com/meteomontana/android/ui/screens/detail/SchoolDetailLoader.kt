@@ -1,6 +1,8 @@
 package com.meteomontana.android.ui.screens.detail
 
 import com.meteomontana.android.data.saved.toSchool
+import com.meteomontana.android.domain.util.nowInSpain
+import com.meteomontana.android.domain.util.startingAt
 import com.meteomontana.android.domain.model.OfflineException
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.data.saved.SavedSchoolRepository
@@ -88,7 +90,7 @@ class SchoolDetailLoader @Inject constructor(
             db.schemaQueries.cachedSchoolById(schoolId).executeAsOneOrNull()
         }.getOrNull() ?: return null
         val blocks = runCatching { blockRepo.getCachedBlocks(schoolId) }.getOrNull()
-        val cachedForecast = runCatching { savedSchoolRepo.loadCachedForecast(schoolId) }.getOrNull()
+        val cachedForecast = runCatching { savedSchoolRepo.loadCachedForecast(schoolId) }.getOrNull()?.stillValid()
         return SchoolDetailUiState.Success(
             school = row.toSchool(),
             forecast = cachedForecast?.first,
@@ -110,6 +112,9 @@ class SchoolDetailLoader @Inject constructor(
         blockRepo.getCachedBlocks(schoolId) ?: runCatching {
             savedSchoolRepo.loadOffline(schoolId)?.let { s -> s.blocks.map { b -> savedSchoolRepo.toBlock(b, s.lines, s.faces) } }
         }.getOrNull()
+
+    /** Una previsión de hace días, desde hoy; null si ya no le queda nada. */
+    private fun Pair<com.meteomontana.android.domain.model.Forecast, Long>.stillValid() = first.startingAt(nowInSpain())?.let { it to second }
 
     /** Contando lo marcado o quitado sin conexión, que aún no sabe el servidor. */
     private suspend fun isFavorite(schoolId: String): Boolean = when {
@@ -147,6 +152,7 @@ class SchoolDetailLoader @Inject constructor(
         if (schoolFromNet.isFailure) {
             val snapshot = cachedSnapshot ?: runCatching { savedSchoolRepo.loadOffline(schoolId) }.getOrNull()
             if (snapshot != null) {
+                val savedForecast = snapshot.forecast?.startingAt(nowInSpain())
                 return LoadResult(
                     SchoolDetailUiState.Success(
                         school = School(
@@ -156,10 +162,10 @@ class SchoolDetailLoader @Inject constructor(
                             lat = snapshot.school.lat, lon = snapshot.school.lon,
                             source = null
                         ),
-                        forecast = snapshot.forecast,
-                        forecastError = if (snapshot.forecast == null)
+                        forecast = savedForecast,
+                        forecastError = if (savedForecast == null)
                             AppText.get(R.string.school_detail_loader_v4_sin_conexion_y_sin_snapshot) else null,
-                        notes = emptyList(),
+                        notes = emptyList(), notesFailed = true,
                         isFavorite = isFavorite(schoolId),
                         blocks = offlineBlocks(schoolId).orEmpty(),
                         isSavedOffline = true,
@@ -177,7 +183,7 @@ class SchoolDetailLoader @Inject constructor(
             // cada async evita que un fallo individual cancele al resto.
             coroutineScope {
                 val forecastD = async { runCatching { withTimeoutOrNull(LOAD_LIMIT_MS) { getForecast(schoolId) } ?: error("Tiempo sin respuesta") } }
-                val notesD = async { runCatching { withTimeoutOrNull(LOAD_LIMIT_MS) { getNotes(schoolId) } }.getOrNull().orEmpty() }
+                val notesD = async { runCatching { withTimeoutOrNull(LOAD_LIMIT_MS) { getNotes(schoolId) } }.getOrNull() }
                 val isFavD = async { isFavorite(schoolId) }
                 // Si los bloques FALLAN, no se pasa por "lista vacía" sin más:
                 // eso pinta la escuela como si no tuviera nada. Se reintenta y,
@@ -216,6 +222,7 @@ class SchoolDetailLoader @Inject constructor(
                 // deep-link del diario (bug del 2026-07-03).
                 val bulletinD = async { runCatching { withTimeoutOrNull(LOAD_LIMIT_MS) { getMountainBulletin(school.lat, school.lon) } }.getOrNull() }
                 val forecastResult = forecastD.await()
+                val notes = notesD.await()
                 // Forecast fresco → a la caché. Si la red falló → último
                 // forecast cacheado, marcando su antigüedad para que la UI
                 // avise de que son datos viejos.
@@ -224,7 +231,7 @@ class SchoolDetailLoader @Inject constructor(
                 if (forecast != null) {
                     runCatching { savedSchoolRepo.cacheForecast(schoolId, forecast) }
                 } else {
-                    runCatching { savedSchoolRepo.loadCachedForecast(schoolId) }.getOrNull()?.let { (cached, at) ->
+                    runCatching { savedSchoolRepo.loadCachedForecast(schoolId) }.getOrNull()?.stillValid()?.let { (cached, at) ->
                         forecast = cached
                         forecastCachedAt = at
                     }
@@ -234,7 +241,7 @@ class SchoolDetailLoader @Inject constructor(
                     forecast = forecast,
                     forecastError = if (forecast == null)
                         forecastResult.exceptionOrNull()?.toUserMessage() else null,
-                    notes = notesD.await(), isFavorite = isFavD.await(), blocks = blocksD.await(),
+                    notes = notes.orEmpty(), notesFailed = notes == null, isFavorite = isFavD.await(), blocks = blocksD.await(),
                     isSavedOffline = isSavedD.await(),
                     monthlyLoading = true,
                     forecastCachedAt = forecastCachedAt,

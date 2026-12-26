@@ -31,6 +31,14 @@ class TodayScoresCacheTest {
         assertTrue(cache.fresh(listOf("a")).isEmpty())
     }
 
+    @Test fun expiresWhenTheHourChanges() {
+        var t = TodayScoresCache.HOUR_MILLIS - 1_000
+        val cache = TodayScoresCache(MapStore()) { t }
+        cache.put(listOf(score("a")))
+        t += 2_000
+        assertTrue(cache.fresh(listOf("a")).isEmpty())
+    }
+
     @Test fun survivesReopeningTheApp() {
         val store = MapStore()
         TodayScoresCache(store) { 5L }.put(listOf(score("a")))

@@ -534,7 +534,7 @@ class IosDependencyContainer(
     @Throws(Exception::class)
     suspend fun cachedTodayScore(schoolId: String): com.meteomontana.android.domain.model.SchoolScore? {
         val forecast = savedSchools?.loadCachedForecast(schoolId)?.first ?: return null
-        return com.meteomontana.android.domain.model.SchoolScore.fromForecast(schoolId, forecast)
+        return com.meteomontana.android.domain.model.SchoolScore.fromSaved(schoolId, forecast)
     }
 
     @Throws(Exception::class)

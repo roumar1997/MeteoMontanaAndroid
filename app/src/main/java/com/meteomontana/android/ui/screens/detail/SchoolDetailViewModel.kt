@@ -242,7 +242,7 @@ class SchoolDetailViewModel @Inject constructor(
             val result = loader.load(schoolId)
             // Si la carga falla y ya hay ficha (de antes o de disco), se conserva en vez de sustituirla por el error.
             val shown = before ?: _uiState.value as? SchoolDetailUiState.Success
-            _uiState.value = if (shown != null && result.state !is SchoolDetailUiState.Success) shown else result.state
+            _uiState.value = if (shown != null && result.state !is SchoolDetailUiState.Success) shown else result.state.keepingNotesOf(shown)
             _settled.value = true
             val success = result.state as? SchoolDetailUiState.Success ?: return@launch
             if (!result.fromNetwork) return@launch  // snapshot offline: sin cargas extra
@@ -277,6 +277,10 @@ class SchoolDetailViewModel @Inject constructor(
 
     // ── Notas ──────────────────────────────────────────────────────────────
 
+    /** Una recarga que no trae las notas no borra las que ya se veían. */
+    private fun SchoolDetailUiState.keepingNotesOf(shown: SchoolDetailUiState.Success?): SchoolDetailUiState =
+        if (this is SchoolDetailUiState.Success && notesFailed && shown?.notes?.isNotEmpty() == true) copy(notes = shown.notes, notesFailed = false) else this
+
     /** Voto de utilidad en una nota (1/-1; repetir retira). Actualiza en local. */
     fun voteNote(note: com.meteomontana.android.domain.model.Note, value: Int) {
         viewModelScope.launch {
@@ -302,7 +306,7 @@ class SchoolDetailViewModel @Inject constructor(
                 is SchoolNoteSender.Outcome.Queued -> { _notice.value = outcome.message; onDone(true) }
                 SchoolNoteSender.Outcome.Sent -> {
                     onDone(true)
-                    runCatching { getNotes(schoolId) }.onSuccess { notes -> change { copy(notes = notes) } }
+                    runCatching { getNotes(schoolId) }.onSuccess { notes -> change { copy(notes = notes, notesFailed = false) } }
                 }
             }
         }

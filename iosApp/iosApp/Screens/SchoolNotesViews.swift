@@ -11,6 +11,9 @@ struct NotesSectionView: View {
     let onPublish: (String, UIImage?) async -> Bool
     var onVote: (Note, Int) -> Void = { _, _ in }
     var schoolName: String?
+    /// No se han podido pedir: «sin notas» sería mentira.
+    var failed = false
+    var onRetry: () -> Void = {}
 
     @State private var draft = ""
     @State private var image: UIImage?
@@ -38,7 +41,13 @@ struct NotesSectionView: View {
                 }
                 .buttonStyle(.plain).guideTarget("detail_notes.order")
             }
-            if notes.isEmpty {
+            if notes.isEmpty && failed {
+                VStack(spacing: 0) {
+                    Text(L("notes_failed")).font(.system(size: 15)).foregroundStyle(Cumbre.ink2).multilineTextAlignment(.center).padding(.vertical, 10)
+                    FloatingTextButton(L("common_retry")) { onRetry() }
+                }
+                .frame(maxWidth: .infinity)
+            } else if notes.isEmpty {
                 Text(L("notes_section_v2_sin_notas_aun_se_el")).font(.system(size: 15)).foregroundStyle(Cumbre.ink2)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 10)
             }

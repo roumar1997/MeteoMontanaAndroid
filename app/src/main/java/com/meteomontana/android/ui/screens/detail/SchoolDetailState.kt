@@ -16,6 +16,8 @@ sealed interface SchoolDetailUiState {
         val forecast: Forecast?,
         val forecastError: String?,
         val notes: List<Note>,
+        /** No se han podido pedir: «sin notas» sería mentira. */
+        val notesFailed: Boolean = false,
         val isFavorite: Boolean,
         val blocks: List<Block>,
         val monthlyStats: MonthlyStats? = null,

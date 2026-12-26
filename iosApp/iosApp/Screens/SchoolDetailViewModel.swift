@@ -30,6 +30,8 @@ final class SchoolDetailViewModel: ObservableObject {
     @Published var errorText: String?
     @Published var isFavorite = false
     @Published var notes: [Note] = []
+    /// No se han podido pedir y no hay ninguna que enseñar.
+    @Published var notesFailed = false
     @Published var publishing = false
     @Published var monthlyScores: [Int] = []
     @Published var monthlyBestRange: String?
@@ -109,8 +111,8 @@ final class SchoolDetailViewModel: ObservableObject {
             return
         } catch {
             // Sin red de verdad: tira de la última previsión guardada/cacheada.
-            if let cached = try? await savedSchools?.cachedForecast(schoolId: schoolId) {
-                forecast = cached.forecast
+            if let cached = try? await savedSchools?.cachedForecast(schoolId: schoolId), let saved = cached.forecast.startingAt(today: DayHoursKt.nowInSpain()) {
+                forecast = saved
                 offlineSince = cached.fetchedAtMillis
                 offlineForecast = true
             } else {
@@ -118,8 +120,13 @@ final class SchoolDetailViewModel: ObservableObject {
             }
         }
         loading = false
-        let favs = try? await getMyFavorites.invoke()
-        isFavorite = (favs ?? []).contains { $0.id == schoolId }
+        await loadFavorite(schoolId)
+        // Quien abre la ficha puede no saber sus avisos (la lista de guardadas, por ejemplo).
+        if !offlineForecast, let fresh = (try? await AppDependencies.shared.container.getSchoolById.invoke(id: schoolId)) ?? nil {
+            hasKnownProcessionary = fresh.hasKnownProcessionary
+            processionaryAlertActive = fresh.processionaryAlertActive
+            processionaryActiveNowSet = fresh.processionaryActiveNowSet
+        }
         await loadNotes(schoolId: schoolId)
         await loadMonthly(schoolId: schoolId, lat: school.lat, lon: school.lon, rockType: school.rockType)
         await checkSaved(schoolId: schoolId)
@@ -128,6 +135,14 @@ final class SchoolDetailViewModel: ObservableObject {
         if isSaved && !offlineForecast {
             await refreshOffline(school: school)
         }
+    }
+
+    /// Contando lo marcado o quitado sin conexión, que aún no sabe el servidor.
+    private func loadFavorite(_ schoolId: String) async {
+        let container = AppDependencies.shared.container
+        if let removed = try? await container.pendingFavoriteDeleteIds(), removed.contains(schoolId) { isFavorite = false; return }
+        if let added = try? await container.pendingFavoriteIds(), added.contains(schoolId) { isFavorite = true; return }
+        if let favs = try? await getMyFavorites.invoke() { isFavorite = favs.contains { $0.id == schoolId } }
     }
 
     /// Re-guarda en silencio el snapshot offline con los datos frescos ya cargados.
@@ -244,7 +259,8 @@ final class SchoolDetailViewModel: ObservableObject {
     }
 
     func loadNotes(schoolId: String) async {
-        if let n = try? await getNotes.invoke(schoolId: schoolId) { notes = n }   // sin red no se borran las notas que ya estaban
+        // Sin red no se borran las notas que ya estaban.
+        if let n = try? await getNotes.invoke(schoolId: schoolId) { notes = n; notesFailed = false } else { notesFailed = notes.isEmpty }
     }
 
     /** Voto de utilidad (1/-1; repetir retira) y recarga: vuelve ordenado por utilidad. */
@@ -274,7 +290,7 @@ final class SchoolDetailViewModel: ObservableObject {
         return true
     }
 
-    /// Toggle optimista con revert si falla (espejo de Android).
+    /// Se ve al momento. Si no llega al servidor queda en cola, igual que desde la lista de escuelas.
     func toggleFavorite(schoolId: String) {
         let was = isFavorite
         isFavorite = !was
@@ -283,8 +299,7 @@ final class SchoolDetailViewModel: ObservableObject {
                 if was { try await removeFavorite.invoke(schoolId: schoolId) }
                 else { try await addFavorite.invoke(schoolId: schoolId) }
             } catch {
-                isFavorite = was
-                ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown")))
+                try? await AppDependencies.shared.container.enqueueFavorite(schoolId: schoolId, favorite: !was)
             }
         }
     }

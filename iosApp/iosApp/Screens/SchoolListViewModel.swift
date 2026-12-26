@@ -8,8 +8,10 @@ import UIKit
 
 @MainActor
 final class SchoolListViewModel: ObservableObject {
-    @Published var schools: [School] = []
-    @Published var scores: [String: SchoolScore] = [:]
+    @Published var schools: [School] = [] { didSet { revision += 1 } }
+    @Published var scores: [String: SchoolScore] = [:] { didSet { revision += 1 } }
+    /// Sube con cada cambio de los datos: contar cuántos hay no ve que las notas son otras.
+    private var revision = 0
     @Published var loading = true
     @Published var errorText: String?
 
@@ -28,9 +30,9 @@ final class SchoolListViewModel: ObservableObject {
     @Published var maxDistanceKm: Double? = SchoolListViewModel.defaultDistanceKm
     @Published var showMode: ShowMode = .all
     @Published var savedIds: Set<String> = []    // escuelas guardadas offline (observeSaved)
-    @Published var savedSchoolsList: [SavedSchool] = []  // datos de las guardadas (para verlas sin red)
+    @Published var savedSchoolsList: [SavedSchool] = [] { didSet { revision += 1 } }  // datos de las guardadas (para verlas sin red)
     @Published var sortBy: SortMode = .score
-    @Published var favoriteIds: Set<String> = []
+    @Published var favoriteIds: Set<String> = [] { didSet { revision += 1 } }
     /// Falta el PERMISO de ubicación (se sabe al instante, sin esperar al GPS).
     /// El aviso de Filtros y el botón del mapa usan esto y no `userLat == nil`,
     /// que durante unos instantes tras abrir la app es nil aunque haya permiso.
@@ -67,7 +69,8 @@ final class SchoolListViewModel: ObservableObject {
     /// Vías y bloques sueltos que encuentra el buscador de Escuelas (a partir de dos letras).
     @Published private(set) var lineHits: [LineSearchHit] = []
     private var lineSearch: Task<Void, Never>?
-    @Published var rangeScores: [String: RangeScore] = [:]
+    @Published var rangeScores: [String: RangeScore] = [:] { didSet { revision += 1 } }
+    private var rangeTask: Task<Void, Never>?
     var rangeMode: Bool { !selectedDates.isEmpty }
 
     private let getSchools: GetSchoolsUseCase
@@ -102,8 +105,9 @@ final class SchoolListViewModel: ObservableObject {
     func toggleDate(_ iso: String) {
         if selectedDates.contains(iso) { selectedDates.remove(iso) }
         else if selectedDates.count < 5 { selectedDates.insert(iso) }
+        rangeTask?.cancel()
         rangeScores = [:]
-        Task { await loadRangeScores() }
+        rangeTask = Task { await loadRangeScores() }
     }
 
     /// Carga los scores del tramo por lotes (≤60 ids/call), para TODAS las
@@ -115,7 +119,9 @@ final class SchoolListViewModel: ObservableObject {
         for chunk in stride(from: 0, to: ids.count, by: 60) {
             let slice = Array(ids[chunk..<min(chunk + 60, ids.count)])
             guard let batch = try? await getRangeScores.invoke(ids: slice, dates: dates) else { continue }
-            for r in batch { rangeScores[r.id] = r }
+            // Una respuesta de los días de antes no se mezcla con los de ahora.
+            guard !Task.isCancelled, dates == selectedDates.sorted() else { return }
+            rangeScores.merge(batch.map { ($0.id, $0) }) { _, new in new }
         }
     }
 
@@ -151,6 +157,7 @@ final class SchoolListViewModel: ObservableObject {
 
     /// Vuelve a "HOY": quita los días elegidos.
     func clearDates() {
+        rangeTask?.cancel()
         selectedDates = []
         rangeScores = [:]
     }
@@ -176,11 +183,7 @@ final class SchoolListViewModel: ObservableObject {
         parts.append(String(describing: showMode))
         parts.append(String(describing: sortBy))
         parts.append(String(rangeMode))
-        parts.append(String(schools.count))
-        parts.append(String(scores.count))
-        parts.append(String(rangeScores.count))
-        parts.append(String(favoriteIds.count))
-        parts.append(String(savedSchoolsList.count))
+        parts.append(String(revision))
         parts.append(String(userLat ?? 0))
         parts.append(String(userLon ?? 0))
         let sig = parts.joined(separator: "|")
@@ -354,6 +357,16 @@ final class SchoolListViewModel: ObservableObject {
         return Int(km.rounded())
     }
 
+    /// Al volver a la app: las notas de hace rato no valen, y las barras empiezan en la hora de ahora. No vacía la lista.
+    func refreshStaleScores() async {
+        guard !schools.isEmpty, !scores.isEmpty else { return }
+        await loadScores(all: true)
+        if rangeMode { await loadRangeScores() }
+    }
+
+    /// Al volver a la lista: la estrella puede haber cambiado en una ficha.
+    func refreshFavorites() async { await loadFavorites() }
+
     private func loadFavorites() async {
         // Requiere sesión (el login es obligatorio al arrancar). Si falla (offline),
         // partimos de lo que ya hay en pantalla para no perder el estado.
@@ -384,14 +397,15 @@ final class SchoolListViewModel: ObservableObject {
         }
     }
 
-    private func loadScores(force: Bool = false) async {
+    /// `all`: también las que ya se tienen (las de hace poco salen de la caché).
+    private func loadScores(force: Bool = false, all: Bool = false) async {
         let ids = schools.map { $0.id }
         if force { getTodayScores.invalidate() }
         // Solo pide lo que falta (el resto sale de la caché de 30 min del repositorio) y publica UNA vez
         // al final: cada escritura de un @Published reordena y re-difea la lista ENTERA y repinta el mapa
         // (~200 seguidas atascaban el hilo principal >5s → watchdog 0x8BADF00D, cierres de jul-2026).
         var acc = scores
-        let missing = force ? ids : ids.filter { acc[$0] == nil }
+        let missing = force || all ? ids : ids.filter { acc[$0] == nil }
         for chunk in stride(from: 0, to: missing.count, by: 50) {
             let slice = Array(missing[chunk..<min(chunk + 50, missing.count)])
             guard let batch = try? await getTodayScores.invoke(ids: slice) else { continue }
@@ -404,6 +418,6 @@ final class SchoolListViewModel: ObservableObject {
         for id in ids where acc[id] == nil {
             if let s = try? await container.cachedTodayScore(schoolId: id) { acc[id] = s }
         }
-        if force || acc.count != scores.count { scores = acc }
+        if force || all || acc.count != scores.count { scores = acc }
     }
 }

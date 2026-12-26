@@ -1208,6 +1208,7 @@
 "new_group_screen_v2_nombre_del_grupo" = "Nombre del grupo";
 "new_group_screen_v2_nuevo_grupo" = "Nuevo grupo";
 "notes_add_photo" = "Añadir foto";
+"notes_failed" = "No se han podido cargar las notas.";
 "notes_order_least_voted" = "Menos votadas";
 "notes_order_most_voted" = "Más votadas";
 "notes_photo_needs_network" = "Sin conexión no se puede subir la foto. Quítala para enviar solo el texto, o prueba más tarde.";

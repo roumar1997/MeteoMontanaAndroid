@@ -172,7 +172,7 @@ class ExploreLinesViewModel @Inject constructor(
             )
             // Una búsqueda cancelada por otra más nueva NO escribe nada (antes vaciaba la lista y apagaba el spinner de la nueva).
             try {
-                _hits.value = exploreLines(criteria)
+                _hits.value = exploreLines.all(criteria)
                 shown = criteria
                 _failed.value = false
             } catch (e: kotlinx.coroutines.CancellationException) {

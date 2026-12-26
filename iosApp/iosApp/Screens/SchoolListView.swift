@@ -90,10 +90,14 @@ struct SchoolListView: View {
         .onChange(of: [vm.userLat, vm.userLon]) { _, _ in gyms.setOrigin(lat: vm.userLat, lon: vm.userLon) }
         .onChange(of: scenePhase) { _, phase in
             // Al volver de aceptar el permiso, la ubicación se pide sin tener que reabrir la app.
-            if phase == .active { Task { await vm.refreshLocationIfNeeded() } }
+            if phase == .active { Task { await vm.refreshLocationIfNeeded(); await vm.refreshStaleScores() } }
         }
         // No al desaparecer: abrir una de sus piedras también la quita de la vista.
-        .onChange(of: navTarget) { _, now in if now == nil { assistant.contextSchoolId = nil } }
+        .onChange(of: navTarget) { _, now in
+            guard now == nil else { return }
+            assistant.contextSchoolId = nil
+            Task { await vm.refreshFavorites() }
+        }
         .onChange(of: rowsKey) { _, _ in tray.resetRows() }
         .onTabReselect(.schools) {
             if navTarget != nil || gymTarget != nil || showsProposals || sheet?.isPage == true { sheet = nil; navTarget = nil; gymTarget = nil; showsProposals = false } else { tray.scrollToTop(); map.home() }

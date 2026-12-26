@@ -91,7 +91,7 @@ private fun Page(tab: SchoolTab, s: SchoolDetailUiState.Success, models: SchoolD
             }
         }
         SchoolTab.NOTES -> {
-            NotesSection(notes = s.notes, onPublish = viewModel::publishNote, schoolName = s.school.name, onVote = viewModel::voteNote)
+            NotesSection(notes = s.notes, failed = s.notesFailed, onRetry = viewModel::load, onPublish = viewModel::publishNote, schoolName = s.school.name, onVote = viewModel::voteNote)
             MonthlyStatsSection(stats = s.monthlyStats, isLoading = s.monthlyLoading)
         }
     }

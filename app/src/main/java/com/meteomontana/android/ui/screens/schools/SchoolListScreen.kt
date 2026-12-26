@@ -93,7 +93,8 @@ fun SchoolListScreen(
     gyms: GymsViewModel = hiltViewModel()
 ) {
     val access = rememberLocationAccess(viewModel::onLocationGranted)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshUnread() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshUnread(); viewModel.refreshStaleScores() }
+    LaunchedEffect(visible) { if (visible) viewModel.refreshFavorites() }
     if (!welcomeDone(viewModel, access, onOnboardingActive)) return
 
     val closeKeyboard = rememberKeyboardDismisser()

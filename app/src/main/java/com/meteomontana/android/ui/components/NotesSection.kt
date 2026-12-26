@@ -45,7 +45,10 @@ fun NotesSection(
     onPublish: (String, FileRef?, (Boolean) -> Unit) -> Unit,
     onVote: (Note, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
-    schoolName: String? = null
+    schoolName: String? = null,
+    /** No se han podido pedir. */
+    failed: Boolean = false,
+    onRetry: () -> Unit = {}
 ) {
     // Nota cuya foto se está viendo a pantalla completa (null = ninguna).
     var photoNote by remember { mutableStateOf<Note?>(null) }
@@ -66,7 +69,11 @@ fun NotesSection(
             stringResource(if (mostVotedFirst) R.string.notes_order_most_voted else R.string.notes_order_least_voted), { mostVotedFirst = !mostVotedFirst },
             Modifier.guideTarget("detail_notes.order"), trailing = CumbreIcons.Sort, minHeight = 36.dp
         )
-        if (notes.isEmpty()) Text(
+        if (notes.isEmpty() && failed) Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.notes_failed), Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            FloatingPill(stringResource(R.string.common_retry), onRetry)
+        } else if (notes.isEmpty()) Text(
             stringResource(R.string.notes_section_v2_sin_notas_aun_se_el), Modifier.fillMaxWidth().padding(vertical = 10.dp),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
         )

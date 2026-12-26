@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Forecast
+import com.meteomontana.android.domain.util.nowInSpain
 import com.meteomontana.android.domain.model.MountainBulletin
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.floatingCard
@@ -48,10 +49,11 @@ internal fun SchoolWeatherTab(forecast: Forecast, bulletin: MountainBulletin?, o
         Column(Modifier.floatingCard()) {
             forecast.days.take(DAYS).forEachIndexed { i, day ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                NextDayRow(day, isToday = i == 0) { onDayClick(i) }
+                NextDayRow(day, isToday = day.date.take(DATE_CHARS) == nowInSpain().take(DATE_CHARS)) { onDayClick(i) }
             }
         }
     }
 }
 
 private const val DAYS = 7
+private const val DATE_CHARS = 10

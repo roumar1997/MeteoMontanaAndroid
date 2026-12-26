@@ -10,7 +10,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * Notas de hoy de cada escuela, guardadas [TTL_MILLIS] (30 min: la nota sale de la previsión, que cambia cada hora).
+ * Notas de hoy de cada escuela, guardadas [TTL_MILLIS] (30 min: la nota sale de la previsión, que cambia cada hora), y nunca más allá de su hora: las barras empiezan en la de ahora.
  * Viven en memoria y en el [KeyValueStore], así «Todas» sale al instante también al reabrir la app.
  * Un fallo al leer o escribir se traga: la caché solo acelera, nunca debe tumbar la pantalla.
  */
@@ -31,7 +31,7 @@ class TodayScoresCache(
     fun fresh(ids: List<String>): Map<String, SchoolScore> {
         load()
         val limit = now() - TTL_MILLIS
-        return ids.mapNotNull { id -> entries[id]?.takeIf { it.savedAt >= limit }?.let { id to it.score.toDomain() } }.toMap()
+        return ids.mapNotNull { id -> entries[id]?.takeIf { it.savedAt >= limit && it.savedAt / HOUR_MILLIS == now() / HOUR_MILLIS }?.let { id to it.score.toDomain() } }.toMap()
     }
 
     fun put(scores: List<SchoolScore>) {
@@ -60,6 +60,7 @@ class TodayScoresCache(
         hourlyRain, hourlyWind, hourlyGusts, hourlyWindDirection)
 
     companion object {
+        const val HOUR_MILLIS = 3_600_000L
         const val TTL_MILLIS = 30 * 60 * 1000L
         private const val KEY = "today_scores_v1"
         private val JSON = Json { ignoreUnknownKeys = true; coerceInputValues = true }
