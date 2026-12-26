@@ -10,6 +10,7 @@ import com.meteomontana.android.domain.usecase.favorites.GetMyFavoritesUseCase
 import com.meteomontana.android.domain.usecase.notifications.GetMyNotificationsUseCase
 import com.meteomontana.android.domain.model.RangeScore
 import com.meteomontana.android.domain.usecase.schools.GetRangeScoresUseCase
+import com.meteomontana.android.domain.usecase.schools.PickedDays
 import com.meteomontana.android.domain.usecase.schools.SchoolFilterEngine
 import com.meteomontana.android.domain.usecase.schools.GetSchoolCatalogUseCase
 import com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 import com.meteomontana.android.domain.util.Geo
 
@@ -89,6 +91,10 @@ class SchoolListViewModel @Inject constructor(
     private val _filters = MutableStateFlow(SchoolFilters())
     val filters: StateFlow<SchoolFilters> = _filters.asStateFlow()
 
+    /** El límite de distancia que de verdad se aplica: ninguno si dentro no hay escuelas. También vale para «Vías y bloques». */
+    private val _reachKm = MutableStateFlow(_filters.value.maxDistanceKm)
+    val reachKm: StateFlow<Double?> = _reachKm.asStateFlow()
+
     private val _uiState = MutableStateFlow<SchoolListUiState>(SchoolListUiState.Loading)
     val uiState: StateFlow<SchoolListUiState> = _uiState.asStateFlow()
 
@@ -102,40 +108,35 @@ class SchoolListViewModel @Inject constructor(
     val favoriteIds: StateFlow<Set<String>> = _favoriteIds.asStateFlow()
 
     // ── Selector de días (tramo) ──
-    // Días de la semana elegidos en formato ISO (1=lunes … 7=domingo), máx 5.
+    // Fechas elegidas (yyyy-MM-dd), con las reglas de [PickedDays].
     // Vacío = modo "hoy" (comportamiento de siempre con today-scores).
-    private val _selectedDays = MutableStateFlow<Set<Int>>(emptySet())
-    val selectedDays: StateFlow<Set<Int>> = _selectedDays.asStateFlow()
+    private val _selectedDays = MutableStateFlow<Set<String>>(emptySet())
+    val selectedDays: StateFlow<Set<String>> = _selectedDays.asStateFlow()
 
     private val _rangeScores = MutableStateFlow<Map<String, RangeScore>>(emptyMap())
     val rangeScores: StateFlow<Map<String, RangeScore>> = _rangeScores.asStateFlow()
 
-    /** Fechas ISO (yyyy-MM-dd) de la próxima ocurrencia de cada día elegido en
-     *  los próximos 7 días (hoy incluido), ordenadas. Vacío si no hay selección. */
-    private fun targetDates(): List<String> {
-        val sel = _selectedDays.value
-        if (sel.isEmpty()) return emptyList()
-        val today = java.time.LocalDate.now()
-        val out = mutableListOf<String>()
-        for (offset in 0..6) {
-            val d = today.plusDays(offset.toLong())
-            if (d.dayOfWeek.value in sel) out.add(d.toString())
-        }
-        return out
+    /** Los días elegidos, en orden. Vacío si no hay selección. */
+    private fun targetDates(): List<String> = _selectedDays.value.sorted()
+
+    /** Marca/desmarca un día (yyyy-MM-dd). Recalcula el tramo. */
+    fun toggleDay(day: String) {
+        pickDays(PickedDays.toggle(_selectedDays.value, day, LocalDate.now().toString()))
+        load()
     }
 
-    /** Marca/desmarca un día (ISO 1-7), máximo 5. Recalcula el tramo. */
-    fun toggleDay(isoDay: Int) {
-        _selectedDays.update {
-            when {
-                isoDay in it -> it - isoDay
-                it.size >= 5 -> it
-                else         -> it + isoDay
-            }
-        }
-        rangeJob?.cancel()
-        _rangeScores.value = emptyMap()   // el set de fechas cambió → recomputar
+    /** «Hoy»: quita los días elegidos. */
+    fun clearDays() {
+        pickDays(emptySet())
         load()
+    }
+
+    /** Con otros días, las notas de los de antes no valen. */
+    private fun pickDays(days: Set<String>) {
+        if (days == _selectedDays.value) return
+        rangeJob?.cancel()
+        _selectedDays.value = days
+        _rangeScores.value = emptyMap()
     }
 
     /** true si el modo tramo está activo (hay días elegidos). */
@@ -267,8 +268,12 @@ class SchoolListViewModel @Inject constructor(
         }
     }
 
-    /** Al volver a la app: las notas de hace rato no valen, y las barras empiezan en la hora de ahora. No vacía la lista. */
+    /**
+     * Al volver a la app: los días elegidos que ya pasaron se quitan, las notas de hace rato no valen y las barras empiezan en la
+     * hora de ahora. No vacía la lista.
+     */
     fun refreshStaleScores() {
+        pickDays(PickedDays.upcoming(_selectedDays.value, LocalDate.now().toString()))
         val shown = (_uiState.value as? SchoolListUiState.Success)?.schools?.map { it.id }.orEmpty()
         if (shown.isEmpty()) return
         val f = _filters.value
@@ -277,7 +282,12 @@ class SchoolListViewModel @Inject constructor(
     }
 
     /** Al volver a verse la lista: la estrella puede haber cambiado en una ficha. */
-    fun refreshFavorites() { viewModelScope.launch { reconcileFavorites(fallback = _favoriteIds.value) } }
+    fun refreshFavorites() {
+        viewModelScope.launch {
+            reconcileFavorites(fallback = _favoriteIds.value)
+            if (_filters.value.onlyFavorites) load()
+        }
+    }
 
     fun refreshUnread() {
         viewModelScope.launch {
@@ -290,30 +300,21 @@ class SchoolListViewModel @Inject constructor(
     fun load() {
         val f = _filters.value
         viewModelScope.launch {
-            // Modo offline: lee las escuelas guardadas en Room. Sin internet.
-            if (f.onlySavedOffline) {
-                _uiState.value = try {
-                    val rows = savedSchoolRepo.observeSaved().first()
-                    val list = rows.map {
-                        School(
-                            id = it.id, name = it.name, location = null,
-                            region = it.region, style = null, rockType = it.rockType,
-                            lat = it.lat, lon = it.lon, source = null
-                        )
-                    }
-                    val visible = SchoolFilterEngine.filterByQuery(list, f.query)
-                    // Cargar scores (red si hay; si no, del forecast cacheado de
-                    // cada guardada) para que la lista NO muestre "—" offline.
-                    loadScoresFor(visible.map { it.id }) { applySort(f) }
-                    SchoolListUiState.Success(visible)
-                } catch (t: Throwable) {
-                    SchoolListUiState.Error(t.toUserMessage())
-                }
+            _reachKm.value = SchoolFilterEngine.effectiveMaxDistanceKm(allSchools, userLat, userLon, f.maxDistanceKm)
+            // «Guardadas» solo cambia de dónde se parte: el filtro, las notas y el orden son los de siempre.
+            val base = if (!f.onlySavedOffline) allSchools else try {
+                savedSchools()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = SchoolListUiState.Error(e.toUserMessage())
                 return@launch
             }
+            // Leerlas lleva un momento: si mientras tanto se ha cambiado el filtro, manda el nuevo.
+            if (f != _filters.value) return@launch
             // Catálogo aún sin datos (primer arranque sin caché): spinner mientras
             // refreshFromNetwork() termina.
-            if (allSchools.isEmpty()) {
+            if (allSchools.isEmpty() && !f.onlySavedOffline) {
                 // Si ya falló, se queda el aviso con su «Reintentar»: nadie está bajando nada.
                 if (_uiState.value !is SchoolListUiState.Error) _uiState.value = SchoolListUiState.Loading
                 return@launch
@@ -325,11 +326,12 @@ class SchoolListViewModel @Inject constructor(
             // un radio menor; los filtros son para explorar, el texto para ir a lo
             // que sabes que existe.)
             val list = SchoolFilterEngine.filter(
-                schools = allSchools,
+                schools = base,
                 query = f.query,
                 styleApiValue = f.style.apiValue,
                 rockTypes = f.rockTypes,
-                maxDistanceKm = SchoolFilterEngine.effectiveMaxDistanceKm(allSchools, userLat, userLon, f.maxDistanceKm),
+                // Las guardadas se ven todas, aunque estén lejos.
+                maxDistanceKm = if (f.onlySavedOffline) null else _reachKm.value,
                 onlyFavorites = f.onlyFavorites,
                 favoriteIds = _favoriteIds.value,
                 userLat = userLat, userLon = userLon
@@ -347,6 +349,14 @@ class SchoolListViewModel @Inject constructor(
 
             _uiState.value = SchoolListUiState.Success(applySortInternal(list, f, _scores.value))
         }
+    }
+
+    /** Las guardadas para usar sin conexión: con los datos del catálogo o, si no ha llegado, con los de su copia. */
+    private suspend fun savedSchools(): List<School> = savedSchoolRepo.observeSaved().first().map { row ->
+        allSchools.firstOrNull { it.id == row.id } ?: School(
+            id = row.id, name = row.name, location = null, region = row.region, style = null, rockType = row.rockType,
+            lat = row.lat, lon = row.lon, source = null
+        )
     }
 
     /** Reordena el estado actual sin volver a llamar al backend. */
@@ -380,7 +390,8 @@ class SchoolListViewModel @Inject constructor(
                 runCatching { getRangeScores(batch, dates) }.onSuccess { results ->
                     // Una respuesta de los días de antes no se mezcla con los de ahora.
                     if (!isActive || dates != targetDates()) return@launch
-                    _rangeScores.update { it + results.associateBy { r -> r.id } }
+                    // La que no viene se queda sin nota: no tiene previsión de esos días.
+                    _rangeScores.update { it - batch.toSet() + results.associateBy { r -> r.id } }
                     onDone()
                 }
             }
@@ -480,8 +491,8 @@ class SchoolListViewModel @Inject constructor(
 
     fun setOnlyFavorites(v: Boolean) {
         viewModelScope.launch {
-            if (v) _favoriteIds.value = runCatching { getMyFavorites().map { it.id }.toSet() }.getOrDefault(_favoriteIds.value)
-            _filters.update { it.copy(onlyFavorites = v) }
+            if (v) reconcileFavorites(fallback = _favoriteIds.value)
+            _filters.update { it.copy(onlyFavorites = v, onlySavedOffline = it.onlySavedOffline && !v) }
             load()
         }
     }
@@ -511,7 +522,7 @@ class SchoolListViewModel @Inject constructor(
             }
         }
     }
-    fun setOnlySavedOffline(v: Boolean)     { _filters.update { it.copy(onlySavedOffline = v) }; load() }
+    fun setOnlySavedOffline(v: Boolean)     { _filters.update { it.copy(onlySavedOffline = v, onlyFavorites = it.onlyFavorites && !v) }; load() }
 
     // ── Selección para comparar (long-press en las cards, máx 3) ──
     private val _compareSelection = MutableStateFlow<Set<String>>(emptySet())

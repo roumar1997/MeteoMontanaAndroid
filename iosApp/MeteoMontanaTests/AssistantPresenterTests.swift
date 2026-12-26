@@ -164,7 +164,7 @@ final class AssistantPresenterTests: XCTestCase {
             lineId: "l-\(name)", lineName: name, grade: "6A", sectorName: nil, photoPath: nil, linePath: nil,
             startType: nil, lat: nil, lon: nil, orientation: nil, discipline: "BOULDER",
             rating: nil, ratingCount: nil, repetitions: nil, repetitionsTall: nil, repetitionsShort: nil, betaVideos: [],
-            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil)
+            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil, drawnOrder: nil)
     }
 
     func testAgrupaPorEscuelaConservandoElOrden() {
@@ -190,7 +190,7 @@ final class AssistantPresenterTests: XCTestCase {
             lineId: "l-\(name)", lineName: name, grade: "6A", sectorName: sector, photoPath: nil, linePath: nil,
             startType: nil, lat: nil, lon: nil, orientation: nil, discipline: "BOULDER",
             rating: nil, ratingCount: nil, repetitions: nil, repetitionsTall: nil, repetitionsShort: nil, betaVideos: [],
-            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil)
+            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil, drawnOrder: nil)
     }
 
     func testUnaSolaEscuelaSeReparteEnSectoresYEnseñaMas() {
@@ -262,7 +262,7 @@ final class AssistantPresenterTests: XCTestCase {
             lineId: "l-\(name)", lineName: name, grade: "6A", sectorName: nil, photoPath: nil, linePath: nil,
             startType: nil, lat: nil, lon: nil, orientation: nil, discipline: "BOULDER",
             rating: avg.map { KotlinDouble(double: $0) }, ratingCount: votes.map { KotlinInt(int: $0) }, repetitions: nil, repetitionsTall: nil, repetitionsShort: nil, betaVideos: [],
-            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil)
+            sectorBlockId: nil, restrictionLevel: nil, lineDescription: nil, drawnOrder: nil)
     }
 
     func testLasMejorValoradasVanPrimeroYLasSinVotosSeQuedanFuera() {

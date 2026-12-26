@@ -3,6 +3,7 @@ package com.meteomontana.android.domain.usecase.schools
 import com.meteomontana.android.domain.model.LineKind
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.model.LineWords
+import com.meteomontana.android.domain.util.NaturalOrder
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -73,11 +74,16 @@ object SchoolGuide {
     /** Los "sin sector" van al final. */
     private const val LAST = "￿"
 
+    /** Como en el dibujo; si no se sabe, por el nombre. */
+    private val AS_DRAWN: Comparator<LineSearchHit> = compareBy<LineSearchHit> { it.drawnOrder ?: Int.MAX_VALUE }
+        .then { a, b -> NaturalOrder.compare(a.lineName, b.lineName) }
+        .thenBy { it.lineId ?: "" }
+
     private fun blocks(hits: List<LineSearchHit>): List<GuideBlock> {
         val byBlock = LinkedHashMap<String, MutableList<LineSearchHit>>()
         for (h in hits) byBlock.getOrPut(h.blockId) { mutableListOf() }.add(h)
         return byBlock.map { (id, list) ->
-            GuideBlock(id, list.first().blockName, list.sortedWith(compareBy({ it.lineName ?: "" }, { it.lineId ?: "" })))
+            GuideBlock(id, list.first().blockName, list.sortedWith(AS_DRAWN))
         }
     }
 

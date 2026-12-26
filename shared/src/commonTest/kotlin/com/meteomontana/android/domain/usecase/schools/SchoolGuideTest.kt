@@ -22,6 +22,24 @@ class SchoolGuideTest {
         assertEquals(2, s[1].lineCount)
     }
 
+    private fun names(vararg hits: LineSearchHit) = SchoolGuide.sectors(hits.toList()).single().blocks.single().lines.map { it.lineName }
+
+    @Test fun `sin orden del dibujo los numeros van como numeros y las sin nombre al final`() {
+        val lines = listOf("Vía 10", "", "vía 2", "Árbol", "Via 1", "Zeta", "azul").mapIndexed { i, n -> hit("$i", "A", "X", name = n) }
+        assertEquals(listOf("Árbol", "azul", "Via 1", "vía 2", "Vía 10", "Zeta", ""), names(*lines.toTypedArray()))
+        assertEquals(listOf("Vía 1", null), names(hit("1", "A", "X").copy(lineName = null), hit("2", "A", "X", name = "Vía 1")))
+    }
+
+    @Test fun `con orden del dibujo manda el dibujo`() {
+        assertEquals(
+            listOf("Zeta", "", "Árbol", "Suelta"),
+            names(
+                hit("1", "A", "X", name = "Suelta"), hit("2", "A", "X", name = "Árbol").copy(drawnOrder = 2),
+                hit("3", "A", "X", name = "").copy(drawnOrder = 1), hit("4", "A", "X", name = "Zeta").copy(drawnOrder = 0)
+            )
+        )
+    }
+
     @Test fun `sector alargado de oeste a este se recorre de oeste a este`() {
         val s = SchoolGuide.sectors(listOf(
             hit("1", "Este", "X", 40.0, -3.70), hit("2", "Oeste", "X", 40.0, -3.72), hit("3", "Centro", "X", 40.0001, -3.71)

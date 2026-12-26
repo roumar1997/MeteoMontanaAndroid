@@ -293,8 +293,9 @@ struct SchoolListView: View {
 
     /// Lo que «Vías y bloques» toma de la lista: filtros comunes, ubicación y la nota de cada escuela.
     private var exploreContext: ExploreContext {
-        ExploreContext(
-            style: vm.style, rocks: vm.rocks, maxDistanceKm: vm.maxDistanceKm, lat: vm.userLat ?? Self.madrid.latitude, lon: vm.userLon ?? Self.madrid.longitude,
+        let lat = vm.userLat ?? Self.madrid.latitude, lon = vm.userLon ?? Self.madrid.longitude
+        return ExploreContext(
+            style: vm.style, rocks: vm.rocks, maxDistanceKm: vm.reachKm(lat: lat, lon: lon), lat: lat, lon: lon,
             scoreBySchool: vm.rangeMode ? vm.rangeScores.mapValues { Int($0.combinedScore) } : vm.scores.mapValues { Int($0.todayScore) })
     }
 

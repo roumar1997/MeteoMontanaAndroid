@@ -59,7 +59,6 @@ import com.meteomontana.android.ui.screens.schools.explore.rememberLinesTab
 import com.meteomontana.android.ui.screens.schools.explore.rememberLocationAccess
 import com.meteomontana.android.ui.screens.schools.explore.rememberSchoolsTab
 import com.meteomontana.android.util.CalendarLabels
-import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -210,9 +209,10 @@ private fun LinkExploreToFilters(viewModel: SchoolListViewModel, explore: Explor
     val scores by viewModel.scores.collectAsStateWithLifecycle()
     val ranges by viewModel.rangeScores.collectAsStateWithLifecycle()
     val days by viewModel.selectedDays.collectAsStateWithLifecycle()
-    LaunchedEffect(filters.style, filters.rockTypes, filters.maxDistanceKm, location, scores, ranges, days) {
+    val reachKm by viewModel.reachKm.collectAsStateWithLifecycle()
+    LaunchedEffect(filters.style, filters.rockTypes, reachKm, location, scores, ranges, days) {
         explore.setContext(ExploreContext(
-            style = filters.style, rockTypes = filters.rockTypes, maxDistanceKm = filters.maxDistanceKm,
+            style = filters.style, rockTypes = filters.rockTypes, maxDistanceKm = reachKm,
             lat = location?.lat ?: MADRID_LAT, lon = location?.lon ?: MADRID_LON,
             scoreBySchool = if (days.isNotEmpty()) ranges.mapValues { it.value.combinedScore ?: -1 } else scores.mapValues { it.value.todayScore ?: -1 }
         ))
@@ -243,9 +243,9 @@ private fun rememberSearchRow(
     val context = LocalContext.current
     val letters = remember { CalendarLabels.daysShortMonFirst().map { it.uppercase() } }
     val dayState = DaysState(
-        label = dayRangeLabel(days, LocalDate.now().dayOfWeek.value, letters, stringResource(R.string.w_today_caps)) { n -> context.getString(R.string.schools_n_days, n) },
+        label = dayRangeLabel(days, letters, stringResource(R.string.w_today_caps)) { n -> context.getString(R.string.schools_n_days, n) },
         open = daysOpen, selected = days, onOpen = { daysOpen = !daysOpen }, onToggle = viewModel::toggleDay,
-        onToday = { days.forEach(viewModel::toggleDay) }
+        onToday = viewModel::clearDays
     )
     val count = schoolFilterCount(viewModel, explore, tab)
     return when (tab) {

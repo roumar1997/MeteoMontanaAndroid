@@ -60,7 +60,7 @@ class LoadSchoolLinesUseCase(
             return@coroutineScope GuideLines.fromBlocks(schoolId, schoolName, saved)
         }
         val saved = stones.await()
-        if (saved == null) hits else GuideLines.withDescriptions(hits, saved)
+        if (saved == null) hits else GuideLines.withBlockData(hits, saved)
     }
 }
 

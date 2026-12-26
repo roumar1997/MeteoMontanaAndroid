@@ -58,7 +58,7 @@ class SearchRowState(
     val days: DaysState? = null
 )
 
-class DaysState(val label: String, val open: Boolean, val selected: Set<Int>, val onOpen: () -> Unit, val onToggle: (Int) -> Unit, val onToday: () -> Unit)
+class DaysState(val label: String, val open: Boolean, val selected: Set<String>, val onOpen: () -> Unit, val onToggle: (String) -> Unit, val onToday: () -> Unit)
 
 /** La bandeja de Escuelas: mapa detrás, controles flotantes y las tarjetas de la pestaña elegida. */
 @Composable
