@@ -155,7 +155,7 @@ internal fun undrawnNote(editor: StoneFacesEditor): String? {
 private fun FaceThumb(face: EditorFace, index: Int, on: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.fl_photo_number, index + 1)
     // Con un ✓ cuando ya está dibujada entera: de un vistazo se ve cuál falta.
-    val drawn = face.photo != null && face.lines.isNotEmpty() && !face.undrawn
+    val drawn = face.photo != null && !face.undrawn
     val state = stringResource(if (drawn) R.string.pr_drawn else R.string.pr_not_drawn)
     Box(
         Modifier.size(66.dp, 56.dp).clip(ThumbShape).background(MaterialTheme.colorScheme.background)

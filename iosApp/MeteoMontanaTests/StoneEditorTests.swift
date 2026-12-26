@@ -50,6 +50,8 @@ final class StoneEditorTests: XCTestCase {
         XCTAssertNotNil(e.undrawnNote)
         e.faces[0].blocks[0].line = e.faces[1].blocks[0].line
         XCTAssertNil(e.undrawnNote)
+        e.delete(e.faces[1].blocks[0])
+        XCTAssertEqual(e.undrawnPhotos, [2], "sin líneas tampoco está dibujada")
     }
 
     func testAnotherLineFoldsTheOneBeforeAndDoesNotPileUpBlanks() {

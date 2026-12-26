@@ -59,6 +59,8 @@ class EditorFocusTest {
         focus.visit(editor, 0)
         assertEquals(0, focus.face)
         assertEquals(TourNext.SKIP_PHOTO, focus.next(editor))
+        focus.delete(editor, lines()[0].id)
+        assertEquals("sin líneas tampoco está dibujada", listOf(1), editor.undrawnPhotos())
     }
 
     @Test fun `saltar una foto no la pierde aunque se hayan borrado sus lineas`() {

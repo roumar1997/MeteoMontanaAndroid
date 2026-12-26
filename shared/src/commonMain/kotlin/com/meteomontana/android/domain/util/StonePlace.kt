@@ -83,21 +83,25 @@ object StonePlace {
         val grid = HashMap<Pair<Int, Int>, MutableList<GeoPoint>>()
         fun cell(degrees: Double) = floor(degrees / CELL).toInt()
         fun put(at: GeoPoint) { grid.getOrPut(cell(at.lat) to cell(at.lon)) { mutableListOf() } += at }
-        fun under(s: Block): GeoPoint? {
-            for (y in -1..1) for (x in -1..1) grid[cell(s.lat) + y to cell(s.lon) + x]?.firstOrNull { exactMeters(s.lat, s.lon, it.lat, it.lon) < SAME_SPOT_M }?.let { return it }
+        fun under(at: GeoPoint): GeoPoint? {
+            for (y in -1..1) for (x in -1..1) grid[cell(at.lat) + y to cell(at.lon) + x]?.firstOrNull { exactMeters(at.lat, at.lon, it.lat, it.lon) < SAME_SPOT_M }?.let { return it }
             return null
         }
         blocks.filterNot { it.isStone }.forEach { put(GeoPoint(it.lat, it.lon)) }
-        val crowd = HashMap<GeoPoint, Int>()
-        val moved = HashMap<String, GeoPoint>()
-        for (s in stones) {
-            val centre = under(s)
-            if (centre == null) { put(GeoPoint(s.lat, s.lon)); continue }
-            val turn = crowd[centre] ?: 0
-            crowd[centre] = turn + 1
-            moved[s.id] = around(centre.lat, centre.lon, turn, APART_M)
+        // Primero las que se quedan en su sitio: una apartada no puede ir a caer encima de una vecina.
+        val hidden = stones.mapNotNull { s ->
+            val own = GeoPoint(s.lat, s.lon)
+            val centre = under(own)
+            if (centre == null) put(own)
+            centre?.let { s.id to it }
         }
-        return moved
+        val turns = HashMap<GeoPoint, Int>()
+        return hidden.associate { (id, centre) ->
+            var turn = turns[centre] ?: 0
+            while (under(around(centre.lat, centre.lon, turn, APART_M)) != null) turn++
+            turns[centre] = turn + 1
+            id to around(centre.lat, centre.lon, turn, APART_M).also(::put)
+        }
     }
 
     /** El hueco número [turn] alrededor de un punto: seis por vuelta, empezando por el este, y cada vuelta más lejos. */

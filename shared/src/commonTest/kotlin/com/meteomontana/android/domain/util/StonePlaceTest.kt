@@ -4,6 +4,8 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.usecase.map.GeoPoint
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -46,6 +48,15 @@ class StonePlaceTest {
         val shown = stones.map { spots[it.id] ?: GeoPoint(it.lat, it.lon) }
         for (i in shown.indices) for (j in 0 until i) assertTrue(StonePlace.meters(shown[i].lat, shown[i].lon, shown[j].lat, shown[j].lon) >= 5, "$i y $j")
         assertEquals(spots, StonePlace.spread(stones.reversed()), "no depende del orden en que lleguen")
+    }
+
+    @Test fun la_que_se_aparta_no_cae_encima_de_una_vecina() {
+        val east = 6 / (111_195.0 * cos(40.0 * PI / 180))
+        val stones = listOf(at("a", "BLOCK", 0.0).copy(createdAt = "1"), at("tapada", "BLOCK", 0.0).copy(createdAt = "2"), at("vecina", "BLOCK", 0.0).copy(createdAt = "3", lon = -4.0 + east))
+        val spots = StonePlace.spread(stones)
+        assertEquals(setOf("tapada"), spots.keys)
+        val shown = spots.getValue("tapada")
+        for (s in stones - stones[1]) assertTrue(StonePlace.meters(shown.lat, shown.lon, s.lat, s.lon) >= 5, s.id)
     }
 
     @Test fun una_piedra_en_el_punto_de_un_parking_tambien_se_aparta() {

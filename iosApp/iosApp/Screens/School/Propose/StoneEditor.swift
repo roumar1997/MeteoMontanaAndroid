@@ -383,8 +383,8 @@ final class StoneEditor: ObservableObject {
 }
 
 extension BoulderFaceForm {
-    /// Tiene foto y alguna de sus líneas está sin dibujar encima.
-    var undrawn: Bool { hasPhoto && blocks.contains { $0.line.count < 2 } }
+    /// Tiene foto y le falta dibujo: no tiene líneas o alguna está sin dibujar encima.
+    var undrawn: Bool { hasPhoto && (blocks.isEmpty || blocks.contains { $0.line.count < 2 }) }
 }
 
 private extension Block {

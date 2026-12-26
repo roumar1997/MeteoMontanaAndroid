@@ -121,7 +121,7 @@ private struct FaceThumb: View {
     let on: Bool
     let action: () -> Void
 
-    private var drawn: Bool { face.hasPhoto && !face.blocks.isEmpty && !face.undrawn }
+    private var drawn: Bool { face.hasPhoto && !face.undrawn }
 
     var body: some View {
         Button(action: action) {
