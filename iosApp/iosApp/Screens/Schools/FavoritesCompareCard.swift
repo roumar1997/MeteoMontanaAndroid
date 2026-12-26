@@ -97,12 +97,7 @@ private struct FavoriteCompareRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func date(_ day: String) -> Date? {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f.date(from: day)
-    }
+    private func date(_ day: String) -> Date? { FixedDates.formatter("yyyy-MM-dd").date(from: day) }
 
     /// "2026-10-30" → «vie».
     private func dayShort(_ day: String) -> String {

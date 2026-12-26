@@ -10,11 +10,11 @@ enum GymDates {
         c.month = Int(d.monthNumber)
         c.day = Int(d.dayOfMonth)
         c.hour = 12
-        return Calendar.current.date(from: c) ?? Date()
+        return FixedDates.calendar.date(from: c) ?? Date()
     }
 
     static func local(_ date: Date) -> Kotlinx_datetimeLocalDate {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        let c = FixedDates.calendar.dateComponents([.year, .month, .day], from: date)
         return Kotlinx_datetimeLocalDate(year: Int32(c.year ?? 2026), monthNumber: Int32(c.month ?? 1), dayOfMonth: Int32(c.day ?? 1))
     }
 }

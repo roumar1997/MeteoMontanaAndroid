@@ -109,10 +109,7 @@ enum GymPresentation {
 
     /// Fecha ISO (yyyy-MM-dd) en formato medio del idioma activo; nil si no se entiende.
     private static func formatDate(_ iso: String) -> String? {
-        let parser = DateFormatter()
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        parser.dateFormat = "yyyy-MM-dd"
-        guard let date = parser.date(from: iso) else { return nil }
+        guard let date = FixedDates.formatter("yyyy-MM-dd").date(from: iso) else { return nil }
         let out = DateFormatter()
         out.locale = LanguageManager.shared.locale
         out.dateStyle = .medium

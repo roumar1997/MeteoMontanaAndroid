@@ -108,13 +108,8 @@ struct FloatingDaysRow: View {
 
 /// Fechas del selector de días.
 enum SchoolDays {
-    private static let calendar = Calendar(identifier: .gregorian)
-    private static let format: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        f.locale = Locale(identifier: "en_US_POSIX")
-        return f
-    }()
+    private static let calendar = FixedDates.calendar
+    private static let format = FixedDates.formatter("yyyy-MM-dd")
 
     static func iso(_ d: Date) -> String { format.string(from: d) }
     static func number(_ d: Date) -> Int { calendar.component(.day, from: d) }

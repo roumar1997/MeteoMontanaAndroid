@@ -33,7 +33,7 @@ extension AssistantViewModel {
         let journal = try await container.getMyJournal.invoke()
         let today = Self.todayISO()
         if topic == "GOAL" {
-            let year = Int(today.prefix(4)) ?? Calendar.current.component(.year, from: Date())
+            let year = Int(today.prefix(4)) ?? FixedDates.calendar.component(.year, from: Date())
             guard let goal = try await container.getYearGoal.invoke(year: Int32(year)) else {
                 return AssistantPresenter.noGoalText(year: year)
             }
@@ -148,11 +148,7 @@ extension AssistantViewModel {
 
     /// "yyyy-MM-dd" de hoy en Madrid (las quedadas se guardan con sus días en ese formato).
     static func todayISO() -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .current
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: Date())
+        FixedDates.formatter("yyyy-MM-dd", zone: TimeZone(identifier: "Europe/Madrid")).string(from: Date())
     }
 
     // MARK: - Resultados de una búsqueda simple

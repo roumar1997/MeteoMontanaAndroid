@@ -115,18 +115,12 @@ final class AscentFlow: ObservableObject {
 
 /// Días como los guarda el diario.
 enum IsoDay {
-    private static func formatter(_ format: String) -> DateFormatter {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = format
-        return f
-    }
-    static func text(_ d: Date) -> String { formatter("yyyy-MM-dd").string(from: d) }
-    static func date(_ iso: String) -> Date? { formatter("yyyy-MM-dd").date(from: String(iso.prefix(10))) }
+    static func text(_ d: Date) -> String { FixedDates.formatter("yyyy-MM-dd").string(from: d) }
+    static func date(_ iso: String) -> Date? { FixedDates.formatter("yyyy-MM-dd").date(from: String(iso.prefix(10))) }
     /// «24/12», con el año si no es este.
     static func short(_ d: Date) -> String {
-        let sameYear = Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year)
-        return formatter(sameYear ? "d/M" : "d/M/yy").string(from: d)
+        let sameYear = FixedDates.calendar.isDate(d, equalTo: Date(), toGranularity: .year)
+        return FixedDates.formatter(sameYear ? "d/M" : "d/M/yy").string(from: d)
     }
 }
 
