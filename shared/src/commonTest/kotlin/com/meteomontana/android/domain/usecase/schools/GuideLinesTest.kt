@@ -43,9 +43,10 @@ class GuideLinesTest {
             LineSearchHit("s", "Escuela", "b1", "Patatonio", "1", "v1", "6A", null, null, null, null, repetitions = 7),
             LineSearchHit("s", "Escuela", "b1", "Patatonio", "2", "v2", "6A", null, null, null, null)
         )
-        val out = GuideLines.withDescriptions(fromServer, blocks)
+        val out = GuideLines.withBlockData(fromServer, blocks)
         assertEquals("Salida por la izquierda", out[0].lineDescription)
         assertEquals(7, out[0].repetitions)
         assertNull(out[1].lineDescription)
+        assertEquals(listOf<Int?>(0, 1), out.map { it.drawnOrder })
     }
 }

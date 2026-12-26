@@ -31,7 +31,7 @@ class SchoolRadiusTest {
     }
 
     @Test
-    fun `catalogo vacio no revienta`() {
-        assertNull(effectiveMaxDistanceKm(emptyList(), 0.0, 0.0, 50.0))
+    fun `sin catalogo todavia se queda el limite elegido`() {
+        assertEquals(50.0, effectiveMaxDistanceKm(emptyList(), 0.0, 0.0, 50.0))
     }
 }

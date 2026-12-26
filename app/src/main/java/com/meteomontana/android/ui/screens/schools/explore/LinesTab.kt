@@ -112,7 +112,7 @@ internal fun rememberLinesTab(
         if (loading && hits.isEmpty()) skeletonCards()
         else if (hits.isEmpty()) {
             if (failed) messageCard(R.string.fl_lines_failed, R.string.common_retry, explore::retry)
-            else messageCard(nothing, R.string.fl_filters_clear) { explore.setQuery(""); vm.clearAllFilters(); explore.clearAll() }
+            else messageCard(nothing, R.string.fl_filters_clear) { explore.setQuery(""); vm.clearFilters(); explore.clearAll() }
         }
         else rows.forEach { row ->
             trayItem(row.key, row::class.simpleName.orEmpty()) {

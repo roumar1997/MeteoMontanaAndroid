@@ -67,6 +67,36 @@ class GymSummaryTest {
         assertEquals(listOf(BoardKind.KILTER), byKind.map { it.first })
     }
 
+    @Test fun aProjectIsKeptButDoesNotCountAsDone() {
+        val day = s(1, 2026, 11, 18, "route:partner:project:8a" to 2, "route:partner:sent:6b" to 1, "verde" to 3)
+        val sum = GymBreakdown.summarize(listOf(day, s(2, 2026, 11, 3, "route:solo:project:7c" to 1)), today)
+        assertEquals(4, sum.ascents)
+        assertEquals("6b", sum.maxGrade)
+        assertEquals(4, sum.byMonth.last().ascents)
+        assertEquals(listOf("6b" to 1), GymBreakdown.byGrade(sum.items))
+        // La visita sigue siendo un día en la sala, sin máximo ni ascensiones.
+        val onlyProject = sum.byGym.first { it.gymId == 2L }
+        assertEquals(listOf(1, 0), listOf(onlyProject.sessions, onlyProject.ascents))
+        assertNull(onlyProject.maxGrade)
+        // Y los proyectos se pueden decir aparte.
+        assertEquals(3, GymBreakdown.projectCount(sum.items))
+        assertEquals(2, GymBreakdown.projectCount(sum.byGym.first { it.gymId == 1L }.days.single().items))
+        val routes = GymBreakdown.gymsFiltered(sum, AscentFilter.ROUTES).first { it.gymId == 1L }
+        assertEquals(1 to "6b", routes.ascents to routes.maxGrade)
+        assertEquals(listOf("6b"), AscentEntries.grades(sum.items))
+        assertEquals(emptyList(), AscentEntries.entries(sum, AscentFilter.ALL, setOf("8a")))
+    }
+
+    @Test fun editingOfflineTakesTheProjectOutToo() {
+        val base = GymBreakdown.summarize(listOf(s(1, 2026, 11, 18, "route:partner:project:8a" to 1, "7a" to 2)), today)
+        val day = GymDay(1, LocalDate(2026, 11, 18))
+        val now = GymSummaryOverlay.apply(base, mapOf(day to s(1, 2026, 11, 18, "route:partner:project:8a" to 3, "6a" to 1)), today)
+        assertEquals(1, now.ascents)
+        assertEquals("6a", now.maxGrade)
+        assertEquals(1, now.byGym.single().ascents)
+        assertEquals(3, GymBreakdown.projectCount(now.items))
+    }
+
     @Test fun oldServerWithoutBreakdown() {
         val sum = GymSummary(sessions = 1, gyms = 1, ascents = 3, byGym = listOf(GymSummaryGym(1, "X", 1, 3, null)))
         assertEquals(false, GymBreakdown.hasGymBreakdown(sum))

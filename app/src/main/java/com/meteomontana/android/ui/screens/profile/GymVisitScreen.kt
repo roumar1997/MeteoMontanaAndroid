@@ -86,7 +86,7 @@ private fun VisitCard(v: GymSummaryGym, diary: GymDiary) = MenuCard {
             val ascents = pluralStringResource(R.plurals.gv_ascents, v.ascents, v.ascents)
             val sessions = pluralStringResource(R.plurals.gv_sessions, v.sessions, v.sessions)
             val best = v.maxGrade?.uppercase()?.let { stringResource(if (diary.own) R.string.gv_max_here else R.string.gv_max_here_other, it) } ?: stringResource(R.string.gv_no_max)
-            TwoLines("$ascents · $sessions", best, Modifier.weight(1f))
+            TwoLines(listOfNotNull(ascents, gymProjects(v.items), sessions).joinToString(" · "), best, Modifier.weight(1f))
         }
         ShareStrip(v.items, { diary.colorOf(v.gymId, it) })
     }
@@ -126,7 +126,8 @@ private fun DayRow(d: GymSummaryDay, onEdit: (() -> Unit)?) = Row(
     val rest = d.ascents - onBoards
     val detail = listOfNotNull(
         if (rest > 0) pluralStringResource(R.plurals.gv_ascents, rest, rest) else null,
-        if (onBoards > 0) stringResource(R.string.gv_on_boards, onBoards) else null
+        if (onBoards > 0) stringResource(R.string.gv_on_boards, onBoards) else null,
+        gymProjects(d.items)
     ).joinToString(" · ").ifEmpty { stringResource(R.string.gv_none_that_day) }
     TwoLines(dayLabel(d.date), detail, Modifier.weight(1f))
     GradePill(GymBreakdown.maxGrade(own))

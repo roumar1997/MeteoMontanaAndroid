@@ -100,6 +100,10 @@
     <string name="wk_remove">Remove %1$s</string>
     <string name="wk_day_missing">We couldn\'t load what was already logged that day. You\'ll be able to save once you\'re back online.</string>
     <string name="wk_not_here">That day was logged on another phone and isn’t here yet. Go online and try again.</string>
+    <plurals name="gv_projects">
+        <item quantity="one">%1$d project</item>
+        <item quantity="other">%1$d projects</item>
+    </plurals>
     <plurals name="gv_ascents">
         <item quantity="one">%1$d ascent</item>
         <item quantity="other">%1$d ascents</item>

@@ -1,5 +1,7 @@
 package com.meteomontana.android.ui.screens.schools
 
+import java.time.LocalDate
+
 /**
  * Lo que la lista de Escuelas dice de sus filtros SIN desplegarlos (2026-10-14: los filtros van plegados por defecto,
  * "demasiadas cosas a la vista"). Funciones puras para poder probarlas: la pantalla solo las pinta.
@@ -35,20 +37,19 @@ fun activeFilterCount(
 /**
  * Etiqueta del chip de días: "HOY" sin días; "VIE" con uno; "VIE–DOM" si son seguidos; "3 DÍAS" si no.
  *
- * Los días elegidos son del día de la semana ISO (1 = lunes … 7 = domingo) dentro de la ventana de los próximos 7
- * días a partir de hoy ([todayIso]); "seguidos" se mide en esa ventana (jueves a lunes lo son aunque crucen domingo).
+ * Los días elegidos son fechas («AAAA-MM-DD»); "seguidos" se mide entre ellas (jueves a lunes lo son aunque crucen
+ * domingo, o el mes).
  */
 fun dayRangeLabel(
-    selected: Set<Int>,
-    todayIso: Int,
+    selected: Set<String>,
     dayLetters: List<String>,
     todayLabel: String,
     nDaysLabel: (Int) -> String
 ): String {
     if (selected.isEmpty()) return todayLabel
-    val offsets = selected.map { ((it - todayIso) % 7 + 7) % 7 }.sorted()
-    fun name(offset: Int) = dayLetters[(todayIso - 1 + offset) % 7]
-    if (offsets.size == 1) return name(offsets.first())
-    val consecutive = offsets.last() - offsets.first() == offsets.size - 1
-    return if (consecutive) "${name(offsets.first())}–${name(offsets.last())}" else nDaysLabel(offsets.size)
+    val days = selected.map(LocalDate::parse).sorted()
+    fun name(day: LocalDate) = dayLetters[day.dayOfWeek.value - 1]
+    if (days.size == 1) return name(days.first())
+    val consecutive = days.last().toEpochDay() - days.first().toEpochDay() == days.size - 1L
+    return if (consecutive) "${name(days.first())}–${name(days.last())}" else nDaysLabel(days.size)
 }

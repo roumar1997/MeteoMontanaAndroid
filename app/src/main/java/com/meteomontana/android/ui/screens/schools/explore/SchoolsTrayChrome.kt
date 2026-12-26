@@ -80,17 +80,18 @@ private fun ThemeIcon(modifier: Modifier) {
 
 /** Los siete próximos días, a partes iguales. «Hoy» quita la selección; se pueden juntar hasta cinco. */
 @Composable
-fun FloatingDaysRow(open: Boolean, selected: Set<Int>, onToggle: (Int) -> Unit, onToday: () -> Unit) {
+fun FloatingDaysRow(open: Boolean, selected: Set<String>, onToggle: (String) -> Unit, onToday: () -> Unit) {
     AnimatedVisibility(open) {
-        val today = remember { LocalDate.now() }
+        // Sin recordarlo: la app puede llevar abierta desde ayer.
+        val today = LocalDate.now()
         val letters = remember { CalendarLabels.daysShortMonFirst() }
         Row(Modifier.fillMaxWidth().padding(top = Floating.Gap).floatingBar(RoundedCornerShape(16.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             repeat(7) { i ->
                 val day = today.plusDays(i.toLong())
-                val iso = day.dayOfWeek.value
+                val iso = day.toString()
                 val on = if (selected.isEmpty()) i == 0 else iso in selected
-                DayCell(if (i == 0) stringResource(R.string.w_today_caps).lowercase().replaceFirstChar(Char::uppercase) else letters[iso - 1], day.dayOfMonth, on, Modifier.weight(1f)) {
-                    if (i == 0 && selected.isNotEmpty() && iso in selected && selected.size == 1) onToday() else onToggle(iso)
+                DayCell(if (i == 0) stringResource(R.string.w_today_caps).lowercase().replaceFirstChar(Char::uppercase) else letters[day.dayOfWeek.value - 1], day.dayOfMonth, on, Modifier.weight(1f)) {
+                    if (i == 0 && selected == setOf(iso)) onToday() else onToggle(iso)
                 }
             }
         }

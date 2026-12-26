@@ -36,6 +36,13 @@ class OutboxSyncService(
     /** Apunta una vía ahora o, si no se puede, la encola detrás de lo que ya esperara. true = ya está en el servidor. */
     suspend fun recordJournal(req: CreateJournalRequest): Boolean = journal.record(req)
 
+    /** Desde qué día es proyecto una línea (en [journal] o en la cola); null si no lo es. */
+    suspend fun projectSince(journal: List<JournalSession>, schoolId: String, lineId: String?, viaName: String): String? =
+        this.journal.projectSince(journal, schoolId, lineId, viaName)
+
+    /** Como [recordJournal], pero si era proyecto lo quita y lo deja dicho. */
+    suspend fun recordAscent(req: CreateJournalRequest, journal: List<JournalSession>): Boolean = this.journal.recordAscent(req, journal)
+
     /** Quita de la cola la CREACIÓN pendiente con esa clave "escuela|vía"
      *  (al desmarcar). Devuelve true si había una (marcada offline, sin subir). */
     suspend fun dequeueJournal(key: String): Boolean {

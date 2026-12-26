@@ -874,6 +874,8 @@
 "gv_none_that_day" = "Sin ascensiones apuntadas";
 "gv_on_boards" = "%1$@ en board";
 "gv_open" = "Ver el rocódromo";
+"gv_projects_one" = "%1$@ proyecto";
+"gv_projects_other" = "%1$@ proyectos";
 "gv_sessions_one" = "%1$@ entreno";
 "gv_sessions_other" = "%1$@ entrenos";
 "gym_add_missing" = "Añadir un muro que falta";

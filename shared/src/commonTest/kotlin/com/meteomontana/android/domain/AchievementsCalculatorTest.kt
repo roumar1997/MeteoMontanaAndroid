@@ -47,6 +47,16 @@ class AchievementsCalculatorTest {
     }
 
     @Test
+    fun losLogrosDeProyectosSeGananSinLaEntradaDelProyecto() {
+        val fell = (1..5).map { e("2026-03-0$it", block = "p$it").copy(projectSince = "2026-02-01") }
+        val a = AchievementsCalculator.compute(fell + e("2026-03-09", block = "p1"), emptyMap(), "2026-10-18")
+        assertEquals("2026-03-01", unlocked(a, "projects_1").unlockedOn)
+        assertEquals("2026-03-05", unlocked(a, "projects_5").unlockedOn)
+        val four = AchievementsCalculator.compute(fell.take(4) + e("2026-03-09"), emptyMap(), "2026-10-18")
+        assertFalse(unlocked(four, "projects_5").unlocked)
+    }
+
+    @Test
     fun cuatroFinesDeSemanaSeguidos() {
         // Sábados 3, 10, 17 y 24 de octubre de 2026.
         val all = listOf("2026-10-03", "2026-10-10", "2026-10-17", "2026-10-24").map { e(it) }

@@ -223,12 +223,14 @@ class JournalTickController @Inject constructor(
             refresh()
             false
         } else {
+            val day = sessionDate ?: java.time.LocalDate.now().toString()
+            val wasProject = projectKeys.contains(key) || projectKeys.contains(legacyKey)
+            // Se mira antes de quitarlo: después no queda rastro de que fue un proyecto.
+            val projectSince = if (wasProject) projectSince(block.schoolId, line.id, viaName) ?: day else null
             // Si era un PROYECTO, primero lo quitamos (local + servidor/cola): al
             // conseguirla, desaparece de Proyectos y pasa a Vías/Bloques, sin
             // quedar duplicada.
-            if (projectKeys.contains(key) || projectKeys.contains(legacyKey)) {
-                removeProjectEntry(block.schoolId, key, legacyKey)
-            }
+            if (wasProject) removeProjectEntry(block.schoolId, key, legacyKey)
             // MARCAR HECHA: registro local primero (dedup offline), luego crear/encolar.
             journalDoneStore.add(key)
             // Un BORRADO pendiente de esta vía no se cancela: es de la entrada vieja, y sale antes que esta.
@@ -241,7 +243,7 @@ class JournalTickController @Inject constructor(
                 // No guardamos "Piedra: N": el número se recicla/borra y quedaría
                 // obsoleto. La vía se localiza por nombre al abrir la escuela.
                 notes = null,
-                date = sessionDate ?: java.time.LocalDate.now().toString(),
+                date = day,
                 // La modalidad la hereda la vía de su piedra: el contador del
                 // perfil sabrá si es BLOQUE o VÍA.
                 discipline = block.discipline,
@@ -253,7 +255,8 @@ class JournalTickController @Inject constructor(
                 // Estilo excluyente: si llegaran los dos, gana a vista.
                 aVista = aVista,
                 alFlash = alFlash && !aVista,
-                attempts = attempts
+                attempts = attempts,
+                projectSince = projectSince
             )
             if (journalOutbox.record(req)) refresh()
             true
@@ -310,6 +313,12 @@ class JournalTickController @Inject constructor(
             if (journalOutbox.record(req)) refresh()
             true
         }
+    }
+
+    /** Desde qué día es proyecto (también si solo está en la cola). Si el diario aún no ha llegado, se pide, o su última copia. */
+    private suspend fun projectSince(schoolId: String, lineId: String, viaName: String): String? {
+        val journal = if (loaded) _myJournal.value else runCatching { getMyJournal() }.getOrDefault(_myJournal.value)
+        return journalOutbox.projectSince(journal, schoolId, lineId, viaName)
     }
 
     /** Cancela/borra la entrada PROYECTO de [key] (cola pendiente o ya subida

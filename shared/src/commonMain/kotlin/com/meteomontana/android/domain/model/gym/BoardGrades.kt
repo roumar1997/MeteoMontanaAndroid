@@ -1,6 +1,6 @@
 package com.meteomontana.android.domain.model.gym
 
-/** One grade of the «GRADOS» row of a board: base grade, count and its share of the total (0..1) for the stacked bar. */
+/** One grade of the «GRADOS» row of a board: grade (a double one counts by its high grade), count and its share of the total (0..1) for the stacked bar. */
 data class BoardGradeSlice(val grade: String, val count: Int, val share: Float)
 
 /**
@@ -29,11 +29,9 @@ object BoardGrades {
     /** True when [grade] is the selected one. */
     fun isSelected(selected: String?, grade: String): Boolean = sameGrade(selected, grade)
 
-    /** The rows whose base grade is [grade]; null = all. Applied on top of the angle filter of [BoardBlocks.rows]. */
+    /** The rows that count as [grade] (by the high one of a double grade, like [slices]); null = all. Applied on top of the angle filter of [BoardBlocks.rows]. */
     fun filter(rows: List<BoardBlockRow>, grade: String?): List<BoardBlockRow> =
         if (grade == null) rows else rows.filter { sameGrade(it.grade, grade) }
 
-    private fun base(g: String): String = g.substringBefore('/').trim().lowercase()
-
-    private fun sameGrade(a: String?, b: String): Boolean = a != null && base(a) == base(b)
+    private fun sameGrade(a: String?, b: String): Boolean = a != null && GymAscentKeys.highGrade(a) == GymAscentKeys.highGrade(b)
 }

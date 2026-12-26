@@ -20,7 +20,9 @@ data class JournalSessionDto(
     val aVista: Boolean = false,
     val alFlash: Boolean = false,
     /** Intentos (1 a 99) o null si no lo dijo; servidores antiguos no lo mandan. */
-    val attempts: Int? = null
+    val attempts: Int? = null,
+    /** Desde cuándo era proyecto («AAAA-MM-DD») antes de salir; null si no lo era o si el servidor es antiguo. */
+    val projectSince: String? = null
 )
 
 @Serializable
@@ -41,7 +43,9 @@ data class CreateJournalRequest(
     val aVista: Boolean = false,
     val alFlash: Boolean = false,
     /** Intentos (opcional): null = no lo dijo. */
-    val attempts: Int? = null
+    val attempts: Int? = null,
+    /** Al pasar de proyecto a hecha: desde cuándo lo era («AAAA-MM-DD»). La entrada del proyecto se borra, y sin esto no quedaría rastro. */
+    val projectSince: String? = null
 )
 
 /** [attempts]: null = no tocar los intentos, 0 = quitarlos, 1 a 99 = ponerlos. */

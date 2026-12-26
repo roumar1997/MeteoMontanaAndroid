@@ -21,6 +21,15 @@ class ClimbChartsTest {
         assertNull(ClimbCharts.columnOf(null))
     }
 
+    @Test fun `un grado doble va a la misma columna en roca y en rocodromo`() {
+        val rock = listOf(entry("a", "7a/7a+"))
+        val gym = listOf(GymAscent("route:solo:sent:7a/7a+", 1), GymAscent("board:kilter:7a/7a+:40", 1))
+        assertEquals("7a+", ClimbCharts.columnOf("7A/7A+"))
+        assertEquals(listOf("7a+" to 3), ClimbCharts.allGradeColumns(rock, gym).map { it.key to it.count })
+        assertEquals(1, ClimbCharts.inColumn(rock, "7a+").size)
+        assertEquals("7a/7a+", ClimbCharts.facts(rock + entry("b", "7a"), rock).maxGrade)
+    }
+
     @Test fun `la escala va seguida entre lo mas facil y el maximo`() {
         val cols = ClimbCharts.gradeColumns(listOf(entry("a", "6a"), entry("b", "6b"), entry("c", "6b"), entry("d", null)))
         assertEquals(listOf("6a" to 1, "6a+" to 0, "6b" to 2), cols.map { it.key to it.count })

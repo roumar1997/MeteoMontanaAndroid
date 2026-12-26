@@ -174,12 +174,13 @@ object AchievementsCalculator {
         return Achievement(id, kind, "1", null, hit != null, hit?.date, tier, AchievementGroup.STYLE)
     }
 
-    /** Días (ordenados) en que cayó un proyecto: HECHA después de haberla tenido como PROYECTO. */
+    /** Días (ordenados) en que cayó un proyecto: HECHA después de haberla tenido como PROYECTO. Al salir, la entrada del proyecto se borra y lo dice la hecha. */
     fun fallenProjects(all: List<JournalSession>): List<String> {
         fun key(e: JournalSession) = e.lineId ?: "${e.schoolId}|${e.blockName.trim().lowercase()}"
         val projectSince = all.filter { it.status == "PROJECT" }.groupBy(::key).mapValues { (_, v) -> v.minOf { it.date } }
         return all.filter { it.status == "DONE" }
-            .filter { e -> projectSince[key(e)]?.let { it <= e.date } == true }
+            .filter { e -> e.wasProject || projectSince[key(e)]?.let { it <= e.date } == true }
+            .sortedBy { it.date }
             .distinctBy(::key).map { it.date }.sorted()
     }
 

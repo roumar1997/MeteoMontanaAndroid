@@ -19,6 +19,10 @@ object JournalEntries {
         }
     }
 
+    /** Desde qué día es proyecto una línea; null si no lo es. */
+    fun projectSince(journal: List<JournalSession>, schoolId: String, lineId: String?, viaName: String): String? =
+        ofLine(journal, schoolId, lineId, viaName, project = true).minOfOrNull { it.date.take(10) }
+
     /** Ya está apuntada ese mismo día: subirla otra vez la duplicaría. Otro día es otra repetición, y un proyecto no es un «hecho». */
     fun isRepeated(journal: List<JournalSession>, key: String, date: String, status: String?): Boolean =
         matching(journal, key).any { (it.status == PROJECT) == (status == PROJECT) && (status == PROJECT || it.date.take(10) == date.take(10)) }

@@ -9,6 +9,8 @@ import com.meteomontana.android.data.saved.CachedSchoolsRepository
 import com.meteomontana.android.data.saved.SavedSchoolRepository
 import com.meteomontana.android.domain.model.FavoriteSchool
 import com.meteomontana.android.domain.model.Inbox
+import com.meteomontana.android.domain.model.RangeDayScore
+import com.meteomontana.android.domain.model.RangeScore
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.SchoolScore
 import com.meteomontana.android.domain.usecase.favorites.GetMyFavoritesUseCase
@@ -320,6 +322,101 @@ class SchoolListViewModelTest {
         vm.refreshStaleScores()
         advanceUntilIdle()
         assertEquals(90, vm.scores.value["B"]?.todayScore)
+    }
+
+    private val today = java.time.LocalDate.now()
+    private fun range(id: String, score: Int) = RangeScore(id, score, score, listOf(RangeDayScore(today.toString(), score, 0.0, 0, false)), 0, 0.0)
+    private fun SchoolListViewModel.shown() = (uiState.value as SchoolListUiState.Success).schools.map { it.id }
+
+    @Test fun `al volver al dia siguiente el dia elegido se quita y se vuelve a las notas de hoy`() = runTest {
+        coEvery { getTodayScores(any()) } returns listOf(SchoolScore("B", 40, emptyList(), true))
+        coEvery { getRangeScores(any(), any()) } returns listOf(range("B", 80))
+        val vm = newVm(); advanceUntilIdle()
+        val yesterday = today.minusDays(1).toString()
+        vm.toggleDay(yesterday); advanceUntilIdle()
+        assertEquals(setOf(yesterday), vm.selectedDays.value)
+        coEvery { getTodayScores(any()) } returns listOf(SchoolScore("B", 90, emptyList(), true))
+        vm.refreshStaleScores(); advanceUntilIdle()
+        assertTrue(vm.selectedDays.value.isEmpty())
+        assertTrue(vm.rangeScores.value.isEmpty())
+        assertEquals(90, vm.scores.value["B"]?.todayScore)
+    }
+
+    @Test fun `con un dia pasado y otro por venir se piden solo las notas del que queda`() = runTest {
+        coEvery { getRangeScores(any(), any()) } returns listOf(range("B", 80))
+        val vm = newVm(); advanceUntilIdle()
+        val tomorrow = today.plusDays(1).toString()
+        vm.toggleDay(tomorrow); vm.toggleDay(today.minusDays(1).toString()); advanceUntilIdle()
+        // La escuela que el servidor ya no manda se queda sin nota, no con la de antes.
+        coEvery { getRangeScores(any(), any()) } returns emptyList()
+        vm.refreshStaleScores(); advanceUntilIdle()
+        assertEquals(setOf(tomorrow), vm.selectedDays.value)
+        coVerify { getRangeScores(listOf("B"), listOf(tomorrow)) }
+        assertNull(vm.rangeScores.value["B"])
+    }
+
+    @Test fun `lejos de todo no hay limite para la lista ni para las vias`() = runTest {
+        val vm = newVm(); advanceUntilIdle()
+        assertEquals(50.0, vm.reachKm.value)
+        coEvery { location.current() } returns UserLocation(28.1, -15.4)   // Gran Canaria
+        vm.onLocationGranted(); advanceUntilIdle()
+        assertNull(vm.reachKm.value)
+        assertEquals(2, vm.shown().size)
+        vm.clearFilters(); advanceUntilIdle()
+        assertNull(vm.filters.value.maxDistanceKm)
+    }
+
+    private fun saved(id: String) = com.meteomontana.db.SavedSchool(id, "Guardada $id", "Región", null, 40.4, -1.4, 0L)
+    private fun saveOffline(vararg ids: String) { every { savedRepo.observeSaved() } returns kotlinx.coroutines.flow.flowOf(ids.map(::saved)) }
+
+    @Test fun `las guardadas siguen el orden los filtros y los dias de siempre`() = runTest {
+        saveOffline("A", "B")
+        coEvery { getTodayScores(any()) } returns listOf(SchoolScore("A", 30, emptyList(), true), SchoolScore("B", 90, emptyList(), true))
+        coEvery { getRangeScores(any(), any()) } returns listOf(range("A", 95), range("B", 10))
+        val vm = newVm(); advanceUntilIdle()
+        vm.setOnlySavedOffline(true); advanceUntilIdle()
+        assertEquals("A está lejos y se ve igual", listOf("B", "A"), vm.shown())
+        // Con las notas ya cargadas, cambiar el orden ordena.
+        coEvery { location.current() } returns UserLocation(40.40, -1.40)
+        vm.onLocationGranted(); vm.setSort(SortBy.Distance); advanceUntilIdle()
+        assertEquals(listOf("A", "B"), vm.shown())
+        vm.setSort(SortBy.Score); vm.toggleDay(today.toString()); advanceUntilIdle()
+        assertEquals(95, vm.rangeScores.value["A"]?.combinedScore)
+        assertEquals(listOf("A", "B"), vm.shown())
+        vm.setStyle(StyleFilter.Via); advanceUntilIdle()
+        assertEquals(listOf("B"), vm.shown())
+        vm.setStyle(StyleFilter.All); vm.toggleRock("Arenisca"); advanceUntilIdle()
+        assertEquals(listOf("A"), vm.shown())
+    }
+
+    @Test fun `sin conexion ni catalogo las guardadas salen de su copia`() = runTest {
+        saveOffline("A")
+        coEvery { getSchoolCatalog(any()) } throws RuntimeException("sin red")
+        val vm = newVm(); advanceUntilIdle()
+        vm.setOnlySavedOffline(true); advanceUntilIdle()
+        assertEquals("Guardada A", (vm.uiState.value as SchoolListUiState.Success).schools.single().name)
+    }
+
+    @Test fun `al filtrar por favoritas sin conexion cuenta lo que espera en la cola`() = runTest {
+        // Sin red, las favoritas salen de la última copia del servidor: todavía no sabe lo que se acaba de tocar.
+        coEvery { getMyFavorites() } returns listOf(FavoriteSchool(id = "A", name = "Albarracín", region = null, rockType = null, isFavorite = true))
+        coEvery { addFavorite(any()) } throws RuntimeException("sin red")
+        coEvery { outbox.pendingFavoriteIds() } returns setOf("B")
+        coEvery { outbox.pendingFavoriteDeleteIds() } returns setOf("A")
+        val vm = newVm(); advanceUntilIdle()
+        vm.setDistance(null); vm.setOnlyFavorites(true); advanceUntilIdle()
+        assertEquals(setOf("B"), vm.favoriteIds.value)
+        assertEquals(listOf("B"), vm.shown())
+    }
+
+    @Test fun `la que deja de ser favorita en su ficha sale de la lista al volver`() = runTest {
+        coEvery { getMyFavorites() } returns listOf(FavoriteSchool(id = "B", name = "Pedriza", region = null, rockType = null, isFavorite = true))
+        val vm = newVm(); advanceUntilIdle()
+        vm.setOnlyFavorites(true); advanceUntilIdle()
+        assertEquals(listOf("B"), vm.shown())
+        coEvery { getMyFavorites() } returns emptyList()
+        vm.refreshFavorites(); advanceUntilIdle()
+        assertEquals(emptyList<String>(), vm.shown())
     }
 
     @Test fun `unreadCount se actualiza desde getMyNotifications`() = runTest {

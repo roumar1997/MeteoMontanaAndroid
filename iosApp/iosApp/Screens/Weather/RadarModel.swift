@@ -186,11 +186,8 @@ final class RadarModel: ObservableObject {
 
     /// «20261224», en la fecha de España.
     private static func date(_ day: RadarDay) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "Europe/Madrid")
-        f.dateFormat = "yyyyMMdd"
-        return f.string(from: day == .today ? Date() : Date().addingTimeInterval(-86_400))
+        FixedDates.formatter("yyyyMMdd", zone: TimeZone(identifier: "Europe/Madrid"))
+            .string(from: day == .today ? Date() : Date().addingTimeInterval(-86_400))
     }
 }
 

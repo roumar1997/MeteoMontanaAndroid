@@ -19,8 +19,15 @@ data class JournalSession(
     val aVista: Boolean = false,
     val alFlash: Boolean = false,
     // Intentos que costo (opcional; 1 = flash). null = no lo dijo.
-    val attempts: Int? = null
-)
+    val attempts: Int? = null,
+    /** Desde cuándo era proyecto («AAAA-MM-DD») antes de salir. null = no lo era, o se apuntó con una versión que no lo decía. */
+    val projectSince: String? = null
+) {
+    /** Era un proyecto y ha caído: salió el mismo día o después de empezarlo. */
+    val wasProject: Boolean get() = projectSince?.let { it.take(DAY) <= date.take(DAY) } == true
+
+    private companion object { const val DAY = 10 }
+}
 
 data class JournalStats(
     val blockCount: Int,                 // total (bloques + vías), por compat

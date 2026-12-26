@@ -3,18 +3,15 @@ package com.meteomontana.android.ui.assistant
 import com.meteomontana.android.presentation.assistant.AssistantPresenter
 import com.meteomontana.android.presentation.assistant.*
 import com.meteomontana.android.data.local.JournalDoneStore
-import com.meteomontana.android.data.outbox.OutboxRepository
-import com.meteomontana.android.data.outbox.OutboxType
-import com.meteomontana.android.domain.port.NetworkMonitor
+import com.meteomontana.android.data.local.JournalProjectStore
+import com.meteomontana.android.data.outbox.JournalOutbox
 import com.meteomontana.android.domain.usecase.assistant.AssistantActions
 import com.meteomontana.android.domain.usecase.favorites.AddFavoriteUseCase
 import com.meteomontana.android.domain.usecase.favorites.RemoveFavoriteUseCase
-import com.meteomontana.android.domain.usecase.journal.CreateJournalEntryUseCase
+import com.meteomontana.android.domain.usecase.journal.GetMyJournalUseCase
 import com.meteomontana.android.domain.usecase.profile.GetWeekendAlertUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateWeekendAlertUseCase
 import javax.inject.Inject
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 /**
  * Las acciones que el asistente hace por ti tras CONFIRMAR: favoritas, avisos de fin de semana y de cada mañana, y
@@ -22,17 +19,15 @@ import kotlinx.serialization.json.Json
  * AssistantViewModel (2026-11-05).
  */
 class AssistantActionRunner @Inject constructor(
-    private val createJournalEntry: CreateJournalEntryUseCase,
-    private val outboxRepo: OutboxRepository,
-    private val networkMonitor: NetworkMonitor,
+    private val journalOutbox: JournalOutbox,
+    private val getMyJournal: GetMyJournalUseCase,
     private val journalDoneStore: JournalDoneStore,
+    private val journalProjectStore: JournalProjectStore,
     private val addFavoriteUseCase: AddFavoriteUseCase,
     private val removeFavoriteUseCase: RemoveFavoriteUseCase,
     private val getWeekendAlert: GetWeekendAlertUseCase,
     private val updateWeekendAlert: UpdateWeekendAlertUseCase
 ) {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-
     suspend fun addFavorite(schoolId: String) = addFavoriteUseCase(schoolId)
     suspend fun removeFavorite(schoolId: String) = removeFavoriteUseCase(schoolId)
 
@@ -52,15 +47,17 @@ class AssistantActionRunner @Inject constructor(
         return p.morningAlertDone()
     }
 
-    /** Apunta la vía como hecha o proyecto; sin red va a la cola y se sube al recuperar la conexión. */
+    /** Apunta la vía como hecha o proyecto; sin red va a la cola y se sube al recuperar la conexión. Si era proyecto, deja de serlo. */
     suspend fun log(action: PendingAction, p: AssistantPresenter): String {
         val hit = action.hit ?: throw IllegalStateException("falta la vía")
         val date = action.date ?: throw IllegalStateException("falta la fecha")
         val status = if (action.kind == "LOG_PROJECT") "PROJECT" else "DONE"
         val req = AssistantActions.journalRequest(hit, status, date)
-        val sent = networkMonitor.isOnline.value && runCatching { createJournalEntry(req) }.isSuccess
-        if (!sent) outboxRepo.enqueue(OutboxType.JOURNAL, hit.schoolId, json.encodeToString(req))
-        if (status == "DONE") journalDoneStore.add(AssistantActions.doneKey(hit))
+        val sent = journalOutbox.recordAscent(req, runCatching { getMyJournal() }.getOrDefault(emptyList()))
+        if (status == "DONE") {
+            journalDoneStore.add(AssistantActions.doneKey(hit))
+            AssistantActions.projectKeys(hit).forEach(journalProjectStore::remove)
+        }
         val line = hit.lineName ?: hit.blockName
         return when {
             !sent -> p.loggedOffline(line)

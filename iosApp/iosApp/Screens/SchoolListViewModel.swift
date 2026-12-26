@@ -103,8 +103,7 @@ final class SchoolListViewModel: ObservableObject {
 
     /// Marca/desmarca una fecha (ISO yyyy-MM-dd), máximo 5. Recalcula el tramo.
     func toggleDate(_ iso: String) {
-        if selectedDates.contains(iso) { selectedDates.remove(iso) }
-        else if selectedDates.count < 5 { selectedDates.insert(iso) }
+        selectedDates = PickedDays.shared.toggle(picked: selectedDates, day: iso, today: todayIso())
         rangeTask?.cancel()
         rangeScores = [:]
         rangeTask = Task { await loadRangeScores() }
@@ -121,7 +120,11 @@ final class SchoolListViewModel: ObservableObject {
             guard let batch = try? await getRangeScores.invoke(ids: slice, dates: dates) else { continue }
             // Una respuesta de los días de antes no se mezcla con los de ahora.
             guard !Task.isCancelled, dates == selectedDates.sorted() else { return }
-            rangeScores.merge(batch.map { ($0.id, $0) }) { _, new in new }
+            // La que no viene se queda sin nota: no tiene previsión de esos días.
+            var known = rangeScores
+            for id in slice { known[id] = nil }
+            for s in batch { known[s.id] = s }
+            rangeScores = known
         }
     }
 
@@ -136,6 +139,19 @@ final class SchoolListViewModel: ObservableObject {
     func clearFilters() { style = nil; rocks = []; query = ""; maxDistanceKm = nil; showMode = .all }
 
     func toggleRock(_ rock: String) { if rocks.contains(rock) { rocks.removeAll { $0 == rock } } else { rocks.append(rock) } }
+
+    /// El límite de distancia que de verdad se aplica desde un punto: ninguno si dentro no hay escuelas. Se guarda porque «Vías y
+    /// bloques» lo mira en cada pasada y recorre el catálogo entero.
+    func reachKm(lat: Double, lon: Double) -> Double? {
+        guard let km = maxDistanceKm else { return nil }
+        let sig = "\(revision)|\(km)|\(lat)|\(lon)"
+        if let c = reachCache, c.sig == sig { return c.km }
+        let reach = SchoolFilterEngine.shared.effectiveMaxDistanceKm(
+            schools: schools, userLat: lat, userLon: lon, maxDistanceKm: KotlinDouble(value: km))?.doubleValue
+        reachCache = (sig, reach)
+        return reach
+    }
+    private var reachCache: (sig: String, km: Double?)?
 
     /// Nota de hoy o del tramo de días elegido.
     func score(_ id: String) -> Int? {
@@ -357,8 +373,15 @@ final class SchoolListViewModel: ObservableObject {
         return Int(km.rounded())
     }
 
-    /// Al volver a la app: las notas de hace rato no valen, y las barras empiezan en la hora de ahora. No vacía la lista.
+    /// Al volver a la app: los días elegidos que ya pasaron se quitan, las notas de hace rato no valen y las barras empiezan en la
+    /// hora de ahora. No vacía la lista.
     func refreshStaleScores() async {
+        let upcoming = PickedDays.shared.upcoming(picked: selectedDates, today: todayIso())
+        if upcoming != selectedDates {
+            rangeTask?.cancel()
+            selectedDates = upcoming
+            rangeScores = [:]
+        }
         guard !schools.isEmpty, !scores.isEmpty else { return }
         await loadScores(all: true)
         if rangeMode { await loadRangeScores() }

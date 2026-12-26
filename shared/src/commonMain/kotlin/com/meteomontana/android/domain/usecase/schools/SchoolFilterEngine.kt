@@ -44,10 +44,11 @@ object SchoolFilterEngine {
 
     /**
      * Radio que de verdad se aplica. El de por defecto (50 km) se mide desde el móvil: si está lejísimos de todo (viaje,
-     * ubicación falsa) dejaba «0 escuelas» nada más abrir. Un radio sin NINGUNA escuela dentro no filtra (null).
+     * ubicación falsa) dejaba «0 escuelas» nada más abrir. Un radio sin NINGUNA escuela dentro no filtra (null). Sin catálogo
+     * todavía no se sabe: se queda el elegido.
      */
     fun effectiveMaxDistanceKm(schools: List<School>, userLat: Double, userLon: Double, maxDistanceKm: Double?): Double? =
-        maxDistanceKm?.takeIf { km -> schools.any { Geo.haversineKm(userLat, userLon, it.lat, it.lon) <= km } }
+        maxDistanceKm?.takeIf { km -> schools.isEmpty() || schools.any { Geo.haversineKm(userLat, userLon, it.lat, it.lon) <= km } }
 
     /** Una escuela con estilo combinado ("Bloque,Vía") debe salir al filtrar
      *  por Vía Y al filtrar por Bloque — mismo criterio que hasStyle() en el
