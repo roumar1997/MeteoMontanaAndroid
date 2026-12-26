@@ -33,6 +33,7 @@ final class ConversationModel: ObservableObject {
     private static let page: Int32 = 50
     private var limit = ConversationModel.page
     private var listening: Task<Void, Never>?
+    private var naming: Task<Void, Never>?
     private var server: [ChatServiceChatMessage] = []
     /// Lo que se acaba de escribir se ve ya, sin esperar a que vuelva del servidor.
     private var pending: [ChatServiceChatMessage] = []
@@ -53,8 +54,10 @@ final class ConversationModel: ObservableObject {
                 self.canLoadMore = list.count >= Int(limit)
                 self.loading = false
                 self.rebuild()
-                await source.seen()
-                await self.know(list.flatMap { [$0.fromUid, $0.replyFromUid ?? ""] })
+                // Aparte: sin red «leído» no se confirma nunca, y los nombres tardan. Aquí frenarían los mensajes siguientes.
+                Task { await source.seen() }
+                self.naming?.cancel()
+                self.naming = Task { [weak self] in await self?.know(list.flatMap { [$0.fromUid, $0.replyFromUid ?? ""] }) }
             }
         }
     }
@@ -100,7 +103,9 @@ final class ConversationModel: ObservableObject {
     }
 
     private func rebuild() {
-        let visible = ChatMessages.shared.after(messages: server, clearedAt: clearedAt)
+        var visible = ChatMessages.shared.after(messages: server, clearedAt: clearedAt)
+        // Con más gente, lo de quien tengo bloqueado no se enseña.
+        if group { visible = AppDependencies.shared.container.blockedPeople.current.visible(messages: visible) }
         pending = ChatMessages.shared.stillPending(server: visible, pending: pending)
         messages = ChatMessages.shared.merged(server: visible, pending: pending)
     }

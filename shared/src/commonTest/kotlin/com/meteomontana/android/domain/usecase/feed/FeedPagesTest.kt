@@ -46,6 +46,14 @@ class FeedPagesTest {
         assertEquals(setOf("a", "b"), FeedThreads.order(listOf(c("a", "b"), c("b", "a"))).map { it.id }.toSet())
     }
 
+    /** El servidor borra las respuestas en cascada: quedaban sueltas y el contador solo bajaba uno. */
+    @Test fun con_un_comentario_se_van_todas_sus_respuestas() {
+        fun c(id: String, parent: String? = null) = FeedComment(id, 1, "u", ana, "x", "", false, parentId = parent)
+        val list = listOf(c("a2", "a1"), c("a"), c("a1", "a"), c("b"), c("b1", "b"))
+        assertEquals(listOf("b", "b1"), FeedThreads.without(list, "a").map { it.id })
+        assertEquals(listOf("a2", "a", "a1", "b"), FeedThreads.without(list, "b1").map { it.id })
+    }
+
     @Test fun poner_y_quitar_el_me_gusta_no_baja_de_cero() {
         assertEquals(1, post(1).withLike(true).likeCount)
         assertEquals(0, post(1).withLike(true).withLike(false).likeCount)

@@ -26,6 +26,10 @@ object ChatMessages {
     fun merged(server: List<ChatService.ChatMessage>, pending: List<ChatService.ChatMessage>): List<ChatService.ChatMessage> =
         (server + pending).sortedBy { it.createdAtMillis ?: Long.MAX_VALUE }
 
+    /** Qué queda en la caja si [failed] no ha salido: vuelve lo escrito, salvo que ya se esté escribiendo otra cosa o fuera una tarjeta. */
+    fun draftAfterFailure(current: String, failed: String): String =
+        if (current.isBlank() && ChatLinks.parse(failed).link == null) failed else current
+
     /** El mensaje al que se responde, listo para citarlo: de una tarjeta se cita su pie y no su enlace. */
     fun quoted(message: ChatService.ChatMessage): ChatService.ChatMessage = message.copy(text = ChatLinks.preview(message.text))
 

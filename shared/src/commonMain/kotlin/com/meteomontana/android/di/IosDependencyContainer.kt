@@ -126,6 +126,8 @@ class IosDependencyContainer(
         keyValueStore ?: InMemoryKeyValueStore(),
         com.meteomontana.android.data.repository.KtorChatMuteRepository(com.meteomontana.android.data.api.KtorChatMuteApi(httpClient))
     ) { authService?.currentUid() }
+    /** Envío de mensajes, con su aviso, sin depender de la pantalla. */
+    val chatSender = chatService?.let { com.meteomontana.android.domain.chat.ChatSender(it, com.meteomontana.android.data.repository.KtorChatPushRepository(chatPushApi)) }
 
     private val schoolRepository = KtorSchoolRepository(schoolApi)
     private val forecastRepository = KtorForecastRepository(forecastApi, com.meteomontana.android.data.cache.TodayScoresCache(keyValueStore))
@@ -148,6 +150,11 @@ class IosDependencyContainer(
     val blockApi = KtorBlockApi(httpClient)
     // Moderación UGC (denunciar/bloquear) — requisito App Store.
     val moderationApi = com.meteomontana.android.data.api.KtorModerationApi(httpClient)
+    /** A quién tengo bloqueado, en el móvil y en el servidor; y mis conversaciones ya filtradas por eso. */
+    val blockedPeople = com.meteomontana.android.domain.chat.BlockedPeople(
+        keyValueStore ?: InMemoryKeyValueStore(), com.meteomontana.android.data.repository.KtorBlockedPeopleRepository(moderationApi)
+    ) { authService?.currentUid() }
+    val chatInbox = chatService?.let { com.meteomontana.android.domain.chat.ChatInbox(it, blockedPeople) }
     private val moderationRepository =
         com.meteomontana.android.data.repository.KtorModerationRepository(moderationApi)
     private val blockRepository = KtorBlockRepository(blockApi, database)
@@ -320,10 +327,7 @@ class IosDependencyContainer(
 
     // Notificaciones / inbox.
     val getMyNotifications = GetMyNotificationsUseCase(notificationsRepository)
-    val markNotificationRead = MarkNotificationReadUseCase(notificationsRepository)
-    val markAllNotificationsRead = MarkAllNotificationsReadUseCase(notificationsRepository)
-    val deleteNotification = DeleteNotificationUseCase(notificationsRepository)
-    val deleteAllNotifications = DeleteAllNotificationsUseCase(notificationsRepository)
+    val inboxActions = com.meteomontana.android.domain.usecase.notifications.InboxActions(notificationsRepository)
 
     // Social: buscar usuarios, perfil público, seguir/dejar de seguir,
     // seguidores/seguidos y solicitudes de seguimiento.

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.domain.chat.ChatLink
 import com.meteomontana.android.domain.chat.ChatLinks
+import com.meteomontana.android.domain.chat.ChatMessages
 import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.feature.chat.R
 import com.meteomontana.android.ui.components.floating.FitText
@@ -61,8 +62,8 @@ data class ConversationUi(
     /** Por qué no se puede escribir. */
     val closedReason: String = "",
     val replyingTo: ChatService.ChatMessage? = null,
-    /** El último mensaje no salió: se avisa una vez. */
-    val sendFailed: Boolean = false,
+    /** Lo último que no ha salido: se avisa una vez y vuelve a la caja. Vacío: ha fallado algo que no se había escrito. */
+    val failedText: String? = null,
     val maxLength: Int = 1000
 )
 
@@ -99,8 +100,11 @@ internal fun ConversationPage(
     var picked by remember { mutableStateOf<ChatService.ChatMessage?>(null) }
     val context = LocalContext.current
     val failed = stringResource(R.string.chat_send_failed)
-    LaunchedEffect(ui.sendFailed) {
-        if (ui.sendFailed) { Toast.makeText(context, failed, Toast.LENGTH_LONG).show(); actions.onSendFailedShown() }
+    LaunchedEffect(ui.failedText) {
+        val unsent = ui.failedText ?: return@LaunchedEffect
+        text = ChatMessages.draftAfterFailure(text, unsent)
+        Toast.makeText(context, failed, Toast.LENGTH_LONG).show()
+        actions.onSendFailedShown()
     }
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).consumeWindowInsets(PaddingValues(bottom = bottomInset)).imePadding()

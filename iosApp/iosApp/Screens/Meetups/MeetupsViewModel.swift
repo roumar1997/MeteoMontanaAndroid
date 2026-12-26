@@ -25,6 +25,8 @@ final class MeetupsViewModel: ObservableObject {
     private var gyms: [KotlinLong: MeetupSpot] = [:]
     private var scoresKey = ""
     private var restoring = true
+    /// Con qué filtro del servidor se pidió lo que se ve.
+    private var shownFor: [String?] = []
 
     static let following = "following"
     private static let prefsKey = "meetups_filters"
@@ -69,9 +71,12 @@ final class MeetupsViewModel: ObservableObject {
             // Si entretanto se ha cambiado un filtro, esta respuesta ya no vale.
             guard school == schoolId, who == relation else { return }
             meetups = fresh
+            shownFor = [school, who]
             failed = false
         } catch {
             guard school == schoolId, who == relation else { return }
+            // Con un filtro nuevo, lo que se veía no lo cumple: no se puede quedar en pantalla.
+            if shownFor != [school, who] { meetups = [] }
             if !quiet { failed = true }
         }
         if !quiet { loading = false }

@@ -27,7 +27,7 @@ fun GroupChatScreen(exits: ChatExits, bottomInset: Dp, onOpenMeetup: (String) ->
         state.name,
         ConversationUi(
             state.myUid, state.messages, state.people, group = true, loading = state.loading, canLoadMore = state.canLoadMore, canWrite = state.canWrite,
-            closedReason = stringResource(R.string.group_chat_screen_v2_ya_no_eres_miembro_de), replyingTo = state.replyingTo, sendFailed = state.sendFailed
+            closedReason = stringResource(R.string.group_chat_screen_v2_ya_no_eres_miembro_de), replyingTo = state.replyingTo, failedText = state.failedText
         ),
         ConversationActions(
             exits.onBack, viewModel::send, viewModel::startReply, viewModel::cancelReply, viewModel::loadOlder, exits.onOpenProfile, exits.onOpenLink, viewModel::sendFailedShown

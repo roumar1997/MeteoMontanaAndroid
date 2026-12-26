@@ -94,6 +94,8 @@ fun SchoolListScreen(
 ) {
     val access = rememberLocationAccess(viewModel::onLocationGranted)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshUnread() }
+    // Los avisos se abren en una capa encima: al cerrarla no hay ON_RESUME.
+    LaunchedEffect(visible) { if (visible) viewModel.refreshUnread() }
     if (!welcomeDone(viewModel, access, onOnboardingActive)) return
 
     val closeKeyboard = rememberKeyboardDismisser()

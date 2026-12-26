@@ -52,11 +52,13 @@ final class FeedCommentsModel: ObservableObject {
         return true
     }
 
-    func delete(_ comment: FeedComment) async -> Bool {
+    /// Cuántos se han ido (con el comentario caen sus respuestas); nil si no se ha podido borrar.
+    func delete(_ comment: FeedComment) async -> Int32? {
         let done: Bool? = await reporting(L("fd_delete_failed")) { try await container.deleteFeedComment.invoke(commentId: comment.id); return true }
-        guard done == true else { return false }
-        comments.removeAll { $0.id == comment.id }
-        return true
+        guard done == true else { return nil }
+        let before = comments.count
+        comments = FeedThreads.shared.without(list: comments, id: comment.id)
+        return Int32(before - comments.count)
     }
 
     /// Se ve al momento; si el servidor no lo acepta, vuelve a como estaba.

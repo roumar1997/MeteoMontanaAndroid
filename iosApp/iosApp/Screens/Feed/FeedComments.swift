@@ -51,7 +51,7 @@ struct FeedCommentList: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .sheet(item: $deleting) { c in
             ConfirmSheet(title: L("line_comment_delete_title"), text: c.text, confirm: L("line_comments_section_v2_borrar")) {
-                Task { if await model.delete(c) { onCount(-1) } }
+                Task { if let gone = await model.delete(c) { onCount(-gone) } }
             }
         }
         .sheet(item: $reporting) { c in

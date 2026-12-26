@@ -2,18 +2,20 @@ package com.meteomontana.android.ui.screens.notifications
 
 import com.meteomontana.android.domain.model.Inbox
 import com.meteomontana.android.domain.model.Notification
-import com.meteomontana.android.domain.usecase.notifications.DeleteAllNotificationsUseCase
-import com.meteomontana.android.domain.usecase.notifications.DeleteNotificationUseCase
+import com.meteomontana.android.domain.repository.NotificationsRepository
 import com.meteomontana.android.domain.usecase.notifications.GetMyNotificationsUseCase
-import com.meteomontana.android.domain.usecase.notifications.MarkAllNotificationsReadUseCase
-import com.meteomontana.android.domain.usecase.notifications.MarkNotificationReadUseCase
+import com.meteomontana.android.domain.usecase.notifications.InboxActions
 import com.meteomontana.android.ui.screens.users.FollowActions
 import com.meteomontana.android.EsTextSource
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -35,10 +37,7 @@ class NotificationsViewModelTest {
     init { EsTextSource.install() }
 
     private val inbox = mockk<GetMyNotificationsUseCase>()
-    private val read = mockk<MarkNotificationReadUseCase>(relaxed = true)
-    private val readEvery = mockk<MarkAllNotificationsReadUseCase>(relaxed = true)
-    private val delete = mockk<DeleteNotificationUseCase>(relaxed = true)
-    private val deleteEvery = mockk<DeleteAllNotificationsUseCase>(relaxed = true)
+    private val server = mockk<NotificationsRepository>(relaxed = true)
     private val follow = mockk<FollowActions>(relaxed = true)
 
     private fun notice(id: String, hour: Int, readAt: String? = null) =
@@ -51,7 +50,7 @@ class NotificationsViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm() = NotificationsViewModel(inbox, read, readEvery, delete, deleteEvery, follow)
+    private fun vm() = NotificationsViewModel(inbox, InboxActions(server, CoroutineScope(SupervisorJob() + Dispatchers.Main)), follow)
 
     @Test fun `sin red lo dice y reintentar carga`() = runTest {
         coEvery { inbox.invoke(any()) } throws IOException()
@@ -67,12 +66,12 @@ class NotificationsViewModelTest {
         val vm = vm(); advanceUntilIdle()
         vm.state.value.groups.forEach { vm.open(it) }; advanceUntilIdle()
         assertFalse(vm.state.value.anyUnread)
-        coVerify(exactly = 1) { read.invoke("a") }
-        coVerify(exactly = 0) { read.invoke("c") }
+        coVerify(exactly = 1) { server.markNotificationRead("a") }
+        coVerify(exactly = 0) { server.markNotificationRead("c") }
     }
 
     @Test fun `lo que el servidor no borra vuelve a su sitio y se cuenta`() = runTest {
-        coEvery { delete.invoke("a") } throws IOException()
+        coEvery { server.deleteNotification("a") } throws IOException()
         val vm = vm(); advanceUntilIdle()
         vm.delete(vm.state.value.groups.first { "a" in it.memberIds })
         assertFalse(vm.state.value.items.any { it.id == "a" })
@@ -85,6 +84,13 @@ class NotificationsViewModelTest {
         val vm = vm(); advanceUntilIdle()
         vm.deleteAll(); advanceUntilIdle()
         assertTrue(vm.state.value.items.isEmpty())
-        coVerify { deleteEvery.invoke() }
+        coVerify { server.deleteAllNotifications() }
+    }
+
+    @Test fun `al salir quedan leidos aunque la pantalla ya no exista`() = runTest {
+        val vm = vm(); advanceUntilIdle()
+        vm.viewModelScope.cancel()
+        vm.readAll(); advanceUntilIdle()
+        coVerify(exactly = 1) { server.markAllNotificationsRead() }
     }
 }

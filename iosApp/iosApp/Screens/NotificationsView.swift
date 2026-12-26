@@ -32,21 +32,21 @@ final class NotificationsViewModel: ObservableObject {
         let unread = group.members.filter { $0.readAt == nil }.map(\.id)
         guard !unread.isEmpty else { return }
         seen(Set(unread))
-        Task { for id in unread { try? await c.markNotificationRead.invoke(id: id) } }
+        c.inboxActions.read(ids: unread)
     }
 
     func readAll() {
         guard anyUnread else { return }
         seen(Set(items.map(\.id)))
-        Task { try? await c.markAllNotificationsRead.invoke() }
+        c.inboxActions.readAll()
     }
 
     func delete(_ group: NotificationGroup) {
         let gone = group.members
-        remove(gone) { [c] in for n in gone { try await c.deleteNotification.invoke(id: n.id) } }
+        remove(gone) { [c] in try await c.inboxActions.delete(ids: gone.map(\.id)) }
     }
 
-    func deleteAll() { remove(items) { [c] in try await c.deleteAllNotifications.invoke() } }
+    func deleteAll() { remove(items) { [c] in try await c.inboxActions.deleteAll() } }
 
     private func remove(_ gone: [Shared.Notification], onServer: @escaping () async throws -> Void) {
         let ids = Set(gone.map(\.id))

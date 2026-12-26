@@ -62,8 +62,8 @@ final class ChatListModel: ObservableObject {
     }
 
     private func watchConversations() async {
-        guard let service = c.chatService else { loading = false; return }
-        for await all in service.observeMyConversations() {
+        guard let inbox = c.chatInbox else { loading = false; return }
+        for await all in inbox.conversations() {
             conversations = all.filter { !ChatRows.shared.isHidden(c: $0) }
             await rebuild()
         }
@@ -100,7 +100,8 @@ final class ChatListModel: ObservableObject {
         let id = chat.place.chatId
         let isGym = chat.place is PresencePlaceGym
         let school = isGym ? nil : ((try? await c.getSchoolById.invoke(id: id)) ?? nil)
-        for await list in service.observeMessages(schoolId: id, limit: ChatRows.shared.PLACE_WINDOW) {
+        for await all in service.observeMessages(schoolId: id, limit: ChatRows.shared.PLACE_WINDOW) {
+            let list = c.blockedPeople.current.visible(messages: all)
             let known = await people.resolve([list.last?.fromUid ?? ""].filter { $0 != me })
             placeRows[id] = ChatRows.shared.place(
                 chat: chat, title: isGym ? chat.name : L("chat_of_place", chat.name), messages: list, me: me, known: known, muted: MutedChats.contains(id), words: words,

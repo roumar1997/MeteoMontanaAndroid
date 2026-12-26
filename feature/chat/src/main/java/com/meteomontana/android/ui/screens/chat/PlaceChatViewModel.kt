@@ -4,6 +4,7 @@ import com.meteomontana.android.domain.chat.ChatMessages
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.meteomontana.android.domain.chat.BlockedPeople
 import com.meteomontana.android.domain.chat.ChatMutes
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.model.School
@@ -21,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
@@ -47,6 +49,7 @@ class PlaceChatViewModel @Inject constructor(
     private val chat: SchoolChatService,
     private val people: ChatPeople,
     private val log: PlaceChatLog,
+    private val blocked: BlockedPeople,
     private val getSchool: GetSchoolByIdUseCase,
     private val getTodayScores: GetTodayScoresUseCase,
     auth: AuthService
@@ -71,17 +74,25 @@ class PlaceChatViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeMessages() {
         viewModelScope.launch {
-            limit.flatMapLatest { chat.observeMessages(place.chatId, it) }.retryWhen { _, _ ->
+            val received = limit.flatMapLatest { chat.observeMessages(place.chatId, it) }.retryWhen { _, _ ->
                 // Firestore no vuelve a avisar tras un error: hay que escuchar otra vez, o el chat se quedaría parado.
                 updateChat { it.copy(loading = false) }
                 delay(LISTEN_AGAIN_MS)
                 true
-            }.collect { messages ->
-                updateChat { it.copy(messages = messages, loading = false, canLoadMore = messages.size >= limit.value) }
-                log.read(place, System.currentTimeMillis())
-                val known = people.resolve(messages.flatMap { listOfNotNull(it.fromUid, it.replyFromUid) })
-                updateChat { it.copy(people = known) }
             }
+            combine(received, blocked.observe()) { all, list -> list.visible(all) to all }.collect { (messages, all) ->
+                updateChat { it.copy(messages = messages, loading = false, canLoadMore = all.size >= limit.value) }
+                log.read(place, System.currentTimeMillis())
+                know(messages.flatMap { listOfNotNull(it.fromUid, it.replyFromUid) })
+            }
+        }
+    }
+
+    /** Aparte: los nombres tardan y no pueden frenar los mensajes siguientes. */
+    private fun know(uids: List<String>) {
+        viewModelScope.launch {
+            val known = people.resolve(uids)
+            updateChat { it.copy(people = known) }
         }
     }
 
@@ -96,7 +107,7 @@ class PlaceChatViewModel @Inject constructor(
     fun loadOlder() { limit.value += ChatService.MESSAGE_PAGE }
     fun reply(message: ChatService.ChatMessage) = updateChat { it.copy(replyingTo = message) }
     fun cancelReply() = updateChat { it.copy(replyingTo = null) }
-    fun sendFailedShown() = updateChat { it.copy(sendFailed = false) }
+    fun sendFailedShown() = updateChat { it.copy(failedText = null) }
 
     fun toggleMute() {
         val muted = !_state.value.muted
@@ -115,7 +126,7 @@ class PlaceChatViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                updateChat { it.copy(sendFailed = true) }
+                updateChat { it.copy(failedText = text) }
             }
         }
     }

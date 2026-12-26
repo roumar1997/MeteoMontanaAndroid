@@ -155,6 +155,9 @@ class MeetupsViewModel @Inject constructor(
         date: String? = _list.value.filterDate,
         relation: String? = _list.value.filterRelation
     ) {
+        val before = _list.value
+        // Si falla con un filtro nuevo, lo que se veía no lo cumple: no se puede quedar en pantalla.
+        val sameFilter = before.filterSchoolId == schoolId && before.filterDate == date && before.filterRelation == relation
         _list.update { it.copy(isLoading = true, error = null, filterSchoolId = schoolId,
             filterSchoolName = schoolName, filterDate = date, filterRelation = relation) }
         viewModelScope.launch {
@@ -162,7 +165,7 @@ class MeetupsViewModel @Inject constructor(
                 val result = getMeetups.execute(schoolId, date, relation)
                 _list.update { it.copy(meetups = result, isLoading = false) }
             } catch (e: Exception) {
-                _list.update { it.copy(isLoading = false, error = e.toUserMessage()) }
+                _list.update { it.copy(meetups = if (sameFilter) it.meetups else emptyList(), isLoading = false, error = e.toUserMessage()) }
             }
         }
     }
@@ -182,12 +185,12 @@ class MeetupsViewModel @Inject constructor(
         _detail.update { it.copy(isLoading = true, error = null, inviteLink = null) }
         viewModelScope.launch {
             try {
-                val result = getMeetup.execute(id)
+                val result = checkNotNull(getMeetup.execute(id)) { "Quedada sin datos" }
                 _detail.update { it.copy(meetup = result, isLoading = false) }
                 // Enlace de invitación (si somos miembros): para el botón de
                 // compartir. Igual que iOS: se pide aparte y en silencio, no
                 // bloquea la carga de la quedada si falla.
-                if (result?.joined == true) {
+                if (result.joined) {
                     val link = runCatching { getInviteLink.execute(id) }.getOrNull()
                     _detail.update { it.copy(inviteLink = link) }
                 }

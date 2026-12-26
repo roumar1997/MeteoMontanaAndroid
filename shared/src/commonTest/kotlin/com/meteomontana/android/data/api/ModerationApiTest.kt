@@ -24,6 +24,10 @@ class ModerationApiTest {
         assertFails { api(answering(HttpStatusCode.InternalServerError)).unblockUser("u") }
     }
 
+    @Test fun `no saber a quien tengo bloqueado no es no tener a nadie`() = runTest {
+        assertFails { api(answering(HttpStatusCode.InternalServerError)).getBlocked() }
+    }
+
     /** El panel decía «Sin denuncias pendientes» cuando en realidad no había podido leerlas (2026-12-25). */
     @Test fun `una lista del panel que no se puede leer falla, no llega vacia`() = runTest {
         val down = api(answering(HttpStatusCode.InternalServerError))

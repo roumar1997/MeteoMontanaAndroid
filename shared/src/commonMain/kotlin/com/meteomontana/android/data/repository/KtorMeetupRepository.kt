@@ -14,6 +14,8 @@ import com.meteomontana.android.domain.model.Meetup
 import com.meteomontana.android.domain.model.MeetupAlertState
 import com.meteomontana.android.domain.port.NetworkMonitor
 import com.meteomontana.android.domain.repository.MeetupRepository
+import io.ktor.client.plugins.ResponseException
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.Clock
 
 /**
@@ -47,8 +49,11 @@ class KtorMeetupRepository(
             if (date != null) result = result.filter { it.days.contains(date) }
             return result
         }
+        // La copia no sabe de quién soy seguidor: con ese filtro, sin servidor no hay respuesta (y no «todas»).
+        suspend fun fromCacheOr(failure: Exception): List<Meetup> =
+            (if (relation == null) fromCache() else emptyList()).ifEmpty { throw failure }
         if (networkMonitor?.isOnlineNow() == false) {
-            return fromCache().ifEmpty { throw OfflineException() }
+            return fromCacheOr(OfflineException())
         }
         return try {
             val dtos = api.getMeetups(schoolId, date, relation)
@@ -57,18 +62,15 @@ class KtorMeetupRepository(
             // Lista completa y con respuesta del servidor: lo que ya no viene (una quedada borrada) sale también
             // de la copia, así ni reaparece ni la copia lo devuelve cuando la lista queda vacía.
             if (unfiltered) cache?.retainOnly(dtos.map { it.id }.toSet())
-            val fresh = dtos.map { it.toDomain() }
-            if (unfiltered) return fresh
-            // RED-PRIMERO, CACHÉ-DE-RESPALDO: si la red viene VACÍA (sin conexión que
-            // no lanza, respuesta transitoria vacía…) NO borramos lo que se veía;
-            // caemos a la caché. Solo mostramos vacío si la caché también lo está
-            // (bug RC2: al recargar sin red desaparecían las quedadas).
-            if (fresh.isEmpty()) fromCache().ifEmpty { fresh } else fresh
+            // Una respuesta vacía es una respuesta: con un filtro puesto, enseñar la copia era enseñar lo que no lo cumple.
+            dtos.map { it.toDomain() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Sin red: caché si la hay. Si la caché TAMBIÉN está vacía, RELANZAMOS
             // en vez de devolver vacío → el VM (su catch conserva la lista actual)
             // no borra las quedadas que ya se veían (bug RC2, definitivo).
-            fromCache().ifEmpty { throw e }
+            fromCacheOr(e)
         }
     }
 
@@ -77,8 +79,16 @@ class KtorMeetupRepository(
             val dto = api.getMeetup(id)
             cache?.saveAll(listOf(dto))
             dto.toDomain()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ResponseException) {
+            when (e.response.status.value) {
+                404, 410 -> { cache?.remove(id); throw e }   // ya no existe: enseñar la copia sería una quedada fantasma
+                403 -> throw e
+                else -> cache?.getById(id) ?: throw e
+            }
         } catch (e: Exception) {
-            cache?.getById(id)
+            cache?.getById(id) ?: throw e
         }
     }
 

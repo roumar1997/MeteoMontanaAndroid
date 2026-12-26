@@ -8,13 +8,15 @@ import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.PrivateProfile
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.port.AuthService
-import com.meteomontana.android.domain.chat.ChatLinks
+import com.meteomontana.android.domain.chat.ChatSender
 import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase
 import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,8 +38,8 @@ data class ChatUiState(
     val canLoadMore: Boolean = false,
     /** Mensaje al que estoy respondiendo (cita), o null. */
     val replyingTo: ChatService.ChatMessage? = null,
-    /** El último mensaje no salió. */
-    val sendFailed: Boolean = false
+    /** Lo último que no ha salido: se avisa una vez y vuelve a la caja. Vacío: ha fallado algo que no se había escrito. */
+    val failedText: String? = null
 )
 
 @HiltViewModel
@@ -48,8 +50,7 @@ class ChatViewModel @Inject constructor(
     private val getPublicProfile: GetPublicProfileUseCase,
     private val getFollowStatus: GetFollowStatusUseCase,
     private val getMyProfile: GetMyProfileUseCase,
-    private val startConversation: com.meteomontana.android.domain.usecase.chat.StartConversationUseCase,
-    private val notifyChatMessage: com.meteomontana.android.domain.usecase.chat.NotifyChatMessageUseCase
+    private val sender: ChatSender
 ) : ViewModel() {
     private val otherUid: String = checkNotNull(savedStateHandle["uid"])
     private val me: String = authService.currentUid() ?: ""
@@ -76,6 +77,8 @@ class ChatViewModel @Inject constructor(
     fun loadOlder() {
         messageLimit.value += ChatService.MESSAGE_PAGE
     }
+
+    private var seen: Job? = null
 
     /** ¿Existe ya la conversación (está en mi lista de chats)? Decide si saltarse
      *  startConversation. OJO: NO se basa en que haya mensajes cargados — offline
@@ -122,7 +125,9 @@ class ChatViewModel @Inject constructor(
             }.collect { server ->
                 lastServer = server
                 rebuildMessages()
-                runCatching { chatService.markRead(convId) }
+                // Aparte: sin red no se confirma nunca, y aquí dentro dejaría de atender los mensajes siguientes.
+                seen?.cancel()
+                seen = viewModelScope.launch { runCatching { chatService.markRead(convId) } }
             }
         }
     }
@@ -140,7 +145,7 @@ class ChatViewModel @Inject constructor(
         _state.value = _state.value.copy(replyingTo = null)
     }
 
-    fun sendFailedShown() { _state.value = _state.value.copy(sendFailed = false) }
+    fun sendFailedShown() { _state.value = _state.value.copy(failedText = null) }
 
     fun send(text: String) {
         if (!_state.value.canWrite) return
@@ -161,42 +166,18 @@ class ChatViewModel @Inject constructor(
         pending.add(optimistic)
         rebuildMessages()
         viewModelScope.launch {
-            // El backend crea el documento de conversación (los clientes no pueden,
-            // por las reglas de Firestore). Es la puerta de autorización. Solo hace
-            // falta la primera vez de la sesión.
-            if (!conversationEnsured) {
-                if (conversationExists) {
-                    // La conversación YA existe (está en mi lista): no hace falta que el
-                    // backend la cree. Saltamos startConversation y escribimos directo en
-                    // Firestore, que encola el mensaje offline y lo entrega al reconectar.
-                    conversationEnsured = true
-                } else {
-                    // Conversación nueva: el backend debe crearla y autorizar primero
-                    // (las reglas de Firestore no dejan crearla al cliente). Offline esto
-                    // falla → quitamos el eco y abortamos (no se puede iniciar una nueva
-                    // conversación sin red).
-                    val started = runCatching { startConversation(otherUid) }.isSuccess
-                    if (!started) {
-                        pending.remove(optimistic)
-                        rebuildMessages()
-                        _state.value = _state.value.copy(sendFailed = true)
-                        return@launch
-                    }
-                    conversationEnsured = true
-                }
+            // Una conversación nueva la tiene que crear antes el servidor, que es quien autoriza (las reglas de Firestore no
+            // dejan al cliente): sin red no se puede empezar. Si ya existe se escribe directo, y sin red sale al volver.
+            try {
+                sender.toPerson(otherUid, text, reply, exists = conversationEnsured || conversationExists)
+                conversationEnsured = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                pending.remove(optimistic)
+                rebuildMessages()
+                _state.value = _state.value.copy(failedText = text)
             }
-            val ok = runCatching {
-                chatService.sendMessage(
-                    otherUid, text,
-                    replyToId = reply?.id,
-                    replyText = reply?.text,
-                    replyFromUid = reply?.fromUid
-                )
-            }.isSuccess
-            // Si el mensaje se escribió en Firestore con éxito, pedimos al backend
-            // que dispare la push notification al receptor.
-            if (ok) runCatching { notifyChatMessage(otherUid, ChatLinks.preview(text)) }
-            else _state.value = _state.value.copy(sendFailed = true)
         }
     }
 }

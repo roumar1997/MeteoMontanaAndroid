@@ -8,7 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.content.Context
 import com.meteomontana.android.domain.port.AuthService
-import com.meteomontana.android.domain.chat.ChatLinks
+import com.meteomontana.android.domain.chat.BlockedPeople
+import com.meteomontana.android.domain.chat.ChatSender
 import com.meteomontana.android.domain.chat.ChatMutes
 import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.usecase.schools.GetRangeScoresUseCase
@@ -23,9 +24,13 @@ import com.meteomontana.android.feature.chat.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEmpty
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -61,7 +66,8 @@ data class GroupChatUiState(
     val firstDay: String? = null,
     /** Nota de la escuela para el primer día. */
     val dayScore: Int? = null,
-    val sendFailed: Boolean = false
+    /** Lo último que no ha salido: se avisa una vez y vuelve a la caja. Vacío: ha fallado algo que no se había escrito. */
+    val failedText: String? = null
 )
 
 @HiltViewModel
@@ -73,7 +79,8 @@ class GroupChatViewModel @Inject constructor(
     private val chatPeople: ChatPeople,
     private val getRangeScores: GetRangeScoresUseCase,
     private val getMeetupByConversation: GetMeetupByConversationUseCase,
-    private val notifyGroupMessage: com.meteomontana.android.domain.usecase.chat.NotifyGroupMessageUseCase,
+    private val sender: ChatSender,
+    private val blocked: BlockedPeople,
     private val updateMyGearUseCase: UpdateMyGearUseCase,
     private val getMyProfile: com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase,
     private val getMeetupInviteLink: com.meteomontana.android.domain.usecase.meetups.GetMeetupInviteLinkUseCase
@@ -100,6 +107,11 @@ class GroupChatViewModel @Inject constructor(
     fun loadOlder() {
         messageLimit.value += ChatService.MESSAGE_PAGE
     }
+
+    private var seen: Job? = null
+    private var server: List<ChatService.ChatMessage> = emptyList()
+    /** Lo recién escrito se ve ya, sin esperar a que vuelva del servidor. */
+    private val pending = mutableListOf<ChatService.ChatMessage>()
 
     init {
         // Quedada asociada a esta conversación (para abrir su detalle desde el
@@ -128,29 +140,43 @@ class GroupChatViewModel @Inject constructor(
                 loadDayScore(meetup)
             }
         }
-        // Datos del grupo (nombre, participantes) + si "borré para mí".
+        // Datos del grupo (nombre, participantes).
         viewModelScope.launch {
             chatService.observeMyConversations().collect { convs ->
                 val conv = convs.firstOrNull { it.id == convId } ?: return@collect
-                val people = chatPeople.resolve(conv.participants)
-                _state.value = _state.value.copy(
-                    name = conv.name ?: AppText.get(R.string.w_group),
-                    canWrite = me in conv.participants,
-                    people = people
-                )
+                _state.value = _state.value.copy(name = conv.name ?: AppText.get(R.string.w_group), canWrite = me in conv.participants)
+                know(conv.participants)
             }
         }
-        // Mensajes del grupo (ventana creciente).
+        // Mensajes del grupo (ventana creciente), sin lo anterior a «borrar para mí» ni lo de quien tengo bloqueado.
         viewModelScope.launch {
+            // Si la lista de conversaciones se cierra sin decir nada, los mensajes se enseñan igual.
+            val clearedAt = chatService.observeMyConversations().map { all -> all.firstOrNull { it.id == convId }?.clearedAtMillis }.onEmpty { emit(null) }
             @OptIn(ExperimentalCoroutinesApi::class)
-            messageLimit.flatMapLatest { chatService.observeMessages(convId, it) }.collect { msgs ->
-                val people = chatPeople.resolve(msgs.map { it.fromUid })
-                _state.value = _state.value.copy(
-                    messages = msgs, people = people, loading = false,
-                    canLoadMore = msgs.size >= messageLimit.value
-                )
-                runCatching { chatService.markRead(convId) }
+            combine(messageLimit.flatMapLatest { chatService.observeMessages(convId, it) }, clearedAt, blocked.observe()) { msgs, cleared, list ->
+                list.visible(ChatMessages.after(msgs, cleared)) to msgs
+            }.collect { (visible, all) ->
+                server = visible
+                _state.value = _state.value.copy(loading = false, canLoadMore = all.size >= messageLimit.value)
+                rebuildMessages()
+                // Aparte: sin red «leído» no se confirma nunca, y los nombres tardan. Aquí dentro frenarían los mensajes siguientes.
+                seen?.cancel()
+                seen = viewModelScope.launch { runCatching { chatService.markRead(convId) } }
+                know(visible.map { it.fromUid })
             }
+        }
+    }
+
+    private fun rebuildMessages() {
+        pending.retainAll(ChatMessages.stillPending(server, pending))
+        _state.value = _state.value.copy(messages = ChatMessages.merged(server, pending))
+    }
+
+    /** Los nombres llegan después de pintar. */
+    private fun know(uids: List<String>) {
+        viewModelScope.launch {
+            val found = chatPeople.resolve(uids)
+            _state.value = _state.value.copy(people = found)
         }
     }
 
@@ -161,7 +187,7 @@ class GroupChatViewModel @Inject constructor(
         _state.value = _state.value.copy(dayScore = score)
     }
 
-    fun sendFailedShown() { _state.value = _state.value.copy(sendFailed = false) }
+    fun sendFailedShown() { _state.value = _state.value.copy(failedText = null) }
 
     fun startReply(msg: ChatService.ChatMessage) { _state.value = _state.value.copy(replyingTo = msg) }
     fun cancelReply() { _state.value = _state.value.copy(replyingTo = null) }
@@ -205,7 +231,7 @@ class GroupChatViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _state.value = _state.value.copy(sendFailed = true)
+                _state.value = _state.value.copy(failedText = "")
             }
         }
     }
@@ -214,15 +240,22 @@ class GroupChatViewModel @Inject constructor(
         if (!_state.value.canWrite || text.isBlank()) return
         val reply = _state.value.replyingTo?.let(ChatMessages::quoted)
         _state.value = _state.value.copy(replyingTo = null)
+        val echo = ChatService.ChatMessage(
+            id = "pending_${System.nanoTime()}", fromUid = me, text = text, createdAtMillis = System.currentTimeMillis(),
+            replyToId = reply?.id, replyText = reply?.text, replyFromUid = reply?.fromUid
+        )
+        pending.add(echo)
+        rebuildMessages()
         viewModelScope.launch {
-            val ok = runCatching {
-                chatService.sendGroupMessage(
-                    convId, text,
-                    replyToId = reply?.id, replyText = reply?.text, replyFromUid = reply?.fromUid
-                )
-            }.isSuccess
-            if (ok) runCatching { notifyGroupMessage(convId, ChatLinks.preview(text)) }
-            else _state.value = _state.value.copy(sendFailed = true)
+            try {
+                sender.toGroup(convId, text, reply)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                pending.remove(echo)
+                rebuildMessages()
+                _state.value = _state.value.copy(failedText = text)
+            }
         }
     }
 }

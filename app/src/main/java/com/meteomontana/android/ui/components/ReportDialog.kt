@@ -29,9 +29,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.data.api.KtorModerationApi
+import com.meteomontana.android.domain.chat.BlockedPeople
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import androidx.compose.ui.res.stringResource
@@ -49,19 +53,17 @@ import com.meteomontana.android.R
  */
 @HiltViewModel
 class ModerationViewModel @Inject constructor(
-    private val api: KtorModerationApi
+    private val api: KtorModerationApi,
+    private val people: BlockedPeople
 ) : ViewModel() {
 
     private val _hiddenIds = MutableStateFlow<Set<String>>(emptySet())
     val hiddenIds: StateFlow<Set<String>> = _hiddenIds
 
-    private val _blocked = MutableStateFlow<Set<String>>(emptySet())
-    val blocked: StateFlow<Set<String>> = _blocked
+    val blocked: StateFlow<Set<String>> = people.observe().map { it.uids }.stateIn(viewModelScope, SharingStarted.Eagerly, people.current.uids)
 
     fun loadBlocked() {
-        viewModelScope.launch {
-            runCatching { api.getBlocked() }.onSuccess { _blocked.value = it }
-        }
+        viewModelScope.launch { people.refresh() }
     }
 
     /** Si ha llegado al servidor. Sigue aunque se cierre la hoja, y lo denunciado solo se esconde cuando ha llegado. */
@@ -69,21 +71,17 @@ class ModerationViewModel @Inject constructor(
         viewModelScope.async {
             runCatching {
                 api.report(targetType, targetId, reason, details)
-                alsoBlockUid?.let { uid -> api.blockUser(uid); _blocked.value += uid }
+                alsoBlockUid?.let { people.block(it) }
                 _hiddenIds.value += "$targetType:$targetId"
             }.isSuccess
         }.await()
 
     fun block(uid: String) {
-        viewModelScope.launch {
-            runCatching { api.blockUser(uid) }.onSuccess { _blocked.value = _blocked.value + uid }
-        }
+        viewModelScope.launch { runCatching { people.block(uid) } }
     }
 
     fun unblock(uid: String) {
-        viewModelScope.launch {
-            runCatching { api.unblockUser(uid) }.onSuccess { _blocked.value = _blocked.value - uid }
-        }
+        viewModelScope.launch { runCatching { people.unblock(uid) } }
     }
 }
 

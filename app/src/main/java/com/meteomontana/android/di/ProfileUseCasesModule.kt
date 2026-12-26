@@ -15,8 +15,7 @@ import com.meteomontana.android.domain.usecase.journal.GetMyJournalUseCase
 import com.meteomontana.android.domain.usecase.submissions.GetMySubmissionsUseCase
 import com.meteomontana.android.domain.usecase.submissions.SubmitSchoolUseCase
 import com.meteomontana.android.domain.usecase.notifications.GetMyNotificationsUseCase
-import com.meteomontana.android.domain.usecase.notifications.MarkAllNotificationsReadUseCase
-import com.meteomontana.android.domain.usecase.notifications.MarkNotificationReadUseCase
+import com.meteomontana.android.domain.usecase.notifications.InboxActions
 import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateFcmTokenUseCase
 import com.meteomontana.android.domain.usecase.profile.UpdateMyProfileUseCase
@@ -152,21 +151,9 @@ object ProfileUseCasesModule {
     fun provideGetMyNotificationsUseCase(repo: NotificationsRepository) =
         GetMyNotificationsUseCase(repo)
 
+    /** Uno para toda la app: quien enseña la campana escucha sus cambios. */
     @Provides @Singleton
-    fun provideMarkNotificationReadUseCase(repo: NotificationsRepository) =
-        MarkNotificationReadUseCase(repo)
-
-    @Provides @Singleton
-    fun provideMarkAllNotificationsReadUseCase(repo: NotificationsRepository) =
-        MarkAllNotificationsReadUseCase(repo)
-
-    @Provides @Singleton
-    fun provideDeleteNotificationUseCase(repo: NotificationsRepository) =
-        com.meteomontana.android.domain.usecase.notifications.DeleteNotificationUseCase(repo)
-
-    @Provides @Singleton
-    fun provideDeleteAllNotificationsUseCase(repo: NotificationsRepository) =
-        com.meteomontana.android.domain.usecase.notifications.DeleteAllNotificationsUseCase(repo)
+    fun provideInboxActions(repo: NotificationsRepository) = InboxActions(repo)
 
     // Journal
     @Provides @Singleton

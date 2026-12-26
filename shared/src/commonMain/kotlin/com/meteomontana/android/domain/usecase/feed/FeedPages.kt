@@ -49,6 +49,13 @@ object FeedThreads {
     fun mention(comment: FeedComment): String =
         comment.author?.username?.let { "@$it " } ?: comment.author?.displayName?.let { "$it " }.orEmpty()
 
+    /** Los que quedan al borrar [id]: con él se van sus respuestas y las respuestas a estas, como hace el servidor. */
+    fun without(list: List<FeedComment>, id: String): List<FeedComment> {
+        val gone = mutableSetOf(id)
+        while (gone.addAll(list.filter { it.parentId in gone }.map { it.id })) { /* un nivel más de respuestas */ }
+        return list.filter { it.id !in gone }
+    }
+
     /** Cada comentario y, debajo, todas sus respuestas en orden. Las de uno que ya no se ve van al final. */
     fun order(list: List<FeedComment>): List<FeedComment> {
         val byId = list.associateBy { it.id }

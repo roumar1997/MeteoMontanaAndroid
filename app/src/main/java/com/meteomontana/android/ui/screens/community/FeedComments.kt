@@ -116,7 +116,7 @@ internal fun FeedCommentList(postId: Long, draft: CommentDraft, onOpenUser: (Str
     }
     deleting?.let { c ->
         ConfirmSheet(stringResource(R.string.line_comment_delete_title), c.text, stringResource(R.string.line_comments_section_v2_borrar), {
-            draft.vm.delete(c) { done -> if (done) onCount(-1) else Toast.makeText(context, deleteFailed, Toast.LENGTH_LONG).show() }
+            draft.vm.delete(c) { gone -> if (gone != null) onCount(-gone) else Toast.makeText(context, deleteFailed, Toast.LENGTH_LONG).show() }
         }) { deleting = null }
     }
     reporting?.let { c ->

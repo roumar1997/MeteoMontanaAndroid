@@ -84,6 +84,9 @@ class FirebaseChatService(
         awaitClose { listener.remove() }
     }
 
+    // El mensaje y el documento de la conversación van en un solo lote: se guardan (y se encolan sin red) los dos o ninguno.
+    // Por separado, salir del chat entre medias dejaba el mensaje entregado pero sin «sin leer» ni último mensaje.
+    // Las reglas exigen que la conversación exista ya (la crea el servidor) y que `participants` no cambie.
     override suspend fun sendMessage(
         otherUid: String,
         text: String,
@@ -97,8 +100,8 @@ class FirebaseChatService(
         val ref = convsCol.document(convId)
         val msgRef = ref.collection("messages").document()
         val now = Date()
-        msgRef.set(messageData(me, text, now, replyToId, replyText, replyFromUid)).await()
-        ref.set(
+        firestore.batch().set(msgRef, messageData(me, text, now, replyToId, replyText, replyFromUid)).set(
+            ref,
             mapOf(
                 "participants" to listOf(me, otherUid).sorted(),
                 "lastMessage" to text.trim(),
@@ -107,7 +110,7 @@ class FirebaseChatService(
                 "unread_$otherUid" to FieldValue.increment(1)
             ),
             SetOptions.merge()
-        ).await()
+        ).commit().await()
     }
 
     override suspend fun sendGroupMessage(
@@ -126,8 +129,6 @@ class FirebaseChatService(
         val participants = (snap.get("participants") as? List<*>)
             ?.filterIsInstance<String>() ?: emptyList()
         val now = Date()
-        ref.collection("messages").document()
-            .set(messageData(me, text, now, replyToId, replyText, replyFromUid)).await()
         val update = hashMapOf<String, Any>(
             "lastMessage" to text.trim(),
             "lastFromUid" to me,
@@ -136,7 +137,10 @@ class FirebaseChatService(
         participants.filter { it != me }.forEach { uid ->
             update["unread_$uid"] = FieldValue.increment(1)
         }
-        ref.set(update, SetOptions.merge()).await()
+        firestore.batch()
+            .set(ref.collection("messages").document(), messageData(me, text, now, replyToId, replyText, replyFromUid))
+            .set(ref, update, SetOptions.merge())
+            .commit().await()
     }
 
     /** Construye el documento del mensaje; añade los campos de respuesta solo si

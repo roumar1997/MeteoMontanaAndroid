@@ -19,6 +19,15 @@ class ChatMessagesTest {
         assertEquals(listOf("new", "sending"), ChatMessages.recent(all, now).map { it.id })
     }
 
+    /** Android vaciaba la caja al enviar y, si no salía, lo escrito se perdía. */
+    @Test fun whatWasNotSentGoesBackToTheBox() {
+        assertEquals("hola", ChatMessages.draftAfterFailure("", "hola"))
+        assertEquals("otra cosa", ChatMessages.draftAfterFailure("otra cosa", "hola"))
+        val card = ChatLinks.compose("Zarzalejo", ChatLink.School("zarzalejo"), "https://api.climbingteams.com")
+        assertEquals("", ChatMessages.draftAfterFailure("", card))
+        assertEquals("", ChatMessages.draftAfterFailure("", ""))
+    }
+
     @Test fun aNewDaySplitsTheRun() =
         assertEquals(listOf(ChatRunPos(true, true), ChatRunPos(true, true)), ChatMessages.runs(listOf("a", "a"), setOf(1)))
 
