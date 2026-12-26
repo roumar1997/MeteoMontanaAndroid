@@ -100,7 +100,7 @@ internal fun rememberGymDiary(uid: String?, vm: ProfileClimbViewModel = hiltView
 /** Todo, bloques, vías o boards; con un grado elegido, cada ascensión suelta de ese grado. */
 internal fun LazyListScope.gymDiary(g: GymDiary, go: (Destination) -> Unit) {
     val s = g.state.summary
-    if (s.ascents == 0) return item(key = "gym-empty") {
+    if (s.ascents == 0 && GymBreakdown.projectCount(s.items) == 0) return item(key = "gym-empty") {
         EmptyNotice(
             CumbreIcons.House, stringResource(if (g.state.summaryKnown) R.string.dy_gym_empty else R.string.dy_failed),
             if (g.own && g.state.summaryKnown) stringResource(R.string.dy_gym_empty_own) else null
@@ -145,12 +145,18 @@ private fun GymRow(gym: GymSummaryGym, colorOf: (String) -> Color?, onClick: () 
         Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
             Icon(CumbreIcons.House, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TwoLines(gym.name ?: stringResource(R.string.pf_gym_unknown), pluralStringResource(R.plurals.gv_ascents, gym.ascents, gym.ascents), Modifier.weight(1f))
+        val ascents = pluralStringResource(R.plurals.gv_ascents, gym.ascents, gym.ascents)
+        TwoLines(gym.name ?: stringResource(R.string.pf_gym_unknown), listOfNotNull(ascents, gymProjects(gym.items)).joinToString(" · "), Modifier.weight(1f))
         GradePill(gym.maxGrade)
         MenuChevron()
     }
     ShareStrip(gym.items, colorOf)
 }
+
+/** «2 proyectos»: lo que se está probando se dice aparte, porque no suma en las ascensiones. null si no hay. */
+@Composable
+internal fun gymProjects(items: List<GymAscent>): String? =
+    GymBreakdown.projectCount(items).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.gv_projects, it, it) }
 
 /** De qué está hecho un total: un tramo por color o grado, de fácil a difícil. */
 @Composable

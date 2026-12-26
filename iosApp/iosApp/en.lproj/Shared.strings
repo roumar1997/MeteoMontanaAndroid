@@ -874,6 +874,8 @@
 "gv_none_that_day" = "No ascents logged";
 "gv_on_boards" = "%1$@ on a board";
 "gv_open" = "See the gym";
+"gv_projects_one" = "%1$@ project";
+"gv_projects_other" = "%1$@ projects";
 "gv_sessions_one" = "%1$@ session";
 "gv_sessions_other" = "%1$@ sessions";
 "gym_add_missing" = "Add a missing wall";

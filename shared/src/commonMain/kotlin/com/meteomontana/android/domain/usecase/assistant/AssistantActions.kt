@@ -2,6 +2,7 @@ package com.meteomontana.android.domain.usecase.assistant
 
 import com.meteomontana.android.domain.util.SearchText
 import com.meteomontana.android.data.api.dto.CreateJournalRequest
+import com.meteomontana.android.domain.journal.journalViaKey
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.LineSearchHit
 import com.meteomontana.android.domain.model.WeekendAlert
@@ -52,6 +53,10 @@ object AssistantActions {
 
     /** Clave con la que la app marca una vía como hecha (la misma que usa la ficha de la piedra). */
     fun doneKey(hit: LineSearchHit): String = "${hit.schoolId}|#${hit.lineId}"
+
+    /** Las marcas que deja la línea si era proyecto: la de ahora y la antigua, por nombre. */
+    fun projectKeys(hit: LineSearchHit): List<String> =
+        listOf(doneKey(hit), journalViaKey(hit.schoolId, null, hit.lineName ?: hit.blockName))
 
     /** Resultado de añadir una escuela al aviso de fin de semana. */
     data class AlertChange(val alert: WeekendAlert?, val already: Boolean = false, val full: Boolean = false)

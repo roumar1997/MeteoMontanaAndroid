@@ -189,13 +189,22 @@ class ApiContractTest {
         assertEquals("DONE", j.status)
         assertTrue(j.aVista)
         assertFalse(j.alFlash)
+        assertEquals("2026-05-02", j.projectSince)
 
         val n = parse("journal.json", "nulls", ser).single()
         assertNull(n.schoolId); assertNull(n.schoolName); assertNull(n.sector)
-        assertNull(n.grade); assertNull(n.notes); assertNull(n.lineId)
+        assertNull(n.grade); assertNull(n.notes); assertNull(n.lineId); assertNull(n.projectSince)
         assertEquals("ROUTE", n.discipline)
         assertEquals("PROJECT", n.status)
         assertDtoKeysInGolden("journal.json", ser)
+    }
+
+    /** Las entradas de antes de separar bloque y vía no dicen qué son: se leen como bloque, y así entran en estadísticas y logros. */
+    @Test fun unaEntradaSinModalidadEsUnBloque() {
+        listOf("\"discipline\": null,", "").forEach { discipline ->
+            val old = """{ $discipline "id": "j", "blockName": "La ola", "date": "2024-01-02", "createdAt": "2024-01-02T10:00:00" }"""
+            assertEquals("BOULDER", json.decodeFromString(JournalSessionDto.serializer(), old).discipline)
+        }
     }
 
     // ── GET me ──────────────────────────────────────────────────────────────

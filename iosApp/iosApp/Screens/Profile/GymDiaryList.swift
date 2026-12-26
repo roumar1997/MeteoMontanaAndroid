@@ -19,7 +19,7 @@ struct GymDiaryList: View {
     }
 
     var body: some View {
-        if s.ascents == 0 {
+        if s.ascents == 0 && GymBreakdown.shared.projectCount(items: s.items) == 0 {
             if vm.loaded {
                 EmptyNotice(icon: "house", title: L(vm.summaryKnown ? "dy_gym_empty" : "dy_failed"), note: own && vm.summaryKnown ? L("dy_gym_empty_own") : nil)
                 if !vm.summaryKnown { WideButton(L("dy_retry"), look: .soft) { Task { await vm.load(uid: uid) } }.frame(maxWidth: 240) }
@@ -89,7 +89,7 @@ private struct GymDiaryRow: View {
                 HStack(spacing: 12) {
                     Image(systemName: "house").font(.system(size: 17)).foregroundStyle(Cumbre.ink2).frame(width: 42, height: 42)
                         .background(Cumbre.paper, in: RoundedRectangle(cornerRadius: 11))
-                    TwoLines(name, LP("gv_ascents", Int(gym.ascents)))
+                    TwoLines(name, [LP("gv_ascents", Int(gym.ascents)), gymProjects(gym.items)].compactMap { $0 }.joined(separator: " · "))
                     GradePill(grade: gym.maxGrade)
                     MenuChevron()
                 }
@@ -99,6 +99,12 @@ private struct GymDiaryRow: View {
         }
         .buttonStyle(.plain)
     }
+}
+
+/// «2 proyectos»: lo que se está probando se dice aparte, porque no suma en las ascensiones. nil si no hay.
+func gymProjects(_ items: [GymAscent]) -> String? {
+    let n = Int(GymBreakdown.shared.projectCount(items: items))
+    return n > 0 ? LP("gv_projects", n) : nil
 }
 
 /// De qué está hecho un total: un tramo por color o grado, de fácil a difícil.

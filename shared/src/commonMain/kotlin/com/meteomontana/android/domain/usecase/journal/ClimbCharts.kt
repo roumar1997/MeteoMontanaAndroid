@@ -3,6 +3,7 @@ package com.meteomontana.android.domain.usecase.journal
 import com.meteomontana.android.domain.model.JournalSession
 import com.meteomontana.android.domain.model.gym.GymAscent
 import com.meteomontana.android.domain.model.gym.GymBreakdown
+import com.meteomontana.android.domain.util.GradeRange
 
 /** Una columna del histograma de grados. [key] es el grado, o [ClimbCharts.EASY] para todo lo de quinto o menos. */
 data class GradeColumn(val key: String, val count: Int)
@@ -30,9 +31,9 @@ object ClimbCharts {
     val ladder: List<String> =
         listOf(EASY) + (6..9).flatMap { n -> listOf("a", "b", "c").flatMap { l -> listOf("$n$l", "$n$l+") } }
 
-    /** La columna de un grado; null si no es un grado que se entienda. */
+    /** La columna de un grado (uno doble, la del alto, igual en roca y en rocódromo); null si no es un grado que se entienda. */
     fun columnOf(grade: String?): String? {
-        val g = grade?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        val g = GradeRange.high(grade)?.lowercase() ?: return null
         if (g in ladder) return g
         val rank = JournalStatsCalculator.gradeRank(g)
         return when {

@@ -19,7 +19,9 @@ object AscentEntries {
     fun entries(summary: GymSummary, filter: AscentFilter, grades: Set<String>, includeBoards: Boolean = true): List<AscentEntry> {
         if (grades.isEmpty()) return emptyList()
         // «Todo» sin boards: los boards no se reparten por rocodromo (van en su pantalla).
-        val pick = { items: List<GymAscent> -> if (filter == AscentFilter.ALL && !includeBoards) GymBreakdown.withoutBoards(items) else GymBreakdown.filter(items, filter) }
+        val pick = { items: List<GymAscent> ->
+            GymBreakdown.climbed(if (filter == AscentFilter.ALL && !includeBoards) GymBreakdown.withoutBoards(items) else GymBreakdown.filter(items, filter))
+        }
         val out = mutableListOf<AscentEntry>()
         for (g in summary.byGym) {
             val total = pick(g.items).filter { GymAscentKeys.gradeOfKey(it.key) in grades }

@@ -73,7 +73,7 @@ object GymSummaryOverlay {
     }
 
     private fun maxOf(items: List<GymAscent>): String? =
-        items.fold<GymAscent, String?>(null) { max, a -> GymAscentKeys.harder(max, GymAscentKeys.maxGradeOfKey(a.key)) }
+        GymBreakdown.maxGrade(items)
 
     private fun NamedBoardProblem.on(day: GymDay) = gymId == day.gymId && date == day.date.toString()
     private fun BoardAscentRow.on(day: GymDay) = gymId == day.gymId && date == day.date.toString()

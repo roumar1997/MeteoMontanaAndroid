@@ -1,5 +1,7 @@
 package com.meteomontana.android.domain.model.gym
 
+import com.meteomontana.android.domain.util.GradeRange
+
 /** Cómo se ha hecho una vía: con compañero (cuerda) o autoaseguro. */
 enum class RouteStyle(val wire: String) { PARTNER("partner"), SOLO("solo") }
 
@@ -65,7 +67,7 @@ object GymAscentKeys {
         selected.map { it.lowercase() }.sortedBy { SERVER_ORDER.indexOf(it) }.takeIf { it.isNotEmpty() }?.joinToString("/")
 
     /** Posición de dificultad de un grado (cualquier grado doble cuenta por su grado ALTO); -1 si no es un grado francés. */
-    fun gradeRank(grade: String): Int = SERVER_ORDER.indexOf(grade.substringAfter('/').trim().lowercase())
+    fun gradeRank(grade: String): Int = highGrade(grade)?.let(SERVER_ORDER::indexOf) ?: -1
 
     /** El mas dificil de dos grados (o el que no sea null); los dobles cuentan por el alto. */
     fun harder(a: String?, b: String?): String? = when {
@@ -82,9 +84,14 @@ object GymAscentKeys {
             is AscentKey.Board -> k.grade
             is AscentKey.Block -> k.key
         }
-        val high = raw.substringAfter('/').trim().lowercase()
-        return high.takeIf { SERVER_ORDER.contains(it) }
+        return highGrade(raw)?.takeIf { it in SERVER_ORDER }
     }
+
+    /** El grado que cuenta de uno doble, el alto: «6b+/6c» -> «6c». Vale para los tableros y sus filtros. */
+    fun highGrade(grade: String): String? = GradeRange.high(grade)?.lowercase()
+
+    /** Una vía que se está probando: se guarda y se ve en el entreno, pero no está hecha y no suma en nada. */
+    fun isProject(key: String): Boolean = (parse(key) as? AscentKey.Route)?.project == true
 
     fun maxGradeOfKey(key: String): String? = gradeOfKey(key)
 

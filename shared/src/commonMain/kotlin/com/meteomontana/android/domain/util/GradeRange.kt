@@ -6,9 +6,9 @@ package com.meteomontana.android.domain.util
  * guías de papel (Álvaro, 2026-08-24).
  *
  * El grado sigue siendo un String libre en `BlockLine` — no hay cambio de datos
- * ni migración. Lo único que hace falta es que TODO lo que interpreta un grado
- * (color, orden, filtros, estadísticas) lea el grado BASE, es decir el primero
- * del rango. Puro Kotlin: Android e iOS comparten exactamente estas reglas.
+ * ni migración. El COLOR sale del grado base, el primero del rango ([base]); lo que
+ * cuenta u ordena (gráficas, máximos, filtros por grado) usa SIEMPRE el alto ([high]),
+ * en roca y en rocódromo. Puro Kotlin: Android e iOS comparten exactamente estas reglas.
  */
 object GradeRange {
 
@@ -22,11 +22,14 @@ object GradeRange {
     const val SEP = "/"
 
     /**
-     * Grado con el que se colorea/ordena una vía: el primero del rango.
+     * Grado con el que se colorea una vía: el primero del rango.
      * "7a/7a+" → "7A"; "6b" → "6B"; null/vacío → null.
      */
     fun base(grade: String?): String? =
         grade?.split(SEP)?.firstOrNull()?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+
+    /** Grado con el que CUENTA una vía: el alto del rango. "7a/7a+" → "7A+"; "6b" → "6B"; null/vacío → null. */
+    fun high(grade: String?): String? = parts(grade).lastOrNull()
 
     /** Los grados que componen la selección actual (1 o 2, en orden). */
     fun parts(grade: String?): List<String> =

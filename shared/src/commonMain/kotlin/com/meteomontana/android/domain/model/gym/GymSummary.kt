@@ -51,7 +51,10 @@ data class GymSummaryMonth(val month: String, val ascents: Int)
 /** Qué ascensiones se miran en la pantalla de detalle: todas o solo bloques, vias o boards. */
 enum class AscentFilter { ALL, BLOCKS, ROUTES, BOARDS }
 
-/** Calculo puro del resumen y sus desgloses. Se usa con las sesiones del movil y para filtrar lo que manda el servidor. */
+/**
+ * Calculo puro del resumen y sus desgloses. Se usa con las sesiones del movil y para filtrar lo que manda el servidor.
+ * Las vias en proyecto siguen en las claves (`items`), para poder verlas, pero no suman en totales, meses, grados ni maximo.
+ */
 object GymBreakdown {
 
     /** Resumen calculado con las sesiones locales (sin red). [name] da el nombre de cada rocodromo si se conoce. */
@@ -68,7 +71,7 @@ object GymBreakdown {
         var total = 0
         for (s in sessions) {
             boardRows += s.ascents.filter { GymAscentKeys.parse(it.key) is AscentKey.Board }.map { BoardAscentRow(s.gymId, s.date.toString(), it.key, it.count, it.attempts) }
-            if (!s.hasGym) { soloBoard(s, byKey, named, byMonth); total += s.totalAscents; max = s.ascents.fold(max) { m, a -> GymAscentKeys.harder(m, GymAscentKeys.maxGradeOfKey(a.key)) }; continue }
+            if (!s.hasGym) { soloBoard(s, byKey, named, byMonth); total += s.totalAscents; max = GymAscentKeys.harder(max, maxGrade(s.ascents)); continue }
             val row = perGym.getOrPut(s.gymId) { IntArray(2) }
             row[0]++
             row[1] += s.totalAscents
@@ -81,10 +84,10 @@ object GymBreakdown {
                 byKey[a.key] = (byKey[a.key] ?: 0) + a.count
                 val gymKeys = keysByGym.getOrPut(s.gymId) { LinkedHashMap() }
                 gymKeys[a.key] = (gymKeys[a.key] ?: 0) + a.count
-                val g = GymAscentKeys.maxGradeOfKey(a.key)
-                max = GymAscentKeys.harder(max, g)
-                maxByGym[s.gymId] = GymAscentKeys.harder(maxByGym[s.gymId], g)
             }
+            val hardest = maxGrade(s.ascents)
+            max = GymAscentKeys.harder(max, hardest)
+            maxByGym[s.gymId] = GymAscentKeys.harder(maxByGym[s.gymId], hardest)
         }
         val byGym = perGym.map { (id, r) -> GymSummaryGym(id, name(id), r[0], r[1], maxByGym[id], sortedItems(keysByGym[id]), daysByGym[id].orEmpty().sortedByDescending { it.date }.take(MAX_DAYS)) }
             .sortedWith(compareByDescending<GymSummaryGym> { it.ascents }.thenByDescending { it.sessions })
@@ -112,7 +115,7 @@ object GymBreakdown {
     fun gymsFiltered(summary: GymSummary, filter: AscentFilter): List<GymSummaryGym> =
         summary.byGym.mapNotNull { g ->
             val items = filter(g.items, filter)
-            if (items.isEmpty()) null else g.copy(items = items, ascents = items.sumOf { it.count }, maxGrade = maxGrade(items))
+            if (items.isEmpty()) null else g.withItems(items)
         }
 
     /**
@@ -123,7 +126,7 @@ object GymBreakdown {
         if (filter != AscentFilter.ALL) gymsFiltered(summary, filter)
         else summary.byGym.mapNotNull { g ->
             val items = withoutBoards(g.items)
-            if (items.isEmpty()) null else g.copy(items = items, ascents = items.sumOf { it.count }, maxGrade = maxGrade(items))
+            if (items.isEmpty()) null else g.withItems(items)
         }
 
     /** Las claves de [items] que NO son de un board. */
@@ -133,12 +136,22 @@ object GymBreakdown {
     fun visitWithoutBoards(g: GymSummaryGym): GymSummaryGym {
         if (g.items.isEmpty()) return g
         val items = withoutBoards(g.items)
-        return g.copy(items = items, ascents = items.sumOf { it.count }, maxGrade = maxGrade(items))
+        return g.withItems(items)
     }
+
+    private fun GymSummaryGym.withItems(items: List<GymAscent>) = copy(items = items, ascents = climbedCount(items), maxGrade = maxGrade(items))
+
+    /** Las claves de lo que esta HECHO (sin las vias en proyecto). */
+    fun climbed(items: List<GymAscent>): List<GymAscent> = items.filterNot { GymAscentKeys.isProject(it.key) }
+
+    fun climbedCount(items: List<GymAscent>): Int = climbed(items).sumOf { it.count }
+
+    /** Cuantas vias en proyecto hay en [items]: se dicen aparte. */
+    fun projectCount(items: List<GymAscent>): Int = items.filter { GymAscentKeys.isProject(it.key) }.sumOf { it.count }
 
     /** El grado mas dificil de [items] (un doble cuenta por su grado alto); null si no hay ninguno (p. ej. solo colores). */
     fun maxGrade(items: List<GymAscent>): String? =
-        items.fold<GymAscent, String?>(null) { acc, a -> GymAscentKeys.harder(acc, GymAscentKeys.gradeOfKey(a.key)) }
+        climbed(items).fold<GymAscent, String?>(null) { acc, a -> GymAscentKeys.harder(acc, GymAscentKeys.gradeOfKey(a.key)) }
 
     /** Cuantas ascensiones de board hay en [items] (todos los rocodromos juntos). */
     fun boardCount(items: List<GymAscent>): Int = items.filter { (GymAscentKeys.parse(it.key) as? AscentKey.Board)?.board?.visible == true }.sumOf { it.count }
@@ -159,10 +172,10 @@ object GymBreakdown {
         AscentFilter.BOARDS -> items.filter { GymAscentKeys.parse(it.key) is AscentKey.Board }
     }
 
-    /** Suma por grado BASE (6b+/6c cuenta como 6b+) de las claves con grado; los colores se devuelven aparte por nombre. */
+    /** Suma por grado (uno doble cuenta por el alto: 6b+/6c es 6c) de las claves HECHAS con grado; los colores se devuelven aparte por nombre. */
     fun byGrade(items: List<GymAscent>): List<Pair<String, Int>> {
         val sums = LinkedHashMap<String, Int>()
-        for (a in items) {
+        for (a in climbed(items)) {
             val g = GymAscentKeys.gradeOfKey(a.key) ?: continue
             sums[g] = (sums[g] ?: 0) + a.count
         }

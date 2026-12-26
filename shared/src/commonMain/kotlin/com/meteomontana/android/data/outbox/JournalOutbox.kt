@@ -33,6 +33,33 @@ class JournalOutbox(
         sent
     }
 
+    /** Desde qué día es proyecto una línea, según [journal] y lo que aún espera en la cola. null = no lo es. */
+    suspend fun projectSince(journal: List<JournalSession>, schoolId: String, lineId: String?, viaName: String): String? {
+        val key = journalViaKey(schoolId, lineId, viaName)
+        val queued = queuedProjects(key).mapNotNull { requestOf(it)?.date?.take(DAY) }
+        return (queued + listOfNotNull(JournalEntries.projectSince(journal, schoolId, lineId, viaName))).minOrNull()
+    }
+
+    /**
+     * Apunta una línea sin haber mirado antes si era proyecto (el asistente). Si lo era y sale, el proyecto se quita, como en su ficha,
+     * y la entrada dice desde cuándo lo era. [journal]: lo que se sabe del diario.
+     */
+    suspend fun recordAscent(request: CreateJournalRequest, journal: List<JournalSession>): Boolean {
+        if (request.status == PROJECT) return record(request)
+        val school = request.schoolId.orEmpty()
+        val since = request.projectSince ?: projectSince(journal, school, request.lineId, request.blockName)
+        queuedProjects(keyOf(request)).forEach { outbox?.delete(it.id) }
+        // En la cola, el proyecto que quede en el servidor se quita al subirla.
+        if (!record(request.copy(projectSince = since))) return false
+        JournalEntries.ofLine(journal, school, request.lineId, request.blockName, project = true).forEach { old ->
+            if (!attempt { delete(old.id) }) outbox?.enqueue(OutboxType.JOURNAL_DELETE_ID, school, old.id)
+        }
+        return true
+    }
+
+    private suspend fun queuedProjects(key: String): List<Outbox> = outbox?.all().orEmpty()
+        .filter { it.type == OutboxType.JOURNAL && requestOf(it)?.let { r -> r.status == PROJECT && keyOf(r) == key } == true }
+
     /** Hace los borrados de esa línea que seguían esperando. false = no se ha podido, y lo nuevo tiene que esperar detrás. */
     private suspend fun deletedFirst(key: String): Boolean {
         val repo = outbox ?: return true
@@ -65,8 +92,11 @@ class JournalOutbox(
             OutboxType.JOURNAL -> {
                 val request = json.decodeFromString(CreateJournalRequest.serializer(), row.payloadJson)
                 val key = keyOf(request)
-                if (!JournalEntries.isRepeated(journal, key, request.date, request.status)) create(request)
-                JournalEntries.projectsLeftBehind(journal, key, request.status).forEach { delete(it.id) }
+                val projects = JournalEntries.projectsLeftBehind(journal, key, request.status)
+                // Lo que se encoló sin decirlo (versiones anteriores): se sabe por el proyecto que se va a quitar.
+                val since = request.projectSince ?: projects.minOfOrNull { it.date.take(DAY) }
+                if (!JournalEntries.isRepeated(journal, key, request.date, request.status)) create(request.copy(projectSince = since))
+                projects.forEach { delete(it.id) }
             }
             // Si ya no están, también está hecho.
             OutboxType.JOURNAL_DELETE -> JournalEntries.toDelete(journal, row.payloadJson).forEach { delete(it.id) }
@@ -90,6 +120,9 @@ class JournalOutbox(
     }
 
     companion object {
+        private const val PROJECT = "PROJECT"
+        private const val DAY = 10
+
         /** Las filas de la cola que lleva. */
         val TYPES = setOf(OutboxType.JOURNAL, OutboxType.JOURNAL_DELETE, OutboxType.JOURNAL_DELETE_ID)
     }

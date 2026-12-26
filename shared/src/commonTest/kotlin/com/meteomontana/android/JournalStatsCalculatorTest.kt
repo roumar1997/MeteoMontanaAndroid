@@ -88,6 +88,20 @@ class JournalStatsCalculatorTest {
         assertEquals(2, s.daysOut)
     }
 
+    /** El camino de verdad: al salir, la entrada del proyecto se borra y solo queda la hecha, que dice desde cuándo lo era. */
+    @Test
+    fun unProyectoCaidoCuentaAunqueSuEntradaYaNoEste() {
+        val fell = entry("2026-07-10", "7b", lineId = "L1").copy(projectSince = "2026-06-01")
+        val again = entry("2026-07-20", "7b", lineId = "L1")
+        val other = entry("2026-07-11", "6a", lineId = "L2")
+        val before = entry("2026-05-01", "6a", lineId = "L3").copy(projectSince = "2026-06-01")
+        fun fallen(vararg all: JournalSession) = com.meteomontana.android.domain.usecase.journal.RockLog(all.toList())
+            .summary(com.meteomontana.android.domain.usecase.journal.RockFilter(), "2026-07-29").projectsFallen
+        assertEquals(1, fallen(fell, other))
+        assertEquals(1, fallen(fell, again, other))   // repetirla no la borra ni la cuenta dos veces
+        assertEquals(0, fallen(before, other))        // se hizo antes de ponerla en proyecto
+    }
+
     @Test
     fun elFiltroPorAnioYLosAniosDisponibles() {
         val entries = listOf(entry("2025-12-30"), entry("2026-01-02"), entry("2026-07-10"))

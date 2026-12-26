@@ -27,26 +27,27 @@ struct JournalLineRef {
 enum JournalTicker {
     private static var container: IosDependencyContainer { AppDependencies.shared.container }
 
-    private static func today() -> String {
-        let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"
-        return df.string(from: Date())
-    }
-
     /// Apunta la vía como HECHA. Si era proyecto, primero quita el proyecto (pasa de Proyectos a Vías/Bloques).
     static func markDone(_ ref: JournalLineRef, wasProject: Bool, sessionDate: String? = nil,
                          aVista: Bool = false, alFlash: Bool = false, attempts: Int? = nil) async {
-        if wasProject { await removeProject(ref) }
+        let day = sessionDate ?? todayIso()
+        var since: String?
+        if wasProject {
+            // Se mira antes de quitarlo: después no queda rastro de que fue un proyecto.
+            since = (try? await container.projectSince(schoolId: ref.schoolId, lineId: ref.lineId, viaName: ref.viaName)) ?? day
+            await removeProject(ref)
+        }
         JournalDoneStore.shared.add(mark: ref.key)
         // No guardamos "Piedra: N" (el número se recicla/borra → quedaría obsoleto).
         let req = CreateJournalRequest(
             schoolId: ref.schoolId, schoolName: ref.schoolName, sector: ref.sectorName,
             blockName: ref.viaName, grade: ref.grade,
-            notes: nil, date: sessionDate ?? today(),
+            notes: nil, date: day,
             discipline: ref.discipline,
             lineId: ref.lineId,             // id estable → enganche del diario por muro
             status: "DONE",
             // Estilo excluyente: si llegaran los dos, gana a vista.
-            aVista: aVista, alFlash: alFlash && !aVista, attempts: attempts.map { KotlinInt(int: Int32($0)) })
+            aVista: aVista, alFlash: alFlash && !aVista, attempts: attempts.map { KotlinInt(int: Int32($0)) }, projectSince: since)
         // Sin red → cola, detrás del «quitar» de la entrada vieja si lo hubiera.
         _ = try? await container.recordJournal(req: req)
     }
@@ -64,9 +65,9 @@ enum JournalTicker {
         let req = CreateJournalRequest(
             schoolId: ref.schoolId, schoolName: ref.schoolName, sector: ref.sectorName,
             blockName: ref.viaName, grade: ref.grade,
-            notes: nil, date: today(),
+            notes: nil, date: todayIso(),
             discipline: ref.discipline, lineId: ref.lineId, status: "PROJECT",
-            aVista: false, alFlash: false, attempts: nil)
+            aVista: false, alFlash: false, attempts: nil, projectSince: nil)
         _ = try? await container.recordJournal(req: req)
     }
 

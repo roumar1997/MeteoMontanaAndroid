@@ -501,6 +501,24 @@ class IosDependencyContainer(
     @Throws(Exception::class)
     suspend fun recordJournal(req: com.meteomontana.android.data.api.dto.CreateJournalRequest): Boolean = outboxSync.recordJournal(req)
 
+    /** Desde qué día es proyecto una línea (también sin conexión); null si no lo es. */
+    @Throws(Exception::class)
+    suspend fun projectSince(schoolId: String, lineId: String?, viaName: String): String? =
+        outboxSync.projectSince(knownJournal(), schoolId, lineId, viaName)
+
+    /** Apunta una línea sin mirar antes si era proyecto (el asistente): si lo era, lo quita. true = ya está en el servidor. */
+    @Throws(Exception::class)
+    suspend fun recordAscent(req: com.meteomontana.android.data.api.dto.CreateJournalRequest): Boolean = outboxSync.recordAscent(req, knownJournal())
+
+    /** El diario del servidor o, sin conexión, la última copia. */
+    private suspend fun knownJournal(): List<com.meteomontana.android.domain.model.JournalSession> = try {
+        getMyJournal()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
+
     @Throws(Exception::class)
     suspend fun dequeueJournal(key: String): Boolean = outboxSync.dequeueJournal(key)
 

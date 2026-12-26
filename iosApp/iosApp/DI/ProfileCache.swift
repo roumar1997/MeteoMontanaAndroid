@@ -90,9 +90,10 @@ final class ProfileCache {
         let discipline: String
         let status: String
         // Opcionales: las copias guardadas con versiones anteriores no los traen.
-        let lineId: String?, onsight: Bool?, flash: Bool?, attempts: Int?
+        let lineId: String?, onsight: Bool?, flash: Bool?, attempts: Int?, projectSince: String?
         init(_ e: JournalSession) {
             lineId = e.lineId; onsight = e.aVista; flash = e.alFlash; attempts = e.attempts?.intValue
+            projectSince = e.projectSince
             id = e.id; schoolId = e.schoolId; schoolName = e.schoolName; sector = e.sector
             blockName = e.blockName; grade = e.grade; notes = e.notes; date = e.date; createdAt = e.createdAt
             discipline = e.discipline
@@ -102,7 +103,8 @@ final class ProfileCache {
             JournalSession(id: id, schoolId: schoolId, schoolName: schoolName, sector: sector,
                            blockName: blockName, grade: grade, notes: notes, date: date, createdAt: createdAt,
                            discipline: discipline, lineId: lineId, status: status,
-                           aVista: onsight ?? false, alFlash: flash ?? false, attempts: attempts.map { KotlinInt(int: Int32($0)) })
+                           aVista: onsight ?? false, alFlash: flash ?? false, attempts: attempts.map { KotlinInt(int: Int32($0)) },
+                           projectSince: projectSince)
         }
     }
 }

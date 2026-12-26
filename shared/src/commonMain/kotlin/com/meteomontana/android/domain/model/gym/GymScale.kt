@@ -101,7 +101,7 @@ object GymTraining {
         val items = sessions.flatMap { it.ascents }.groupBy { it.key }
             .map { (key, list) -> GymAscent(key, list.sumOf { it.count }) }
             .sortedWith(compareByDescending<GymAscent> { it.count }.thenBy { it.key })
-        return GymAscentStats(period, from, to, sessions.count { it.hasGym }, items.sumOf { it.count }, items)
+        return GymAscentStats(period, from, to, sessions.count { it.hasGym }, GymBreakdown.climbedCount(items), items)
     }
 
     /** Suma [delta] a una clave (sin bajar de 0 ni pasar de [MAX_COUNT]) y devuelve la lista sin ceros. */

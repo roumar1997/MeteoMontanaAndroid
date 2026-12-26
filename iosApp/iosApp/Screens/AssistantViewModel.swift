@@ -547,8 +547,11 @@ final class AssistantViewModel: ObservableObject {
             guard let hit = action.hit, let date = action.date else { throw CancellationError() }
             let status = action.kind == "LOG_PROJECT" ? "PROJECT" : "DONE"
             let req = AssistantActions.shared.journalRequest(hit: hit, status: status, date: date)
-            let ok = ((try? await container.recordJournal(req: req))?.boolValue) ?? false      // sin red → cola, como en la ficha
-            if status == "DONE" { JournalDoneStore.shared.add(mark: AssistantActions.shared.doneKey(hit: hit)) }
+            let ok = ((try? await container.recordAscent(req: req))?.boolValue) ?? false      // sin red → cola, como en la ficha
+            if status == "DONE" {
+                JournalDoneStore.shared.add(mark: AssistantActions.shared.doneKey(hit: hit))
+                AssistantActions.shared.projectKeys(hit: hit).forEach { JournalProjectStore.shared.remove(mark: $0) }
+            }
             let line = hit.lineName ?? hit.blockName
             if !ok { return L("Sin conexión: apuntaré «%@» cuando vuelvas a tener red.", line) }
             return status == "DONE"

@@ -46,7 +46,7 @@ struct GymVisitView: View {
                 VStack(spacing: 10) {
                     HStack(spacing: 12) {
                         GradePill(grade: v.maxGrade)
-                        TwoLines("\(LP("gv_ascents", Int(v.ascents))) · \(LP("gv_sessions", Int(v.sessions)))",
+                        TwoLines([LP("gv_ascents", Int(v.ascents)), gymProjects(v.items), LP("gv_sessions", Int(v.sessions))].compactMap { $0 }.joined(separator: " · "),
                                  v.maxGrade.map { L(own ? "gv_max_here" : "gv_max_here_other", $0.uppercased()) } ?? L("gv_no_max"))
                     }
                     ShareStrip(items: v.items, colorOf: color)
@@ -102,7 +102,7 @@ struct GymVisitView: View {
     /// Un día de entreno; en el mío, tocarlo lo abre para corregirlo.
     private func dayRow(_ d: GymSummaryDay, _ canEdit: Bool) -> some View {
         let onBoards = Int(GymBreakdown.shared.boardCount(items: d.items)), rest = Int(d.ascents) - onBoards
-        let detail = [rest > 0 ? LP("gv_ascents", rest) : nil, onBoards > 0 ? L("gv_on_boards", onBoards) : nil].compactMap { $0 }.joined(separator: " · ")
+        let detail = [rest > 0 ? LP("gv_ascents", rest) : nil, onBoards > 0 ? L("gv_on_boards", onBoards) : nil, gymProjects(d.items)].compactMap { $0 }.joined(separator: " · ")
         return HStack(spacing: 10) {
             TwoLines(fullDay(d.date), detail.isEmpty ? L("gv_none_that_day") : detail)
             GradePill(grade: GymBreakdown.shared.maxGrade(items: GymBreakdown.shared.withoutBoards(items: d.items)))

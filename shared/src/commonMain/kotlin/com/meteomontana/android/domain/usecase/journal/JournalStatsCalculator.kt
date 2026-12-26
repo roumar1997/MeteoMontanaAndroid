@@ -1,6 +1,7 @@
 package com.meteomontana.android.domain.usecase.journal
 
 import com.meteomontana.android.domain.model.JournalSession
+import com.meteomontana.android.domain.util.GradeRange
 
 /**
  * Cerebro de la pantalla ESTADÍSTICAS (C4) — cálculo PURO en commonMain:
@@ -48,9 +49,9 @@ object JournalStatsCalculator {
         val days = entries.map { it.date }.distinct()
         val byMonth = entries.groupingBy { it.date.take(7) }.eachCount()
         val best = byMonth.maxByOrNull { it.value }
-        // Proyectos caídos: la vía tiene HOY una entrada DONE y en algún momento
-        // fue PROJECT (mismo lineId, o mismo nombre para entradas antiguas).
-        val projectKeys = allEntries.filter { it.status == "PROJECT" }
+        // Proyectos caídos: la entrada dice desde cuándo era proyecto (al salir, el proyecto se borra) o queda
+        // todavía la entrada PROJECT de esa vía (mismo lineId, o mismo nombre para entradas antiguas).
+        val projectKeys = allEntries.filter { it.status == "PROJECT" || it.wasProject }
             .map { it.lineId ?: "${it.schoolId}|${it.blockName.lowercase()}" }.toSet()
         val fallen = entries.count {
             (it.lineId ?: "${it.schoolId}|${it.blockName.lowercase()}") in projectKeys
@@ -136,10 +137,10 @@ object JournalStatsCalculator {
 
     /**
      * Orden de grados francés: número principal + letra + plus.
-     * "6c+" > "6c" > "6b+" ... Grados raros van al fondo (rank 0).
+     * "6c+" > "6c" > "6b+" ... Grados raros van al fondo (rank 0). Un grado doble vale por el alto.
      */
     fun gradeRank(grade: String): Int {
-        val g = grade.trim().lowercase()
+        val g = GradeRange.high(grade)?.lowercase() ?: return 0
         val m = Regex("^([3-9])([abc])?(\\+)?").find(g) ?: return 0
         val number = m.groupValues[1].toInt()
         val letter = when (m.groupValues[2]) { "a" -> 0; "b" -> 1; "c" -> 2; else -> 0 }

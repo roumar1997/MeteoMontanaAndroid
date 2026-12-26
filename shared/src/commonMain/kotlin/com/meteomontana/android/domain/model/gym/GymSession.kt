@@ -23,7 +23,8 @@ data class GymSession(
     /** Bloques de board con nombre (opcional; los recuentos de [ascents] mandan). */
     val boardProblems: List<BoardProblem> = emptyList()
 ) {
-    val totalAscents: Int get() = ascents.sumOf { it.count }
+    /** Lo HECHO ese día: los proyectos van en [ascents], pero no suman. */
+    val totalAscents: Int get() = GymBreakdown.climbedCount(ascents)
     val day: GymDay get() = GymDay(gymId, date)
 
     /** false = «Solo board»: boards sin rocodromo (tablero de casa); cuenta en Boards y totales, pero no en ningun rocodromo ni en las rachas. */

@@ -60,14 +60,14 @@ object MineAnswerer {
             .filter { schoolId == null && schoolName == null || fromSchool(it, schoolId, schoolName) }
             .filter { e ->
                 if (minScore == null && maxScore == null) return@filter true
-                val s = gradeScore(GradeRange.base(e.grade)) ?: return@filter false
+                val s = gradeScore(GradeRange.high(e.grade)) ?: return@filter false
                 (minScore == null || s >= minScore) && (maxScore == null || s <= maxScore)
             }
             .toList()
-        val hardest = done.mapNotNull { e -> gradeScore(GradeRange.base(e.grade))?.let { it to e.grade } }
+        val hardest = done.mapNotNull { e -> gradeScore(GradeRange.high(e.grade))?.let { it to e.grade } }
             .maxByOrNull { it.first }?.second
         return MineAnswer(
-            "STATS", count = done.size, maxGrade = GradeRange.base(hardest), place = schoolName,
+            "STATS", count = done.size, maxGrade = GradeRange.high(hardest), place = schoolName,
             entries = done.sortedByDescending { it.date }.take(MAX_ENTRIES)
         )
     }
