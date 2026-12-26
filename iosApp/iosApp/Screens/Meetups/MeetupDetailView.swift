@@ -34,7 +34,7 @@ struct MeetupDetailView: View {
             if let meetup = vm.shown { page(meetup) } else { empty }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task { if vm.meetup == nil { await vm.load(id: meetupId) } }
+        .task { if vm.meetup == nil { await vm.load(id: meetupId) } else { await vm.refreshMe() } }
         .onChange(of: vm.gone) { _, gone in if gone { dismiss() } }
         .navigationDestination(item: $exit) { exit in
             switch exit {
@@ -44,7 +44,7 @@ struct MeetupDetailView: View {
             case .person(let uid): PublicProfileView(uid: uid)
             }
         }
-        .sheet(isPresented: $vm.womenOnly) { GenderGateSheet() }
+        .sheet(isPresented: $vm.womenOnly, onDismiss: { Task { await vm.refreshMe() } }) { GenderGateSheet() }
     }
 
     private var empty: some View {

@@ -21,7 +21,7 @@ final class MeetupsViewModel: ObservableObject {
     /// Nota por «escuela_día».
     @Published private(set) var dayScores: [String: Int] = [:]
     @Published private(set) var isWoman = false
-    private var myGear: String?
+    @Published private var myGear: String?
     private var gyms: [KotlinLong: MeetupSpot] = [:]
     private var scoresKey = ""
     private var restoring = true
@@ -41,11 +41,23 @@ final class MeetupsViewModel: ObservableObject {
         restoring = false
         Task { await load() }
         Task { await refreshLocation() }
-        Task {
-            guard let p = try? await container.getMyProfile.invoke() else { return }
-            isWoman = p.gender == "WOMAN"
-            myGear = p.gearJson
-        }
+        Task { await refreshMe() }
+    }
+
+    /// Mi género y mi mochila: se vuelven a leer al volver, que se cambian en Editar perfil.
+    func refreshMe() async {
+        guard let p = try? await container.getMyProfile.invoke() else { return }
+        isWoman = p.gender == "WOMAN"
+        myGear = p.gearJson
+    }
+
+    /// Al volver a la lista o a la app: los días elegidos que ya han pasado no tienen pastilla con la que quitarlos.
+    func comeBack() async {
+        let ahead = MeetupFilterDays.shared.upcoming(days: days, today: MeetupDays.iso(Date()))
+        if ahead != days { days = ahead }
+        await load(quiet: true)
+        await refreshAlert()
+        await refreshMe()
     }
 
     var offline: Bool { !(container.networkMonitor?.isOnlineNow() ?? true) }

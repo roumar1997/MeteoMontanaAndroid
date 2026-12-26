@@ -26,6 +26,7 @@ struct MeetupsView: View {
     @StateObject private var map = PinMapState()
     @State private var selected: String?
     @State private var sheet: MeetupSheet?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -35,7 +36,8 @@ struct MeetupsView: View {
         .onTabReselect(.meetups) { if sheet?.isPage == true { sheet = nil } else { tray.scrollToTop(); map.home() } }
         .sheet(item: only(pages: false), content: sheetView)
         // Los avisos, crear y la ficha cambian lo que se ve aquí: al volver, la campana y la lista tienen que decir la verdad.
-        .onChange(of: sheet) { _, s in if s == nil { Task { await vm.load(quiet: true); await vm.refreshAlert() } } }
+        .onChange(of: sheet) { _, s in if s == nil { Task { await vm.comeBack() } } }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await vm.comeBack() } } }
     }
 
     private var screen: some View {
@@ -79,7 +81,7 @@ struct MeetupsView: View {
         }
         .guideHost("meetups")
         .onChange(of: "\(vm.kind)|\(vm.activeFilters)|\(vm.schoolId ?? "")") { _, _ in tray.resetRows() }
-        .onAppear { Task { await vm.load(quiet: true); await vm.refreshAlert() } }
+        .onAppear { Task { await vm.comeBack() } }
         .task(id: shown.map(\.id)) { await vm.loadScores(shown) }
     }
 

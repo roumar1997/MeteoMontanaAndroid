@@ -74,6 +74,7 @@ class SchoolDetailViewModelTest {
     private lateinit var outboxRepo: com.meteomontana.android.data.outbox.OutboxRepository
     private lateinit var networkMonitor: com.meteomontana.android.domain.port.NetworkMonitor
 
+    private val rateLine: com.meteomontana.android.domain.usecase.blocks.RateLineUseCase = mockk()
     private val schoolId = "s1"
     private val school = School(
         id = schoolId, name = "Pedriza", location = "Madrid", region = "Madrid",
@@ -172,7 +173,7 @@ class SchoolDetailViewModelTest {
             mockk(relaxed = true),  // cacheFotos — fotos de la escuela guardada
             outboxRepo,
             mockk<com.meteomontana.android.domain.usecase.notes.VoteNoteUseCase>(relaxed = true),
-            mockk(relaxed = true),  // rateLineUseCase
+            rateLine,
             com.meteomontana.android.ui.screens.schools.PhotoProposalSeed(io.mockk.mockk(relaxed = true)),
             com.meteomontana.android.ui.screens.detail.ProcessionaryActions(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
             com.meteomontana.android.ui.screens.detail.SchoolNoteSender(createNote, photoUploader, fileReader, outboxRepo, networkMonitor)
@@ -190,6 +191,24 @@ class SchoolDetailViewModelTest {
         assertNotNull(s.forecast)
         assertNull(s.forecastError)
         assertFalse(s.isFavorite)
+    }
+
+    private fun stone(line: com.meteomontana.android.domain.model.BlockLine) = com.meteomontana.android.domain.model.Block(
+        "b1", schoolId, "BLOCK", "Piedra", 40.7, -3.8, "a.jpg", null, "u", "", listOf(line),
+        faces = listOf(com.meteomontana.android.domain.model.BlockFace("a.jpg", 0, listOf(line)))
+    )
+
+    @Test fun `las estrellas dadas siguen al volver a abrir la piedra y se van al quitarlas`() = runTest {
+        val line = com.meteomontana.android.domain.model.BlockLine("l1", "Uno", null, null, null, 0)
+        coEvery { getBlocks(schoolId) } returns listOf(stone(line))
+        coEvery { rateLine.rate("b1", "l1", 4) } returns com.meteomontana.android.domain.usecase.blocks.RatingResult(4.5f, 2, 4)
+        coEvery { rateLine.unrate("b1", "l1") } returns com.meteomontana.android.domain.usecase.blocks.RatingResult(0f, 0, 0)
+        val vm = newVm(); advanceUntilIdle()
+        fun shown() = (vm.uiState.value as SchoolDetailUiState.Success).blocks.single().faces.single().lines.single()
+        vm.rateLine("b1", "l1", 4)
+        assertEquals(4 to 4.5f, shown().myStars to shown().avgStars)
+        vm.unrateLine("b1", "l1")
+        assertEquals(null to null, shown().myStars to shown().avgStars)
     }
 
     @Test fun `load con forecast error mantiene Success y rellena forecastError`() = runTest {

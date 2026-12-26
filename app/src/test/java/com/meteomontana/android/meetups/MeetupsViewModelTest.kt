@@ -120,6 +120,30 @@ class MeetupsViewModelTest {
         assertTrue(vm.listState.value.error != null)
     }
 
+    @Test fun `quitar los filtros pide una vez y lo del filtro de antes no pisa la lista`() = runTest {
+        val late = kotlinx.coroutines.CompletableDeferred<List<Meetup>>()
+        coEvery { getMeetups.execute(null, null, null) } returns listOf(meetup("todas"))
+        coEvery { getMeetups.execute(null, null, "following") } coAnswers { late.await() }
+        val vm = vm(); advanceUntilIdle()
+        vm.setFilterRelation("following"); advanceUntilIdle()
+        vm.clearFilters(); advanceUntilIdle()
+        late.complete(listOf(meetup("seguidos"))); advanceUntilIdle()
+        assertEquals(listOf("todas"), vm.listState.value.meetups.map { it.id })
+        assertEquals(null, vm.listState.value.filterRelation)
+        io.mockk.coVerify(exactly = 2) { getMeetups.execute(null, null, null) }
+        vm.clearFilters(); advanceUntilIdle()
+        io.mockk.coVerify(exactly = 2) { getMeetups.execute(null, null, null) }
+    }
+
+    @Test fun `al volver se van los dias pasados y se lee el perfil de ahora`() = runTest {
+        val vm = vm(); advanceUntilIdle()
+        vm.toggleFilterDay("2026-12-26"); vm.toggleFilterDay("2026-12-28")
+        coEvery { getMyProfile() } returns baseProfile.copy(gender = "WOMAN")
+        vm.dropPastDays("2026-12-27"); vm.refreshMe(); advanceUntilIdle()
+        assertEquals(setOf("2026-12-28"), vm.listState.value.filterDays)
+        assertEquals("WOMAN", vm.myGender.value)
+    }
+
     @Test fun `join mapea MEETUP_FULL a mensaje claro`() = runTest {
         coEvery { joinMeetup.execute("m1") } throws RuntimeException("MEETUP_FULL")
         val vm = vm(); advanceUntilIdle()

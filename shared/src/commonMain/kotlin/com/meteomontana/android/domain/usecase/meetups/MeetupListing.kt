@@ -15,6 +15,12 @@ data class MeetupListFilter(
     val discipline: String? = null
 )
 
+/** Los días elegidos en el filtro. */
+object MeetupFilterDays {
+    /** Los que no han pasado; [today] y los días, en AAAA-MM-DD. */
+    fun upcoming(days: Set<String>, today: String): Set<String> = days.filterTo(mutableSetOf()) { it >= today }
+}
+
 /** Coordenadas de un sitio o de quien mira. */
 data class MeetupSpot(val lat: Double, val lon: Double)
 

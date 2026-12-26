@@ -220,7 +220,7 @@ private fun StoneLines(
     block: Block, faces: List<StoneFace>, selected: String?, matching: Set<String>?, journal: StoneJournal, community: StoneCommunity, host: StoneHost,
     onSelect: (String) -> Unit, onFace: (Int?) -> Unit, onSheet: (StoneSheet) -> Unit
 ) {
-    val ratings = remember(block) { mutableStateMapOf<String, LineStars>() }
+    val ratings = remember(block.id) { mutableStateMapOf<String, LineStars>() }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth().floatingCard()) {
         faces.forEachIndexed { f, face ->

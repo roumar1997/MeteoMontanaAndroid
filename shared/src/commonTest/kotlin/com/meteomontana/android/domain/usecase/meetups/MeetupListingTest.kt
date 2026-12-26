@@ -42,6 +42,10 @@ class MeetupListingTest {
         assertEquals(listOf("a", "d", "e"), ids(MeetupListFilter(privacy = "OPEN", days = setOf("2026-12-26"), discipline = "BOULDER"), *all))
     }
 
+    @Test fun past_days_leave_the_filter() {
+        assertEquals(setOf("2026-12-27", "2027-01-02"), MeetupFilterDays.upcoming(setOf("2026-12-26", "2026-12-27", "2027-01-02"), "2026-12-27"))
+    }
+
     @Test fun one_pin_per_place() {
         val places = listing.places(listOf(meetup("a"), meetup("p", gym = 7), meetup("b"), meetup("x", gym = 99), meetup("y", lat = null, lon = null)))
         assertEquals(listOf("zarzalejo", "gym-7"), places.map { it.id })

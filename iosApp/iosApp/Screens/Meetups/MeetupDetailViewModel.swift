@@ -42,12 +42,19 @@ final class MeetupDetailViewModel: ObservableObject {
         await extras(m)
     }
 
+    /// Mi género y mi mochila: se vuelven a leer al volver de Editar perfil.
+    func refreshMe() async {
+        guard let p = try? await container.getMyProfile.invoke() else { return }
+        isWoman = p.gender == "WOMAN"
+        myGear = p.gearJson
+    }
+
     /// Lo que acompaña a la ficha: si algo de esto falla, simplemente no sale.
     private func extras(_ m: Meetup) async {
         let gyms = Dictionary(container.gyms.getCachedGyms.invoke().map { (KotlinLong(longLong: $0.id), MeetupSpot(lat: $0.lat, lon: $0.lon)) }, uniquingKeysWith: { a, _ in a })
         let listing = MeetupListing(gyms: gyms)
         spot = listing.spotOf(m: m)
-        if let p = try? await container.getMyProfile.invoke() { isWoman = p.gender == "WOMAN"; myGear = p.gearJson }
+        await refreshMe()
         if m.joined || m.creatorUid == myUid { inviteLink = try? await container.meetupApi.getInviteLink(id: m.id) }
         if !m.schoolId.isEmpty, !m.days.isEmpty, let found = try? await container.getRangeScores.invoke(ids: [m.schoolId], dates: m.days) {
             scores = Dictionary((found.first?.days ?? []).map { ($0.date, Int($0.score)) }, uniquingKeysWith: { a, _ in a })

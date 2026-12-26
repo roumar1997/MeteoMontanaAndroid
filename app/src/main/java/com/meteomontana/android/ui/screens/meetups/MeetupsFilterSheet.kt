@@ -20,16 +20,6 @@ private val DISTANCES = listOf(25, 50, 100, 200, 500, null)
 internal val MeetupsUiState.activeFilters: Int
     get() = listOfNotNull(filterPrivacy, filterRelation, filterSchoolId, maxDistanceKm, filterDiscipline).size + filterDays.size
 
-/** Quita todos los filtros de Quedadas. */
-internal fun MeetupsViewModel.clearAllFilters() {
-    setFilterRelation(null)
-    setFilterPrivacy(null)
-    setMaxDistance(null)
-    setFilterDiscipline(null)
-    clearFilterDays()
-    setFilterSchool(null, null)
-}
-
 @Composable
 internal fun MeetupsFilterSheet(viewModel: MeetupsViewModel, state: MeetupsUiState, count: Int, onEditProfile: () -> Unit, onDismiss: () -> Unit) {
     val gender by viewModel.myGender.collectAsStateWithLifecycle()
@@ -38,7 +28,7 @@ internal fun MeetupsFilterSheet(viewModel: MeetupsViewModel, state: MeetupsUiSta
     var womenNotice by remember { mutableStateOf(false) }
     FloatingFilterSheet(
         title = stringResource(R.string.fl_filters), resultLabel = stringResource(R.string.fl_see, pluralStringResource(R.plurals.fl_meetups, count, count)),
-        clearLabel = stringResource(R.string.fl_filters_clear), canClear = state.activeFilters > 0, onClear = viewModel::clearAllFilters, onDismiss = onDismiss
+        clearLabel = stringResource(R.string.fl_filters_clear), canClear = state.activeFilters > 0, onClear = viewModel::clearFilters, onDismiss = onDismiss
     ) {
         FilterSection("days", stringResource(R.string.fl_meetups_days)) {
             ChoicePill(stringResource(R.string.fl_meetups_any_day), state.filterDays.isEmpty(), viewModel::clearFilterDays)

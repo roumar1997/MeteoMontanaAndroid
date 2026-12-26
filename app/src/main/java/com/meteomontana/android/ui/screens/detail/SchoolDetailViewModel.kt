@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.detail
 
+import kotlinx.coroutines.async
+import com.meteomontana.android.domain.usecase.blocks.withRating
+import com.meteomontana.android.domain.usecase.blocks.RatingResult
 import com.meteomontana.android.R
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.util.toUserMessage
@@ -444,12 +447,17 @@ class SchoolDetailViewModel @Inject constructor(
         contributions.submitStone(stone.copy(schoolId = schoolId, schoolName = schoolName), faces)
 
     /** Valora una vía (1-5 estrellas). Devuelve el resultado actualizado o null si falla. */
-    suspend fun rateLine(blockId: String, lineId: String, stars: Int) = runCatching {
-        rateLineUseCase.rate(blockId, lineId, stars)
-    }.onFailure(::report)
+    suspend fun rateLine(blockId: String, lineId: String, stars: Int) =
+        rated(blockId, lineId) { rateLineUseCase.rate(blockId, lineId, stars) }
 
     /** Borra la valoración de una vía. */
-    suspend fun unrateLine(blockId: String, lineId: String) = runCatching {
-        rateLineUseCase.unrate(blockId, lineId)
-    }.onFailure(::report)
+    suspend fun unrateLine(blockId: String, lineId: String) =
+        rated(blockId, lineId) { rateLineUseCase.unrate(blockId, lineId) }
+
+    /** Las estrellas se quedan en la piedra: al cerrarla (aunque aún se estén mandando) y volver a abrirla, siguen ahí. */
+    private suspend fun rated(blockId: String, lineId: String, send: suspend () -> RatingResult): Result<RatingResult> = viewModelScope.async {
+        runCatching { send() }.onSuccess { rating ->
+            change { copy(blocks = blocks.map { if (it.id == blockId) it.withRating(lineId, rating) else it }) }
+        }.onFailure(::report)
+    }.await()
 }

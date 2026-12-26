@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.meteomontana.android.ui.components.floating.floatingCard
 import androidx.compose.foundation.layout.Box
 import android.widget.Toast
@@ -74,6 +75,8 @@ fun MeetupDetailScreen(meetupId: String, exits: MeetupExits, viewModel: MeetupsV
     var sheet by remember { mutableStateOf<MeetupSheet?>(null) }
 
     LaunchedEffect(meetupId) { viewModel.loadMeetup(meetupId) }
+    // Al volver de Editar perfil, el género y la mochila ya son otros.
+    LifecycleResumeEffect(Unit) { viewModel.refreshMe(); onPauseOrDispose {} }
     LaunchedEffect(state.meetup?.schoolId, state.meetup?.days) {
         val m = state.meetup ?: return@LaunchedEffect
         if (m.schoolId.isNotBlank() && m.days.isNotEmpty()) viewModel.loadMeetupDayScores(m.schoolId, m.days.toSet())
