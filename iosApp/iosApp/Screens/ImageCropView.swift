@@ -37,17 +37,17 @@ struct ImageCropView: View {
                                     .onEnded { _ in lastOffset = offset }
                             )
                         )
-                    Text("Pellizca para ampliar · arrastra para mover")
+                    Text(L("ac_crop_hint"))
                         .font(.system(size: 13)).foregroundStyle(.white.opacity(0.7))
                     Spacer()
                     HStack(spacing: 12) {
                         Button { onCancel() } label: {
-                            Text("CANCELAR").font(.system(size: 13, weight: .bold))
+                            Text(L("common_cancel")).font(.system(size: 13, weight: .bold))
                                 .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
                                 .overlay(Rectangle().stroke(.white.opacity(0.5), lineWidth: 1))
                         }
                         Button { onDone(render(side: side)) } label: {
-                            Text("USAR FOTO").font(.system(size: 13, weight: .bold))
+                            Text(L("ac_crop_use")).font(.system(size: 13, weight: .bold))
                                 .foregroundStyle(.black).frame(maxWidth: .infinity).padding(.vertical, 14)
                                 .background(.white)
                         }

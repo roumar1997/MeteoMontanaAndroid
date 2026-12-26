@@ -25,7 +25,7 @@ class KtorForecastRepository(
         val cached = scoresCache.fresh(ids)
         val missing = ids.filter { it !in cached }
         if (missing.isEmpty()) return ids.mapNotNull { cached[it] }
-        val fetched = api.getTodayScores(missing).map { it.toDomain() }
+        val fetched = inBatches(missing, TODAY_BATCH) { api.getTodayScores(it) }.map { it.toDomain() }
         scoresCache.put(fetched)
         val byId = cached + fetched.associateBy { it.id }
         return ids.mapNotNull { byId[it] }
@@ -34,8 +34,15 @@ class KtorForecastRepository(
     override fun invalidateTodayScores() = scoresCache.clear()
 
     override suspend fun getRainOutlook(ids: List<String>): List<SchoolRainOutlook> =
-        api.getRainOutlook(ids).map { it.toDomain() }
+        inBatches(ids, RAIN_BATCH) { api.getRainOutlook(it) }.map { it.toDomain() }
 
     override suspend fun getRangeScores(ids: List<String>, dates: List<String>): List<RangeScore> =
-        api.getRangeScores(ids, dates).map { it.toDomain() }
+        inBatches(ids, RANGE_BATCH) { api.getRangeScores(it, dates) }.map { it.toDomain() }
+
+    private companion object {
+        // El servidor atiende hasta aquí en cada petición y descarta el resto sin avisar.
+        const val TODAY_BATCH = 50
+        const val RAIN_BATCH = 50
+        const val RANGE_BATCH = 60
+    }
 }

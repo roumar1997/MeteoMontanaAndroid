@@ -9,6 +9,8 @@
 "ac_compare" = "Between which schools";
 "ac_contributions_one" = "proposal";
 "ac_contributions_other" = "proposals";
+"ac_crop_hint" = "Pinch to zoom · drag to move";
+"ac_crop_use" = "Use photo";
 "ac_days" = "Days to compare";
 "ac_dry" = "Dry again";
 "ac_dry_note" = "A favorite, after rain.";

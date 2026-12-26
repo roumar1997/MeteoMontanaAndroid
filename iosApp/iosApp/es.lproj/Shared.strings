@@ -9,6 +9,8 @@
 "ac_compare" = "Entre qué escuelas";
 "ac_contributions_one" = "propuesta";
 "ac_contributions_other" = "propuestas";
+"ac_crop_hint" = "Pellizca para ampliar · arrastra para mover";
+"ac_crop_use" = "Usar foto";
 "ac_days" = "Qué días comparar";
 "ac_dry" = "Vuelve a estar seca";
 "ac_dry_note" = "Una favorita, después de llover.";

@@ -113,7 +113,7 @@ struct MeteoMontanaApp: App {
                         }
                         .toolbar {
                             ToolbarItem(placement: .topBarLeading) {
-                                Button("Cerrar") {
+                                Button(L("common_close")) {
                                     assistant.contextSchoolId = nil
                                     ShareLinkRouter.shared.target = nil
                                 }

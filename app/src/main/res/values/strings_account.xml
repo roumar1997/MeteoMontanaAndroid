@@ -58,4 +58,6 @@
         <item quantity="one">propuesta</item>
         <item quantity="other">propuestas</item>
     </plurals>
+    <string name="ac_crop_hint">Pellizca para ampliar · arrastra para mover</string>
+    <string name="ac_crop_use">Usar foto</string>
 </resources>

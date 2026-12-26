@@ -58,4 +58,6 @@
         <item quantity="one">proposal</item>
         <item quantity="other">proposals</item>
     </plurals>
+    <string name="ac_crop_hint">Pinch to zoom · drag to move</string>
+    <string name="ac_crop_use">Use photo</string>
 </resources>

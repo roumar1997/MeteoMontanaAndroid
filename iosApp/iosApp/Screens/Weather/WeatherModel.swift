@@ -10,9 +10,6 @@ enum WeatherProblem: Equatable { case noPermission, noFix, failed(String) }
 /// Las escuelas con su nota de hoy: primero las guardadas en el móvil, luego las del servidor y al final las notas; cada paso se
 /// enseña en cuanto está. Sin red no hay puntos nuevos, y ya está: el mapa sigue sirviendo.
 enum ScoredSchoolsSource {
-    /// Es lo que admite el servidor en cada petición.
-    private static let batch = 50
-
     @MainActor static func load(onEach: (ScoredSchools) -> Void) async {
         let c = AppDependencies.shared.container
         var schools = (try? await c.cachedSchools?.load()) ?? []
@@ -20,10 +17,7 @@ enum ScoredSchoolsSource {
         if let fresh = try? await c.getSchools.invoke(region: nil, style: nil, rockType: nil, lat: nil, lon: nil, radioKm: nil), !fresh.isEmpty { schools = fresh }
         guard !schools.isEmpty, !Task.isCancelled else { return }
         var scores = [String: SchoolScore]()
-        for start in stride(from: 0, to: schools.count, by: batch) {
-            let ids = schools[start..<min(start + batch, schools.count)].map(\.id)
-            for score in (try? await c.getTodayScores.invoke(ids: ids)) ?? [] { scores[score.id] = score }
-        }
+        for score in (try? await c.getTodayScores.invoke(ids: schools.map(\.id))) ?? [] { scores[score.id] = score }
         guard !Task.isCancelled else { return }
         onEach(ScoredSchools(schools: schools, scores: scores))
     }
