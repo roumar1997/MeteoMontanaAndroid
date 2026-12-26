@@ -1,5 +1,10 @@
 package com.meteomontana.android.ui.screens.schools
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.Serializable
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,8 +21,11 @@ import javax.inject.Singleton
  * escuela reabriría el flujo de proponer sin que nadie lo haya pedido.
  */
 @Singleton
-class PhotoProposalSeed @Inject constructor() {
+class PhotoProposalSeed @Inject constructor(@ApplicationContext context: Context) {
+    // En disco: Android puede cerrar la app mientras se abre la escuela, y la foto recién hecha no está en ningún otro sitio.
+    private val store = context.getSharedPreferences("photo_proposal_seed", Context.MODE_PRIVATE)
 
+    @Serializable
     data class Seed(
         val schoolId: String,
         /** Uri de la foto, como texto (se reconstruye al usarla). */
@@ -26,24 +34,29 @@ class PhotoProposalSeed @Inject constructor() {
         val lat: Double?,
         val lon: Double?,
         /** Orientación sugerida por el rumbo de la cámara, si la foto lo traía. */
-        val aspect: String?
+        val aspect: String?,
+        val at: Long = System.currentTimeMillis()
     )
 
-    private var pendiente: Seed? = null
-
     fun put(seed: Seed) {
-        pendiente = seed
+        store.edit().putString(KEY, Json.encodeToString(seed)).apply()
     }
 
     /** Devuelve y BORRA la semilla si es de esta escuela. */
     fun take(schoolId: String): Seed? {
-        val s = pendiente ?: return null
+        val s = store.getString(KEY, null)?.let { runCatching { Json.decodeFromString<Seed>(it) }.getOrNull() } ?: return null
         if (s.schoolId != schoolId) return null
-        pendiente = null
-        return s
+        clear()
+        // La de otro día ya no la espera nadie.
+        return s.takeIf { System.currentTimeMillis() - it.at < VALID_MS }
     }
 
     fun clear() {
-        pendiente = null
+        store.edit().remove(KEY).apply()
+    }
+
+    private companion object {
+        const val KEY = "seed"
+        const val VALID_MS = 30L * 60 * 1000
     }
 }

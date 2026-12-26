@@ -108,7 +108,7 @@ private fun VoteChip(label: String, active: Boolean, onClick: () -> Unit) {
 internal fun NoteComposer(schoolName: String?, onPublish: (String, FileRef?, (Boolean) -> Unit) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
-    var photoUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var photoUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) photoUri = uri }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth().floatingCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

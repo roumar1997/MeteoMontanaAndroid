@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools
 
+import androidx.compose.runtime.saveable.listSaver
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.PermissionsGate
 import com.meteomontana.android.R
-import com.meteomontana.android.domain.model.gym.Gym
+import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.ui.components.LocalFeatureFlags
 import com.meteomontana.android.ui.components.floating.rememberMapTrayState
 import com.meteomontana.android.ui.components.pinmap.rememberPinMapState
@@ -112,7 +113,7 @@ fun SchoolListScreen(
     val map = rememberPinMapState()
     val openLines = remember { LinesOpenState() }
     var selected by rememberSaveable(tab) { mutableStateOf<String?>(null) }
-    var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var sheet by rememberSaveable(stateSaver = SheetSaver) { mutableStateOf<Sheet?>(null) }
     val location by viewModel.userLocation.collectAsStateWithLifecycle()
     val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val gymsState by gyms.state.collectAsStateWithLifecycle()
@@ -125,6 +126,8 @@ fun SchoolListScreen(
     BackHandler(enabled = visible && tray.mapOnly) { tray.mapOnly = false }
     BackHandler(enabled = visible && selected != null) { selected = null }
 
+    // Con el mapa delante; se guarda en la hoja para que recrear la app no lleve el muro a otro sitio.
+    val newWall = { sheet = Sheet.NewWall(map.center?.first ?: location?.lat ?: MADRID_LAT, map.center?.second ?: location?.lon ?: MADRID_LON) }
     val setTab: (SchoolsTab) -> Unit = { next ->
         if (next != tab) {
             closeKeyboard()
@@ -147,8 +150,8 @@ fun SchoolListScreen(
         SchoolsTab.LINES -> rememberLinesTab(viewModel, explore, selected, access.granted, openLines, actions) { sheet = Sheet.Filters(it) }
         SchoolsTab.GYMS -> rememberGymsTab(
             gyms, location?.lat, location?.lon, selected, access.granted, access::request,
-            onOpenGym = { closeKeyboard(); onGymClick(it) }, onAddWall = { sheet = Sheet.NewWall },
-            pin = PinActions(close = { selected = null }) { gymsState.items.find { it.gym.id.toString() == selected }?.let { sheet = Sheet.FixGym(it.gym) } }
+            onOpenGym = { closeKeyboard(); onGymClick(it) }, onAddWall = newWall,
+            pin = PinActions(close = { selected = null }) { gymsState.items.find { it.gym.id.toString() == selected }?.let { sheet = Sheet.FixGym(it.gym.id) } }
         )
     }
     Box(Modifier.fillMaxSize()) {
@@ -179,17 +182,15 @@ fun SchoolListScreen(
         }
         Sheet.Contribute -> AportarSheet(
             onDismiss = { sheet = null }, onPiedra = { sheet = Sheet.StonePhoto }, onEscuela = { sheet = null; onSubmitSchool() },
-            onMuro = if (gymsOn) ({ sheet = Sheet.NewWall }) else null
+            onMuro = newWall.takeIf { gymsOn }
         )
         Sheet.StonePhoto -> SubmitBlockPhotoFlow(
             // El catálogo entero: la escuela de la foto puede estar fuera del filtro.
-            schools = viewModel.catalogoCompleto(), near = location, seedStore = viewModel.photoSeed,
+            schools = catalog(viewModel), near = location, seedStore = viewModel.photoSeed,
             onOpenSchool = { id -> sheet = null; onSchoolClick(id) }, onDismiss = { sheet = null }
         )
-        is Sheet.FixGym -> GymReportSheet(s.gym, onDismiss = { sheet = null })
-        Sheet.NewWall -> NewGymSheet(
-            lat = map.center?.first ?: location?.lat ?: MADRID_LAT, lon = map.center?.second ?: location?.lon ?: MADRID_LON, onDismiss = { sheet = null }
-        )
+        is Sheet.FixGym -> gymsState.all.firstOrNull { it.id == s.id }?.let { GymReportSheet(it, onDismiss = { sheet = null }) }
+        is Sheet.NewWall -> NewGymSheet(s.lat, s.lon, onDismiss = { sheet = null })
     }
 }
 
@@ -198,8 +199,35 @@ private sealed interface Sheet {
     data class Filters(val focus: FilterFocus?) : Sheet
     data object Contribute : Sheet
     data object StonePhoto : Sheet
-    data object NewWall : Sheet
-    data class FixGym(val gym: Gym) : Sheet
+    data class NewWall(val lat: Double, val lon: Double) : Sheet
+    data class FixGym(val id: Long) : Sheet
+}
+
+/** Las hojas con las que se sale a la cámara o a la galería se vuelven a abrir si Android cierra la app; los filtros, no hace falta. */
+private val SheetSaver = listSaver<Sheet?, Any>(
+    save = { s ->
+        when (s) {
+            null, is Sheet.Filters, Sheet.Contribute -> emptyList()
+            Sheet.StonePhoto -> listOf("stone")
+            is Sheet.NewWall -> listOf("wall", s.lat, s.lon)
+            is Sheet.FixGym -> listOf("gym", s.id)
+        }
+    },
+    restore = { v ->
+        when (v.firstOrNull()) {
+            "stone" -> Sheet.StonePhoto
+            "wall" -> Sheet.NewWall(v[1] as Double, v[2] as Double)
+            "gym" -> Sheet.FixGym(v[1] as Long)
+            else -> null
+        }
+    }
+)
+
+/** Todas las escuelas, al día según van llegando. */
+@Composable
+private fun catalog(viewModel: SchoolListViewModel): List<School> {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    return remember(state) { viewModel.catalogoCompleto() }
 }
 
 /** «Vías y bloques» comparte con Escuelas los filtros comunes, la ubicación y la nota de cada escuela. */

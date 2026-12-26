@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.ui.screens.detail.ascent.rememberAscentSlot
 import com.meteomontana.android.domain.usecase.journal.StoneDiary
 import com.meteomontana.android.ui.screens.detail.ascent.AscentHost
 import com.meteomontana.android.ui.screens.detail.ascent.PendingAscent
@@ -7,10 +8,8 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
@@ -54,7 +53,7 @@ internal fun rememberGuideActions(
         return Triple(b, b.lines[i], inPhoto ?: i)
     }
 
-    var ticking by remember { mutableStateOf<LineSearchHit?>(null) }
+    val ascent = rememberAscentSlot()
 
     val actions = remember(blocks) {
         GuideActions(
@@ -66,7 +65,14 @@ internal fun rememberGuideActions(
                 goToMap()
             },
             onDirections = { blockId -> blocks.firstOrNull { it.id == blockId }?.let { openDirections(context, it.lat, it.lon) } },
-            onTick = { h -> if (resolve(h) != null) ticking = h },
+            onTick = { h ->
+                resolve(h)?.let { (block, line, index) ->
+                    val guide = blocksVm.state.value
+                    val isDone = h.lineId in guide.doneIds
+                    val entry = if (isDone) StoneDiary.lastAscents(block, viewModel.myJournal.value)[h.lineId] else null
+                    ascent.open(PendingAscent(block, line, index, school.name, h.sectorName, wasProject = h.lineId in guide.projectIds, entry = entry, done = isDone))
+                }
+            },
             onToggleProject = { h, mark ->
                 resolve(h)?.let { (b, l, i) ->
                     scope.launch { viewModel.toggleProject(b, l, i, school.name, h.sectorName, markProject = mark) }
@@ -78,16 +84,7 @@ internal fun rememberGuideActions(
     SharePdfWhenReady(blocksVm)
 
     // La misma página «Hecho» que la ficha de la piedra.
-    ticking?.let { h ->
-        val (block, line, index) = resolve(h) ?: run { ticking = null; return actions }
-        // Una vez, al abrir: marcarla cambia lo hecho mientras la hoja se cierra.
-        val pending = remember(h) {
-            val isDone = h.lineId in blocksVm.state.value.doneIds
-            val entry = if (isDone) StoneDiary.lastAscents(block, viewModel.myJournal.value)[h.lineId] else null
-            PendingAscent(block, line, index, school.name, h.sectorName, wasProject = h.lineId in blocksVm.state.value.projectIds, entry = entry, done = isDone)
-        }
-        AscentHost(pending, viewModel) { ticking = null }
-    }
+    ascent.current(blocks)?.let { AscentHost(it, viewModel, ascent::close) }
     return actions
 }
 

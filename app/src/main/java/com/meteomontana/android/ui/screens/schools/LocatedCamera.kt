@@ -33,7 +33,7 @@ internal fun rememberLocatedCamera(onPhoto: (Uri, PhotoLocation?) -> Unit, onCan
     val context = LocalContext.current
     val photo by rememberUpdatedState(onPhoto)
     var pending by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var locating by remember { mutableStateOf(false) }
+    var locating by rememberSaveable { mutableStateOf(false) }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         if (ok && pending != null) locating = true else onCancel()

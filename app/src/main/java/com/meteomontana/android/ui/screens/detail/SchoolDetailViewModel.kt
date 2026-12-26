@@ -88,7 +88,11 @@ class SchoolDetailViewModel @Inject constructor(
         savedStateHandle.get<String>("via")?.takeIf { it.isNotBlank() }
     )
     val autoOpenVia: StateFlow<String?> = _autoOpenVia.asStateFlow()
-    fun consumeAutoOpenVia() { _autoOpenVia.value = null; _autoOpenViaId.value = null }
+    fun consumeAutoOpenVia() {
+        _autoOpenVia.value = null; _autoOpenViaId.value = null
+        // Si Android recrea la app, lo ya abierto no se vuelve a pedir.
+        savedStateHandle["via"] = null; savedStateHandle["viaId"] = null
+    }
 
     /** Buscador de vías/bloques del detalle: abre la piedra que la contiene. */
     fun openVia(lineId: String?, name: String?) {
@@ -109,7 +113,7 @@ class SchoolDetailViewModel @Inject constructor(
         savedStateHandle.get<String>("blockId")?.takeIf { it.isNotBlank() }
     )
     val autoOpenBlockId: StateFlow<String?> = _autoOpenBlockId.asStateFlow()
-    fun consumeAutoOpenBlock() { _autoOpenBlockId.value = null }
+    fun consumeAutoOpenBlock() { _autoOpenBlockId.value = null; savedStateHandle["blockId"] = null }
 
     /** La GUÍA abre una piedra sin vía conocida: la ficha la abre en cuanto haya bloques. */
     fun openBlock(blockId: String) { _autoOpenBlockId.value = blockId }

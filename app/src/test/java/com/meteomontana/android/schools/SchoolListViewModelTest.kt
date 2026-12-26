@@ -116,7 +116,7 @@ class SchoolListViewModelTest {
         getSchoolCatalog, getTodayScores, getRangeScores, getMyFavorites, addFavorite, removeFavorite,
         getMyNotifications, location, savedRepo, cachedRepo, etagStore, ChatInbox(chatService, BlockedPeople(mockk { every { getString(any()) } returns null }, mockk(relaxed = true), { 0 }) { null }), inboxActions,
         mockk(relaxed = true), outbox, getPublicProfile,
-        searchLines, appContext, com.meteomontana.android.ui.screens.schools.PhotoProposalSeed()
+        searchLines, appContext, com.meteomontana.android.ui.screens.schools.PhotoProposalSeed(io.mockk.mockk(relaxed = true))
     )
 
     @Test fun `al quedar leidos los avisos baja el numero de la campana`() = runTest {

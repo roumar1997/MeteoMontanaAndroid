@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.profile
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.meteomontana.android.domain.model.PrivateProfile
@@ -26,12 +29,17 @@ data class EditProfileState(
     val saved: Boolean = false,
     /** No se ha podido guardar: lo escrito sigue ahí. */
     val failure: String? = null
-)
+) {
+    /** Hay algo escrito sin guardar. La foto no cuenta: se guarda sola. */
+    val changed: Boolean get() = profile != null && !saved && form != ProfileForm.of(profile)
+}
 
 @HiltViewModel
 class EditProfileViewModel @Inject constructor(
     private val getMyProfile: GetMyProfileUseCase,
-    private val updateMyProfile: UpdateMyProfileUseCase
+    private val updateMyProfile: UpdateMyProfileUseCase,
+    /** Lo escrito: al salir a por la foto Android puede cerrar la app. */
+    private val saved: SavedStateHandle
 ) : ViewModel() {
     private val _state = MutableStateFlow(EditProfileState())
     val state: StateFlow<EditProfileState> = _state.asStateFlow()
@@ -43,7 +51,7 @@ class EditProfileViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val profile = getMyProfile()
-                _state.update { it.copy(loading = false, profile = profile, form = ProfileForm.of(profile)) }
+                _state.update { it.copy(loading = false, profile = profile, form = written() ?: ProfileForm.of(profile)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -52,7 +60,12 @@ class EditProfileViewModel @Inject constructor(
         }
     }
 
-    fun edit(change: ProfileForm.() -> ProfileForm) = _state.update { it.copy(form = it.form.change()) }
+    fun edit(change: ProfileForm.() -> ProfileForm) {
+        _state.update { it.copy(form = it.form.change()) }
+        saved[FORM] = Json.encodeToString(_state.value.form)
+    }
+
+    private fun written(): ProfileForm? = saved.get<String>(FORM)?.let { runCatching { Json.decodeFromString<ProfileForm>(it) }.getOrNull() }
 
     fun save() {
         if (_state.value.saving) return
@@ -82,6 +95,8 @@ class EditProfileViewModel @Inject constructor(
             }
         }
     }
+
+    private companion object { const val FORM = "form" }
 
     fun dismissFailure() = _state.update { it.copy(failure = null) }
 }

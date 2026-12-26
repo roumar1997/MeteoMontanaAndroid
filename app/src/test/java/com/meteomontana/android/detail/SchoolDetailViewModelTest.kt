@@ -173,7 +173,7 @@ class SchoolDetailViewModelTest {
             outboxRepo,
             mockk<com.meteomontana.android.domain.usecase.notes.VoteNoteUseCase>(relaxed = true),
             mockk(relaxed = true),  // rateLineUseCase
-            com.meteomontana.android.ui.screens.schools.PhotoProposalSeed(),
+            com.meteomontana.android.ui.screens.schools.PhotoProposalSeed(io.mockk.mockk(relaxed = true)),
             com.meteomontana.android.ui.screens.detail.ProcessionaryActions(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
             com.meteomontana.android.ui.screens.detail.SchoolNoteSender(createNote, photoUploader, fileReader, outboxRepo, networkMonitor)
         )

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.map
 
+import com.meteomontana.android.ui.screens.detail.ascent.rememberAscentSlot
 import com.meteomontana.android.domain.usecase.journal.StoneDiary
 import androidx.compose.ui.res.stringResource
 import com.meteomontana.android.domain.usecase.contributions.ContributionOutcome
@@ -64,7 +65,8 @@ internal fun StoneFlows(
     val context = LocalContext.current
     OpenRequestedStone(state, blocks, viewModel)
     OpenEditDraft(state, blocks, viewModel)
-    var pendingTick by remember { mutableStateOf<PendingAscent?>(null) }
+    RestoreOpened(state, blocks)
+    val ascent = rememberAscentSlot()
     var sent by remember { mutableStateOf<Boolean?>(null) }
     var failed by remember { mutableStateOf(false) }
     // Cambios que se quedaron a medias la última vez que se cerró el editor sin enviar.
@@ -74,11 +76,11 @@ internal fun StoneFlows(
         // Al editarla o cambiarla de sector la escuela se recarga: la ficha abierta enseña lo nuevo.
         val block = blocks.firstOrNull { it.id == opened.id } ?: opened
         OpenStone(
-            state, block, blocks, school, todayScore, filter, viewModel, onTick = { pendingTick = it }, onDraft = { draft = it },
+            state, block, blocks, school, todayScore, filter, viewModel, onTick = ascent::open, onDraft = { draft = it },
             onSector = { result -> if (result is SendResult.Failed) failed = true else sent = result is SendResult.Queued }
         )
     }
-    pendingTick?.let { pt -> AscentHost(pt, viewModel) { pendingTick = null } }
+    ascent.current(blocks)?.let { AscentHost(it, viewModel, ascent::close) }
 
     // El editor y el aviso del borrador son dos ventanas: a la vez, una taparía a la otra.
     val pending = draft
@@ -89,6 +91,13 @@ internal fun StoneFlows(
     LaunchedEffect(sent) { if (sent == false) viewModel.showIfPublished() }
     sent?.let { queued -> SentSheet(queued, ContributionOutcome.publishedDirectly, { sent = null }) { sent = null; onMyProposals() } }
     if (failed) FloatingSheet(stringResource(R.string.pr_not_sent), { failed = false }) { SheetNote(stringResource(R.string.pr_send_error)) }
+}
+
+/** Si Android cerró la app (la cámara, otra app), vuelve a abrir la piedra o el editor que había en cuanto llegan las piedras. */
+@Composable
+private fun RestoreOpened(state: SchoolMapState, blocks: List<Block>) {
+    val context = LocalContext.current
+    LaunchedEffect(blocks) { state.reopen(blocks) { EditBlockDraftStore.load(context, it) } }
 }
 
 /** Los cambios de una piedra que se dejaron a medias y se quieren seguir, desde «Mis propuestas». */

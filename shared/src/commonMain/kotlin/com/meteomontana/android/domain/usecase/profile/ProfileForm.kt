@@ -1,5 +1,6 @@
 package com.meteomontana.android.domain.usecase.profile
 
+import kotlinx.serialization.Serializable
 import com.meteomontana.android.data.api.dto.UpdateProfileRequest
 import com.meteomontana.android.domain.model.PrivateProfile
 
@@ -7,6 +8,7 @@ import com.meteomontana.android.domain.model.PrivateProfile
 enum class Gender { WOMAN, MAN, OTHER, UNSPECIFIED }
 
 /** Lo que se puede cambiar de mi perfil, igual en las dos apps. */
+@Serializable
 data class ProfileForm(
     val name: String = "",
     val username: String = "",

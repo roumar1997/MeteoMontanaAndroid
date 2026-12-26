@@ -60,7 +60,9 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        consumeIntentExtras(intent)
+        if (LaunchTarget.isNew(restored = savedInstanceState != null, flags = intent?.flags ?: 0)) consumeIntentExtras(intent)
+        // El que aún esperaba (por ejemplo, a iniciar sesión) sí se conserva.
+        else savedInstanceState?.getString(PENDING_TYPE)?.let { pendingDeepLink.value = DeepLinkTarget(it, savedInstanceState.getString(PENDING_ID)) }
         requestNotificationPermissionIfNeeded()
 
         setContent {
@@ -111,6 +113,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingDeepLink.value?.let { outState.putString(PENDING_TYPE, it.targetType); outState.putString(PENDING_ID, it.targetId) }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         consumeIntentExtras(intent)
@@ -158,6 +165,11 @@ class MainActivity : ComponentActivity() {
         } else {
             PermissionsGate.open.value = true
         }
+    }
+
+    private companion object {
+        const val PENDING_TYPE = "pendingTargetType"
+        const val PENDING_ID = "pendingTargetId"
     }
 }
 

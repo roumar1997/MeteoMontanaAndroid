@@ -92,9 +92,9 @@ internal fun NewStonePage(
 internal fun EditStonePage(edit: WallEditState, block: Block, sending: Sending, onSend: () -> Unit, onKeep: () -> Unit, onLeave: () -> Unit) {
     val editor = remember(block.id) { EditedStoneFaces(edit) }
     val focus = remember(block.id) {
-        val face = edit.faces.indexOfFirst { f -> f.bloques.any { it.existingLineId == edit.openLineId } }.coerceAtLeast(0)
+        val face = edit.faces.indexOfFirst { f -> f.bloques.any { it.existingLineId == edit.openLineId } }.coerceAtLeast(0).let { byLine -> edit.photo?.takeIf { it in edit.faces.indices } ?: byLine }
         val start = edit.takeNewPhoto()?.let { StoneTour.start(edit.faces.size, it) } ?: StoneTour(photo = face)
-        EditorFocus(start).also { it.askFirst(editor) }
+        EditorFocus(start) { edit.photo = it.photo }.also { it.askFirst(editor) }
     }
     val name = stringResource(R.string.pr_edit_stone, stoneName(block.name))
     val keep = onKeep.takeIf { edit.changed && !sending.busy }
