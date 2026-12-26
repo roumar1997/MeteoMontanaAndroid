@@ -37,7 +37,6 @@ final class SchoolMapState: ObservableObject {
 
     private static let sectorZoom = 16.5
     private static let stoneZoom = 17.0
-    private static let sectorNameZoom = 13.5
     private static let nearParkingKm = 0.8
     private static let includeUserKm = 1.0
 
@@ -63,7 +62,7 @@ final class SchoolMapState: ObservableObject {
     }
 
     func zoomChanged(_ zoom: Double) {
-        let names = zoom >= Self.sectorNameZoom
+        let names = zoom >= SectorLabel.shared.MIN_ZOOM
         if names != showsSectorNames { showsSectorNames = names }
     }
 

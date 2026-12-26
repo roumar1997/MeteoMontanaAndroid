@@ -5,7 +5,7 @@ import Shared
 // Dibuja la imagen de cada marcador del mapa replicando los bitmaps de Android
 // (SchoolMap.kt / FullScreenMapDialog.kt / SchoolsMapPanel.kt): parking cuadrado
 // azul "P", zona pin verde "Z", piedra polígono de roca terra con nombre corto,
-// escuela triángulo oscuro, usuario punto azul con halo, y el diamante de la
+// escuela pin amarillo, usuario punto azul con halo, y el diamante de la
 // lista coloreado por score con el número dentro y el nombre debajo.
 
 enum MarkerRenderer {
@@ -13,9 +13,9 @@ enum MarkerRenderer {
     static func image(for m: CumbreMarker) -> UIImage {
         switch m.kind {
         case .parking: return parking()
-        case .zone:    return zone(name: m.showName ? (m.name ?? m.title) : nil)
+        case .zone:    return zone()
         case .block:   return block(name: m.name ?? m.title, color: m.color, discipline: m.discipline)
-        case .school:  return school()
+        case .school:  return assetPin("ic_map_school", height: 40)
         case .user:    return userDot(bearing: m.score)
         case .score where m.glyph == "ring":
             return scoreRing(score: m.score, wet: m.badge == "wet", selected: m.selected, name: m.showName ? (m.name ?? m.title) : nil)
@@ -79,24 +79,22 @@ enum MarkerRenderer {
         }
     }
 
-    // MARK: - Zona (círculo verde + triángulo, con "Z")
+    // MARK: - Sector (su pin; el nombre va aparte, por encima de las piedras)
 
-    private static func zone(name: String?) -> UIImage {
-        let height: CGFloat = 40
-        let label = name.map { truncate($0, 18) }?.uppercased()
-        let textW: CGFloat = label.map { ($0 as NSString).size(
-            withAttributes: [.font: UIFont.boldSystemFont(ofSize: 12)]).width } ?? 0
-        let img = UIImage(named: "ic_map_sector")
-        let imgW = img.map { height * $0.size.width / max($0.size.height, 1) } ?? height
-        // Lienzo doble: la punta del pin cae en el centro (el sitio del sector) y el nombre va debajo.
-        let w = max(imgW, textW + 14)
-        return UIGraphicsImageRenderer(size: CGSize(width: w, height: height * 2)).image { _ in
-            img?.draw(in: CGRect(x: (w - imgW) / 2, y: 0, width: imgW, height: height))
-            if let label {
-                draw(text: label, in: CGRect(x: 0, y: height + 1, width: w, height: 26),
-                     size: 12, color: UIColor(hex: 0x1A1A1A),
-                     bold: true, haloColor: .white, haloWidth: 4)
-            }
+    private static func zone() -> UIImage { assetPin("ic_map_sector", height: 40) }
+
+    /// Rótulo blanco con letra oscura, para ir debajo de un pin. Espejo de `mapLabelBitmap` (Android).
+    static func label(_ text: String) -> UIImage {
+        let font = UIFont.boldSystemFont(ofSize: 11)
+        let ts = (text as NSString).size(withAttributes: [.font: font])
+        let chip = CGRect(x: 1, y: 1, width: ceil(ts.width) + 16, height: 18)
+        return UIGraphicsImageRenderer(size: CGSize(width: chip.width + 2, height: chip.height + 2)).image { _ in
+            UIColor.black.withAlphaComponent(0.27).setFill()
+            UIBezierPath(roundedRect: chip.insetBy(dx: -0.8, dy: -0.8), cornerRadius: 9.8).fill()
+            UIColor.white.withAlphaComponent(0.94).setFill()
+            UIBezierPath(roundedRect: chip, cornerRadius: 9).fill()
+            (text as NSString).draw(at: CGPoint(x: chip.midX - ts.width / 2, y: chip.midY - ts.height / 2),
+                                    withAttributes: [.font: font, .foregroundColor: UIColor(rgb: 0x1C1C1A)])
         }
     }
 
@@ -178,24 +176,6 @@ enum MarkerRenderer {
                 draw(text: label, in: CGRect(x: 0, y: 0, width: size, height: size),
                      size: fs, color: .white, shadow: true)
             }
-        }
-    }
-
-    // MARK: - Escuela (triángulo oscuro con punto)
-
-    private static func school() -> UIImage {
-        let size: CGFloat = 50
-        return render(size) { ctx in
-            let path = UIBezierPath()
-            path.move(to: CGPoint(x: size / 2, y: 8))
-            path.addLine(to: CGPoint(x: 8, y: size - 10))
-            path.addLine(to: CGPoint(x: size - 8, y: size - 10))
-            path.close()
-            UIColor(hex: 0x1C1C1A).setFill(); path.fill()
-            UIColor.white.setStroke(); path.lineWidth = 3; path.stroke()
-            UIColor.white.setFill()
-            let dot = CGRect(x: size / 2 - 4, y: size - 28, width: 8, height: 8)
-            ctx.cgContext.fillEllipse(in: dot)
         }
     }
 

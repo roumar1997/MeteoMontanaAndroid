@@ -1,17 +1,12 @@
 package com.meteomontana.android.ui.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -42,19 +37,13 @@ internal fun WindArrow(fromDegrees: Int?, size: Dp, color: Color) {
     }
 }
 
-/** Racha en km/h; las muy fuertes, en blanco sobre el color principal. */
+/** Racha en km/h: en gris, y solo las muy fuertes en el color principal (Álvaro, 2026-12-26). */
 @Composable
 internal fun GustText(kmh: Int, text: String, fontSize: TextUnit) {
     val strong = WindGuide.isStrongGust(kmh)
-    val primary = MaterialTheme.colorScheme.primary
-    Box(
-        if (strong) Modifier.clip(RoundedCornerShape(3.dp)).background(primary).padding(horizontal = 1.dp) else Modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text, fontFamily = Mono, fontSize = fontSize, maxLines = 1, softWrap = false,
-            color = if (strong) MaterialTheme.colorScheme.onPrimary else primary,
-            fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal
-        )
-    }
+    Text(
+        text, fontFamily = Mono, fontSize = fontSize, maxLines = 1, softWrap = false,
+        color = if (strong) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal
+    )
 }

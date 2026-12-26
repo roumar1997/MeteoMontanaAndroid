@@ -105,7 +105,7 @@ enum SchoolMarkers {
         let color = blockTypeColor(b.type)
         return CumbreMarker(id: b.id, coordinate: at.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) } ?? b.coordinate, title: b.name.isEmpty ? L("fl_unnamed") : b.name,
                             kind: markerKindFor(b.type), color: moving ? color.withAlphaComponent(0.35) : color,
-                            name: hidden > 0 ? "\(b.name) (+\(hidden))" : b.name,
+                            name: isSector ? SectorLabel.shared.of(name: b.name, hidden: Int32(hidden)) : b.name,
                             showName: isSector && !b.name.isEmpty && sectorNames,
                             discipline: b.isStone ? b.discipline : nil)
     }

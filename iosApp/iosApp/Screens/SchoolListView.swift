@@ -103,7 +103,7 @@ struct SchoolListView: View {
     private var screen: some View {
         let content = tabContent
         let me = vm.userLat.flatMap { la in vm.userLon.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } }
-        return MapTrayScaffold(state: tray, onRefresh: refresh, card: pinCard, folded: typing) { insets in
+        return MapTrayScaffold(state: tray, onRefresh: refresh, card: pinCard, folded: typing, typing: keyboard) { insets in
             PinMap(pins: content.pins, paint: PinImages.paint, state: map, user: me, frame: tray.measured ? content.frame : nil, frameKey: content.frameKey,
                    padding: PinMapPadding(top: insets.top, bottom: insets.bottom), clustered: tab == .gyms, onSelect: onPin, onTapEmpty: closePin)
         } mapControls: { collapsed in
@@ -117,7 +117,7 @@ struct SchoolListView: View {
         } miniBar: {
             FloatingMiniBar(title: content.count, subtitle: content.summary) { tray.mapOnly = false }
         } rows: {
-            TrayCountPill(text: content.count, tray: tray, map: map)
+            if !keyboard { TrayCountPill(text: content.count, tray: tray, map: map) }
             rows
         }
         .overlay(alignment: .bottom) {
@@ -127,6 +127,10 @@ struct SchoolListView: View {
         }
         // Al escribir, el mapa se pliega: si no, el teclado tapa lo que se encuentra.
         .onChange(of: typing) { _, on in if on { tray.collapse() } }
+        .onChange(of: keyboard) { _, on in
+            // Al quitar el teclado vuelve el mapa, plegado: cuando la lista ya se ha colocado.
+            if !on && typing { DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { tray.collapse() } }
+        }
         .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
@@ -272,6 +276,9 @@ struct SchoolListView: View {
         let text = tab == .schools ? vm.query : (tab == .lines ? explore.query : gyms.filter.query)
         return !text.trimmingCharacters(in: .whitespaces).isEmpty
     }
+
+    /// Escribiendo: el teclado tapa media pantalla.
+    private var keyboard: Bool { searching && typing }
 
     private var catalog: [String: School] { Dictionary(vm.schools.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
 

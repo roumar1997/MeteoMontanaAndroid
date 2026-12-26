@@ -7,6 +7,13 @@ data class ChatRunPos(val first: Boolean, val last: Boolean)
 
 /** Lo que se ve en una conversación a partir de lo que hay en el servidor y lo que se acaba de escribir. */
 object ChatMessages {
+    /** Lo que dura un mensaje en el chat de una escuela o un rocódromo: allí se habla de hoy y de mañana (Álvaro, 2026-12-26). */
+    const val PLACE_MEMORY_MS: Long = 48L * 60 * 60 * 1000
+
+    /** Los de un sitio que aún no han caducado; uno recién enviado puede no tener hora todavía. */
+    fun recent(messages: List<ChatService.ChatMessage>, nowMillis: Long): List<ChatService.ChatMessage> =
+        messages.filter { (it.createdAtMillis ?: Long.MAX_VALUE) > nowMillis - PLACE_MEMORY_MS }
+
     /** Quita lo anterior a «borrar para mí». */
     fun after(messages: List<ChatService.ChatMessage>, clearedAt: Long?): List<ChatService.ChatMessage> =
         if (clearedAt == null) messages else messages.filter { (it.createdAtMillis ?: Long.MAX_VALUE) > clearedAt }

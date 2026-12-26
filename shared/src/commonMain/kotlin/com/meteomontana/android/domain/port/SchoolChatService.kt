@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface SchoolChatService {
     /**
-     * En vivo, los últimos [limit] mensajes, del más antiguo al más nuevo. [schoolId] es el `chatId` del sitio (los rocódromos
+     * En vivo, los últimos [limit] mensajes que no han caducado (`ChatMessages.recent`), del más antiguo al más nuevo. [schoolId] es el `chatId` del sitio (los rocódromos
      * van como `gym-7`). El nombre y la foto de quien escribe no vienen en el mensaje: se piden por su uid.
      */
     fun observeMessages(schoolId: String, limit: Int): Flow<List<ChatService.ChatMessage>>

@@ -12,19 +12,23 @@ data class MapTrayGeometry(
     val window: Float,
     val shrink: Float,
     /** Lo que ocupa la píldora del contador, que monta sobre el borde inferior del mapa. */
-    val pill: Float
+    val pill: Float,
+    /** Con el teclado puesto no queda sitio para el mapa y los resultados: la lista sube hasta los controles (Álvaro, 2026-12-26). */
+    val typing: Boolean = false
 ) {
+    private val typingGap: Float get() = pill / 4f
+
     /** Recorrido de la lista que se gasta en plegar el mapa. */
-    val travel: Float get() = shrink
+    val travel: Float get() = if (typing) 0f else shrink
 
     /** Hueco transparente antes del primer elemento de la lista. */
-    val listTop: Float get() = controls + window - pill
+    val listTop: Float get() = controls + if (typing) typingGap else window - pill
 
     /** 0 = todo desplegado, 1 = plegado del todo. */
     fun progress(scrolled: Float): Float = if (travel <= 0f) 1f else (scrolled / travel).coerceIn(0f, 1f)
 
     /** Por encima de esta línea no se pinta ninguna tarjeta. */
-    val clipTop: Float get() = controls + window - shrink
+    val clipTop: Float get() = controls + if (typing) typingGap else window - shrink
 
     /**
      * Desde dónde responde la lista al dedo: el primer elemento o el borde de recorte, lo que quede más abajo. Por encima

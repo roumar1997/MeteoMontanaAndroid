@@ -4,7 +4,6 @@ import com.meteomontana.android.ui.components.fadedIf
 import com.meteomontana.android.ui.components.PIEDRA_COLOR
 import com.meteomontana.android.ui.components.cachedIcon
 import com.meteomontana.android.ui.components.wallPointBitmap
-import com.meteomontana.android.ui.components.schoolBitmap
 import com.meteomontana.android.ui.components.blockBitmap
 import com.meteomontana.android.ui.components.blockKindBitmap
 import com.meteomontana.android.util.AppText
@@ -36,7 +35,10 @@ internal class MarkerPlacer {
 
     private val userDot = UserDotLayer()
 
-    fun raiseUser(map: MapLibreMap) = userDot.raise(map)
+    private val sectorNames = SectorNamesLayer()
+
+    /** Lo que va por encima de los marcadores, en su orden. */
+    fun raise(map: MapLibreMap) { sectorNames.raise(map); userDot.raise(map) }
 
     fun place(
         ctx: android.content.Context,
@@ -48,6 +50,7 @@ internal class MarkerPlacer {
         headingDeg: Float? = null,
         /** Las que quedarían tapadas por otra puesta en el mismo punto: dónde se pintan. */
         spread: Map<String, GeoPoint> = emptyMap(),
+        names: List<SectorName> = emptyList(),
         onBlockTap: (Block) -> Unit
     ) {
         map.clear()
@@ -100,8 +103,8 @@ internal class MarkerPlacer {
                     pinBitmap(ctx, R.drawable.ic_map_parking, 38).fadedIf(isOriginalBeingMoved) }
                 "ZONE"    -> cachedIcon(iconFactory, "zone:$isOriginalBeingMoved") {
                     pinBitmap(ctx, R.drawable.ic_map_sector, 40).fadedIf(isOriginalBeingMoved) }
-                "SCHOOL"  -> cachedIcon(iconFactory, "school:${b.name}:$isOriginalBeingMoved") {
-                    schoolBitmap(b.name).fadedIf(isOriginalBeingMoved) }
+                "SCHOOL"  -> cachedIcon(iconFactory, "school:$isOriginalBeingMoved") {
+                    pinBitmap(ctx, R.drawable.ic_map_school, 40).fadedIf(isOriginalBeingMoved) }
                 else      -> cachedIcon(iconFactory, "block:${b.name}:${b.discipline}:$faded") {
                     (blockKindBitmap(ctx, b.name, b.discipline) ?: blockBitmap(b.name)).fadedIf(faded) }
             }
@@ -134,6 +137,7 @@ internal class MarkerPlacer {
             }
         }
     
+        sectorNames.show(map, names, ctx.resources.displayMetrics.density)
         userDot.show(map, userLoc, headingDeg)
 
         map.setOnMarkerClickListener { marker ->

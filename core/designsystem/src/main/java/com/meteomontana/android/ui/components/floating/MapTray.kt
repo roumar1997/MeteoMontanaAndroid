@@ -125,6 +125,8 @@ fun MapTrayScaffold(
     state: MapTrayState,
     /** Se está buscando: la bandeja se queda plegada y el mapa encuadra en la ventana pequeña. */
     folded: Boolean = false,
+    /** Se está escribiendo, con el teclado puesto: la lista sube hasta los controles y los botones del mapa se quitan. */
+    typing: Boolean = false,
     map: @Composable BoxScope.(MapInsets) -> Unit,
     mapControls: @Composable (collapsed: Boolean) -> Unit,
     header: @Composable () -> Unit,
@@ -147,7 +149,7 @@ fun MapTrayScaffold(
         val geometry = with(density) {
             MapTrayGeometry(
                 controls = state.controlsPx.toFloat(),
-                window = window.toPx(), shrink = (window * 0.425f).toPx(), pill = 34.dp.toPx()
+                window = window.toPx(), shrink = (window * 0.425f).toPx(), pill = 34.dp.toPx(), typing = typing
             )
         }
         androidx.compose.runtime.SideEffect { state.geometry = geometry }
@@ -163,7 +165,7 @@ fun MapTrayScaffold(
         }
 
         // El mapa es algo más alto que la pantalla: al plegar sube y no puede enseñar el borde.
-        val extra = with(density) { (geometry.travel / 2f).toDp() }
+        val extra = with(density) { (geometry.shrink / 2f).toDp() }
         Box(
             Modifier.fillMaxWidth().requiredHeight(full + extra * 2)
                 .graphicsLayer { translationY = if (state.mapOnly || card != null) 0f else geometry.mapShift(progress()) }
@@ -181,7 +183,7 @@ fun MapTrayScaffold(
                 Box(Modifier.padding(horizontal = Floating.Side).padding(bottom = Floating.Gap)) { header() }
                 Column(Modifier.fillMaxWidth().padding(horizontal = Floating.Side), content = controls)
             }
-            Box(Modifier.align(Alignment.End).padding(end = 10.dp, top = 6.dp)) {
+            if (!typing) Box(Modifier.align(Alignment.End).padding(end = 10.dp, top = 6.dp)) {
                 val collapsed by remember(state, geometry) {
                     androidx.compose.runtime.derivedStateOf { !state.mapOnly && progress() > 0.25f }
                 }

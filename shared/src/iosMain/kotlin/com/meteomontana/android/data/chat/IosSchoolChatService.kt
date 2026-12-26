@@ -1,11 +1,13 @@
 package com.meteomontana.android.data.chat
 
+import com.meteomontana.android.domain.chat.ChatMessages
 import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.port.SchoolChatService
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.datetime.Clock
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -40,7 +42,9 @@ class IosSchoolChatService(
 ) : SchoolChatService {
 
     override fun observeMessages(schoolId: String, limit: Int): Flow<List<ChatService.ChatMessage>> = callbackFlow {
-        val listener = bridge.observeMessages(schoolId, limit) { dtos -> trySend(dtos.map { it.toModel() }) }
+        val listener = bridge.observeMessages(schoolId, limit) { dtos ->
+            trySend(ChatMessages.recent(dtos.map { it.toModel() }, Clock.System.now().toEpochMilliseconds()))
+        }
         awaitClose { listener.remove() }
     }
 

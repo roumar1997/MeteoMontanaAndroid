@@ -47,6 +47,14 @@ class MapTrayGeometryTest {
         assertEquals(1f, g.copy(shrink = 0f).progress(0f))
     }
 
+    @Test fun `con el teclado la lista va pegada a los controles y el mapa no se mueve de donde estaba plegado`() {
+        val t = g.copy(typing = true)
+        assertEquals(t.controls + t.pill / 4f, t.listTop)
+        assertEquals(t.listTop, t.touchTop(0f))
+        assertEquals(g.mapShift(1f), t.mapShift(t.progress(0f)))
+        assertEquals(g.foldedInsets(844f), t.foldedInsets(844f))
+    }
+
     @Test fun `buscando se encuadra justo en la ventana que queda a la vista`() {
         val (top, bottom) = g.foldedInsets(844f)
         assertEquals(g.controls, top + g.mapShift(1f))

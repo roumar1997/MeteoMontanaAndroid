@@ -57,12 +57,12 @@ struct HourStripCanvas: View {
                 }
                 let below = y + Self.arrow
                 if let kmh = kotlinInt(w.hourlyWind, i) {
-                    write(context, "\(kmh) km/h", Cumbre.mono(8, .bold), Cumbre.ink, x: x(i), column: column, y: below, line: Self.line)
+                    write(context, "\(kmh) km/h", Cumbre.mono(8), Cumbre.ink, x: x(i), column: column, y: below, line: Self.line)
                 }
                 if let gust = kotlinInt(w.hourlyGusts, i) {
                     let strong = WindGuide.shared.isStrongGust(kmh: Int32(gust))
-                    write(context, "\(gust) km/h", Cumbre.mono(8, strong ? .bold : .regular), strong ? .white : Cumbre.terra,
-                          x: x(i), column: column, y: below + Self.line, line: Self.line, fill: strong ? Cumbre.terraFill : nil)
+                    write(context, "\(gust) km/h", Cumbre.mono(8, strong ? .bold : .regular), strong ? Cumbre.terra : Cumbre.ink2,
+                          x: x(i), column: column, y: below + Self.line, line: Self.line)
                 }
             }
         }
@@ -76,8 +76,7 @@ struct HourStripCanvas: View {
     }
 
     /// Centrado en su columna; si no cabe (móvil estrecho), más pequeño.
-    private func write(_ base: GraphicsContext, _ text: String, _ font: Font, _ color: Color, x: CGFloat, column: CGFloat, y: CGFloat, line: CGFloat,
-                       fill: Color? = nil) {
+    private func write(_ base: GraphicsContext, _ text: String, _ font: Font, _ color: Color, x: CGFloat, column: CGFloat, y: CGFloat, line: CGFloat) {
         var context = base
         let resolved = context.resolve(Text(text).font(font).foregroundColor(color))
         let size = resolved.measure(in: CGSize(width: 200, height: 40))
@@ -85,10 +84,6 @@ struct HourStripCanvas: View {
         let fit = min(1, column / size.width)
         context.translateBy(x: x + column / 2, y: y + line / 2)
         context.scaleBy(x: fit, y: fit)
-        if let fill {
-            let box = CGRect(x: -size.width / 2 - 1, y: -size.height / 2, width: size.width + 2, height: size.height)
-            context.fill(Path(roundedRect: box, cornerRadius: 3), with: .color(fill))
-        }
         context.draw(resolved, at: .zero, anchor: .center)
     }
 

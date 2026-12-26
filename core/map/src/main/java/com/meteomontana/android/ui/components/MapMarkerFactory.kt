@@ -85,31 +85,27 @@ fun wallPointBitmap(number: Int): Bitmap {
     return bmp
 }
 
-/** Símbolo de escuela: triángulo terra estilo "montaña" para marcar el centro. */
-fun schoolBitmap(label: String): Bitmap {
-    val size = 72
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+/** Rótulo blanco con letra oscura. El mapa centra la imagen: va en la mitad de abajo y queda justo debajo del punto. */
+fun mapLabelBitmap(text: String, density: Float): Bitmap {
+    val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.parseColor("#1C1C1A")
+        textSize = 11f * density
+        typeface = Typeface.DEFAULT_BOLD
+        textAlign = Paint.Align.CENTER
     }
-    val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-        color = android.graphics.Color.WHITE
-    }
-    val path = android.graphics.Path().apply {
-        // Triángulo apuntando arriba (montaña)
-        moveTo(size / 2f, 8f)
-        lineTo(size - 8f, size - 10f)
-        lineTo(8f, size - 10f)
-        close()
-    }
-    c.drawPath(path, fill)
-    c.drawPath(path, border)
-    // Punto blanco dentro para que destaque
-    val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
-    c.drawCircle(size / 2f, size / 2f + 4f, 5f, dot)
+    val gap = 3f * density
+    val chip = 18f * density
+    val w = ink.measureText(text) + 16f * density
+    val half = gap + chip + density
+    val bmp = Bitmap.createBitmap(kotlin.math.ceil(w + 2 * density).toInt(), kotlin.math.ceil(half * 2).toInt(), Bitmap.Config.ARGB_8888)
+    val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(240, 255, 255, 255) }
+    val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(70, 0, 0, 0) }
+    val c = Canvas(bmp)
+    fun pill(grow: Float, paint: Paint) =
+        c.drawRoundRect(density - grow, half + gap - grow, density + w + grow, half + gap + chip + grow, chip / 2 + grow, chip / 2 + grow, paint)
+    pill(density * 0.8f, edge)
+    pill(0f, paper)
+    c.drawText(text, bmp.width / 2f, half + gap + chip / 2 - (ink.ascent() + ink.descent()) / 2, ink)
     return bmp
 }
 

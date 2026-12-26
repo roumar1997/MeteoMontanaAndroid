@@ -9,6 +9,9 @@ struct MapTrayGeometry: Equatable {
     var shrink: CGFloat
     /// Lo que ocupa la píldora del contador, que monta sobre el borde inferior del mapa.
     var pill: CGFloat
+    /// Con el teclado puesto no queda sitio para el mapa y los resultados: la lista sube hasta los controles (Álvaro, 2026-12-26).
+    var typing = false
+    private var typingGap: CGFloat { pill / 4 }
 
     /// En un móvil de 844 de alto la ventana mide 226: la misma proporción en cualquier otro, con topes.
     static func fitting(height: CGFloat, controls: CGFloat) -> MapTrayGeometry {
@@ -17,13 +20,13 @@ struct MapTrayGeometry: Equatable {
     }
 
     /// Recorrido de la lista que se gasta en plegar el mapa.
-    var travel: CGFloat { shrink }
+    var travel: CGFloat { typing ? 0 : shrink }
     /// Hueco transparente antes del primer elemento de la lista.
-    var listTop: CGFloat { controls + window - pill }
+    var listTop: CGFloat { controls + (typing ? typingGap : window - pill) }
     /// 0 = todo desplegado, 1 = plegado del todo.
     func progress(_ scrolled: CGFloat) -> CGFloat { travel <= 0 ? 1 : min(1, max(0, scrolled / travel)) }
     /// Por encima de esta línea no se pinta ninguna tarjeta.
-    var clipTop: CGFloat { controls + window - shrink }
+    var clipTop: CGFloat { controls + (typing ? typingGap : window - shrink) }
     /// Desde dónde responde la lista al dedo; por encima, los toques son del mapa.
     func touchTop(_ scrolled: CGFloat) -> CGFloat { max(clipTop, listTop - scrolled) }
     /// Cuánto se sube el mapa al plegar, para que lo centrado siga centrado en la ventana que queda.

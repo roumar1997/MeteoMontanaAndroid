@@ -13,6 +13,12 @@ class ChatMessagesTest {
         assertEquals(listOf(false, false, true, true, true), runs.map { it.last })
     }
 
+    @Test fun placeMessagesExpireAfterTwoDaysButOneStillWithoutTimeStays() {
+        val now = 10 * ChatMessages.PLACE_MEMORY_MS
+        val all = listOf(msg("old", "a", now - ChatMessages.PLACE_MEMORY_MS), msg("new", "b", now - ChatMessages.PLACE_MEMORY_MS + 1), msg("sending", "c", null))
+        assertEquals(listOf("new", "sending"), ChatMessages.recent(all, now).map { it.id })
+    }
+
     @Test fun aNewDaySplitsTheRun() =
         assertEquals(listOf(ChatRunPos(true, true), ChatRunPos(true, true)), ChatMessages.runs(listOf("a", "a"), setOf(1)))
 

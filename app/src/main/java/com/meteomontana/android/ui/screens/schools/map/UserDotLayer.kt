@@ -44,8 +44,8 @@ internal class UserDotLayer {
         )
     }
 
-    private companion object {
+    companion object {
         const val ID = "me"
-        const val NO_HEADING = -1f
+        private const val NO_HEADING = -1f
     }
 }

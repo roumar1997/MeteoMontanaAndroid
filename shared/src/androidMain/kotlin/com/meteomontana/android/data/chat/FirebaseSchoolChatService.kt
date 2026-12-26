@@ -3,6 +3,7 @@ package com.meteomontana.android.data.chat
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.meteomontana.android.domain.chat.ChatMessages
 import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.domain.port.SchoolChatService
 import kotlinx.coroutines.channels.awaitClose
@@ -43,7 +44,7 @@ class FirebaseSchoolChatService(
                         replyFromUid = d.getString("replyFromUid")
                     )
                 } ?: emptyList()
-                trySend(msgs)
+                trySend(ChatMessages.recent(msgs, System.currentTimeMillis()))
             }
         awaitClose { listener.remove() }
     }

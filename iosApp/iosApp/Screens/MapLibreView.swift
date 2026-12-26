@@ -357,6 +357,13 @@ struct MapLibreView: UIViewRepresentable {
                 polylineStyle[ObjectIdentifier(pl)] = poly
                 map.addAnnotation(pl)
             }
+            // Los nombres de los sectores, antes que dónde estoy: los dos van como vistas y el último queda encima.
+            for m in markers where m.kind == .zone && m.showName {
+                let a = SectorNameAnnotation()
+                a.coordinate = m.coordinate
+                a.text = m.name ?? m.title
+                map.addAnnotation(a)
+            }
             for m in markers {
                 let a = CumbreAnnotation()
                 a.coordinate = m.coordinate
@@ -470,13 +477,13 @@ struct MapLibreView: UIViewRepresentable {
         /// Dónde estoy va como vista, siempre por encima: las imágenes se tapan entre sí según su altura en la pantalla, y con una
         /// piedra al lado el punto azul no se veía (Álvaro, 2026-12-26). No recoge toques: son de lo que tenga debajo.
         func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
+            if let name = annotation as? SectorNameAnnotation {
+                let view = MLNAnnotationView.still(annotation, MarkerRenderer.label(name.text))
+                view.centerOffset = CGVector(dx: 0, dy: view.frame.height / 2 + 2)
+                return view
+            }
             guard let a = annotation as? CumbreAnnotation, a.marker.id == "__USER__" else { return nil }
-            let image = MarkerRenderer.image(for: a.marker)
-            let view = MLNAnnotationView(annotation: annotation, reuseIdentifier: nil)
-            view.frame = CGRect(origin: .zero, size: image.size)
-            view.addSubview(UIImageView(image: image))
-            view.isUserInteractionEnabled = false
-            return view
+            return MLNAnnotationView.still(annotation, MarkerRenderer.image(for: a.marker))
         }
 
         func mapView(_ mapView: MLNMapView, imageFor annotation: MLNAnnotation) -> MLNAnnotationImage? {
@@ -551,12 +558,6 @@ struct MapLibreView: UIViewRepresentable {
             }
         }
     }
-}
-
-/// Annotation con el marcador adjunto (evita resolver por título, que colisiona
-/// cuando dos elementos comparten nombre).
-final class CumbreAnnotation: MLNPointAnnotation {
-    var marker: CumbreMarker!
 }
 
 /// Chips "Topográfico / Satélite" para superponer sobre cualquier mapa (espejo

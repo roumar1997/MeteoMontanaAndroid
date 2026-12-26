@@ -36,6 +36,15 @@ final class MapTrayGeometryTests: XCTestCase {
         XCTAssertNotEqual(Cumbre.scoreLabel(90), Cumbre.scoreLabel(10))
     }
 
+    func testWithTheKeyboardTheListGoesUpToTheControls() {
+        var t = g
+        t.typing = true
+        XCTAssertEqual(t.listTop, t.controls + t.pill / 4)
+        XCTAssertEqual(t.touchTop(0), t.listTop)
+        XCTAssertEqual(t.mapShift(t.progress(0)), g.mapShift(1))
+        XCTAssertEqual(t.foldedInsets(full: 844).top, g.foldedInsets(full: 844).top)
+    }
+
     func testSearchingFramesTheWindowThatStaysVisible() {
         let insets = g.foldedInsets(full: 844)
         XCTAssertEqual(insets.top + g.mapShift(1), g.controls, accuracy: 0.01)

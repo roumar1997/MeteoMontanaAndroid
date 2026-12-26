@@ -57,7 +57,7 @@ struct HourStrip: View {
                 Text(" ").font(Cumbre.mono(9))
             }
             WindArrow(fromDegrees: h.windDirection?.intValue, size: compact ? 12 : 16)
-            Text(L("fl_kmh", Int(h.windSpeed.rounded()))).font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.ink)
+            Text(L("fl_kmh", Int(h.windSpeed.rounded()))).font(Cumbre.mono(9)).foregroundStyle(Cumbre.ink)
             if let gust = h.windGust?.doubleValue { GustText(kmh: Int(gust.rounded()), size: 9) }
         }
         .fixedSize()

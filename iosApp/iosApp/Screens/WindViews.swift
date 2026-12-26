@@ -27,7 +27,7 @@ struct WindArrow: View {
     }
 }
 
-/// Racha en km/h; las muy fuertes, en blanco sobre el color principal.
+/// Racha en km/h: en gris, y solo las muy fuertes en el color principal (Álvaro, 2026-12-26).
 struct GustText: View {
     let kmh: Int
     var size: CGFloat = 9
@@ -35,10 +35,8 @@ struct GustText: View {
         let strong = WindGuide.shared.isStrongGust(kmh: Int32(kmh))
         Text("\(kmh) km/h")
             .font(Cumbre.mono(size, strong ? .bold : .regular))
-            .foregroundStyle(strong ? .white : Cumbre.terra)
+            .foregroundStyle(strong ? Cumbre.terra : Cumbre.ink2)
             .lineLimit(1).minimumScaleFactor(0.5)
-            .padding(.horizontal, strong ? 1 : 0)
-            .background(strong ? Cumbre.terraFill : Color.clear, in: RoundedRectangle(cornerRadius: 3))
     }
 }
 

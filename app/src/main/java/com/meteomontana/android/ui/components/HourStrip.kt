@@ -11,7 +11,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -41,7 +40,7 @@ private val BAR_ROOM = 30.dp
 private val GAP = 3.dp
 private val ARROW = 11.dp
 
-private class Cell(val text: TextLayoutResult, val fill: Color? = null)
+private class Cell(val text: TextLayoutResult)
 
 @Composable
 internal fun HourStrip(scores: List<Int>, hours: List<Int>, best: Int?, wind: SchoolScore?) {
@@ -50,17 +49,16 @@ internal fun HourStrip(scores: List<Int>, hours: List<Int>, best: Int?, wind: Sc
     val ink = MaterialTheme.colorScheme.onBackground
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
     val primary = MaterialTheme.colorScheme.primary
-    val onPrimary = MaterialTheme.colorScheme.onPrimary
     val rain = rainBlue()
 
-    val rows = remember(scores, hours, wind, ink, soft, primary, onPrimary, rain, density) {
-        fun cell(text: String, color: Color, bold: Boolean, small: Boolean, fill: Color? = null) = Cell(
+    val rows = remember(scores, hours, wind, ink, soft, primary, rain, density) {
+        fun cell(text: String, color: Color, bold: Boolean, small: Boolean) = Cell(
             measurer.measure(
                 text, TextStyle(
                     color = color, fontFamily = Mono, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
                     fontSize = if (small) with(density) { 8.dp.toSp() } else 9.5.sp
                 ), maxLines = 1, softWrap = false
-            ), fill
+            )
         )
         val n = scores.size
         val shown = wind?.takeIf { it.hourlyWind.isNotEmpty() }
@@ -71,11 +69,11 @@ internal fun HourStrip(scores: List<Int>, hours: List<Int>, best: Int?, wind: Sc
                 shown?.hourlyRain?.getOrNull(i)?.takeIf { it > 0 }?.let { cell("${oneDecimal(it, AppText.lang())}mm", rain, bold = false, small = true) }
             },
             arrows = if (shown == null) emptyList() else List(n) { i -> shown.hourlyWindDirection.getOrNull(i)?.let { WindGuide.headingDegrees(it) - 90f } },
-            wind = if (shown == null) emptyList() else List(n) { i -> shown.hourlyWind.getOrNull(i)?.let { cell("$it km/h", ink, bold = true, small = true) } },
+            wind = if (shown == null) emptyList() else List(n) { i -> shown.hourlyWind.getOrNull(i)?.let { cell("$it km/h", ink, bold = false, small = true) } },
             gusts = if (shown == null) emptyList() else List(n) { i ->
                 shown.hourlyGusts.getOrNull(i)?.let {
                     val strong = WindGuide.isStrongGust(it)
-                    cell("$it km/h", if (strong) onPrimary else primary, bold = strong, small = true, fill = primary.takeIf { strong })
+                    cell("$it km/h", if (strong) primary else soft, bold = strong, small = true)
                 }
             }
         )
@@ -126,7 +124,6 @@ private fun DrawScope.drawCell(cell: Cell, x: Float, column: Float, y: Float) {
         translate(x + (column - w * fit) / 2, y + h * (1 - fit) / 2)
         scale(fit, fit, Offset.Zero)
     }) {
-        cell.fill?.let { drawRoundRect(it, Offset(-1.dp.toPx(), 0f), Size(w + 2.dp.toPx(), h), CornerRadius(3.dp.toPx())) }
         drawText(cell.text)
     }
 }

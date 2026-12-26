@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.screens.schools.map
 
 import com.meteomontana.android.domain.util.CameraSpot
+import com.meteomontana.android.domain.util.SectorLabel
 import com.meteomontana.android.domain.util.StonePlace
 import com.meteomontana.android.domain.util.PlacePin
 import com.meteomontana.android.ui.screens.propose.ProposeStep
@@ -54,7 +55,8 @@ private class Scene(
     val user: UserLocation?,
     val headingDeg: Float?,
     val wall: List<Pair<Double, Double>>,
-    val spread: Map<String, GeoPoint>
+    val spread: Map<String, GeoPoint>,
+    val names: List<SectorName>
 )
 
 /**
@@ -78,12 +80,18 @@ internal fun SchoolMapCanvas(
     val wall = if (state.edit.tracing) state.edit.preview else state.proposal.wall
     // Con todas, también las filtradas: si no, al filtrar cambiarían de sitio.
     val spread = remember(blocks) { StonePlace.spread(blocks) }
-    val scene = rememberUpdatedState(Scene(markers, user, heading, wall, spread))
+    val names = remember(markers, blocks) {
+        markers.filter { it.type.equals("ZONE", true) && it.name.isNotBlank() }.map { s ->
+            val hidden = if (s.id in state.collapsedSectors) blocks.count { it.sectorBlockId == s.id } else 0
+            SectorName(SectorLabel.of(s.name, hidden), s.lat, s.lon)
+        }
+    }
+    val scene = rememberUpdatedState(Scene(markers, user, heading, wall, spread, names))
     val allBlocks = rememberUpdatedState(blocks)
 
     fun paint(map: MapLibreMap) {
         val s = scene.value
-        placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg, s.spread) { tapped ->
+        placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg, s.spread, s.names) { tapped ->
             // Señalando algo, tocar una piedra es señalar ahí: abrir su ficha taparía lo que se está haciendo.
             when {
                 state.edit.tracing -> state.edit.addPoint(tapped.lat, tapped.lon)
@@ -98,7 +106,7 @@ internal fun SchoolMapCanvas(
         val map = state.map ?: return@LaunchedEffect
         paint(map)
         delay(150)
-        placer.raiseUser(map)
+        placer.raise(map)
     }
     RepaintOnZoom(state.map, isEmpty = { scene.value.markers.isEmpty() }, paint = ::paint)
     MapViewLifecycleEffect(remember(state) { state.viewHolder() }) { state.map = null }

@@ -76,7 +76,7 @@ private fun HourCell(h: HourForecast, compact: Boolean, anyRain: Boolean, night:
             MonoText(" ", 9.sp, ink2)
         }
         WindArrow(h.windDirection, if (compact) 12.dp else 16.dp, ink2)
-        MonoText("${h.windSpeed.roundToInt()} km/h", 9.sp, MaterialTheme.colorScheme.onSurface, bold = true)
+        MonoText("${h.windSpeed.roundToInt()} km/h", 9.sp, MaterialTheme.colorScheme.onSurface)
         h.windGust?.roundToInt()?.let { GustText(it, "$it km/h", 9.sp) }
     }
 }

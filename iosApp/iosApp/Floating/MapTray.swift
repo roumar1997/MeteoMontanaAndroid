@@ -116,6 +116,8 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
     var card: AnyView?
     /// Se está buscando: la bandeja se queda plegada y el mapa encuadra en la ventana pequeña.
     var folded = false
+    /// Se está escribiendo, con el teclado puesto: la lista sube hasta los controles y los botones del mapa se quitan.
+    var typing = false
     @ViewBuilder var map: (MapInsets) -> Map
     /// Columna de botones del mapa; recibe si la bandeja está plegada.
     @ViewBuilder var mapControls: (Bool) -> Controls
@@ -134,12 +136,18 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
     /// Lo que ocupa la tarjeta; 0 si no hay o aún no se ha medido.
     private var cardHeight: CGFloat { card == nil ? 0 : state.cardHeight }
 
+    private func tray(_ height: CGFloat) -> MapTrayGeometry {
+        var g = MapTrayGeometry.fitting(height: height, controls: state.controls)
+        g.typing = typing
+        return g
+    }
+
     var body: some View {
         GeometryReader { outer in
             let safeTop = outer.safeAreaInsets.top
             let full = outer.size.height + safeTop + outer.safeAreaInsets.bottom
-            let geometry = MapTrayGeometry.fitting(height: full, controls: state.controls)
-            let extra = geometry.travel / 2
+            let geometry = tray(full)
+            let extra = geometry.shrink / 2
             let bottom = max(tabBar, outer.safeAreaInsets.bottom)
             let cardTop = state.mapOnly
                 ? full - bottom - miniBarRoom - Floating.gap - cardHeight
@@ -150,7 +158,7 @@ struct MapTrayScaffold<Map: View, Controls: View, Header: View, Top: View, Mini:
             ZStack(alignment: .top) {
                 MapTrayLayers(state: state, geometry: geometry, bottom: bottom + Floating.bubbleRoom, cardOpen: card != nil, onRefresh: onRefresh, map: map(insets), rows: rows())
                     .ignoresSafeArea()
-                TrayTopBar(state: state, fold: state.fold, safeTop: safeTop, cardOpen: card != nil, header: header(), controls: controls(), mapControls: mapControls)
+                TrayTopBar(state: state, fold: state.fold, safeTop: safeTop, cardOpen: card != nil, typing: typing, header: header(), controls: controls(), mapControls: mapControls)
                     .ignoresSafeArea(edges: .top)
                 if let card {
                     card
@@ -183,6 +191,7 @@ private struct TrayTopBar<Header: View, Top: View, Controls: View>: View {
     @ObservedObject var fold: MapTrayFold
     let safeTop: CGFloat
     let cardOpen: Bool
+    let typing: Bool
     let header: Header
     let controls: Top
     let mapControls: (Bool) -> Controls
@@ -198,7 +207,7 @@ private struct TrayTopBar<Header: View, Top: View, Controls: View>: View {
                 Color.clear.preference(key: ControlsHeightKey.self, value: g.size.height)
             })
             // Con la tarjeta de un punto tampoco caben los tres botones.
-            mapControls(!state.mapOnly && (cardOpen || fold.progress > 0.25)).padding(.trailing, 10)
+            if !typing { mapControls(!state.mapOnly && (cardOpen || fold.progress > 0.25)).padding(.trailing, 10) }
         }
         .frame(maxWidth: .infinity)
         .background(alignment: .top) { StatusBarShade(height: safeTop) }
@@ -207,6 +216,11 @@ private struct TrayTopBar<Header: View, Top: View, Controls: View>: View {
 }
 
 private struct ControlsHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+private struct RowsHeightKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
@@ -251,12 +265,16 @@ private struct MapTrayLayers<Map: View, Rows: View>: UIViewControllerRepresentab
             map: AnyView(map.environment(\.self, env)),
             rows: AnyView(
                 VStack(spacing: 0) { rows }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(GeometryReader { g in Color.clear.preference(key: RowsHeightKey.self, value: g.size.height) })
+                    .onPreferenceChange(RowsHeightKey.self) { [weak c] in c?.rowsHeight($0) }
                     .coordinateSpace(name: traySpace)
                     .onPreferenceChange(TrayAnchorKey.self) { state.anchors = $0 }
                     .backgroundPreferenceValue(GuideTargetKey.self) { anchors in
                         GeometryReader { geo in Color.clear.preference(key: TrayGuideKey.self, value: anchors.mapValues { geo[$0] }) }
                     }
                     .onPreferenceChange(TrayGuideKey.self) { if state.guideRects != $0 { state.guideRects = $0 } }
+                    .frame(maxHeight: .infinity, alignment: .top)
                     .environment(\.self, env)),
             geometry: geometry, bottom: bottom, listHidden: state.mapOnly, onRefresh: onRefresh)
     }
@@ -278,6 +296,7 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
     private let fade = CAGradientLayer()
     private var geometry = MapTrayGeometry(controls: 0, window: 0, shrink: 0, pill: 0)
     private var top: NSLayoutConstraint?
+    private var height: NSLayoutConstraint?
     private var onRefresh: (() async -> Void)?
 
     init(state: MapTrayState) { self.state = state; super.init(nibName: nil, bundle: nil) }
@@ -299,14 +318,16 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
             return self.geometry.touchTop(self.scroll.contentOffset.y)
         }
         view.addSubview(scroll)
-        rowsHost.sizingOptions = [.intrinsicContentSize]
+        rowsHost.sizingOptions = []
         let content = rowsHost.view!
+        let height = content.heightAnchor.constraint(equalToConstant: 1)
+        self.height = height
         content.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(content)
         let top = content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor)
         self.top = top
         NSLayoutConstraint.activate([
-            top,
+            top, height,
             content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
             content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
@@ -328,6 +349,7 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
             r.addTarget(self, action: #selector(refresh), for: .valueChanged)
             scroll.refreshControl = r
         }
+        let typed = geometry.typing != self.geometry.typing
         if geometry != self.geometry {
             self.geometry = geometry
             state.geometry = geometry
@@ -342,6 +364,15 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
             UIView.animate(withDuration: 0.2) { self.scroll.alpha = listHidden ? 0 : 1 }
         }
         fold()
+        // Lo deslizado era para plegar el mapa, que ya no está.
+        if typed, geometry.typing { scroll.setContentOffset(.zero, animated: false) }
+    }
+
+    /// Alto de las tarjetas, medido. El que calcula el sistema se quedaba corto al crecer la lista: se pintaba más arriba de donde
+    /// recibe los toques y la primera fila («Comparar tus favoritas») no respondía (Álvaro, 2026-12-26).
+    func rowsHeight(_ h: CGFloat) {
+        guard let height, h > 0, abs(h - height.constant) > 0.5 else { return }
+        height.constant = h
     }
 
     @objc private func refresh() {
@@ -355,7 +386,7 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
         super.viewDidLayoutSubviews()
         scroll.frame = view.bounds
         // El mapa es algo más alto que la pantalla: al plegar sube y no puede enseñar el borde.
-        let extra = geometry.travel / 2
+        let extra = geometry.shrink / 2
         mapHost.view.transform = .identity
         mapHost.view.frame = view.bounds.insetBy(dx: 0, dy: -extra)
         fold()
@@ -368,7 +399,7 @@ final class MapTrayController: UIViewController, UIScrollViewDelegate {
         let scrolled = min(geometry.travel, max(0, scroll.contentOffset.y))
         let k = geometry.progress(scrolled)
         mapHost.view.transform = CGAffineTransform(translationX: 0, y: state.mapOnly || state.cardOpen ? 0 : geometry.mapShift(k))
-        if scrolled > 0 {
+        if scroll.contentOffset.y > 0 {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             // La máscara vive en coordenadas del contenido: se mueve con lo deslizado.

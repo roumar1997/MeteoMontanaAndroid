@@ -6,6 +6,8 @@ import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -80,10 +83,17 @@ internal fun SchoolsTray(
     val painter = remember(context) { SchoolsPinPainter(context) }
     LaunchedEffect(content.pinCard == null) { if (content.pinCard == null) map.leave() }
     // Al escribir, el mapa se pliega: si no, el teclado tapa lo que se encuentra.
-    LaunchedEffect(search.query.isNotBlank()) { if (search.query.isNotBlank()) tray.collapse() }
+    val searching = search.query.isNotBlank()
+    val typing = searching && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    LaunchedEffect(searching, typing) {
+        when {
+            typing -> tray.list.scrollToItem(0)
+            searching -> tray.collapse()
+        }
+    }
     MapTrayScaffold(
         state = tray, isRefreshing = refreshing, onRefresh = onRefresh, listModifier = Modifier.dismissKeyboardOnScroll(), overlay = overlay,
-        card = content.pinCard, folded = search.query.isNotBlank(),
+        card = content.pinCard, folded = searching, typing = typing,
         map = { insets ->
             PinMap(
                 content.pins, painter, map, modifier = Modifier.fillMaxSize(),
@@ -110,7 +120,7 @@ internal fun SchoolsTray(
         },
         miniBar = { FloatingMiniBar(content.countText, content.summary, CumbreIcons.ChevronUp, { tray.mapOnly = false }) }
     ) {
-        item(key = "count-pill", contentType = "pill") {
+        if (!typing) item(key = "count-pill", contentType = "pill") {
             TrayCountPill(content.countText, tray, map)
         }
         content.lead.forEach { lead -> trayItem(lead.key, "lead") { lead.content() } }
