@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.data.saved.toSchool
 import com.meteomontana.android.domain.model.OfflineException
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.data.saved.SavedSchoolRepository
@@ -89,11 +90,7 @@ class SchoolDetailLoader @Inject constructor(
         val blocks = runCatching { blockRepo.getCachedBlocks(schoolId) }.getOrNull()
         val cachedForecast = runCatching { savedSchoolRepo.loadCachedForecast(schoolId) }.getOrNull()
         return SchoolDetailUiState.Success(
-            school = School(
-                id = row.id, name = row.name, location = row.location,
-                region = row.region, style = row.style, rockType = row.rockType,
-                lat = row.lat, lon = row.lon, source = row.source
-            ),
+            school = row.toSchool(),
             forecast = cachedForecast?.first,
             forecastError = null,
             notes = emptyList(),

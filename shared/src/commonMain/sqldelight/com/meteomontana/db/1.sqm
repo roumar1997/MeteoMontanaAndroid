@@ -1,0 +1,6 @@
+-- La copia de escuelas perdía el país y la procesionaria: sin conexión faltaban avisos y logros.
+-- Migrar y no cambiar el nombre del fichero: ahí están las escuelas descargadas y lo pendiente de enviar.
+ALTER TABLE CachedSchool ADD COLUMN country TEXT NOT NULL DEFAULT 'ES';
+ALTER TABLE CachedSchool ADD COLUMN hasKnownProcessionary INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE CachedSchool ADD COLUMN processionaryAlertActive INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE CachedSchool ADD COLUMN processionaryActiveNowSet INTEGER NOT NULL DEFAULT 0;

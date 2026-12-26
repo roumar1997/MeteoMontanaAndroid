@@ -146,7 +146,12 @@ CREATE TABLE CachedSchool (
     rockType  TEXT,
     lat       REAL NOT NULL,
     lon       REAL NOT NULL,
-    source    TEXT
+    source    TEXT,
+    -- Añadidas en 1.sqm: van al final, donde las deja ALTER TABLE.
+    country   TEXT NOT NULL DEFAULT 'ES',
+    hasKnownProcessionary    INTEGER NOT NULL DEFAULT 0,
+    processionaryAlertActive INTEGER NOT NULL DEFAULT 0,
+    processionaryActiveNowSet INTEGER NOT NULL DEFAULT 0
 );
 
 cachedSchoolsAll:
@@ -159,8 +164,9 @@ cachedSchoolsDeleteAll:
 DELETE FROM CachedSchool;
 
 cachedSchoolInsert:
-INSERT OR REPLACE INTO CachedSchool(id, name, location, region, style, rockType, lat, lon, source)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO CachedSchool(id, name, location, region, style, rockType, lat, lon, source,
+    country, hasKnownProcessionary, processionaryAlertActive, processionaryActiveNowSet)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- ─── CachedProfile: perfiles públicos (nombre+foto) para el chat OFFLINE ─────
 -- "Última foto conocida" por uid. Se escribe cada vez que getPublicProfile

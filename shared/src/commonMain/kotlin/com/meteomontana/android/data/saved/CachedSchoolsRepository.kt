@@ -1,6 +1,7 @@
 package com.meteomontana.android.data.saved
 
 import com.meteomontana.android.domain.model.School
+import com.meteomontana.db.CachedSchool
 import com.meteomontana.db.MeteoMontanaDb
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -19,13 +20,7 @@ class CachedSchoolsRepository(
 
     @Throws(Exception::class)
     override suspend fun load(): List<School> = withContext(dispatcher) {
-        q.cachedSchoolsAll().executeAsList().map {
-            School(
-                id = it.id, name = it.name, location = it.location,
-                region = it.region, style = it.style, rockType = it.rockType,
-                lat = it.lat, lon = it.lon, source = it.source
-            )
-        }
+        q.cachedSchoolsAll().executeAsList().map { it.toSchool() }
     }
 
     @Throws(Exception::class)
@@ -36,9 +31,23 @@ class CachedSchoolsRepository(
                 q.cachedSchoolInsert(
                     id = it.id, name = it.name, location = it.location,
                     region = it.region, style = it.style, rockType = it.rockType,
-                    lat = it.lat, lon = it.lon, source = it.source
+                    lat = it.lat, lon = it.lon, source = it.source, country = it.country,
+                    hasKnownProcessionary = it.hasKnownProcessionary.asLong(),
+                    processionaryAlertActive = it.processionaryAlertActive.asLong(),
+                    processionaryActiveNowSet = it.processionaryActiveNowSet.asLong()
                 )
             }
         }
     }
 }
+
+private fun Boolean.asLong() = if (this) 1L else 0L
+
+/** La escuela guardada, entera. */
+fun CachedSchool.toSchool() = School(
+    id = id, name = name, location = location, region = region, style = style, rockType = rockType,
+    lat = lat, lon = lon, source = source, country = country,
+    hasKnownProcessionary = hasKnownProcessionary != 0L,
+    processionaryAlertActive = processionaryAlertActive != 0L,
+    processionaryActiveNowSet = processionaryActiveNowSet != 0L
+)

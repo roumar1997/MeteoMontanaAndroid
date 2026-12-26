@@ -18,6 +18,6 @@ class CatalogEtagStore(context: Context) {
     }
 
     private companion object {
-        const val KEY_ETAG = "schools_etag"
+        const val KEY_ETAG = "schools_etag_v2"   // v2: la copia local guarda más datos y hay que volver a bajarla entera una vez
     }
 }
