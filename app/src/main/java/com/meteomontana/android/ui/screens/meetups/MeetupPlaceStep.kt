@@ -41,6 +41,8 @@ internal fun MeetupPlaceStep(
     val here = rememberUserLocation()
     LaunchedEffect(here?.lat, here?.lon) { gymPicker.setOrigin(here?.lat, here?.lon) }
     val search = { text: String -> query = text; if (draft.placeIsGym) gymPicker.search(text) else onSchoolQuery(text) }
+    // Al volver tras cerrarla el sistema se recupera el texto, pero no los resultados.
+    LaunchedEffect(Unit) { if (query.isNotEmpty()) search(query) }
     val locked = placeLocked && draft.hasPlace
 
     WizardQuestion(stringResource(if (locked) R.string.mw_step1_when_only else R.string.mw_step1_q))

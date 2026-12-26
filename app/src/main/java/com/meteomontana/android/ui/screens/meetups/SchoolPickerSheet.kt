@@ -10,6 +10,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +38,8 @@ internal fun SchoolPickerSheet(
     title: String = stringResource(R.string.meetups_screen_v2_buscar_escuela), note: String? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    // Al volver tras cerrarla el sistema se recupera el texto, pero no los resultados.
+    LaunchedEffect(Unit) { if (query.isNotEmpty()) onQuery(query) }
     FloatingSheet(title, onDismiss, subtitle = note) {
         FloatingSearchField(
             query, { query = it; onQuery(it) }, stringResource(R.string.meetups_screen_v2_ej_zarzalejo_pedriza), Modifier.fillMaxWidth(), onPage = true
