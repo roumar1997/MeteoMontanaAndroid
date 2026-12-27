@@ -48,13 +48,13 @@ struct PublicProfileView: View {
         FloatingHeader {
             back
             if admin.state != nil {
-                FloatingHeaderIcon(icon: "shield", label: L("Admin"), badge: admin.alerts, tint: admin.alerts > 0 ? Cumbre.bad : Cumbre.terra) { ask = .admin }.frame(width: 42)
+                FloatingHeaderIcon(icon: "shield", label: L("Admin"), badge: admin.alerts, tint: admin.alerts > 0 ? Cumbre.bad : Cumbre.terra) { ask = .admin }.frame(minWidth: 34, maxWidth: 42)
             }
             Spacer(minLength: 4)
-            if !p.locked && !vm.isMe { FloatingHeaderIcon(icon: "bubble.left", label: L("pf_message")) { route = .chat(uid: p.uid, name: p.name.nilIfBlank ?? p.handle) }.frame(width: 42) }
-            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("pf_share")) { sharing = true }.frame(width: 42)
+            if !p.locked && !vm.isMe { FloatingHeaderIcon(icon: "bubble.left", label: L("pf_message")) { route = .chat(uid: p.uid, name: p.name.nilIfBlank ?? p.handle) }.frame(minWidth: 34, maxWidth: 42) }
+            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("pf_share")) { sharing = true }.frame(minWidth: 34, maxWidth: 42)
             if !vm.isMe {
-                FloatingHeaderIcon(icon: "flag", label: L("pf_report")) { ask = .moderation }.frame(width: 42)
+                FloatingHeaderIcon(icon: "flag", label: L("pf_report")) { ask = .moderation }.frame(minWidth: 34, maxWidth: 42)
                 follow
             }
         }
