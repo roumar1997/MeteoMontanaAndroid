@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,7 +86,7 @@ internal fun MainTabBar(selectedTab: String, onTabClick: (tab: com.meteomontana.
                         Icon(tab.icon, contentDescription = stringResource(tab.labelRes),
                             tint = tint, modifier = Modifier.size(20.dp))
                         com.meteomontana.android.ui.components.floating.FitText(
-                            stringResource(tab.labelRes), tint, MaterialTheme.typography.labelMedium
+                            stringResource(tab.labelRes), tint, MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp)
                         )
                     }
                 }

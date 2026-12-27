@@ -1,7 +1,9 @@
 package com.meteomontana.android.chat
 
 import com.meteomontana.android.EsTextSource
+import com.meteomontana.android.ui.meetups.MeetupDay
 import com.meteomontana.android.ui.meetups.formatWeekday
+import com.meteomontana.android.ui.meetups.meetupDay
 import com.meteomontana.android.ui.screens.chat.chatListDate
 import com.meteomontana.android.util.AppText
 import org.junit.After
@@ -36,5 +38,13 @@ class ChatDatesTest {
         assertEquals("Jue 24", formatWeekday("2026-12-24", today))
         assertEquals("Mié 24 feb", formatWeekday("2027-02-24", today))
         assertEquals("raro", formatWeekday("raro", today))
+    }
+
+    @Test fun `el dia de una quedada se escribe entero en cada idioma y cuenta lo que falta`() {
+        val today = LocalDate.parse("2026-12-27")
+        assertEquals(MeetupDay("5", "ENE", "Martes 5 de enero", 9), meetupDay("2027-01-05", today, "es"))
+        assertEquals("Tuesday, 5 January", meetupDay("2027-01-05", today, "en")?.full)
+        assertEquals(-1, meetupDay("2026-12-26", today, "es")?.daysLeft)
+        assertEquals(null, meetupDay("roto", today, "es"))
     }
 }

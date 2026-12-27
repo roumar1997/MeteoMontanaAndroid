@@ -3,7 +3,7 @@ import SwiftUI
 
 extension Note: Identifiable {}
 
-/// Notas de quien escala en una escuela: escribir la tuya, ordenarlas por utilidad, votarlas y denunciarlas. Gemela de `NotesSection.kt`.
+/// Notas de quien escala en una escuela: escribir la tuya, ordenarlas, darles «me gusta» y denunciarlas. Gemela de `NotesSection.kt`.
 struct NotesSectionView: View {
     let notes: [Note]
     let publishing: Bool
@@ -17,7 +17,7 @@ struct NotesSectionView: View {
 
     @State private var draft = ""
     @State private var image: UIImage?
-    @State private var mostVotedFirst = true
+    @State private var mostLikedFirst = true
     @State private var opened: Note?
     @State private var reporting: Note?
     // Las denunciadas por ti se ocultan al instante.
@@ -25,16 +25,16 @@ struct NotesSectionView: View {
     private let me = AppDependencies.shared.authBridge.currentUid()
 
     private var ordered: [Note] {
-        NoteOrdering.shared.byVotes(notes: notes.filter { !moderation.hiddenIds.contains("NOTE:\($0.id)") }, mostVotedFirst: mostVotedFirst)
+        NoteOrdering.shared.byLikes(notes: notes.filter { !moderation.hiddenIds.contains("NOTE:\($0.id)") }, mostLikedFirst: mostLikedFirst)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             composer.guideTarget("detail_notes.write")
             if notes.count > 1 {
-                Button { mostVotedFirst.toggle() } label: {
+                Button { mostLikedFirst.toggle() } label: {
                     HStack(spacing: 6) {
-                        Text(L(mostVotedFirst ? "notes_order_most_voted" : "notes_order_least_voted")).font(.system(size: 13, weight: .semibold))
+                        Text(L(mostLikedFirst ? "notes_order_most_liked" : "notes_order_least_liked")).font(.system(size: 13, weight: .semibold))
                         Image(systemName: "arrow.up.arrow.down").font(.system(size: 12))
                     }
                     .foregroundStyle(Cumbre.ink).padding(.horizontal, 14).frame(minHeight: 36).background(Cumbre.cardBg, in: Capsule()).contentShape(Capsule())
@@ -91,7 +91,7 @@ struct NotesSectionView: View {
     }
 }
 
-/// Una nota con el aspecto de una publicación del feed: autor, texto, foto y votos de utilidad.
+/// Una nota con el aspecto de una publicación del feed: autor, texto, foto y «me gusta».
 private struct NoteCard: View {
     let note: Note
     let onPhoto: () -> Void
@@ -123,21 +123,22 @@ private struct NoteCard: View {
                 }
                 .buttonStyle(.plain).accessibilityLabel(L("notes_section_v2_foto_de_la_nota_tocar"))
             }
-            // Tocar de nuevo tu voto lo retira.
-            HStack(spacing: 6) {
-                vote("▲ \(note.upvotesCount)", on: note.myVote == 1) { onVote(1) }
-                vote("▼ \(note.downvotesCount)", on: note.myVote == -1) { onVote(-1) }
-            }
+            like
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading).floatingCard()
     }
 
-    private func vote(_ label: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label).font(.system(size: 13, weight: .semibold)).foregroundStyle(on ? Cumbre.onSoftTerra : Cumbre.ink2)
-                .padding(.horizontal, 14).frame(minHeight: 36).background(on ? Cumbre.softTerra : Cumbre.paper, in: Capsule()).contentShape(Capsule())
+    /// «Me gusta» de una nota; tocarlo otra vez lo quita.
+    private var like: some View {
+        let liked = note.myVote == 1
+        return Button { onVote(1) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: liked ? "heart.fill" : "heart").font(.system(size: 20))
+                if note.upvotesCount > 0 { Text("\(note.upvotesCount)").font(.system(size: 14, weight: .medium)) }
+            }
+            .foregroundStyle(liked ? Cumbre.terra : Cumbre.ink2).frame(minHeight: 40).padding(.trailing, 12).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).accessibilityLabel(L("feed_like"))
     }
 }
 

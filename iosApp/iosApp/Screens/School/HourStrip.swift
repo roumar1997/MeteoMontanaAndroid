@@ -26,17 +26,16 @@ enum ForecastHours {
     static func decimal(_ value: Double) -> String { DecimalsKt.oneDecimal(value: value, lang: LanguageManager.shared.effectiveCode) }
 }
 
-/// Por hora: hora, icono, nota, temperatura, lluvia si la hay, viento y rachas. `compact` es la de la ficha.
+/// Por hora: hora, icono, nota, temperatura, lluvia si la hay, viento y rachas. La misma tabla que la tarjeta de la lista.
 struct HourStrip: View {
     let forecast: Forecast
-    var compact = false
 
     var body: some View {
         let shown = ForecastHours.ahead(forecast.hours, 16)
         // Si alguna hora trae lluvia, todas le guardan el hueco: así flechas y viento quedan a la misma altura.
         let anyRain = shown.contains { $0.precipitation > 0 }
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: compact ? 7 : 10) {
+            HStack(alignment: .top, spacing: 4) {
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, h in cell(h, anyRain) }
             }
             .padding(.horizontal, 16)
@@ -44,23 +43,23 @@ struct HourStrip: View {
     }
 
     private func cell(_ h: HourForecast, _ anyRain: Bool) -> some View {
-        VStack(spacing: compact ? 2 : 6) {
-            Text(String(ForecastHours.clock(h.time).prefix(2))).font(Cumbre.mono(compact ? 10 : 11)).foregroundStyle(Cumbre.ink2)
-            SkyIcon(code: Int(h.weatherCode), night: Daylight.shared.isNightInSpain(time: h.time, lat: forecast.lat, lon: forecast.lon), size: compact ? 16 : 22)
-            Text("\(h.score)").font(Cumbre.mono(11, .bold)).foregroundStyle(.white)
-                .frame(width: compact ? 28 : 30, height: compact ? 20 : 30)
-                .background(Cumbre.score(Int(h.score)), in: RoundedRectangle(cornerRadius: 6))
+        VStack(spacing: 3) {
+            Text(L("rt_hour_label", String(ForecastHours.clock(h.time).prefix(2)))).font(Cumbre.mono(11)).foregroundStyle(Cumbre.ink2)
+            SkyIcon(code: Int(h.weatherCode), night: Daylight.shared.isNightInSpain(time: h.time, lat: forecast.lat, lon: forecast.lon), size: 18)
+            Text("\(h.score)").font(Cumbre.mono(13, .bold)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity).frame(height: 28)
+                .background(Cumbre.score(Int(h.score)), in: RoundedRectangle(cornerRadius: 8))
             Text("\(Int(h.temperature.rounded()))°").font(Cumbre.mono(11)).foregroundStyle(Cumbre.ink2)
             if h.precipitation > 0 {
-                Text("\(ForecastHours.decimal(h.precipitation)) mm").font(Cumbre.mono(9, .bold)).foregroundStyle(Cumbre.rain)
-            } else if anyRain || !compact {
-                Text(" ").font(Cumbre.mono(9))
+                Text("\(ForecastHours.decimal(h.precipitation)) mm").font(Cumbre.mono(10, .bold)).foregroundStyle(Cumbre.rain)
+            } else if anyRain {
+                Text(" ").font(Cumbre.mono(10))
             }
-            WindArrow(fromDegrees: h.windDirection?.intValue, size: compact ? 12 : 16)
-            Text(L("fl_kmh", Int(h.windSpeed.rounded()))).font(Cumbre.mono(9)).foregroundStyle(Cumbre.ink)
-            if let gust = h.windGust?.doubleValue { GustText(kmh: Int(gust.rounded()), size: 9) }
+            WindArrow(fromDegrees: h.windDirection?.intValue, size: 13)
+            Text(L("fl_kmh", Int(h.windSpeed.rounded()))).font(Cumbre.mono(11)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Cumbre.ink)
+            if let gust = h.windGust?.doubleValue { GustText(kmh: Int(gust.rounded()), size: 11) }
         }
-        .fixedSize()
+        .frame(width: 50)
     }
 }
 

@@ -75,8 +75,13 @@ struct MeetupWhenCard: View {
     var body: some View {
         PageCard(L("fl_meetup_when")) {
             ForEach(days, id: \.self) { day in
-                HStack {
-                    Text(MeetupDays.label(day)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 12) {
+                    tile(day)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(MeetupDays.full(day)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Cumbre.ink).fixedSize(horizontal: false, vertical: true)
+                        if let left = MeetupDays.left(day) { MutedText(left) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     if let score = scores[day] {
                         Text(L("fl_meetup_day_score", score)).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                             .padding(.horizontal, 10).padding(.vertical, 3).background(Cumbre.score(score), in: Capsule())
@@ -84,6 +89,15 @@ struct MeetupWhenCard: View {
                 }
             }
         }
+    }
+
+    /// El recuadro de calendario: el número grande y su mes.
+    private func tile(_ day: String) -> some View {
+        VStack(spacing: 0) {
+            Text(String(Int(day.suffix(2)) ?? 0)).font(Cumbre.serif(22, .bold)).foregroundStyle(Cumbre.ink)
+            Text(MeetupDays.month(day)).font(.system(size: 10.5, weight: .bold)).foregroundStyle(Cumbre.onSoftTerra)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 7).frame(minWidth: 52).background(Cumbre.softTerra, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 

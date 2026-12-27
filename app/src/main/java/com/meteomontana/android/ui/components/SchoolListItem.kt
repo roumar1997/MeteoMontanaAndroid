@@ -206,7 +206,7 @@ internal fun SoftPill(text: String, fg: Color, bg: Color) {
     )
 }
 
-/** Las próximas horas como barras con su color, su hora debajo y la mejor hora dicha con palabras. */
+/** Las próximas horas en una tabla que se desliza y la mejor hora dicha con palabras. */
 @Composable
 private fun HourBars(scores: List<Int>, school: School, wind: SchoolScore?) {
     // La hora y las etiquetas se calculan una vez por lista de scores (no en cada recomposición).
@@ -218,7 +218,7 @@ private fun HourBars(scores: List<Int>, school: School, wind: SchoolScore?) {
         else -> stringResource(R.string.schools_card_best_at, card.hours[best], scores[best])
     }
     Column(Modifier.semantics(mergeDescendants = true) { bestText?.let { contentDescription = it } }) {
-        HourStrip(scores, card.hours, best, wind)
+        HourStrip(scores, card.hours, wind)
         if (bestText != null) Text(
             bestText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -422,8 +422,8 @@
     <string name="blocks_none_drawn">Esta escuela aún no tiene ascensos dibujados.</string>
     <string name="blocks_none_match">Ningún ascenso cumple esos filtros.</string>
     <string name="blocks_no_sector">Sin sector</string>
-    <string name="notes_order_most_voted">Más votadas</string>
-    <string name="notes_order_least_voted">Menos votadas</string>
+    <string name="notes_order_most_liked">Con más me gusta</string>
+    <string name="notes_order_least_liked">Con menos me gusta</string>
     <string name="height_prefer_not">Prefiero no decirlo</string>
     <string name="height_prompt_title">Antes, tu altura</string>
     <string name="height_prompt_body">Así tu voto cuenta con los que miden como tú. La guardamos en tu mochilita y no se muestra a nadie.</string>

@@ -28,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.auth.FirebaseAuth
 import com.meteomontana.android.R
+import com.meteomontana.android.domain.util.MeetupTitle
 import com.meteomontana.android.domain.model.Meetup
 import com.meteomontana.android.domain.model.MeetupGearStatus
 import com.meteomontana.android.domain.model.MeetupMember
@@ -101,7 +102,7 @@ fun MeetupDetailScreen(meetupId: String, exits: MeetupExits, viewModel: MeetupsV
     val mine = meetup.creatorUid == myUid
     val inside = mine || meetup.joined
     FloatingPage(
-        meetup.name, exits.onBack,
+        MeetupTitle.own(meetup.name, meetup.placeName ?: meetup.schoolName) ?: stringResource(R.string.meetup_detail_title), exits.onBack,
         actions = {
             FloatingHeaderIcon(CumbreIcons.Share, stringResource(com.meteomontana.android.core.ui.R.string.common_share), {
                 shareMeetup(context, meetup.name, meetup.placeName ?: meetup.schoolName, meetup.days, state.inviteLink)

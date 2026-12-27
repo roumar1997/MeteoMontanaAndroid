@@ -641,12 +641,14 @@
 "fl_meetup_gear" = "Material";
 "fl_meetup_gear_none" = "Esta quedada no pide nada concreto. Puedes decir qué llevas tú.";
 "fl_meetup_grade_hint" = "Toca el más bajo y el más alto.";
+"fl_meetup_in_days" = "Dentro de %1$@ días";
 "fl_meetup_is_full" = "Está llena";
 "fl_meetup_join" = "Apuntarme";
 "fl_meetup_joining" = "Apuntándote…";
 "fl_meetup_leave" = "Salir";
 "fl_meetup_people_of" = "%1$@ de %2$@ personas";
 "fl_meetup_someone" = "Alguien";
+"fl_meetup_tomorrow" = "Mañana";
 "fl_meetup_when" = "Cuándo";
 "fl_meetups_any" = "Cualquiera";
 "fl_meetups_any_day" = "Cualquier día";
@@ -1212,8 +1214,8 @@
 "new_group_screen_v2_nuevo_grupo" = "Nuevo grupo";
 "notes_add_photo" = "Añadir foto";
 "notes_failed" = "No se han podido cargar las notas.";
-"notes_order_least_voted" = "Menos votadas";
-"notes_order_most_voted" = "Más votadas";
+"notes_order_least_liked" = "Con menos me gusta";
+"notes_order_most_liked" = "Con más me gusta";
 "notes_photo_needs_network" = "Sin conexión no se puede subir la foto. Quítala para enviar solo el texto, o prueba más tarde.";
 "notes_queued" = "Sin conexión: tu nota se enviará sola en cuanto la recuperes.";
 "notes_section_anonimo" = "Anónimo";

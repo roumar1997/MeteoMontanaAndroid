@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.screens
 
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import com.meteomontana.android.ui.components.BubbleRoom
 import com.meteomontana.android.ui.components.hidesBubble
 import androidx.compose.foundation.background
@@ -84,7 +88,13 @@ internal fun FloatingListPage(
 private fun PageTop(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         BackIcon(onBack)
-        Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 8.dp)) { FitText(title, MaterialTheme.colorScheme.onBackground, rowTitle(20)) }
+        Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 8.dp)) {
+            // Un nombre largo pasa a dos líneas antes que hacerse diminuto.
+            BasicText(
+                title, style = rowTitle(20).copy(color = MaterialTheme.colorScheme.onBackground, lineHeight = 1.15.em),
+                maxLines = 2, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(16.sp, 20.sp, 1.sp)
+            )
+        }
         actions()
     }
 

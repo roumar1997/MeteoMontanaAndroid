@@ -101,6 +101,8 @@
     <string name="fl_favorite">Add to favorites</string>
     <string name="fl_unfavorite">Remove from favorites</string>
     <string name="fl_next_days">Next days</string>
+    <string name="fl_meetup_tomorrow">Tomorrow</string>
+    <string name="fl_meetup_in_days">In %1$d days</string>
     <string name="fl_today">Today</string>
     <string name="fl_search">Search</string>
     <string name="fl_back">Back</string>

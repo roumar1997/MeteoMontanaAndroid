@@ -1,5 +1,11 @@
 package com.meteomontana.android.ui.components
 
+import com.meteomontana.android.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.domain.util.oneDecimal
 import androidx.compose.foundation.background
@@ -8,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,50 +39,50 @@ import kotlin.math.roundToInt
 
 /**
  * «PRÓXIMAS 16 H»: por hora, hora · icono · puntuación · temperatura · lluvia (si la hay) · flecha · viento · rachas.
- * Mismas medidas que `HoursGrid` de iOS; [compact] es la versión apretada de la ficha (caben ~10 horas).
+ * Mismas medidas que `HoursGrid` de iOS. La misma tabla que la tarjeta de la lista.
  */
 @Composable
 fun HourlyScoreGrid(
     forecast: Forecast,
     modifier: Modifier = Modifier,
-    hoursAhead: Int = 16,
-    compact: Boolean = false
+    hoursAhead: Int = 16
 ) {
     val take = forecast.hours.fromNow(hoursAhead)
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 10.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // Si alguna hora trae lluvia, todas le guardan el hueco: así flechas y viento quedan a la misma altura.
         val anyRain = take.any { it.precipitation > 0 }
-        items(take) { h -> HourCell(h, compact, anyRain, night = Daylight.isNight(h.time, forecast.lat, forecast.lon)) }
+        items(take) { h -> HourCell(h, anyRain, night = Daylight.isNight(h.time, forecast.lat, forecast.lon)) }
     }
 }
 
 @Composable
-private fun HourCell(h: HourForecast, compact: Boolean, anyRain: Boolean, night: Boolean) {
+private fun HourCell(h: HourForecast, anyRain: Boolean, night: Boolean) {
     val ink2 = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
+        Modifier.widthIn(min = 50.dp).width(IntrinsicSize.Max),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 6.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        MonoText(h.time.substring(11, 13), if (compact) 10.sp else 11.sp, ink2)
-        SkyIcon(h.weatherCode, night, if (compact) 16.dp else 22.dp)
+        MonoText(stringResource(R.string.rt_hour_label, h.time.substring(11, 13)), 11.sp, ink2)
+        SkyIcon(h.weatherCode, night, 18.dp)
         Box(
-            Modifier.size(width = if (compact) 28.dp else 30.dp, height = if (compact) 20.dp else 30.dp)
-                .clip(RoundedCornerShape(6.dp)).background(scoreColor(h.score)),
+            Modifier.fillMaxWidth().heightIn(min = 28.dp)
+                .clip(RoundedCornerShape(8.dp)).background(scoreColor(h.score)),
             contentAlignment = Alignment.Center
-        ) { MonoText(h.score.toString(), 11.sp, Color.White, bold = true) }
+        ) { MonoText(h.score.toString(), 13.sp, Color.White, bold = true) }
         MonoText("${h.temperature.roundToInt()}°", 11.sp, ink2)
         if (h.precipitation > 0) {
-            MonoText("${oneDecimal(h.precipitation, AppText.lang())} mm", 9.sp, Rain, bold = true)
-        } else if (anyRain || !compact) {
-            MonoText(" ", 9.sp, ink2)
+            MonoText("${oneDecimal(h.precipitation, AppText.lang())} mm", 10.sp, Rain, bold = true)
+        } else if (anyRain) {
+            MonoText(" ", 10.sp, ink2)
         }
-        WindArrow(h.windDirection, if (compact) 12.dp else 16.dp, ink2)
-        MonoText("${h.windSpeed.roundToInt()} km/h", 9.sp, MaterialTheme.colorScheme.onSurface)
-        h.windGust?.roundToInt()?.let { GustText(it, "$it km/h", 9.sp) }
+        WindArrow(h.windDirection, 13.dp, ink2)
+        MonoText("${h.windSpeed.roundToInt()} km/h", 11.sp, MaterialTheme.colorScheme.onSurface)
+        h.windGust?.roundToInt()?.let { GustText(it, "$it km/h", 11.sp) }
     }
 }
 

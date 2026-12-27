@@ -52,10 +52,10 @@ fun NotesSection(
 ) {
     // Nota cuya foto se está viendo a pantalla completa (null = ninguna).
     var photoNote by remember { mutableStateOf<Note?>(null) }
-    // Orden por utilidad (▲ − ▼): más votadas primero por defecto; el orden vive en shared (NoteOrdering).
-    var mostVotedFirst by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
-    val ordered = remember(notes, mostVotedFirst) {
-        com.meteomontana.android.domain.usecase.notes.NoteOrdering.byVotes(notes, mostVotedFirst)
+    // Con más «me gusta» primero por defecto; el orden vive en shared (NoteOrdering).
+    var mostLikedFirst by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    val ordered = remember(notes, mostLikedFirst) {
+        com.meteomontana.android.domain.usecase.notes.NoteOrdering.byLikes(notes, mostLikedFirst)
     }
     // Moderación: denunciar notas ajenas (bandera) + ocultar al instante.
     val moderation: ModerationViewModel = androidx.hilt.navigation.compose.hiltViewModel()
@@ -66,7 +66,7 @@ fun NotesSection(
     Column(modifier.fillMaxWidth().padding(horizontal = Floating.Side), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.guideTarget("detail_notes.write")) { NoteComposer(schoolName, onPublish) }
         if (notes.size > 1) FloatingPill(
-            stringResource(if (mostVotedFirst) R.string.notes_order_most_voted else R.string.notes_order_least_voted), { mostVotedFirst = !mostVotedFirst },
+            stringResource(if (mostLikedFirst) R.string.notes_order_most_liked else R.string.notes_order_least_liked), { mostLikedFirst = !mostLikedFirst },
             Modifier.guideTarget("detail_notes.order"), trailing = CumbreIcons.Sort, minHeight = 36.dp
         )
         if (notes.isEmpty() && failed) Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {

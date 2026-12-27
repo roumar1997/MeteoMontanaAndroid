@@ -123,7 +123,7 @@ object GuideCatalog {
         ),
         "detail_notes" to listOf(
             GuideStep("detail_notes.order", "Las más útiles primero",
-                "Ordena las notas por votos. Vota ▲ o ▼ las que te sirvan."),
+                "Ordena las notas por me gusta. Toca el corazón en las que te sirvan."),
             GuideStep("detail_notes.write", "Aporta tu nota",
                 "Cuenta lo que sepas de la escuela (acceso, parking, restricciones) y añade una foto si quieres.")
         ),
@@ -240,7 +240,7 @@ object GuideCatalog {
         ),
         "detail_notes" to listOf(
             GuideStep("detail_notes.order", "Most useful first",
-                "Sort notes by votes. Vote ▲ or ▼ on the ones that help."),
+                "Sort notes by likes. Tap the heart on the ones that help."),
             GuideStep("detail_notes.write", "Add your note",
                 "Share what you know about the school (access, parking, restrictions) and add a photo if you like.")
         ),

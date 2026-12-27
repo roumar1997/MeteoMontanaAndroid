@@ -1,5 +1,11 @@
 package com.meteomontana.android.ui.screens.meetups
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.meteomontana.android.ui.theme.Serif
+import com.meteomontana.android.ui.meetups.MeetupDay
+import com.meteomontana.android.ui.meetups.meetupDay
 import com.meteomontana.android.domain.model.MeetupGearItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,7 +46,6 @@ import com.meteomontana.android.ui.components.PersonAvatar
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.icons.CumbreIcons
-import com.meteomontana.android.ui.meetups.formatWeekday
 import com.meteomontana.android.ui.meetups.gearSummaryText
 import com.meteomontana.android.ui.screens.PageCard
 import com.meteomontana.android.ui.theme.Sans
@@ -81,11 +86,37 @@ internal fun MeetupPlaceCard(meetup: Meetup, distanceKm: Double?, score: Int?, o
     if (spot != null) SmallAction(stringResource(R.string.fl_menu_directions), CumbreIcons.Directions) { onDirections(spot.lat, spot.lon) }
 }
 
+/** El recuadro de calendario: el número grande y su mes. */
+@Composable
+private fun DayTile(day: MeetupDay) = Column(
+    Modifier.clip(RoundedCornerShape(14.dp)).background(softTerraColor()).widthIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 7.dp),
+    horizontalAlignment = Alignment.CenterHorizontally
+) {
+    Text(day.number, color = MaterialTheme.colorScheme.onBackground, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 24.sp)
+    Text(day.month, color = onSoftTerraColor(), fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, lineHeight = 12.sp)
+}
+
+/** «Hoy», «Mañana» o «Dentro de 9 días»; de un día pasado no se dice nada. */
+@Composable
+private fun daysLeft(days: Int): String? = when {
+    days < 0 -> null
+    days == 0 -> stringResource(R.string.fl_today)
+    days == 1 -> stringResource(R.string.fl_meetup_tomorrow)
+    else -> stringResource(R.string.fl_meetup_in_days, days)
+}
+
 @Composable
 internal fun MeetupWhenCard(meetup: Meetup, scores: Map<String, Int>) = PageCard(stringResource(R.string.fl_meetup_when)) {
     meetup.days.sorted().forEach { day ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Strong(formatWeekday(day), 15, Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            val date = remember(day) { meetupDay(day) }
+            if (date == null) Strong(day, 15, Modifier.weight(1f)) else {
+                DayTile(date)
+                Column(Modifier.weight(1f)) {
+                    Strong(date.full, 16)
+                    daysLeft(date.daysLeft)?.let { Soft(it) }
+                }
+            }
             scores[day]?.let {
                 Text(
                     stringResource(R.string.fl_meetup_day_score, it), Modifier.clip(CircleShape).background(scoreColor(it)).padding(horizontal = 10.dp, vertical = 3.dp),

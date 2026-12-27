@@ -1,5 +1,9 @@
 package com.meteomontana.android.ui.components
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.Icons
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,7 +49,7 @@ import com.meteomontana.android.domain.model.FileRef
 import com.meteomontana.android.domain.model.Note
 
 
-/** Una nota con el aspecto de una publicacion del feed: autor, texto, foto y votos de utilidad. */
+/** Una nota con el aspecto de una publicacion del feed: autor, texto, foto y «me gusta». */
 @Composable
 internal fun NoteCard(n: Note, onPhotoClick: () -> Unit, onVote: (Int) -> Unit,
                       canReport: Boolean, onReport: () -> Unit) {
@@ -60,7 +64,7 @@ internal fun NoteCard(n: Note, onPhotoClick: () -> Unit, onVote: (Int) -> Unit,
                     VerifiedCheck(n.uid, 14.dp)
                 }
                 val handle = n.authorUsername?.let { "@$it · " }.orEmpty()
-                Text(handle + relativeTime(n.createdAt), style = MaterialTheme.typography.labelMedium,
+                Text(handle + relativeTime(n.createdAt), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             if (canReport) {
@@ -80,26 +84,21 @@ internal fun NoteCard(n: Note, onPhotoClick: () -> Unit, onVote: (Int) -> Unit,
                 contentScale = ContentScale.Crop
             )
         }
-        Spacer(Modifier.height(10.dp))
-        // Voto de utilidad: tocar de nuevo tu voto lo retira.
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            VoteChip("▲ ${n.upvotesCount}", active = n.myVote == 1) { onVote(1) }
-            VoteChip("▼ ${n.downvotesCount}", active = n.myVote == -1) { onVote(-1) }
-        }
+        Spacer(Modifier.height(4.dp))
+        NoteLike(n.upvotesCount, liked = n.myVote == 1) { onVote(1) }
     }
 }
 
+/** «Me gusta» de una nota; tocarlo otra vez lo quita. */
 @Composable
-private fun VoteChip(label: String, active: Boolean, onClick: () -> Unit) {
-    val terra = MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier.clip(RoundedCornerShape(8.dp))
-            .background(if (active) terra.copy(alpha = 0.14f) else Color.Transparent)
-            .border(1.dp, if (active) terra else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp)
+private fun NoteLike(count: Int, liked: Boolean, onClick: () -> Unit) {
+    val tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = 40.dp).padding(end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium,
-            color = if (active) terra else MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(if (liked) Icons.Filled.Favorite else CumbreIcons.Heart, stringResource(R.string.feed_like), Modifier.size(22.dp), tint = tint)
+        if (count > 0) Text("$count", style = MaterialTheme.typography.labelLarge, color = tint)
     }
 }
 

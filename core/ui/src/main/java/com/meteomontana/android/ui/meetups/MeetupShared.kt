@@ -22,6 +22,19 @@ fun formatDayMonth(iso: String): String {
 
 fun monthNames() = (1..12).map(CalendarLabels::monthInDate)
 
+/** Un día de quedada partido para pintarlo: el número y el mes del recuadro, la fecha entera y cuántos días faltan. */
+data class MeetupDay(val number: String, val month: String, val full: String, val daysLeft: Int)
+
+fun meetupDay(iso: String, today: java.time.LocalDate = java.time.LocalDate.now(), lang: String = com.meteomontana.android.util.AppText.lang()): MeetupDay? {
+    val day = runCatching { java.time.LocalDate.parse(iso) }.getOrNull() ?: return null
+    fun write(pattern: String) = day.format(java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale(lang)))
+    return MeetupDay(
+        number = day.dayOfMonth.toString(), month = write("MMM").replace(".", "").uppercase(),
+        full = write(com.meteomontana.android.domain.util.LongDate.pattern(lang)).replaceFirstChar { it.uppercase() },
+        daysLeft = java.time.temporal.ChronoUnit.DAYS.between(today, day).toInt()
+    )
+}
+
 /** «Jue 24»; si cae lejos, también el mes: «Jue 24 feb». */
 fun formatWeekday(iso: String, today: java.time.LocalDate = java.time.LocalDate.now()): String {
     val day = runCatching { java.time.LocalDate.parse(iso) }.getOrNull() ?: return iso

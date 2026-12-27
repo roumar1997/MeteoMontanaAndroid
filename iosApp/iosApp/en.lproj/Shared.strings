@@ -641,12 +641,14 @@
 "fl_meetup_gear" = "Gear";
 "fl_meetup_gear_none" = "This meetup does not ask for anything. You can say what you bring.";
 "fl_meetup_grade_hint" = "Tap the lowest and the highest.";
+"fl_meetup_in_days" = "In %1$@ days";
 "fl_meetup_is_full" = "It is full";
 "fl_meetup_join" = "Join";
 "fl_meetup_joining" = "Joining…";
 "fl_meetup_leave" = "Leave";
 "fl_meetup_people_of" = "%1$@ of %2$@ people";
 "fl_meetup_someone" = "Someone";
+"fl_meetup_tomorrow" = "Tomorrow";
 "fl_meetup_when" = "When";
 "fl_meetups_any" = "Any";
 "fl_meetups_any_day" = "Any day";
@@ -1212,8 +1214,8 @@
 "new_group_screen_v2_nuevo_grupo" = "New group";
 "notes_add_photo" = "Add photo";
 "notes_failed" = "The notes could not be loaded.";
-"notes_order_least_voted" = "Least voted";
-"notes_order_most_voted" = "Most voted";
+"notes_order_least_liked" = "Least liked";
+"notes_order_most_liked" = "Most liked";
 "notes_photo_needs_network" = "The photo can’t be uploaded offline. Remove it to send just the text, or try again later.";
 "notes_queued" = "You’re offline: your note will be sent as soon as you’re back online.";
 "notes_section_anonimo" = "Anonymous";

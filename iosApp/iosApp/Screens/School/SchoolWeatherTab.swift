@@ -12,7 +12,7 @@ struct SchoolWeatherTab: View {
             VStack(spacing: 0) {
                 TodayVerdict(forecast: forecast).padding(.horizontal, 14).padding(.vertical, 10)
                 Rectangle().fill(Cumbre.rule).frame(height: 1)
-                HourStrip(forecast: forecast, compact: true).padding(.vertical, 8)
+                HourStrip(forecast: forecast).padding(.vertical, 8)
             }
             .floatingCard().guideTarget("detail_weather.heat")
             VStack(alignment: .leading, spacing: 0) {

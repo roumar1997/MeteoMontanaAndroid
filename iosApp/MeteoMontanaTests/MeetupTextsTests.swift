@@ -14,6 +14,14 @@ final class MeetupTextsTests: XCTestCase {
         XCTAssertEqual(MeetupDays.label("roto", today: today), "roto")
     }
 
+    func testDaysLeft() {
+        XCTAssertEqual(MeetupDays.left("2026-12-24", today: today), L("fl_today"))
+        XCTAssertEqual(MeetupDays.left("2026-12-25", today: today), L("fl_meetup_tomorrow"))
+        XCTAssertEqual(MeetupDays.left("2027-01-02", today: today), L("fl_meetup_in_days", 9))
+        XCTAssertNil(MeetupDays.left("2026-12-23", today: today))
+        XCTAssertEqual(MeetupDays.full("roto"), "roto")
+    }
+
     func testGradeRange() {
         XCTAssertEqual(gradeRange("6a", "6c"), "6A–6C")
         XCTAssertEqual(gradeRange("6a", nil), "6A")

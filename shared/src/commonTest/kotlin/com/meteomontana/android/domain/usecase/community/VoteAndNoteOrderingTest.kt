@@ -25,17 +25,17 @@ class VoteAndNoteOrderingTest {
     )
 
     private val notes = listOf(
-        note("a", 5, 1, "2026-10-01"),   // 4
-        note("b", 2, 0, "2026-10-03"),   // 2
-        note("c", 2, 0, "2026-10-05"),   // 2, más reciente que b
-        note("d", 0, 3, "2026-10-02")    // -3
+        note("a", 5, 1, "2026-10-01"),   
+        note("b", 2, 0, "2026-10-03"),   
+        note("c", 2, 0, "2026-10-05"),   // empata con b y es más reciente
+        note("d", 0, 3, "2026-10-02")    // los votos en contra de antes ya no cuentan
     )
 
-    @Test fun `notas - mas votadas primero y el empate por fecha reciente`() {
-        assertEquals(listOf("a", "c", "b", "d"), NoteOrdering.byVotes(notes, mostVotedFirst = true).map { it.id })
+    @Test fun `notas - con mas me gusta primero y el empate por fecha reciente`() {
+        assertEquals(listOf("a", "c", "b", "d"), NoteOrdering.byLikes(notes, mostLikedFirst = true).map { it.id })
     }
 
-    @Test fun `notas - menos votadas primero y el empate sigue siendo la mas reciente`() {
-        assertEquals(listOf("d", "c", "b", "a"), NoteOrdering.byVotes(notes, mostVotedFirst = false).map { it.id })
+    @Test fun `notas - con menos me gusta primero y el empate sigue siendo la mas reciente`() {
+        assertEquals(listOf("d", "c", "b", "a"), NoteOrdering.byLikes(notes, mostLikedFirst = false).map { it.id })
     }
 }

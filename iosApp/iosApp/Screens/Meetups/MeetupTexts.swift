@@ -51,6 +51,24 @@ enum MeetupDays {
         (0..<n).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.map(iso)
     }
 
+    /// La fecha entera, «Martes 5 de enero», y su mes corto para el recuadro.
+    static func full(_ iso: String) -> String { write(iso, LongDate.shared.pattern(lang: LanguageManager.shared.effectiveCode)) }
+    static func month(_ iso: String) -> String { write(iso, "MMM").replacingOccurrences(of: ".", with: "").uppercased() }
+
+    private static func write(_ iso: String, _ pattern: String) -> String {
+        guard let day = date(iso) else { return iso }
+        let f = DateFormatter()
+        f.calendar = calendar; f.locale = LanguageManager.shared.locale; f.dateFormat = pattern
+        let text = f.string(from: day)
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    /// «Hoy», «Mañana» o «Dentro de 9 días»; de un día pasado no se dice nada.
+    static func left(_ iso: String, today: Date = Date()) -> String? {
+        guard let day = date(iso), let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: today), to: day).day, days >= 0 else { return nil }
+        return days == 0 ? L("fl_today") : days == 1 ? L("fl_meetup_tomorrow") : L("fl_meetup_in_days", days)
+    }
+
     /// «Jue 24»; a más de cuatro semanas, también el mes.
     static func label(_ iso: String, today: Date = Date()) -> String {
         guard let day = date(iso) else { return iso }

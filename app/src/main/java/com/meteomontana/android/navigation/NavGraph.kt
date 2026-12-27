@@ -17,7 +17,7 @@ sealed class Tab(val route: String, @androidx.annotation.StringRes val labelRes:
     // las personas de Quedadas/Perfil. La ruta sigue siendo "community"
     // (estado guardado / enlaces existentes).
     data object Community : Tab("community", R.string.tab_feed, CumbreIcons.Stack)
-    data object Profile  : Tab("profile-tab", R.string.tab_profile, CumbreIcons.Person)
+    data object Profile  : Tab("profile-tab", R.string.tab_profile, CumbreIcons.PersonCircle)
 }
 
 // Perfil como pestaña desde 2026-07-03; Feed (feed social + ranking) desde

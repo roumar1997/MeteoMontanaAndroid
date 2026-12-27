@@ -102,7 +102,7 @@ private fun MonthBar(name: String, score: Int) {
             ),
             color = scoreInk(score),
             modifier = Modifier.width(32.dp))
-        FitText(labelFor(score), MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.typography.labelMedium, Modifier.width(64.dp))
+        FitText(labelFor(score), MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.typography.labelLarge, Modifier.width(64.dp))
     }
 }
 

@@ -164,7 +164,7 @@ struct ScoreRing: View {
     }
 }
 
-/// Las próximas horas como barras con su altura y color, su hora debajo y la mejor hora dicha con palabras.
+/// Las próximas horas en una tabla que se desliza y la mejor hora dicha con palabras.
 struct HourBars: View {
     let scores: [Int]
     let school: School
@@ -178,7 +178,7 @@ struct HourBars: View {
         let best = card.best?.intValue
         let bestText = best.map { $0 == 0 ? L("schools_card_best_now", scores[$0]) : L("schools_card_best_at", hours[$0], scores[$0]) }
         VStack(spacing: 4) {
-            HourStripCanvas(scores: scores, hours: hours, best: best, wind: wind)
+            HourStripCanvas(scores: scores, hours: hours, wind: wind)
             if let bestText {
                 Text(bestText).font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink2).frame(maxWidth: .infinity, alignment: .trailing)
             }

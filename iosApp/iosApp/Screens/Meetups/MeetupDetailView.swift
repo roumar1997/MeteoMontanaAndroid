@@ -59,7 +59,7 @@ struct MeetupDetailView: View {
 
     private func page(_ meetup: Meetup) -> some View {
         let kick: ((MeetupMember) -> Void)? = vm.mine ? { sheet = .kick($0) } : nil
-        return FullPage(title: meetup.name, onClose: { dismiss() }) {
+        return FullPage(title: MeetupTitle.shared.own(name: meetup.name, place: meetup.placeName ?? meetup.schoolName) ?? L("meetup_detail_title"), onClose: { dismiss() }) {
             FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("common_share")) {
                 shareItems([MeetupShareText.shared.of(name: meetup.name, place: meetup.placeName ?? meetup.schoolName, days: meetup.days, link: vm.inviteLink,
                                                       lang: LanguageManager.shared.effectiveCode)])
