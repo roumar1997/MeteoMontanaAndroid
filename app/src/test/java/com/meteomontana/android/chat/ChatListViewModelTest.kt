@@ -19,7 +19,7 @@ import com.meteomontana.android.domain.usecase.social.GetFollowingUseCase
 import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
 import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.ui.screens.chat.ChatListViewModel
-import com.meteomontana.android.ui.screens.chat.ChatPeople
+import com.meteomontana.android.domain.chat.ChatDirectory
 import com.meteomontana.android.domain.chat.ChatRowKind
 import com.meteomontana.android.domain.chat.BlockedPeople
 import com.meteomontana.android.domain.chat.ChatInbox
@@ -122,7 +122,7 @@ class ChatListViewModelTest {
         val auth = mockk<AuthService> { every { currentUid() } returns "me" }
         val location = mockk<LocationProvider> { coEvery { current() } returns null }
         return ChatListViewModel(
-            mutes, chat, ChatInbox(chat, blocked), blocked, placeChats, log, ChatPeople(getPublic), getMeetups, mockk(relaxed = true), getPlaces, location,
+            mutes, chat, ChatInbox(chat, blocked), blocked, placeChats, log, ChatDirectory { getPublic(it) }, getMeetups, mockk(relaxed = true), getPlaces, location,
             getFollowers, getFollowing, auth
         )
     }

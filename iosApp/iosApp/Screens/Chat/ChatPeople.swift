@@ -8,22 +8,9 @@ struct PersonTarget: Identifiable, Hashable {
     var id: String { uid }
 }
 
-/// Pone nombre y foto a los uid de un chat. Cada persona se pide una vez; si falla, se reintenta con el siguiente mensaje.
-@MainActor
-final class ChatPeople {
-    private var known: [String: ChatPerson] = [:]
-
-    func resolve(_ uids: [String]) async -> [String: ChatPerson] {
-        for uid in Set(uids) where !uid.isEmpty && known[uid] == nil {
-            guard let p = try? await AppDependencies.shared.container.getPublicProfile.invoke(uid: uid) else { continue }
-            known[uid] = ChatPerson(name: Self.name(p), photoUrl: p.photoUrl)
-        }
-        return known
-    }
-
-    static func name(_ p: PublicProfile) -> String {
-        p.username?.nilIfBlank.map { "@\($0)" } ?? p.displayName?.nilIfBlank ?? String(p.uid.prefix(6))
-    }
+/// La gente de los chats. Quién escribe cada mensaje lo dice la parte común (`ChatDirectory`).
+enum ChatPeople {
+    static func name(_ p: PublicProfile) -> String { ChatDirectory.companion.nameOf(p: p) }
 
     /// Seguidores y seguidos, sin repetir: a quién se puede escribir o meter en un grupo.
     static func contacts() async throws -> [PublicProfile] {

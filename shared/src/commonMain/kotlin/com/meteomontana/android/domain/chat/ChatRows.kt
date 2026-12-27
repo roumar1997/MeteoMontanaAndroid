@@ -70,7 +70,7 @@ object ChatRows {
             else -> ChatRowKind.MEETUP
         }
         return ChatRow(
-            key = c.id, kind = kind, title = if (c.isGroup) c.name ?: words.group else known[other]?.name ?: other.take(6),
+            key = c.id, kind = kind, title = if (c.isGroup) c.name ?: words.group else known[other]?.name ?: NAME_PENDING,
             last = lastSaid(c, words), from = author(c.lastFromUid, me, known, c.isGroup, words), atMillis = c.lastAtMillis,
             unread = c.unreadCount, muted = muted, photoUrl = known[other]?.photoUrl.takeIf { !c.isGroup },
             lat = meetup?.schoolLat, lon = meetup?.schoolLon, target = if (c.isGroup) ChatTarget.Group(c.id) else ChatTarget.Person(other, c.id)
@@ -110,6 +110,8 @@ object ChatRows {
         return if (c.isGroup && text == GROUP_CREATED) words.groupCreated else text
     }
 
+    /** Mientras no llega el nombre: un trozo del uid no le dice nada a nadie. */
+    private const val NAME_PENDING = "…"
     private const val GROUP_CREATED = "Grupo creado"
 
     private fun author(uid: String?, me: String, known: Map<String, ChatPerson>, group: Boolean, words: ChatWords): String = when {

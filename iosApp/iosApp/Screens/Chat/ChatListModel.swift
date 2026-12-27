@@ -12,7 +12,8 @@ final class ChatListModel: ObservableObject {
 
     private let c = AppDependencies.shared.container
     private let me = AppDependencies.shared.authBridge.currentUid() ?? ""
-    private let people = ChatPeople()
+    private let people = AppDependencies.shared.container.chatDirectory()
+    private var naming: Task<Void, Never>?
     private var conversations: [ChatServiceConversation] = []
     private var meetups: [String: Meetup] = [:]
     private var conversationRows: [ChatRow] = []
@@ -37,6 +38,7 @@ final class ChatListModel: ObservableObject {
     func stop() {
         tasks.forEach { $0.cancel() }
         tasks = []
+        naming?.cancel()
     }
 
     /// La quita de la lista al momento. Un sitio solo se quita de este móvil.
@@ -50,7 +52,7 @@ final class ChatListModel: ObservableObject {
             Task {
                 do { try await c.chatService?.deleteConversation(convId: row.key) } catch {
                     ErrorPresenter.shared.show(ErrorPresenter.friendly(error, fallback: L("error_unknown")))
-                    await rebuild()
+                    rebuild()
                 }
             }
         }
@@ -65,23 +67,33 @@ final class ChatListModel: ObservableObject {
         guard let inbox = c.chatInbox else { loading = false; return }
         for await all in inbox.conversations() {
             conversations = all.filter { !ChatRows.shared.isHidden(c: $0) }
-            await rebuild()
+            rebuild()
         }
     }
 
     private func loadMeetups() async {
         guard let all = try? await c.getMeetups?.execute(schoolId: nil, date: nil, relation: nil) else { return }
         for m in all where !m.conversationId.isEmpty { meetups[m.conversationId] = m }
-        if !conversations.isEmpty { await rebuild() }
+        if !conversations.isEmpty { rebuild() }
     }
 
     private func syncMutes() async {
         await MutedChats.sync()
-        if !Task.isCancelled, !conversations.isEmpty { await rebuild() }
+        if !Task.isCancelled, !conversations.isEmpty { rebuild() }
     }
 
-    private func rebuild() async {
-        let known = await people.resolve(ChatRows.shared.peopleIn(convs: conversations, me: me).filter { $0 != me })
+    /// Las filas salen ya; los nombres que falten llegan después y las vuelven a pintar.
+    private func rebuild() {
+        naming?.cancel()
+        naming = Task { [weak self, people, conversations, me] in
+            for await known in people.watch(uids: ChatRows.shared.peopleIn(convs: conversations, me: me).filter { $0 != me }) {
+                guard !Task.isCancelled else { return }
+                self?.show(known)
+            }
+        }
+    }
+
+    private func show(_ known: [String: ChatPerson]) {
         let words = words
         conversationRows = conversations.map {
             ChatRows.shared.conversation(c: $0, meetup: meetups[$0.id], me: me, known: known, muted: MutedChats.contains($0.id), words: words)
@@ -102,12 +114,14 @@ final class ChatListModel: ObservableObject {
         let school = isGym ? nil : ((try? await c.getSchoolById.invoke(id: id)) ?? nil)
         for await all in service.observeMessages(schoolId: id, limit: ChatRows.shared.PLACE_WINDOW) {
             let list = c.blockedPeople.current.visible(messages: all)
-            let known = await people.resolve([list.last?.fromUid ?? ""].filter { $0 != me })
-            placeRows[id] = ChatRows.shared.place(
-                chat: chat, title: isGym ? chat.name : L("chat_of_place", chat.name), messages: list, me: me, known: known, muted: MutedChats.contains(id), words: words,
-                lat: school.map { KotlinDouble(value: $0.lat) }, lon: school.map { KotlinDouble(value: $0.lon) }
-            )
-            publish()
+            let author = [list.last?.fromUid ?? ""].filter { $0 != me }
+            for await known in people.watch(uids: author) {
+                placeRows[id] = ChatRows.shared.place(
+                    chat: chat, title: isGym ? chat.name : L("chat_of_place", chat.name), messages: list, me: me, known: known, muted: MutedChats.contains(id), words: words,
+                    lat: school.map { KotlinDouble(value: $0.lat) }, lon: school.map { KotlinDouble(value: $0.lon) }
+                )
+                publish()
+            }
         }
     }
 

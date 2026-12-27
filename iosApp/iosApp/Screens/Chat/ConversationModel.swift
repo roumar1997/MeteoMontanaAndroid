@@ -28,7 +28,7 @@ final class ConversationModel: ObservableObject {
     let group: Bool
     let maxLength: Int
     let me = AppDependencies.shared.authBridge.currentUid() ?? ""
-    let directory = ChatPeople()
+    let directory = AppDependencies.shared.container.chatDirectory()
 
     private static let page: Int32 = 50
     private var limit = ConversationModel.page
@@ -72,8 +72,7 @@ final class ConversationModel: ObservableObject {
 
     /// Los nombres que falten; yo no me busco.
     func know(_ uids: [String]) async {
-        let found = await directory.resolve(uids.filter { $0 != me })
-        if found != people { people = found }
+        for await found in directory.watch(uids: uids.filter { $0 != me }) where found != people { people = found }
     }
 
     func name(_ uid: String?) -> String {

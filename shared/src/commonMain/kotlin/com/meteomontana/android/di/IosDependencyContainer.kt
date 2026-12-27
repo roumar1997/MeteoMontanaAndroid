@@ -344,6 +344,8 @@ class IosDependencyContainer(
     val getTopContributors =
         com.meteomontana.android.domain.usecase.social.GetTopContributorsUseCase(socialRepository)
     val getPublicProfile = GetPublicProfileUseCase(socialRepository, profileCache, networkMonitor)
+    /** Una por pantalla: así una foto de perfil nueva se ve al volver a entrar. */
+    fun chatDirectory() = com.meteomontana.android.domain.chat.ChatDirectory(profileCache) { getPublicProfile(it) }
     val getFollowStatus = GetFollowStatusUseCase(socialRepository)
     /** A quién sigo, para toda la app. */
     val follows = com.meteomontana.android.domain.social.FollowStore(socialRepository) { authService?.currentUid() }

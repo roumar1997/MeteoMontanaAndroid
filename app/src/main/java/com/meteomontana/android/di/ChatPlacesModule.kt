@@ -10,6 +10,8 @@ import com.meteomontana.android.data.repository.KtorBlockedPeopleRepository
 import com.meteomontana.android.data.repository.KtorChatMuteRepository
 import com.meteomontana.android.data.repository.KtorPlacePresenceRepository
 import com.meteomontana.android.domain.chat.BlockedPeople
+import com.meteomontana.android.data.saved.ProfileCacheRepository
+import com.meteomontana.android.domain.chat.ChatDirectory
 import com.meteomontana.android.domain.chat.ChatInbox
 import com.meteomontana.android.domain.chat.ChatMutes
 import com.meteomontana.android.domain.chat.ChatSender
@@ -20,6 +22,8 @@ import com.meteomontana.android.domain.usecase.meetups.GetMeetupsUseCase
 import com.meteomontana.android.domain.usecase.schools.GetSchoolsUseCase
 import com.meteomontana.android.domain.usecase.schools.GetTodayScoresUseCase
 import com.meteomontana.android.domain.usecase.schools.SearchLinesUseCase
+import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
+import com.meteomontana.db.MeteoMontanaDb
 import com.meteomontana.android.domain.chat.PlaceChatLog
 import com.meteomontana.android.domain.chat.ResolveChatCardUseCase
 import com.meteomontana.android.domain.port.AuthService
@@ -71,6 +75,10 @@ object ChatPlacesModule {
 
     @Provides @Singleton
     fun provideChatInbox(chat: ChatService, blocked: BlockedPeople) = ChatInbox(chat, blocked)
+
+    /** Una por pantalla: así una foto de perfil nueva se ve al volver a entrar. */
+    @Provides
+    fun provideChatDirectory(db: MeteoMontanaDb, profile: GetPublicProfileUseCase) = ChatDirectory(ProfileCacheRepository(db)) { profile(it) }
 
     @Provides @Singleton
     fun provideChatSender(chat: ChatService, push: ChatPushRepository) = ChatSender(chat, push)

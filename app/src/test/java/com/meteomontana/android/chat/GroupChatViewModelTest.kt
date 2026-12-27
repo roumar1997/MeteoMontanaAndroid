@@ -11,7 +11,7 @@ import com.meteomontana.android.domain.port.KeyValueStore
 import com.meteomontana.android.domain.port.SchoolChatService
 import com.meteomontana.android.domain.repository.BlockedPeopleRepository
 import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
-import com.meteomontana.android.ui.screens.chat.ChatPeople
+import com.meteomontana.android.domain.chat.ChatDirectory
 import com.meteomontana.android.ui.screens.chat.GroupChatViewModel
 import com.meteomontana.android.ui.screens.chat.PlaceChatViewModel
 import io.mockk.coEvery
@@ -65,7 +65,7 @@ class GroupChatViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun vm() = GroupChatViewModel(
-        SavedStateHandle(mapOf("convId" to "g")), mockk(relaxed = true), chat, auth, ChatPeople(getProfile), mockk(relaxed = true),
+        SavedStateHandle(mapOf("convId" to "g")), mockk(relaxed = true), chat, auth, ChatDirectory { getProfile(it) }, mockk(relaxed = true),
         mockk { coEvery { execute(any()) } returns null }, ChatSender(chat, mockk(relaxed = true), CoroutineScope(d)), blocked,
         mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)
     )
@@ -102,7 +102,7 @@ class GroupChatViewModelTest {
         val places = mockk<SchoolChatService> { every { observeMessages(any(), any()) } returns messages }
         val group = vm()
         val place = PlaceChatViewModel(
-            SavedStateHandle(mapOf("gymId" to "7", "name" to "Roco")), mockk(relaxed = true), places, ChatPeople(getProfile), mockk(relaxed = true), blocked,
+            SavedStateHandle(mapOf("gymId" to "7", "name" to "Roco")), mockk(relaxed = true), places, ChatDirectory { getProfile(it) }, mockk(relaxed = true), blocked,
             mockk(relaxed = true), mockk(relaxed = true), auth
         )
         advanceUntilIdle()

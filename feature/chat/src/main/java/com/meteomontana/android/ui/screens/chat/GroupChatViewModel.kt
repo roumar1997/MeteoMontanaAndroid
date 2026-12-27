@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatDirectory
 import com.meteomontana.android.domain.chat.ChatMessages
 import com.meteomontana.android.domain.chat.ChatPerson
 import com.meteomontana.android.util.AppText
@@ -76,7 +77,7 @@ class GroupChatViewModel @Inject constructor(
     private val mutes: ChatMutes,
     private val chatService: ChatService,
     private val authService: AuthService,
-    private val chatPeople: ChatPeople,
+    private val chatPeople: ChatDirectory,
     private val getRangeScores: GetRangeScoresUseCase,
     private val getMeetupByConversation: GetMeetupByConversationUseCase,
     private val sender: ChatSender,
@@ -175,8 +176,7 @@ class GroupChatViewModel @Inject constructor(
     /** Los nombres llegan después de pintar. */
     private fun know(uids: List<String>) {
         viewModelScope.launch {
-            val found = chatPeople.resolve(uids)
-            _state.value = _state.value.copy(people = found)
+            chatPeople.watch(uids).collect { found -> _state.value = _state.value.copy(people = found) }
         }
     }
 

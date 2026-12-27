@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatDirectory
 import com.meteomontana.android.domain.chat.ChatMessages
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -47,7 +48,7 @@ class PlaceChatViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val mutes: ChatMutes,
     private val chat: SchoolChatService,
-    private val people: ChatPeople,
+    private val people: ChatDirectory,
     private val log: PlaceChatLog,
     private val blocked: BlockedPeople,
     private val getSchool: GetSchoolByIdUseCase,
@@ -91,8 +92,7 @@ class PlaceChatViewModel @Inject constructor(
     /** Aparte: los nombres tardan y no pueden frenar los mensajes siguientes. */
     private fun know(uids: List<String>) {
         viewModelScope.launch {
-            val known = people.resolve(uids)
-            updateChat { it.copy(people = known) }
+            people.watch(uids).collect { known -> updateChat { it.copy(people = known) } }
         }
     }
 
