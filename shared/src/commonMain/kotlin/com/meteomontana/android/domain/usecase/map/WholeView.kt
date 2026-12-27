@@ -16,7 +16,8 @@ object WholeView {
     /** Lo que se puede haber arrastrado el mapa sin que cuente, en puntos de pantalla. */
     private const val DRAGGED = 150.0
     private const val LEFT_ZOOM = 1.0
-    private const val LEFT_DRAG = 320.0
+    /** Media pantalla: el sitio ya se sale por un lado. */
+    private const val LEFT_DRAG = 200.0
     private const val EARTH_AROUND_M = 40_075_016.686
     private const val TILE = 512.0
 
