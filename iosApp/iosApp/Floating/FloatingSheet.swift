@@ -161,9 +161,9 @@ struct WideButton: View {
                 if let icon { Image(systemName: icon).font(.system(size: 16, weight: .medium)) }
                 Text(label).font(.system(size: 15, weight: .semibold)).multilineTextAlignment(.center)
             }
-            .foregroundStyle(ink).padding(.horizontal, 14).padding(.vertical, 11)
+            .foregroundStyle(enabled ? ink : Cumbre.ink2).padding(.horizontal, 14).padding(.vertical, 11)
             .frame(maxWidth: .infinity, minHeight: 46)
-            .background(fill.opacity(enabled ? 1 : 0.4), in: Capsule()).contentShape(Capsule())
+            .background(enabled ? fill : Cumbre.paper, in: Capsule()).contentShape(Capsule())
         }
         .buttonStyle(WideButtonStyle()).disabled(!enabled)
     }

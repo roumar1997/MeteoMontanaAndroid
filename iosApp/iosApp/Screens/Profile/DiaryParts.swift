@@ -85,7 +85,7 @@ struct GradeFilterPill: View {
             Text(label).font(.system(size: 13, weight: .bold)).lineLimit(1)
                 .foregroundStyle(selected ? (easy ? Color(hex: 0x1C1C1A) : .white) : (easy ? Cumbre.ink : fill))
                 .padding(.horizontal, 13).padding(.vertical, 8).frame(minHeight: 36)
-                .background(selected ? fill : Cumbre.cardBg, in: Capsule()).contentShape(Capsule())
+                .background(selected ? fill : Cumbre.paper, in: Capsule()).contentShape(Capsule())
         }
         .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }

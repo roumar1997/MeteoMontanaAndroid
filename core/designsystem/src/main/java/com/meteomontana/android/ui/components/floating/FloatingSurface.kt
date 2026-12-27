@@ -129,10 +129,10 @@ private fun CountBadge(text: String, background: Color, content: Color, modifier
 @Composable
 fun FloatingTextButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        modifier.clip(CircleShape).background(terraFillColor().copy(alpha = if (enabled) 1f else 0.4f))
+        modifier.clip(CircleShape).background(if (enabled) terraFillColor() else MaterialTheme.colorScheme.surface)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 38.dp).padding(horizontal = 18.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = Color.White, textAlign = TextAlign.Center, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, platformStyle = NoFontPadding)) }
+    ) { Text(label, color = if (enabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, platformStyle = NoFontPadding)) }
 }
 
 /** Botón relleno de la cabecera («Aportar», «Crear», «Entreno»). */

@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail
 
+import com.meteomontana.android.util.AppText
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.domain.model.FeatureKey
 import com.meteomontana.android.ui.components.FeatureOffNotice
@@ -10,7 +11,6 @@ import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.floatingCard
 import com.meteomontana.android.ui.screens.schools.explore.rowTitle
 import com.meteomontana.android.ui.screens.detail.guide.sectorTitle
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -98,7 +98,7 @@ private fun PdfRow(state: SchoolBlocksViewModel.UiState, vm: SchoolBlocksViewMod
         guide.sectors.forEach { sector ->
             SheetAction(
                 Icons.Outlined.PictureAsPdf, sectorTitle(sector), { choosing = false; vm.exportPdf(schoolName, sector.key) },
-                detail = pluralStringResource(R.plurals.fl_lines, sector.lineCount, sector.lineCount)
+                detail = sector.linesLabel(AppText.lang())
             )
         }
     }

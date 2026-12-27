@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.detail.guide
 
+import com.meteomontana.android.util.AppText
 import com.meteomontana.android.ui.icons.CumbreIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,11 +46,11 @@ import com.meteomontana.android.ui.theme.Ok
 fun sectorTitle(s: GuideSector): String =
     if (s.unknownFace) stringResource(R.string.sguide_unknown_face) else s.sector ?: stringResource(R.string.blocks_no_sector)
 
-/** «7 piedras · 14 líneas · mejor de 12 a 17 h». */
+/** «7 piedras · 14 bloques · mejor de 12 a 17 h». */
 @Composable
 internal fun sectorSummary(s: GuideSector, hours: SectorHours?): String = listOfNotNull(
     pluralStringResource(R.plurals.fl_stones, s.blocks.size, s.blocks.size),
-    pluralStringResource(R.plurals.fl_lines, s.lineCount, s.lineCount),
+    s.linesLabel(AppText.lang()),
     hours?.let { h -> h.bestFrom?.let { from -> h.bestTo?.let { to -> stringResource(R.string.fl_best_hours, from, to + 1) } } }
 ).joinToString(" · ")
 

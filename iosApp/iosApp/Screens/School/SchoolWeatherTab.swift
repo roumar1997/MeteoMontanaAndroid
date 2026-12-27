@@ -55,7 +55,7 @@ struct MonthlyStatsSection: View {
                     Text(ForecastText.monthsIn(bestRange)).font(Cumbre.serif(14, .semibold)).foregroundStyle(Cumbre.ink)
                 }
             }
-            ForEach(Array(zip(CalendarLabels.monthsShort(), scores).enumerated()), id: \.offset) { _, month in bar(month.0, month.1) }
+            ForEach(Array(zip(CalendarLabels.monthsShort(), scores).enumerated()), id: \.offset) { _, month in bar(month.0.capitalized, month.1) }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading).floatingCard()
     }

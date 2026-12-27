@@ -91,9 +91,9 @@ struct FloatingTextButton: View {
     }
     var body: some View {
         Button(action: action) {
-            Text(label).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
+            Text(label).font(.system(size: 14, weight: .semibold)).foregroundStyle(enabled ? .white : Cumbre.ink2).multilineTextAlignment(.center)
                 .padding(.horizontal, 18).padding(.vertical, 9).frame(minHeight: 38)
-                .background(Cumbre.terraFill.opacity(enabled ? 1 : 0.4), in: Capsule())
+                .background(enabled ? Cumbre.terraFill : Cumbre.paper, in: Capsule())
         }
         .buttonStyle(.plain).disabled(!enabled)
     }

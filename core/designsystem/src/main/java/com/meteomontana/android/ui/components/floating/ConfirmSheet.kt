@@ -48,13 +48,13 @@ fun WideButton(
         WideButtonLook.Soft -> MaterialTheme.colorScheme.surface
         WideButtonLook.Danger -> MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
     }
-    val color = when (look) {
+    val color = if (!enabled) MaterialTheme.colorScheme.onSurfaceVariant else when (look) {
         WideButtonLook.Primary -> Color.White
         WideButtonLook.Soft -> MaterialTheme.colorScheme.onBackground
         WideButtonLook.Danger -> MaterialTheme.colorScheme.error
     }
     Box(
-        modifier.clip(CircleShape).background(background.copy(alpha = background.alpha * if (enabled) 1f else 0.4f))
+        modifier.clip(CircleShape).background(if (enabled) background else MaterialTheme.colorScheme.surface)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 46.dp).padding(horizontal = 14.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center
     ) {
