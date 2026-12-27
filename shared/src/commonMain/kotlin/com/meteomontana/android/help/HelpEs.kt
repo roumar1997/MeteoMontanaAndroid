@@ -70,7 +70,7 @@ internal val HELP_ES: List<HelpTopic> = listOf(
             ),
             HelpItem(
                 "El mapa",
-                "S es un sector y P un parking. Toca una piedra para ver sus vías y bloques.",
+                "S es un sector y P un parking. De lejos, cada sector es una zona con sus piedras; acércate para tocar una.",
                 icon = "map"
             ),
             HelpItem(
@@ -97,7 +97,7 @@ internal val HELP_ES: List<HelpTopic> = listOf(
             ),
             HelpItem(
                 "Cuando estés allí",
-                "El icono de arriba a la derecha abre el chat de la escuela, abierto para todos, estés donde estés. Dentro, «Aquí» avisa de que " +
+                "En «···», junto a las pestañas, tienes el chat de la escuela, abierto para todos, estés donde estés. Dentro, «Aquí» avisa de que " +
                     "estás en la escuela.",
                 icon = "chat"
             ),

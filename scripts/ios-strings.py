@@ -20,7 +20,7 @@ def text_of(node):
     if len(raw) >= 2 and raw[0] == raw[-1] == '"':
         raw = raw[1:-1]
     else:
-        raw = re.sub(r"\s+", " ", raw)
+        raw = re.sub(r"[ \t\r\n]+", " ", raw)
     raw = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), raw)
     raw = re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), raw)
     # Huecos de Android (%1$d, %s, %1$.1f) -> los de L(): %1$@ y %@.

@@ -57,7 +57,7 @@ struct SchoolMapChips: View {
     }
 }
 
-/// Parkings y sectores en una sola fila: tocar uno solo lleva el mapa allí. Cerca de la escuela van por cercanía; si no, por nombre.
+/// Parkings y sectores, cada uno en su fila para buscar el que se quiere (Álvaro, 2026-12-23): tocar uno solo lleva el mapa allí. Cerca de la escuela van por cercanía; si no, por nombre.
 struct SchoolPlacesRows: View {
     let blocks: [Block]
     let user: CLLocationCoordinate2D?
@@ -68,14 +68,20 @@ struct SchoolPlacesRows: View {
     var body: some View {
         let sectors = ordered("ZONE"), parkings = ordered("PARKING")
         if !sectors.isEmpty || !parkings.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(parkings, id: \.id) { p in pill(p, letter: "P", color: Color(red: 0.102, green: 0.337, blue: 0.859), radius: 5, text: p.placeName) }
-                    ForEach(sectors, id: \.id) { s in sector(s) }
-                }
-                .padding(.horizontal, Floating.side).padding(.vertical, 3)
+            VStack(spacing: 0) {
+                row(sectors) { sector($0) }
+                row(parkings) { p in pill(p, letter: "P", color: Color(red: 0.102, green: 0.337, blue: 0.859), radius: 5, text: p.placeName) }
             }
             .guideTarget("detail_map.places")
+        }
+    }
+
+    @ViewBuilder private func row(_ places: [Block], @ViewBuilder pill: @escaping (Block) -> some View) -> some View {
+        if !places.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) { ForEach(places, id: \.id) { pill($0) } }
+                    .padding(.horizontal, Floating.side).padding(.vertical, 3)
+            }
         }
     }
 
@@ -108,11 +114,20 @@ struct SchoolMapControls: View {
     let user: CLLocationCoordinate2D?
     let onLayers: () -> Void
     var body: some View {
-        FloatingMapControls(controls: [
-            MapControl(icon: "square.3.layers.3d", label: L("fl_layers_title"), action: onLayers),
-            MapControl(icon: "viewfinder", label: L("fl_whole_school")) { state.frameSchool(blocks, school: school.coordinate) },
-        ] + (user.map { at in [MapControl(icon: "location", label: L("fl_my_location")) { state.flyTo(at, zoom: 16) }] } ?? []))
+        HStack(alignment: .top, spacing: 6) {
+            // Con el mapa acercado o movido, cómo volver a verlo entero. A la izquierda queda sitio para la brújula.
+            Group {
+                if state.away { FloatingPill(L("fl_whole_school"), leading: "viewfinder", minHeight: chipHeight, action: wholeSchool) }
+            }
+            .padding(.leading, 58).frame(maxWidth: .infinity)
+            FloatingMapControls(controls: [
+                MapControl(icon: "square.3.layers.3d", label: L("fl_layers_title"), action: onLayers),
+                MapControl(icon: "viewfinder", label: L("fl_whole_school"), action: wholeSchool),
+            ] + (user.map { at in [MapControl(icon: "location", label: L("fl_my_location")) { state.flyTo(at, zoom: 16) }] } ?? []))
+        }
     }
+
+    private func wholeSchool() { state.frameSchool(blocks, school: school.coordinate) }
 }
 
 /// La piedra que se ha venido a ver desde la guía: nombrarla, sin abrir nada.

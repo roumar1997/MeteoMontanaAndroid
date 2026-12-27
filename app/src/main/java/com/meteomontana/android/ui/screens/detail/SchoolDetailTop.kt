@@ -47,6 +47,7 @@ import com.meteomontana.android.ui.screens.schools.map.MapChipsRow
 import com.meteomontana.android.ui.screens.schools.map.MapChipsState
 import com.meteomontana.android.ui.screens.schools.map.MapPlacesRows
 import com.meteomontana.android.ui.screens.schools.map.SchoolMapControls
+import com.meteomontana.android.ui.screens.schools.map.WholeSchoolPill
 import com.meteomontana.android.ui.theme.Sans
 
 @Composable
@@ -64,15 +65,18 @@ internal fun SchoolDetailTop(
     onTab: (SchoolTab) -> Unit
 ) {
     val finder: SchoolPhotoFinderViewModel = hiltViewModel()
-    SchoolHeader(s, tab, ui, models, finder, exits)
+    SchoolHeader(s, ui, models, finder, exits.onBack)
     SchoolPhotoSheet(finder, s.school.name) { blockId -> finder.cancel(); models.detail.openBlock(blockId) }
-    FloatingSegmented(
+    Row(Modifier.padding(horizontal = Floating.Side), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FloatingSegmented(
         listOf(
             tabSegment(SchoolTab.MAP, R.string.fl_tab_map), tabSegment(SchoolTab.BLOCKS, R.string.fl_tab_guide),
             tabSegment(SchoolTab.WEATHER, R.string.fl_tab_weather), tabSegment(SchoolTab.NOTES, R.string.fl_tab_notes)
         ),
-        tab, onTab, Modifier.padding(horizontal = Floating.Side).guideTarget("detail.tabs")
-    )
+        tab, onTab, Modifier.weight(1f).guideTarget("detail.tabs")
+        )
+        SchoolMoreButton(s, ui, models)
+    }
     s.offlineSnapshotAt?.let { NoticeCard { OfflineBanner(it) } }
     s.forecastCachedAt?.let { NoticeCard { StaleForecastBanner(it, models.detail::load) } }
 }
@@ -114,9 +118,12 @@ internal fun SchoolMapTop(
         }
         MapPlacesRows(s.blocks, user, ui.map.litPlace, onPlace)
     }
-    Box(Modifier.fillMaxWidth().padding(horizontal = Floating.Side), contentAlignment = Alignment.CenterEnd) {
+    val wholeSchool = { ui.map.frameSchool(s.blocks) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = Floating.Side)) {
+        // A la izquierda queda sitio para la brújula.
+        Box(Modifier.weight(1f).padding(start = 48.dp, end = 6.dp), contentAlignment = Alignment.Center) { WholeSchoolPill(ui.map.away, wholeSchool) }
         SchoolMapControls(
-            onLayers = { ui.sheet = DetailSheet.LAYERS }, onSchool = { ui.map.litPlace = null; ui.map.frameSchool(s.blocks) },
+            onLayers = { ui.sheet = DetailSheet.LAYERS }, onSchool = wholeSchool,
             onMe = user?.let { u -> { ui.map.flyTo(u.lat, u.lon, 16.0) } }
         )
     }

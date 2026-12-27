@@ -1,55 +1,35 @@
 import SwiftUI
 import Shared
 
-/// La cabecera de una escuela: arriba su nombre entero, con el chat (dentro está «Aquí»); debajo, todo lo que se puede hacer con ella, a la
-/// vista. Gemela de `SchoolHeader.kt`.
+/// La cabecera de una escuela, en una sola fila para dejar sitio al mapa (Álvaro, 2026-12-27): su nombre y lo imprescindible. El resto, en
+/// `SchoolMoreSheet`. Gemela de `SchoolHeader.kt`.
 struct SchoolDetailHeader: View {
     let school: School
     @ObservedObject var vm: SchoolDetailViewModel
-    @ObservedObject var presence: PlacePresenceModel
     @ObservedObject var finder: SchoolPhotoFinder
-    let hasApproaches: Bool
     let onBack: () -> Void
-    let onChat: () -> Void
-    let onHelp: () -> Void
     let onSheet: (SchoolSheet) -> Void
+    private let cell: CGFloat = 36
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                FloatingHeaderIcon(icon: "chevron.left", label: L("fl_back"), action: onBack).frame(width: 40)
-                Text(school.name.trimmingCharacters(in: .whitespaces)).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4).padding(.trailing, 6)
-                    .accessibilityAddTraits(.isHeader)
-                if hasApproaches { FloatingHeaderIcon(icon: "figure.walk", label: L("fl_menu_approaches")) { onSheet(.approaches) }.frame(width: 40) }
-                // En terra mientras se está marcado como que se está allí: marcarse y quitarse se hace dentro.
-                FloatingHeaderIcon(icon: "bubble.left.and.bubble.right", label: L("fl_menu_chat"), tint: presence.here ? Cumbre.terra : Cumbre.ink2, action: onChat)
-                    .frame(width: 44)
-            }
-            Rectangle().fill(Cumbre.rule).frame(height: 1).padding(.horizontal, 10)
-            actions
-        }
-        .padding(.leading, 3).padding(.trailing, 5)
-        .floatingBar(radius: Floating.headerRadius)
-    }
-
-    private var actions: some View {
         HStack(spacing: 0) {
+            FloatingHeaderIcon(icon: "chevron.left", label: L("fl_back"), action: onBack).frame(width: 40)
+            Text(school.name.trimmingCharacters(in: .whitespaces)).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink)
+                .lineLimit(2).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 56, alignment: .leading).padding(.trailing, 4)
+                .accessibilityAddTraits(.isHeader)
+            SchoolPhotoButton(finder: finder, school: school).frame(width: cell)
+            FloatingHeaderIcon(icon: "arrow.triangle.turn.up.right.diamond", label: L("fl_menu_directions")) { openDirections(lat: school.lat, lon: school.lon) }
+                .frame(width: cell)
+            offline.frame(width: cell)
             FloatingHeaderIcon(icon: vm.isFavorite ? "star.fill" : "star", label: L(vm.isFavorite ? "fl_unfavorite" : "fl_favorite"),
                                tint: vm.isFavorite ? Cumbre.terra : Cumbre.ink2) { vm.toggleFavorite(schoolId: school.id) }
-            offline
-            FloatingHeaderIcon(icon: "arrow.triangle.turn.up.right.diamond", label: L("fl_menu_directions")) { openDirections(lat: school.lat, lon: school.lon) }
-            Button { onSheet(.processionary) } label: {
-                ProcessionaryIcon(tint: vm.processionaryAlertActive ? Cumbre.bad : Cumbre.ink2).frame(width: 25, height: 25)
-                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityLabel(L(vm.processionaryAlertActive ? "fl_menu_caterpillar_alert" : "fl_menu_caterpillar"))
-            FloatingHeaderIcon(icon: "magnifyingglass", label: L("fl_search")) { onSheet(.search) }
-            SchoolPhotoButton(finder: finder, school: school).frame(maxWidth: .infinity)
-            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("fl_menu_share")) { onSheet(.share) }
-            FloatingHeaderIcon(icon: "questionmark.circle", label: L("fl_help"), action: onHelp).accessibilityIdentifier("detail_help")
+                .frame(width: cell)
+            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("fl_menu_share")) { onSheet(.share) }.frame(width: cell)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 3).padding(.trailing, 5)
+        .floatingBar(radius: Floating.headerRadius)
     }
 
     /// Flecha = sin guardar; aro = guardándose; ✓ relleno = guardada con sus fotos, y ✓ hueco si le faltan.
@@ -73,6 +53,36 @@ struct SchoolDetailHeader: View {
             ring().frame(width: 21, height: 21).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel(label)
+    }
+}
+
+/// Lo que no cabe en la cabecera. Relleno mientras haya aviso de procesionaria o se esté marcado como que se está allí.
+struct SchoolMoreButton: View {
+    @ObservedObject var vm: SchoolDetailViewModel
+    @ObservedObject var presence: PlacePresenceModel
+    let action: () -> Void
+    var body: some View {
+        FloatingRoundButton(icon: "ellipsis", label: L("fl_menu"), active: vm.processionaryAlertActive || presence.here, action: action)
+            .accessibilityIdentifier("detail_more")
+    }
+}
+
+/// Chat, buscar, procesionaria, caminos y ayuda.
+struct SchoolMoreSheet: View {
+    let school: School
+    let alert: Bool
+    let hasApproaches: Bool
+    let onChat: () -> Void
+    let onHelp: () -> Void
+    let onSheet: (SchoolSheet) -> Void
+    var body: some View {
+        FloatingSheet(title: school.name) {
+            SheetAction(icon: "bubble.left.and.bubble.right", label: L("fl_menu_chat"), action: onChat)
+            SheetAction(icon: "magnifyingglass", label: L("fl_search")) { onSheet(.search) }
+            SheetAction(icon: "ladybug", label: L(alert ? "fl_menu_caterpillar_alert" : "fl_menu_caterpillar"), tint: alert ? Cumbre.bad : Cumbre.terra) { onSheet(.processionary) }
+            if hasApproaches { SheetAction(icon: "figure.walk", label: L("fl_menu_approaches")) { onSheet(.approaches) } }
+            SheetAction(icon: "questionmark.circle", label: L("fl_help"), action: onHelp).accessibilityIdentifier("detail_help")
+        }
     }
 }
 

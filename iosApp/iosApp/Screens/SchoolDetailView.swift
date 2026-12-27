@@ -141,10 +141,12 @@ struct SchoolDetailView: View {
     private func top(_ safeTop: CGFloat) -> some View {
         VStack(spacing: Floating.gap) {
             VStack(spacing: Floating.gap) {
-                SchoolDetailHeader(school: school, vm: vm, presence: presence, finder: finder, hasApproaches: !approaches.approaches.isEmpty,
-                                   onBack: { dismiss() }, onChat: { showsChat = true }, onHelp: help, onSheet: { sheet = $0 })
-                FloatingSegmented(segments: SchoolTab.allCases.map { FloatingSegment($0, $0.label) }, selected: tab, onSelect: select)
-                    .guideTarget("detail.tabs")
+                SchoolDetailHeader(school: school, vm: vm, finder: finder, onBack: { dismiss() }, onSheet: { sheet = $0 })
+                HStack(spacing: 6) {
+                    FloatingSegmented(segments: SchoolTab.allCases.map { FloatingSegment($0, $0.label) }, selected: tab, onSelect: select)
+                        .guideTarget("detail.tabs")
+                    SchoolMoreButton(vm: vm, presence: presence) { sheet = .more }
+                }
                 SchoolStaleBanner(vm: vm) { Task { await vm.load(school: school) } }
             }
             .padding(.horizontal, Floating.side)
@@ -166,7 +168,7 @@ struct SchoolDetailView: View {
     }
 
     /// La primera vez cuenta la pantalla y sigue con la pestaña; luego, solo la pestaña.
-    private func help() {
+    func help() {
         if !GuideStore.shared.startScreenAndTab(screen: "detail", tab: tab.guideKey) { sheet = .help }
     }
 

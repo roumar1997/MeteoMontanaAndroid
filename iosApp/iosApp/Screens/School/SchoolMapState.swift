@@ -22,6 +22,8 @@ final class SchoolMapState: ObservableObject {
     @Published private(set) var showsSectorNames = false
     /// El zoom con el que se pintan los sectores como zonas; nil de cerca, cuando cada uno tiene su pin.
     @Published private(set) var areaZoom: Double?
+    /// El mapa se ha acercado o movido: se ofrece volver a la escuela entera.
+    @Published private(set) var away = false
     @Published private(set) var bearing: Double = 0
     @Published private(set) var painted = false
 
@@ -36,6 +38,8 @@ final class SchoolMapState: ObservableObject {
     /// El último sitio pedido mientras el mapa no estaba listo.
     private var waitingAim: SchoolPlacing.Aim?
     private var framed = false
+    /// Dónde quedó el mapa al encuadrar la escuela.
+    private var whole: CameraSpot?
     private var framedStones: GeoBounds?
 
     private static let sectorZoom = 16.5
@@ -69,6 +73,13 @@ final class SchoolMapState: ObservableObject {
         if names != showsSectorNames { showsSectorNames = names }
         let far = SectorAreas.shared.isFar(zoom: zoom) ? SectorAreas.shared.step(zoom: zoom) : nil
         if far != areaZoom { areaZoom = far }
+        moved()
+    }
+
+    private func moved() {
+        guard let now = look else { return }
+        let next = WholeView.shared.isAway(whole: whole, now: now)
+        if next != away { away = next }
     }
 
     func turned(_ degrees: Double) { if abs(degrees - bearing) > 0.5 { bearing = degrees } }
@@ -128,7 +139,7 @@ final class SchoolMapState: ObservableObject {
         let ne = CLLocationCoordinate2D(latitude: lats.max()!, longitude: lons.max()!)
         // Un solo punto no define ningún marco.
         guard ne.latitude - sw.latitude > 0.00002 || ne.longitude - sw.longitude > 0.00002 else {
-            center(sw, zoom: Self.sectorZoom, animated: animated)
+            whole = center(sw, zoom: Self.sectorZoom, animated: animated)
             return
         }
         let room = map.bounds.height - insets.top - insets.bottom
@@ -139,6 +150,7 @@ final class SchoolMapState: ObservableObject {
         let bounds = GeoBounds(south: sw.latitude, west: sw.longitude, north: ne.latitude, east: ne.longitude)
         guard let camera = MapGeometry.shared.cameraToFit(bounds: bounds, room: space) else { return }
         map.setCenter(.init(latitude: camera.center.lat, longitude: camera.center.lon), zoomLevel: camera.zoom, direction: 0, animated: animated)
+        whole = CameraSpot(lat: camera.center.lat, lon: camera.center.lon, zoom: camera.zoom, bearing: 0)
     }
 
     func flyTo(_ at: CLLocationCoordinate2D, zoom: Double) {
@@ -181,11 +193,13 @@ final class SchoolMapState: ObservableObject {
     }
 
     /// El punto queda en medio de lo que se ve, no de la pantalla: abajo tapa la tarjeta y arriba los chips.
-    private func center(_ at: CLLocationCoordinate2D, zoom: Double, animated: Bool) {
-        guard let map else { return }
+    @discardableResult
+    private func center(_ at: CLLocationCoordinate2D, zoom: Double, animated: Bool) -> CameraSpot? {
+        guard let map else { return nil }
         let c = MapGeometry.shared.centerForVisibleArea(target: GeoPoint(lat: at.latitude, lon: at.longitude), zoom: zoom,
                                                         bearingDeg: map.direction, shiftDp: Double(insets.bottom - insets.top) / 2)
         map.setCenter(CLLocationCoordinate2D(latitude: c.lat, longitude: c.lon), zoomLevel: zoom, direction: map.direction, animated: animated)
+        return CameraSpot(lat: c.lat, lon: c.lon, zoom: zoom, bearing: map.direction)
     }
 
     /// Nunca aleja: si ya se está más cerca, solo centra.

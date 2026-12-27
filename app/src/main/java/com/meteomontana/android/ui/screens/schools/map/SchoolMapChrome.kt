@@ -115,7 +115,7 @@ internal fun MapChipsRow(state: MapChipsState, actions: MapChipsActions, leading
 
 private val CHIP = 38.dp
 
-/** Parkings y sectores en una sola fila, para no comerse el mapa: tocar uno solo lleva el mapa allí. */
+/** Parkings y sectores, cada uno en su fila para buscar el que se quiere (Álvaro, 2026-12-23): tocar uno solo lleva el mapa allí. */
 @Composable
 internal fun MapPlacesRows(blocks: List<Block>, user: UserLocation?, lit: String?, onPlace: (Block) -> Unit) {
     val restrictions = LocalSchoolRestrictions.current
@@ -125,20 +125,30 @@ internal fun MapPlacesRows(blocks: List<Block>, user: UserLocation?, lit: String
     val stones = blocks.groupingBy { it.sectorBlockId }.eachCount()
     val sectorWord = stringResource(R.string.school_map_view_sector_fallback)
     val parkingWord = stringResource(R.string.school_map_view_parking_fallback)
-    LazyRow(
-        Modifier.fillMaxWidth().guideTarget("detail_map.places"), horizontalArrangement = Arrangement.spacedBy(6.dp),
-        contentPadding = PaddingValues(horizontal = Floating.Side, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically
-    ) {
-        items(parkings, key = { it.id }) { p ->
-            PlacePill(p.name.ifBlank { parkingWord }, p.id == lit, "P", ParkingBlue, RoundedCornerShape(5.dp)) { onPlace(p) }
-        }
-        items(sectors, key = { it.id }) { s ->
+    Column(Modifier.guideTarget("detail_map.places")) {
+        PlacesRow(sectors) { s ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 PlacePill(s.name.ifBlank { sectorWord } + (stones[s.id]?.let { " · $it" } ?: ""), s.id == lit, "S", SectorGreen, CircleShape) { onPlace(s) }
                 restrictions?.let { RestrictionMarkButton(it.allInSector(s.id)) }
             }
         }
+        PlacesRow(parkings) { p -> PlacePill(p.name.ifBlank { parkingWord }, p.id == lit, "P", ParkingBlue, RoundedCornerShape(5.dp)) { onPlace(p) } }
     }
+}
+
+@Composable
+private fun PlacesRow(places: List<Block>, pill: @Composable (Block) -> Unit) {
+    if (places.isEmpty()) return
+    LazyRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(horizontal = Floating.Side, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically
+    ) { items(places, key = { it.id }) { pill(it) } }
+}
+
+/** Con el mapa acercado o movido, cómo volver a verlo entero. */
+@Composable
+internal fun WholeSchoolPill(away: Boolean, onClick: () -> Unit) {
+    if (away) FloatingPill(stringResource(R.string.fl_whole_school), onClick, leading = Icons.Outlined.CenterFocusWeak, minHeight = CHIP)
 }
 
 @Composable

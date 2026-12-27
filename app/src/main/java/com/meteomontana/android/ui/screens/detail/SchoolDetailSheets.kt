@@ -26,6 +26,7 @@ import com.meteomontana.android.ui.screens.schools.map.MapPlaceSheet
 @Composable
 internal fun SchoolDetailSheets(
     s: SchoolDetailUiState.Success,
+    tab: SchoolTab,
     ui: SchoolDetailUi,
     models: SchoolDetailModels,
     user: UserLocation?,
@@ -56,6 +57,7 @@ internal fun SchoolDetailSheets(
         DetailSheet.PEOPLE -> PresencePeopleSheet(presence.people, models.myUid, close) { uid -> close(); exits.onOpenChat(uid, "") }
         DetailSheet.APPROACHES -> ApproachListSheet(s.approaches, close) { close(); ui.following = it }
         DetailSheet.SEARCH -> SchoolViaSearchDialog(s.blocks, models.detail, onPicked = close, onDismiss = close)
+        DetailSheet.MORE -> SchoolMoreSheet(s, tab, ui, exits)
         DetailSheet.HELP -> HelpSheet(topicKey = "detail", onDismiss = close)
         DetailSheet.PROCESSIONARY -> ProcessionaryInfoSheet(
             hasKnownProcessionary = s.school.hasKnownProcessionary, alertActive = s.school.processionaryAlertActive,

@@ -23,10 +23,12 @@ import com.meteomontana.android.domain.usecase.map.GeoPoint
 import com.meteomontana.android.domain.usecase.map.MapGeometry
 import com.meteomontana.android.domain.usecase.map.SectorArea
 import com.meteomontana.android.domain.usecase.map.SectorAreas
+import com.meteomontana.android.domain.usecase.map.WholeView
 import com.meteomontana.android.domain.util.PlacingCamera
 import com.meteomontana.android.domain.util.CameraSpot
 import com.meteomontana.android.ui.screens.propose.ProposeStep
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -124,10 +126,30 @@ internal class SchoolMapState {
         edit.photo = saved.edit.photo
     }
 
+    private var whole: CameraSpot? = null
+    /** El mapa se ha acercado o movido: se ofrece volver a la escuela entera. */
+    var away by mutableStateOf(false)
+        private set
+
+    /** Encuadra la escuela y apunta dónde ha quedado. */
+    fun showWhole(update: CameraUpdate, animated: Boolean) {
+        val m = map ?: return
+        runCatching {
+            whole = update.getCameraPosition(m)?.let { p -> p.target?.let { CameraSpot(it.latitude, it.longitude, p.zoom, p.bearing) } }
+            if (animated) m.animateCamera(update) else { m.moveCamera(update); moved() }
+        }
+    }
+
+    /** El mapa se ha parado en otro sitio. */
+    fun moved() {
+        val at = map?.cameraPosition ?: return
+        away = WholeView.isAway(whole, CameraSpot(at.target?.latitude ?: return, at.target?.longitude ?: return, at.zoom, at.bearing))
+    }
+
     /** Vuelve a la escuela entera. */
     fun frameSchool(blocks: List<Block>) {
-        val m = map ?: return
-        fitSchoolBoundsCameraUpdate(blocks, null, frame)?.let { runCatching { m.animateCamera(it) } }
+        litPlace = null
+        fitSchoolBoundsCameraUpdate(blocks, null, frame)?.let { showWhole(it, animated = true) }
     }
 
     fun flyTo(lat: Double, lon: Double, zoom: Double) {

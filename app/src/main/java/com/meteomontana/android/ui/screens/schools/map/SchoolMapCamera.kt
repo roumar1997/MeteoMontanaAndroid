@@ -118,7 +118,6 @@ internal fun ReframeOnFilterChange(state: SchoolMapState, blocks: List<Block>) {
         val before = last
         last = bounds
         if (before == null || before == bounds) return@LaunchedEffect
-        val map = state.map ?: return@LaunchedEffect
-        fitSchoolBoundsCameraUpdate(blocks, null, state.frame, fallbackToAll = false)?.let { runCatching { map.animateCamera(it) } }
+        fitSchoolBoundsCameraUpdate(blocks, null, state.frame, fallbackToAll = false)?.let { state.showWhole(it, animated = true) }
     }
 }

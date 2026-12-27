@@ -133,10 +133,11 @@ internal fun SchoolMapCanvas(
         // Hasta que alguien toca algo se reajusta (el tiempo llega después y la tarjeta crece); luego, nunca más solo.
         // Si se llega ya colocando (con la foto hecha fuera), el mapa es de la punta: se encuadra al acabar.
         if (frame.top == 0 || size == IntSize.Zero || state.placing || (framed && state.handled)) return@LaunchedEffect
-        fitSchoolBoundsCameraUpdate(scene.value.markers, scene.value.user, frame)?.let { runCatching { map.moveCamera(it) } }
+        fitSchoolBoundsCameraUpdate(scene.value.markers, scene.value.user, frame)?.let { state.showWhole(it, animated = false) }
         framed = true
     }
     LaunchedEffect(state.map) {
+        state.map?.addOnCameraIdleListener(state::moved)
         state.map?.addOnCameraMoveStartedListener { reason -> if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) state.handled = true }
     }
     ReframeOnFilterChange(state, blocks)
@@ -252,6 +253,6 @@ private fun FrameWhenStonesArrive(state: SchoolMapState, blocks: List<Block>, re
         if (done || blocks.isEmpty() || !ready) return@LaunchedEffect
         done = true
         delay(50)
-        if (state.litPlace == null && !state.placing) state.map?.let { m -> fitSchoolBoundsCameraUpdate(blocks, null, state.frame)?.let { runCatching { m.moveCamera(it) } } }
+        if (state.litPlace == null && !state.placing) fitSchoolBoundsCameraUpdate(blocks, null, state.frame)?.let { state.showWhole(it, animated = false) }
     }
 }

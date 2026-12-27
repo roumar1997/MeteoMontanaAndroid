@@ -72,7 +72,7 @@
     <string name="fl_faces_to">Which way the wall faces</string>
     <string name="fl_see_all">See all</string>
     <plurals name="fl_stones"><item quantity="one">%1$d boulder</item><item quantity="other">%1$d boulders</item></plurals>
-    <string name="fl_best_hours">best from %1$d to %2$d h</string>
+    <string name="fl_best_hours">best from %1$d to %2$d h</string>
     <string name="fl_best_hour_by_sector">Best hour by sector</string>
     <string name="fl_why_index">Why this score?</string>
     <string name="fl_grade_title">Filter by grade</string>

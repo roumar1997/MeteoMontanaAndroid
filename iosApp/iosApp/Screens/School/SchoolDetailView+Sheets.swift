@@ -154,6 +154,9 @@ extension SchoolDetailView {
                 }
             }
         case .help: HelpSheet(topicKey: "detail")
+        case .more:
+            SchoolMoreSheet(school: school, alert: vm.processionaryAlertActive, hasApproaches: !approaches.approaches.isEmpty,
+                            onChat: { sheet = nil; after { showsChat = true } }, onHelp: { sheet = nil; after { help() } }, onSheet: swap)
         case .share: SchoolSharePage(school: school, forecast: vm.forecast) { sheet = nil }
         case .processionary:
             ProcessionaryInfoSheet(vm: vm, onConfirm: { vm.confirmProcessionary(schoolId: school.id) },

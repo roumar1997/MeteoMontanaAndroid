@@ -64,7 +64,7 @@ import com.meteomontana.android.ui.screens.schools.map.StoneFlows
 import com.meteomontana.android.ui.screens.schools.map.rememberSchoolMapState
 
 /** Qué hoja hay abierta encima de la ficha. */
-internal enum class DetailSheet { OFFLINE, GRADE, LAYERS, ASPECT, PEOPLE, APPROACHES, SEARCH, HELP, PROCESSIONARY, RESTRICTIONS }
+internal enum class DetailSheet { OFFLINE, GRADE, LAYERS, ASPECT, PEOPLE, APPROACHES, SEARCH, HELP, MORE, PROCESSIONARY, RESTRICTIONS }
 
 /** Lo que comparten las piezas de la ficha: pestaña, hoja abierta y viento. */
 @Stable
@@ -169,7 +169,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
     StoneFlows(map, s.blocks, s.school, s.forecast?.current?.score, guide.stoneFilter, viewModel, exits.onMyProposals)
     val context = LocalContext.current
     ProposalFlow(map.proposal, s.school, s.blocks, viewModel, { block, photos -> map.editStone(block, photos, EditBlockDraftStore.load(context, block.id)) }, exits.onMyProposals)
-    SchoolDetailSheets(s, ui, models, user, hours, exits)
+    SchoolDetailSheets(s, tab, ui, models, user, hours, exits)
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     notice?.let { FloatingSheet(s.school.name, viewModel::dismissNotice) { SheetNote(it) } }
     ui.following?.let { a -> ApproachFollowScreen(approach = a, schoolName = s.school.name, onDismiss = { ui.following = null }) }

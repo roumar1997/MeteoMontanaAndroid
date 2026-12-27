@@ -1,21 +1,22 @@
 package com.meteomontana.android.ui.screens.detail
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -31,15 +32,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.assistant.photo.SchoolPhotoButton
 import com.meteomontana.android.ui.assistant.photo.SchoolPhotoFinderViewModel
-import com.meteomontana.android.ui.components.ProcessionaryIcon
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingHeaderButton
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
+import com.meteomontana.android.ui.components.floating.FloatingRoundButton
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.SheetNote
@@ -51,57 +53,66 @@ import com.meteomontana.android.ui.screens.schools.map.openDirections
 import com.meteomontana.android.ui.theme.NoFontPadding
 import com.meteomontana.android.ui.theme.Serif
 
-/** La cabecera de una escuela: arriba su nombre entero, con el chat (dentro está «Aquí»); debajo, todo lo que se puede hacer con ella, a la vista. */
+/**
+ * La cabecera de una escuela, en una sola fila para dejar sitio al mapa (Álvaro, 2026-12-27): su nombre y lo imprescindible. El resto, en
+ * [SchoolMoreButton].
+ */
 @Composable
-internal fun SchoolHeader(
-    s: SchoolDetailUiState.Success, tab: SchoolTab, ui: SchoolDetailUi, models: SchoolDetailModels, finder: SchoolPhotoFinderViewModel, exits: SchoolDetailExits
-) {
-    val presence by models.presence.state.collectAsStateWithLifecycle()
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = Floating.Side).fillMaxWidth().floatingBar(Floating.HeaderShape).padding(start = 3.dp, end = 5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BackIcon(exits.onBack)
-            Text(
-                s.school.name, Modifier.weight(1f).padding(end = 6.dp, top = 4.dp, bottom = 4.dp), color = colors.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 23.sp, platformStyle = NoFontPadding)
-            )
-            if (s.approaches.isNotEmpty()) FloatingHeaderIcon(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.fl_menu_approaches), { ui.sheet = DetailSheet.APPROACHES })
-            // En terra mientras se está marcado como que se está allí: marcarse y quitarse se hace dentro.
-            FloatingHeaderIcon(
-                CumbreIcons.Bubbles, stringResource(R.string.fl_menu_chat), { exits.onOpenSchoolChat(s.school.name) },
-                tint = if (presence.here) colors.primary else colors.onSurfaceVariant
-            )
-        }
-        HorizontalDivider(Modifier.padding(horizontal = 10.dp), color = colors.outline)
-        SchoolActions(s, tab, ui, models, finder)
-    }
-}
-
-@Composable
-private fun SchoolActions(s: SchoolDetailUiState.Success, tab: SchoolTab, ui: SchoolDetailUi, models: SchoolDetailModels, finder: SchoolPhotoFinderViewModel) {
+internal fun SchoolHeader(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, models: SchoolDetailModels, finder: SchoolPhotoFinderViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
-    val guides = LocalGuideController.current
     val colors = MaterialTheme.colorScheme
-    val alert = s.school.processionaryAlertActive
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val cell = Modifier.weight(1f)
+    Row(
+        Modifier.padding(horizontal = Floating.Side).fillMaxWidth().floatingBar(Floating.HeaderShape).padding(start = 3.dp, end = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BackIcon(onBack)
+        // Un nombre largo se encoge y baja a dos líneas antes que cortarse.
+        BasicText(
+            s.school.name.trim(), Modifier.weight(1f).padding(end = 4.dp).heightIn(max = 48.dp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, color = colors.onBackground, lineHeight = 1.12.em, platformStyle = NoFontPadding),
+            autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 20.sp, stepSize = 0.5.sp)
+        )
+        val cell = Modifier.width(36.dp)
+        SchoolPhotoButton(s.school, finder, cell.guideTarget("detail.photo"))
+        FloatingHeaderIcon(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), { openDirections(context, s.school.lat, s.school.lon) }, cell)
+        OfflineIcon(s, models.detail, cell) { ui.sheet = DetailSheet.OFFLINE }
         FloatingHeaderIcon(
             if (s.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder, stringResource(if (s.isFavorite) R.string.fl_unfavorite else R.string.fl_favorite),
             models.detail::toggleFavorite, cell, tint = if (s.isFavorite) colors.primary else colors.onSurfaceVariant
         )
-        OfflineIcon(s, models.detail, cell) { ui.sheet = DetailSheet.OFFLINE }
-        FloatingHeaderIcon(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), { openDirections(context, s.school.lat, s.school.lon) }, cell)
-        val caterpillar = stringResource(if (alert) R.string.fl_menu_caterpillar_alert else R.string.fl_menu_caterpillar)
-        FloatingHeaderButton({ ui.sheet = DetailSheet.PROCESSIONARY }, cell.semantics { contentDescription = caterpillar }) {
-            ProcessionaryIcon(if (alert) colors.error else colors.onSurfaceVariant, Modifier.size(25.dp))
-        }
-        FloatingHeaderIcon(CumbreIcons.Search, stringResource(R.string.fl_search), { ui.sheet = DetailSheet.SEARCH }, cell)
-        Box(cell, contentAlignment = Alignment.Center) { SchoolPhotoButton(s.school, finder, Modifier.guideTarget("detail.photo")) }
         FloatingHeaderIcon(CumbreIcons.Share, stringResource(R.string.fl_menu_share), { ui.sharing = true }, cell)
-        FloatingHeaderIcon(CumbreIcons.Help, stringResource(com.meteomontana.android.core.ui.R.string.fl_help), {
+    }
+}
+
+/** Lo que no cabe en la cabecera. Relleno mientras haya aviso de procesionaria o se esté marcado como que se está allí. */
+@Composable
+internal fun SchoolMoreButton(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, models: SchoolDetailModels) {
+    val presence by models.presence.state.collectAsStateWithLifecycle()
+    FloatingRoundButton(
+        CumbreIcons.More, stringResource(R.string.fl_menu), { ui.sheet = DetailSheet.MORE }, Modifier.testTag("detail_more"),
+        active = s.school.processionaryAlertActive || presence.here
+    )
+}
+
+/** Chat, buscar, procesionaria, caminos y ayuda. */
+@Composable
+internal fun SchoolMoreSheet(s: SchoolDetailUiState.Success, tab: SchoolTab, ui: SchoolDetailUi, exits: SchoolDetailExits) {
+    val guides = LocalGuideController.current
+    val alert = s.school.processionaryAlertActive
+    val primary = MaterialTheme.colorScheme.primary
+    FloatingSheet(s.school.name, { ui.sheet = null }) {
+        SheetAction(CumbreIcons.Bubbles, stringResource(R.string.fl_menu_chat), { ui.sheet = null; exits.onOpenSchoolChat(s.school.name) })
+        SheetAction(CumbreIcons.Search, stringResource(R.string.fl_search), { ui.sheet = DetailSheet.SEARCH })
+        SheetAction(
+            Icons.Outlined.BugReport, stringResource(if (alert) R.string.fl_menu_caterpillar_alert else R.string.fl_menu_caterpillar), { ui.sheet = DetailSheet.PROCESSIONARY },
+            tint = if (alert) MaterialTheme.colorScheme.error else primary
+        )
+        if (s.approaches.isNotEmpty()) SheetAction(Icons.AutoMirrored.Outlined.DirectionsWalk, stringResource(R.string.fl_menu_approaches), { ui.sheet = DetailSheet.APPROACHES })
+        SheetAction(CumbreIcons.Help, stringResource(com.meteomontana.android.core.ui.R.string.fl_help), {
+            ui.sheet = null
             // La primera vez cuenta la pantalla y sigue con la pestaña; luego, solo la pestaña.
             if (!guides.startScreenAndTab("detail", tab.guideKey)) { guides.markUsed("detail"); ui.sheet = DetailSheet.HELP }
-        }, cell.testTag("detail_help"))
+        }, Modifier.testTag("detail_help"))
     }
 }
 

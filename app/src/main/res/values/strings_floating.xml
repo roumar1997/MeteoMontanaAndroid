@@ -73,7 +73,7 @@
     <string name="fl_faces_to">Hacia dónde mira la pared</string>
     <string name="fl_see_all">Ver todo</string>
     <plurals name="fl_stones"><item quantity="one">%1$d piedra</item><item quantity="other">%1$d piedras</item></plurals>
-    <string name="fl_best_hours">mejor de %1$d a %2$d h</string>
+    <string name="fl_best_hours">mejor de %1$d a %2$d h</string>
     <string name="fl_best_hour_by_sector">Mejor hora por sector</string>
     <string name="fl_why_index">¿Por qué este índice?</string>
     <string name="fl_grade_title">Filtrar por grado</string>
