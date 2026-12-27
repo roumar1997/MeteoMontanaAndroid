@@ -76,7 +76,7 @@ los dos entornos. `climbingteams.com` lo sirve **Cloudflare Pages** (push a `mai
   8. pruebas y publicar.
 - **Siempre que se toque algo**: pasar a `shared` la lógica de negocio que esté copiada en Swift.
 - **Android por módulos**: hecho (`core:navigation`, `designsystem`, `ui`, `map`, `data`, `feature:chat`). Falta partir más funciones y medir fluidez en el Xiaomi (hoy: mediana 11–12 ms).
-- Backend en PRODUCCIÓN (main a639f6d, V99): interruptor remoto + catálogo de efectos (`/api/title-effects`). Efectos nuevos se añaden sin release (ver `docs/efectos/README.md`).
+- Backend en PRODUCCIÓN (main 74f880f, V138, con el servidor del rediseño): interruptor remoto + catálogo de efectos (`/api/title-effects`). Efectos nuevos se añaden sin release (ver `docs/efectos/README.md`).
 
 ## Trampas vigentes
 

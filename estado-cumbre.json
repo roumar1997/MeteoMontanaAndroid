@@ -11,7 +11,7 @@
       "done": false
     },
     {
-      "name": "Tercera ronda del rediseño: proponer con guardado y sin conexión, fichas en los pines, filtros y encadenes (probado en el emulador de Android con tests en verde; build 389 probada en el iPhone por Álvaro; builds 390 y 391 probadas por Álvaro; build 392 probada en el iPhone; build 393 subida a TestFlight el 2026-12-27 con la revisión de datos, recorridos y seguridad, probada en el iPhone salvo abrir un aviso; build 395 subida el 2026-12-27 con los avisos arreglados, la lista de chats al momento y «Seguir también», falta probarla en el iPhone; dentro de feature/rediseno-flotante)",
+      "name": "Tercera ronda del rediseño: proponer con guardado y sin conexión, fichas en los pines, filtros y encadenes (probado en el emulador de Android con tests en verde; build 389 probada en el iPhone por Álvaro; builds 390 y 391 probadas por Álvaro; build 392 probada en el iPhone; build 393 subida a TestFlight el 2026-12-27 con la revisión de datos, recorridos y seguridad, probada en el iPhone salvo abrir un aviso; build 395 subida el 2026-12-27 con los avisos arreglados, la lista de chats al momento y «Seguir también», probada en el iPhone y bien; servidor del rediseño en producción desde el 2026-12-27; build 396 (contra producción, solo TestFlight) subida; dentro de feature/rediseno-flotante)",
       "done": false
     },
     {
