@@ -29,6 +29,7 @@ final class SchoolMapState: ObservableObject {
     var handled = false
     private(set) weak var map: MLNMapView?
     private let placingCamera = PlacingCamera()
+    let areaCache = SectorAreasCache()
     private(set) var insets = MapInsets(top: 0, bottom: 0)
     /// Con una propuesta en marcha, el mapa no se encuadra solo: se perdería el sitio que se está señalando.
     private var proposing = false
@@ -131,7 +132,7 @@ final class SchoolMapState: ObservableObject {
             return
         }
         let room = map.bounds.height - insets.top - insets.bottom
-        let top = insets.top + 20, bottom = insets.bottom + 40
+        let top = insets.top + 44, bottom = insets.bottom + 40
         let free = room > 120 ? (top: top, bottom: bottom) : (top: 60, bottom: 60)
         // La cámara se calcula aquí: `setVisibleCoordinateBounds` no hace nada si solo ha cambiado lo que tapan los bordes.
         let space = MapFrameRoom(width: map.bounds.width, height: map.bounds.height, top: free.top, bottom: free.bottom, side: 40)

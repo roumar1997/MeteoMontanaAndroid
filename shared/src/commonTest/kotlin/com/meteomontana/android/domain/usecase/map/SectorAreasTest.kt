@@ -52,6 +52,25 @@ class SectorAreasTest {
         assertEquals(named.size, named.map { it.label }.distinct().size)
     }
 
+    @Test fun `cada nombre queda mas cerca de su zona que de la vecina`() {
+        val column = (0..3).flatMap { i ->
+            val lat = 40.5400 + i * 0.0012
+            listOf(block("s$i", "ZONE", lat, -4.18, name = "Sector $i"), block("b$i", "BLOCK", lat, -4.18, "s$i"))
+        }
+        SectorAreas.of(column, column, zoom).forEach { a ->
+            assertNotNull(a.name)
+            val nearest = column.filter { it.type == "BLOCK" }.minBy { (it.lat - a.label.lat).let { d -> d * d } }
+            assertEquals(a.id, nearest.sectorBlockId)
+        }
+    }
+
+    @Test fun `no se rehacen si nada ha cambiado`() {
+        val cache = SectorAreasCache()
+        val first = cache.of(all, all, zoom, null)
+        assertTrue(first === cache.of(all.toList(), all.toList(), zoom, null))
+        assertFalse(first === cache.of(all, all, 15.5, null))
+    }
+
     @Test fun `tocar el nombre o el hueco de la zona va al sector, y tocar una piedra no`() {
         val areas = SectorAreas.of(all, all, zoom)
         val area = areas.first { it.id == "pradera" }

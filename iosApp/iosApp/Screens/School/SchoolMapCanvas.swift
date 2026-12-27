@@ -69,7 +69,7 @@ struct SchoolMapCanvas: View {
     /// De lejos, los sectores como zonas; nil de cerca o colocando algo, que hace falta ver cada piedra con su número.
     private var areas: [SectorArea]? {
         guard let zoom = state.areaZoom, !placing.onMap else { return nil }
-        return SectorAreas.shared.of(visible: state.visible(blocks), all: blocks, zoom: zoom, school: GeoPoint(lat: school.lat, lon: school.lon))
+        return state.areaCache.of(visible: state.visible(blocks), all: blocks, zoom: zoom, school: GeoPoint(lat: school.lat, lon: school.lon))
     }
 
     /// El nombre o la zona de un sector lo abren como su pin.

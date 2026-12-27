@@ -39,9 +39,14 @@ object SectorAreas {
     private const val TILE = 512.0
     private const val LETTER = 6.9
     private const val LABEL_SIDES = 18.0
-    /** El encuadre deja 40 puntos a cada lado de las piedras: más allá, el nombre se saldría de la pantalla. */
-    private const val SIDE_ROOM = 34.0
+    /** El encuadre deja 40 puntos alrededor de las piedras (44 arriba): más allá, el nombre quedaría fuera o tapado. */
+    private const val ROOM = 38.0
+    private const val ROOM_ABOVE = 42.0
     private const val FINGER = 20.0
+    /** Lo que cuesta, al colocar un nombre, cada punto que se separa de su zona, quedar más cerca de otra y no salir. */
+    private const val AWAY = 12.0
+    private const val CONFUSING = 700.0
+    private const val MISSING = 6000.0
 
     fun isFar(zoom: Double): Boolean = zoom < NEAR_ZOOM
 
@@ -67,17 +72,20 @@ object SectorAreas {
         val things = pins.map { plane.at(it).let { p -> Box(p.x - 15, p.y - 40, p.x + 15, p.y + 4) } } +
             visible.filter { it.isStone }.map { plane.at(it.place()).let { p -> Box(p.x - 10, p.y - 8, p.x + 10, p.y + 8) } } +
             shapes.filter { it.shown > 0 }.map { it.box.shrunk(6.0) }
-        val columns = visible.filter { it.isStone }.map { plane.at(it.place()).x }
-        val sides = if (columns.isEmpty()) null else (columns.min() - SIDE_ROOM) to (columns.max() + SIDE_ROOM)
+        val dots = visible.filter { it.isStone }.map { plane.at(it.place()) }
+        val screen = if (dots.isEmpty()) null else
+            Box(dots.minOf { it.x } - ROOM, dots.minOf { it.y } - ROOM_ABOVE, dots.maxOf { it.x } + ROOM, dots.maxOf { it.y } + ROOM)
 
-        val names = mutableListOf<Box>()
-        return shapes.map { shape ->
+        val options = shapes.associateWith { shape ->
             val name = SectorLabel.short(shape.sector.name)
-            val spot = if (name.isEmpty()) null else freeSpot(shape, labelWidth(name, shape.count), things, names, sides)
-            spot?.let { names += it }
+            if (name.isEmpty()) emptyList() else spots(shape, labelWidth(name, shape.count), things, shapes, screen)
+        }
+        val chosen = bestLayout(shapes, options)
+        return shapes.map { shape ->
+            val spot = chosen[shape]
             val label = spot?.let { P(it.centerX, it.centerY) } ?: P(shape.box.centerX, shape.box.centerY)
             SectorArea(
-                shape.sector.id, name.takeIf { spot != null }, shape.count,
+                shape.sector.id, SectorLabel.short(shape.sector.name).takeIf { spot != null }, shape.count,
                 if (shape.shown > 0) shape.ring.map(plane::back) else emptyList(), plane.back(label)
             )
         }
@@ -106,25 +114,50 @@ object SectorAreas {
     private fun labelWidth(name: String, count: Int): Double =
         (name.length + if (count > 0) 2 + count.toString().length else 0) * LETTER + LABEL_SIDES
 
-    /** El sitio más cercano a la zona donde el nombre no pisa nada; si ninguno está libre, el que menos, y null si taparía otro nombre. */
-    private fun freeSpot(shape: Shape, width: Double, things: List<Box>, names: List<Box>, sides: Pair<Double, Double>?): Box? {
+    /** Dónde puede ir un nombre y lo malo que es cada sitio: lo que tapa, lo que se aleja de su zona y si parece de otra. */
+    private fun spots(shape: Shape, width: Double, things: List<Box>, shapes: List<Shape>, screen: Box?): List<Spot> {
         val b = shape.box
         val w = width / 2
         val h = LABEL_HEIGHT / 2
-        val spots = (0..3).flatMap { ring ->
+        val limits = screen?.takeIf { b.centerX in it.left..it.right && b.centerY in it.top..it.bottom }
+        return (0..3).flatMap { ring ->
             val gap = ring * 11.0
             val up = b.top - h - gap
             val down = b.bottom + h + gap
             listOf(
                 P(b.centerX, up), P(b.centerX, down), P(b.right + w + gap, b.centerY), P(b.left - w - gap, b.centerY),
                 P(b.right + w * 0.6, up), P(b.right + w * 0.6, down), P(b.left - w * 0.6, up), P(b.left - w * 0.6, down)
-            )
-        }.map { Box(it.x - w, it.y - h, it.x + w, it.y + h) }
-        fun outside(box: Box) = sides != null && b.centerX in sides.first..sides.second && (box.left < sides.first || box.right > sides.second)
-        fun onNames(box: Box) = names.sumOf(box::overlap)
-        fun cost(box: Box) = things.sumOf(box::overlap) + onNames(box) * 4 + if (outside(box)) width * LABEL_HEIGHT else 0.0
-        val best = spots.firstOrNull { cost(it) == 0.0 } ?: spots.minBy(::cost)
-        return best.takeIf { onNames(it) < width * LABEL_HEIGHT * 0.1 }
+            ).map { at ->
+                val box = Box(at.x - w, at.y - h, at.x + w, at.y + h)
+                val outside = limits != null && box.overlap(limits) < box.area - 1
+                val own = box.distance(b)
+                val confusing = shapes.any { it !== shape && it.shown > 0 && box.distance(it.box) < own }
+                Spot(box, things.sumOf(box::overlap) + gap * AWAY + (if (outside) width * LABEL_HEIGHT else 0.0) + if (confusing) CONFUSING else 0.0)
+            }
+        }
+    }
+
+    /**
+     * Se colocan de uno en uno, y el orden decide quién se queda con el mejor sitio: se prueban varios y gana el que deja el conjunto
+     * mejor. Un nombre que taparía a otro no sale.
+     */
+    private fun bestLayout(shapes: List<Shape>, options: Map<Shape, List<Spot>>): Map<Shape, Box> {
+        val orders = listOf(
+            shapes, shapes.asReversed(), shapes.sortedBy { it.box.centerY }, shapes.sortedByDescending { it.box.centerY },
+            shapes.sortedBy { it.box.centerX }, shapes.sortedByDescending { it.box.centerX }
+        )
+        return orders.map { order ->
+            val placed = LinkedHashMap<Shape, Box>()
+            var cost = 0.0
+            order.forEach { shape ->
+                val best = options.getValue(shape).minByOrNull { spot -> spot.cost + placed.values.sumOf(spot.box::overlap) * 4 }
+                if (best != null && placed.values.sumOf(best.box::overlap) < best.box.area * 0.1) {
+                    placed[shape] = best.box
+                    cost += best.cost + placed.values.sumOf(best.box::overlap) * 4 - best.box.area * 4
+                } else cost += MISSING
+            }
+            placed to cost
+        }.minBy { it.second }.first
     }
 
     /** El contorno redondeado que deja aire alrededor de todas. */
@@ -161,10 +194,18 @@ object SectorAreas {
     private class Box(val left: Double, val top: Double, val right: Double, val bottom: Double) {
         val centerX get() = (left + right) / 2
         val centerY get() = (top + bottom) / 2
+        val area get() = (right - left) * (bottom - top)
+        fun distance(o: Box): Double {
+            val dx = maxOf(o.left - right, left - o.right, 0.0)
+            val dy = maxOf(o.top - bottom, top - o.bottom, 0.0)
+            return dx * dx + dy * dy
+        }
         fun shrunk(by: Double) = Box(left + by, top + by, right - by, bottom - by)
         fun overlap(o: Box): Double =
             (minOf(right, o.right) - maxOf(left, o.left)).coerceAtLeast(0.0) * (minOf(bottom, o.bottom) - maxOf(top, o.top)).coerceAtLeast(0.0)
     }
+
+    private class Spot(val box: Box, val cost: Double)
 
     private class Shape(val sector: Block, val count: Int, val shown: Int, val ring: List<P>) {
         val box = Box(ring.minOf { it.x }, ring.minOf { it.y }, ring.maxOf { it.x }, ring.maxOf { it.y })
@@ -175,5 +216,23 @@ object SectorAreas {
         private val world = TILE * 2.0.pow(zoom)
         fun at(p: GeoPoint) = P((p.lon + 180) / 360 * world, (0.5 - ln(tan(PI / 4 + p.lat * PI / 360)) / (2 * PI)) * world)
         fun back(p: P) = GeoPoint((2 * atan(exp((0.5 - p.y / world) * 2 * PI)) - PI / 2) * 180 / PI, p.x / world * 360 - 180)
+    }
+}
+
+/** Guarda las últimas zonas: el mapa se repinta con cada giro de la brújula y no hay que rehacerlas si nada ha cambiado. */
+class SectorAreasCache {
+    private var visible: List<Block> = emptyList()
+    private var all: List<Block> = emptyList()
+    private var zoom = Double.NaN
+    private var last: List<SectorArea> = emptyList()
+
+    fun of(visible: List<Block>, all: List<Block>, zoom: Double, school: GeoPoint?): List<SectorArea> {
+        if (zoom != this.zoom || visible != this.visible || all != this.all) {
+            last = SectorAreas.of(visible, all, zoom, school)
+            this.visible = visible
+            this.all = all
+            this.zoom = zoom
+        }
+        return last
     }
 }

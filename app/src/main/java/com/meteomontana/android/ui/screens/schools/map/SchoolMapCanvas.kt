@@ -39,6 +39,7 @@ import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.usecase.map.GeoPoint
 import com.meteomontana.android.domain.usecase.map.SectorAreas
+import com.meteomontana.android.domain.usecase.map.SectorAreasCache
 import com.meteomontana.android.ui.components.MapViewLifecycleEffect
 import com.meteomontana.android.ui.components.floating.MapInsets
 import com.meteomontana.android.ui.components.rememberDeviceHeading
@@ -75,6 +76,7 @@ internal fun SchoolMapCanvas(
 ) {
     val context = LocalContext.current
     val placer = remember { MarkerPlacer() }
+    val areaCache = remember(school.id) { SectorAreasCache() }
     val heading = rememberDeviceHeading()
     val schoolMarker = remember(school.id, school.name) { schoolMarker(school) }
     val markers = remember(blocks, schoolMarker, state.collapsedSectors, state.hiddenTypes) { listOf(schoolMarker) + state.visible(blocks) }
@@ -94,7 +96,7 @@ internal fun SchoolMapCanvas(
         val s = scene.value
         val zoom = map.cameraPosition.zoom
         // Colocando algo hace falta ver cada piedra con su número.
-        val areas = if (SectorAreas.isFar(zoom) && !state.placing) SectorAreas.of(state.visible(allBlocks.value), allBlocks.value, zoom, GeoPoint(school.lat, school.lon)) else null
+        val areas = if (SectorAreas.isFar(zoom) && !state.placing) areaCache.of(state.visible(allBlocks.value), allBlocks.value, zoom, GeoPoint(school.lat, school.lon)) else null
         state.areas = areas
         val names = areas?.mapNotNull { a -> a.name?.let { SectorName(it, a.label.lat, a.label.lon, a.count) } } ?: s.names.takeIf { zoom >= SectorLabel.MIN_ZOOM }.orEmpty()
         placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg, s.spread, names, areas) { tapped ->

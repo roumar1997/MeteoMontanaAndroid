@@ -158,6 +158,14 @@
   "features": [
     {
       "version": "7.5",
+      "name": "Mapa de la escuela por zonas al verlo de lejos (rediseño flotante)",
+      "ios": "hecho",
+      "android": "hecho",
+      "androidTest": "probado por Claude en el emulador contra staging el 2026-12-27; falta Álvaro",
+      "iosTest": "pruebas en CI; sin mirar en el iPhone"
+    },
+    {
+      "version": "7.5",
       "name": "Tabla de viento, corazón en las notas y fecha clara en la quedada (rediseño flotante)",
       "ios": "hecho",
       "android": "hecho",
