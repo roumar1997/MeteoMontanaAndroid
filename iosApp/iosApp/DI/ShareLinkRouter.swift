@@ -10,7 +10,29 @@ import Shared
 final class ShareLinkRouter: ObservableObject {
     static let shared = ShareLinkRouter()
 
+    /// Pantallas de la app a las que lleva un aviso y que no son de nadie ni de una escuela en concreto.
+    enum Page: Hashable {
+        case inbox, followRequests, proposals, myProfile
+        case compare([String])
+
+        init?(targetType: String?, targetId: String?) {
+            switch targetType {
+            // Mensajes del equipo, avisos y denuncias revisadas: se leen en la bandeja.
+            case "notifications", "team", "warning", "report": self = .inbox
+            case "follow_request": self = .followRequests
+            case "submission", "contribution": self = .proposals
+            case "profile": self = .myProfile
+            case "compare":
+                let ids = (targetId ?? "").split(separator: ",").map(String.init)
+                guard !ids.isEmpty else { return nil }
+                self = .compare(ids)
+            default: return nil
+            }
+        }
+    }
+
     struct Target: Identifiable {
+        var page: Page? = nil
         var school: School? = nil
         /// La escuela que se pide; se carga al abrirla.
         var schoolId: String? = nil
@@ -35,6 +57,7 @@ final class ShareLinkRouter: ObservableObject {
             parts.append(feedPostId ?? "")
             parts.append(chatPeerUid ?? "")
             parts.append(groupChatId ?? "")
+            parts.append(page.map { "\($0)" } ?? "")
             return parts.joined(separator: "|")
         }
     }

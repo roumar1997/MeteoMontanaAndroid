@@ -52,6 +52,15 @@ private struct LinkedScreen: View {
     let close: () -> Void
 
     var body: some View {
+        // Estas dos ya traen su propia navegación y su botón de cerrar.
+        switch target.page {
+        case .myProfile: AccountView()
+        case .compare(let ids): LinkedCompare(ids: ids)
+        default: stack
+        }
+    }
+
+    private var stack: some View {
         NavigationStack {
             screen.toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button(L("common_close"), action: close).foregroundStyle(Cumbre.terra) }
@@ -79,7 +88,44 @@ private struct LinkedScreen: View {
             ChatView(otherUid: peerUid, otherName: target.chatPeerName ?? "")
         } else if let convId = target.groupChatId {
             GroupChatView(convId: convId, groupName: target.groupChatName ?? "")
+        } else if target.page == .inbox {
+            NotificationsView()
+        } else if target.page == .followRequests {
+            FollowRequestsView()
+        } else if target.page == .proposals {
+            MyProposalsView()
         }
+    }
+}
+
+/// «Este finde»: el aviso trae los ids de las escuelas y hay que traerlas para compararlas.
+private struct LinkedCompare: View {
+    let ids: [String]
+    @Environment(\.dismiss) private var dismiss
+    @State private var schools: [School] = []
+    @State private var error: String?
+    @State private var loading = true
+
+    var body: some View {
+        Group {
+            if schools.isEmpty {
+                FullPage(L("compare_title"), onClose: { dismiss() }) { LoadNotice(loading: loading, error: error) { await load() } }
+            } else { CompareView(schools: schools) }
+        }
+        .task { if schools.isEmpty { await load() } }
+    }
+
+    private func load() async {
+        loading = true
+        error = nil
+        var found: [School] = []
+        var problem: Error?
+        for id in ids {
+            do { found.append(try await AppDependencies.shared.container.getSchoolById.invoke(id: id)) } catch { problem = error }
+        }
+        if found.isEmpty, let problem { error = ErrorPresenter.friendly(problem, fallback: L("error_unknown")) }
+        schools = found
+        loading = false
     }
 }
 

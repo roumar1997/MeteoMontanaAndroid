@@ -1,3 +1,5 @@
+- **2026-12-27** — Avisos en iPhone: tocar un mensaje del equipo, una respuesta a una sugerencia, una solicitud para seguirte, una propuesta revisada o «este finde» abre su pantalla (antes solo abría la app; Android ya lo hacía), y suenan (servidor).
+  - **Trampa: `willPresent` sin `.list` no guarda el aviso.** Lo que llegaba con la app abierta salía unos segundos y no quedaba en el centro de notificaciones.
 - **2026-12-27** — La lista de chats sale al momento en las dos apps (`ChatDirectory`, en shared): antes no se pintaba hasta pedir uno a uno el nombre de cada persona, y con 68 chats parecía vacía cerca de un minuto.
 - **2026-12-27** — Repaso de seguridad (servidor en staging, V135–V138; detalle en el historial del servidor) y dos arreglos de Android: un mensaje de chat con campos raros no cierra la app y el buscador de sitio de la quedada recupera los resultados al volver.
   - **Trampa: hay escuelas con un id de hasta 80 letras.** Tres tablas guardaban 36 y ahí no se podía crear una quedada ni un aviso.

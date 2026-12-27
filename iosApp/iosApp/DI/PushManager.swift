@@ -72,14 +72,15 @@ final class PushManager: NSObject, MessagingDelegate, UNUserNotificationCenterDe
         }
     }
 
-    /// Mostrar la notificación aunque la app esté en primer plano.
+    /// Mostrar la notificación aunque la app esté en primer plano, y dejarla en el centro de notificaciones: sin `.list`, lo que
+    /// llega con la app abierta desaparece a los pocos segundos.
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         // El servidor ya no avisa de un chat silenciado; esto cubre lo que aún no se haya podido subir (con la app cerrada
         // lo enseñaría el sistema, sin pasar por aquí).
         let id = notification.request.content.userInfo["targetId"] as? String ?? ""
-        completionHandler(MutedChats.contains(id) ? [.badge] : [.banner, .badge, .sound])
+        completionHandler(MutedChats.contains(id) ? [.badge] : [.banner, .list, .badge, .sound])
     }
 
     /// TOCAR la notificación → navegar al destino según su `targetType`
@@ -120,7 +121,8 @@ final class PushManager: NSObject, MessagingDelegate, UNUserNotificationCenterDe
                 }
             case "school", "school_detail":
                 if let id, !id.isEmpty { ShareLinkRouter.shared.target = ShareLinkRouter.Target(schoolId: id) }
-            default: break
+            default:
+                if let page = ShareLinkRouter.Page(targetType: type, targetId: id) { ShareLinkRouter.shared.target = ShareLinkRouter.Target(page: page) }
             }
         }
         completionHandler()
