@@ -142,10 +142,21 @@ internal class SchoolMapState {
         }
     }
 
+    /** Dónde quedó el mapa al ir al último sitio, y si desde entonces lo ha movido alguien. */
+    private var landed: CameraSpot? = null
+    private var byHand = false
+
+    fun movedByHand() { handled = true; byHand = true }
+
+    /** Tocar otra vez el sitio marcado lo desmarca, sin mover el mapa. false = no era el marcado. */
+    fun letGo(place: Block): Boolean = (place.id == litPlace).also { if (it) litPlace = null }
+
     /** El mapa se ha parado en otro sitio. */
     fun moved() {
         val at = map?.cameraPosition ?: return
-        away = WholeView.isAway(whole?.camera, CameraSpot(at.target?.latitude ?: return, at.target?.longitude ?: return, at.zoom, at.bearing))
+        val now = CameraSpot(at.target?.latitude ?: return, at.target?.longitude ?: return, at.zoom, at.bearing)
+        away = WholeView.isAway(whole?.camera, now)
+        if (byHand && WholeView.hasLeft(landed, now)) litPlace = null
     }
 
     /** Vuelve a la escuela entera. */
@@ -159,6 +170,8 @@ internal class SchoolMapState {
         val m = map ?: return
         // El punto queda en medio de lo que se ve, no de la pantalla: abajo tapa la tarjeta y arriba los chips.
         val center = MapGeometry.centerForVisibleArea(GeoPoint(lat, lon), zoom, m.cameraPosition.bearing, (frame.bottom - frame.top) / 2.0 / (view?.resources?.displayMetrics?.density ?: 1f))
+        landed = CameraSpot(center.lat, center.lon, zoom, m.cameraPosition.bearing)
+        byHand = false
         runCatching { m.animateCamera(flatCamera(center.lat, center.lon, zoom, m.cameraPosition.bearing)) }
     }
 

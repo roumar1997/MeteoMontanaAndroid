@@ -138,7 +138,7 @@ internal fun SchoolMapCanvas(
     }
     LaunchedEffect(state.map) {
         state.map?.addOnCameraIdleListener(state::moved)
-        state.map?.addOnCameraMoveStartedListener { reason -> if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) state.handled = true }
+        state.map?.addOnCameraMoveStartedListener { reason -> if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) state.movedByHand() }
     }
     ReframeOnFilterChange(state, blocks)
     FrameWhenStonesArrive(state, blocks, ready = framed)

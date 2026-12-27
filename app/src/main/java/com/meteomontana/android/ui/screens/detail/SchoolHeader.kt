@@ -1,6 +1,12 @@
 package com.meteomontana.android.ui.screens.detail
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,15 +23,23 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -38,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.assistant.photo.SchoolPhotoButton
 import com.meteomontana.android.ui.assistant.photo.SchoolPhotoFinderViewModel
+import com.meteomontana.android.ui.components.ProcessionaryIcon
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingHeaderButton
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
@@ -51,7 +66,9 @@ import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.screens.schools.map.openDirections
 import com.meteomontana.android.ui.theme.NoFontPadding
+import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
+import kotlinx.coroutines.delay
 
 /**
  * La cabecera de una escuela, en una sola fila para dejar sitio al mapa (Álvaro, 2026-12-27): su nombre y lo imprescindible. El resto, en
@@ -61,18 +78,18 @@ import com.meteomontana.android.ui.theme.Serif
 internal fun SchoolHeader(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, models: SchoolDetailModels, finder: SchoolPhotoFinderViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    // Con el nombre entero los iconos se apartan un momento.
+    var whole by remember { mutableStateOf(false) }
+    LaunchedEffect(whole) { if (whole) { delay(WHOLE_NAME_MS); whole = false } }
     Row(
         Modifier.padding(horizontal = Floating.Side).fillMaxWidth().floatingBar(Floating.HeaderShape).padding(start = 3.dp, end = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BackIcon(onBack)
-        // Un nombre largo se encoge y baja a dos líneas antes que cortarse.
-        BasicText(
-            s.school.name.trim(), Modifier.weight(1f).padding(end = 4.dp).heightIn(max = 48.dp), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, color = colors.onBackground, lineHeight = 1.12.em, platformStyle = NoFontPadding),
-            autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 20.sp, stepSize = 0.5.sp)
-        )
+        SchoolName(s.school.name.trim(), whole) { whole = !whole }
+        if (whole) return@Row
         val cell = Modifier.width(36.dp)
+        if (s.school.processionaryAlertActive) CaterpillarAlert(cell) { ui.sheet = DetailSheet.PROCESSIONARY }
         SchoolPhotoButton(s.school, finder, cell.guideTarget("detail.photo"))
         FloatingHeaderIcon(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), { openDirections(context, s.school.lat, s.school.lon) }, cell)
         OfflineIcon(s, models.detail, cell) { ui.sheet = DetailSheet.OFFLINE }
@@ -84,13 +101,41 @@ internal fun SchoolHeader(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, mo
     }
 }
 
-/** Lo que no cabe en la cabecera. Relleno mientras haya aviso de procesionaria o se esté marcado como que se está allí. */
+private const val WHOLE_NAME_MS = 5000L
+
+/** El nombre se encoge, baja a dos líneas y, si aun así no cabe, se corta; al tocarlo sale entero. */
 @Composable
-internal fun SchoolMoreButton(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, models: SchoolDetailModels) {
+private fun RowScope.SchoolName(name: String, whole: Boolean, onClick: () -> Unit) = Box(
+    Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(end = 4.dp), contentAlignment = Alignment.CenterStart
+) {
+    BasicText(
+        // Una sola palabra no se parte en dos líneas.
+        name, Modifier.heightIn(max = 48.dp), maxLines = if (' ' in name) 2 else 1, overflow = TextOverflow.Ellipsis,
+        style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, lineHeight = 1.12.em, platformStyle = NoFontPadding),
+        autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = if (whole) 22.sp else 19.sp, stepSize = 0.5.sp)
+    )
+}
+
+/** La oruga con su «!»: hay aviso de procesionaria. Al tocarla, qué es y qué hacer. */
+@Composable
+private fun CaterpillarAlert(modifier: Modifier, onClick: () -> Unit) {
+    val label = stringResource(R.string.fl_menu_caterpillar_alert)
+    val red = MaterialTheme.colorScheme.error
+    FloatingHeaderButton(onClick, modifier.semantics { contentDescription = label }.testTag("detail_caterpillar")) {
+        ProcessionaryIcon(red, Modifier.size(23.dp))
+        Box(Modifier.align(Alignment.Center).offset(x = 10.dp, y = (-10).dp).size(15.dp).clip(CircleShape).background(red), contentAlignment = Alignment.Center) {
+            Text("!", color = Color.White, style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 11.sp, platformStyle = NoFontPadding))
+        }
+    }
+}
+
+/** Lo que no cabe en la cabecera. Relleno mientras se esté marcado como que se está allí. */
+@Composable
+internal fun SchoolMoreButton(ui: SchoolDetailUi, models: SchoolDetailModels) {
     val presence by models.presence.state.collectAsStateWithLifecycle()
     FloatingRoundButton(
         CumbreIcons.More, stringResource(R.string.fl_menu), { ui.sheet = DetailSheet.MORE }, Modifier.testTag("detail_more"),
-        active = s.school.processionaryAlertActive || presence.here
+        active = presence.here
     )
 }
 

@@ -15,14 +15,29 @@ object WholeView {
     private const val ZOOMED = 0.5
     /** Lo que se puede haber arrastrado el mapa sin que cuente, en puntos de pantalla. */
     private const val DRAGGED = 150.0
+    private const val LEFT_ZOOM = 1.0
+    private const val LEFT_DRAG = 320.0
     private const val EARTH_AROUND_M = 40_075_016.686
     private const val TILE = 512.0
 
     /** [whole] = dónde quedó el mapa al encuadrar la escuela; null si aún no se ha encuadrado. */
     fun isAway(whole: CameraSpot?, now: CameraSpot): Boolean {
         whole ?: return false
-        if (abs(now.zoom - whole.zoom) > ZOOMED) return true
+        return abs(now.zoom - whole.zoom) > ZOOMED || dragged(whole, now) > DRAGGED
+    }
+
+    /**
+     * Ya no se está mirando el sitio elegido abajo: su botón deja de estar marcado. [landed] = dónde quedó el mapa al ir a él. Acercarse
+     * más no cuenta: se sigue en él.
+     */
+    fun hasLeft(landed: CameraSpot?, now: CameraSpot): Boolean {
+        landed ?: return false
+        return landed.zoom - now.zoom > LEFT_ZOOM || dragged(landed, now) > LEFT_DRAG
+    }
+
+    /** Lo que se ha movido el centro, en puntos de pantalla. */
+    private fun dragged(from: CameraSpot, now: CameraSpot): Double {
         val metersPerPoint = EARTH_AROUND_M * cos(now.lat * PI / 180) / (TILE * 2.0.pow(now.zoom))
-        return Geo.haversineKm(whole.lat, whole.lon, now.lat, now.lon) * 1000 / metersPerPoint > DRAGGED
+        return Geo.haversineKm(from.lat, from.lon, now.lat, now.lon) * 1000 / metersPerPoint
     }
 }

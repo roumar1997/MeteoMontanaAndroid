@@ -10,26 +10,59 @@ struct SchoolDetailHeader: View {
     let onBack: () -> Void
     let onSheet: (SchoolSheet) -> Void
     private let cell: CGFloat = 36
+    /// Con el nombre entero los iconos se apartan un momento.
+    @State private var whole = false
 
     var body: some View {
         HStack(spacing: 0) {
             FloatingHeaderIcon(icon: "chevron.left", label: L("fl_back"), action: onBack).frame(width: 40)
-            Text(school.name.trimmingCharacters(in: .whitespaces)).font(Cumbre.serif(20, .bold)).foregroundStyle(Cumbre.ink)
-                .lineLimit(2).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 56, alignment: .leading).padding(.trailing, 4)
-                .accessibilityAddTraits(.isHeader)
-            SchoolPhotoButton(finder: finder, school: school).frame(width: cell)
-            FloatingHeaderIcon(icon: "arrow.triangle.turn.up.right.diamond", label: L("fl_menu_directions")) { openDirections(lat: school.lat, lon: school.lon) }
-                .frame(width: cell)
-            offline.frame(width: cell)
-            FloatingHeaderIcon(icon: vm.isFavorite ? "star.fill" : "star", label: L(vm.isFavorite ? "fl_unfavorite" : "fl_favorite"),
-                               tint: vm.isFavorite ? Cumbre.terra : Cumbre.ink2) { vm.toggleFavorite(schoolId: school.id) }
-                .frame(width: cell)
-            FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("fl_menu_share")) { onSheet(.share) }.frame(width: cell)
+            name
+            if !whole { icons }
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.leading, 3).padding(.trailing, 5)
         .floatingBar(radius: Floating.headerRadius)
+        .task(id: whole) {
+            guard whole, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            whole = false
+        }
+    }
+
+    /// Se encoge, baja a dos líneas y, si aun así no cabe, se corta; al tocarlo sale entero.
+    private var name: some View {
+        let text = school.name.trimmingCharacters(in: .whitespaces)
+        return Button { whole.toggle() } label: {
+            // Una sola palabra no se parte en dos líneas.
+            Text(text).font(Cumbre.serif(whole ? 22 : 19, .bold)).foregroundStyle(Cumbre.ink).multilineTextAlignment(.leading)
+                .lineLimit(text.contains(" ") ? 2 : 1).minimumScaleFactor(whole ? 0.6 : 0.7)
+                .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 56, alignment: .leading).padding(.trailing, 4).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var icons: some View {
+        if vm.processionaryAlertActive { caterpillar.frame(width: cell) }
+        SchoolPhotoButton(finder: finder, school: school).frame(width: cell)
+        FloatingHeaderIcon(icon: "arrow.triangle.turn.up.right.diamond", label: L("fl_menu_directions")) { openDirections(lat: school.lat, lon: school.lon) }
+            .frame(width: cell)
+        offline.frame(width: cell)
+        FloatingHeaderIcon(icon: vm.isFavorite ? "star.fill" : "star", label: L(vm.isFavorite ? "fl_unfavorite" : "fl_favorite"),
+                           tint: vm.isFavorite ? Cumbre.terra : Cumbre.ink2) { vm.toggleFavorite(schoolId: school.id) }
+            .frame(width: cell)
+        FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("fl_menu_share")) { onSheet(.share) }.frame(width: cell)
+    }
+
+    /// La oruga con su «!»: hay aviso de procesionaria. Al tocarla, qué es y qué hacer.
+    private var caterpillar: some View {
+        Button { onSheet(.processionary) } label: {
+            ProcessionaryIcon(tint: Cumbre.bad).frame(width: 23, height: 23)
+                .overlay {
+                    Text("!").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15)
+                        .background(Cumbre.bad, in: Circle()).offset(x: 10, y: -10)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityLabel(L("fl_menu_caterpillar_alert")).accessibilityIdentifier("detail_caterpillar")
     }
 
     /// Flecha = sin guardar; aro = guardándose; ✓ relleno = guardada con sus fotos, y ✓ hueco si le faltan.
@@ -56,13 +89,12 @@ struct SchoolDetailHeader: View {
     }
 }
 
-/// Lo que no cabe en la cabecera. Relleno mientras haya aviso de procesionaria o se esté marcado como que se está allí.
+/// Lo que no cabe en la cabecera. Relleno mientras se esté marcado como que se está allí.
 struct SchoolMoreButton: View {
-    @ObservedObject var vm: SchoolDetailViewModel
     @ObservedObject var presence: PlacePresenceModel
     let action: () -> Void
     var body: some View {
-        FloatingRoundButton(icon: "ellipsis", label: L("fl_menu"), active: vm.processionaryAlertActive || presence.here, action: action)
+        FloatingRoundButton(icon: "ellipsis", label: L("fl_menu"), active: presence.here, action: action)
             .accessibilityIdentifier("detail_more")
     }
 }

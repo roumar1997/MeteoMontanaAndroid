@@ -28,7 +28,7 @@ struct SchoolMapCanvas: View {
             onPainted: { state.didPaint() },
             onReady: { state.attach($0) },
             areas: areas ?? [],
-            onUserMove: { state.handled = true })
+            onUserMove: { state.movedByHand() })
             .onChange(of: state.stoneKey(blocks), initial: true) { _, _ in state.stonesChanged(blocks, user: user, school: school.coordinate) }
             // Colocando algo, el mapa no se mueve solo: se perdería el sitio que se estaba mirando.
             .onChange(of: [placing.onMap, placing.open]) { _, now in

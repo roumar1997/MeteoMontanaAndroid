@@ -41,6 +41,9 @@ final class SchoolMapState: ObservableObject {
     /// Dónde quedó el mapa al encuadrar la escuela.
     @Published private(set) var whole: WholeFrame?
     private var framedStones: GeoBounds?
+    /// Dónde quedó el mapa al ir al último sitio, y si desde entonces lo ha movido alguien.
+    private var landed: CameraSpot?
+    private var byHand = false
 
     private static let sectorZoom = 16.5
     private static let stoneZoom = 17.0
@@ -80,6 +83,19 @@ final class SchoolMapState: ObservableObject {
         guard let now = look else { return }
         let next = WholeView.shared.isAway(whole: whole?.camera, now: now)
         if next != away { away = next }
+        if byHand, litPlace != nil, WholeView.shared.hasLeft(landed: landed, now: now) { litPlace = nil }
+    }
+
+    func movedByHand() {
+        handled = true
+        byHand = true
+    }
+
+    /// Tocar otra vez el sitio marcado lo desmarca, sin mover el mapa. false = no era el marcado.
+    func letGo(_ place: Block) -> Bool {
+        guard litPlace == place.id else { return false }
+        litPlace = nil
+        return true
     }
 
     func turned(_ degrees: Double) { if abs(degrees - bearing) > 0.5 { bearing = degrees } }
@@ -157,7 +173,8 @@ final class SchoolMapState: ObservableObject {
     func flyTo(_ at: CLLocationCoordinate2D, zoom: Double) {
         handled = true
         framed = true
-        center(at, zoom: zoom, animated: true)
+        byHand = false
+        landed = center(at, zoom: zoom, animated: true)
     }
 
     /// Colocando, el sitio es el centro exacto de la pantalla: ahí está la punta.

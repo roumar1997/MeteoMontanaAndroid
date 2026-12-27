@@ -75,7 +75,7 @@ internal fun SchoolDetailTop(
         ),
         tab, onTab, Modifier.weight(1f).guideTarget("detail.tabs")
         )
-        SchoolMoreButton(s, ui, models)
+        SchoolMoreButton(ui, models)
     }
     s.offlineSnapshotAt?.let { NoticeCard { OfflineBanner(it) } }
     s.forecastCachedAt?.let { NoticeCard { StaleForecastBanner(it, models.detail::load) } }

@@ -1,3 +1,4 @@
+- **2026-12-27 · Mapa y cabecera de la escuela (398)**: tocar otra vez el sector o parking marcado lo desmarca, y también se desmarca solo al alejarse de él (`WholeView.hasLeft`, shared). Con aviso de procesionaria sale la oruga con «!» en la cabecera. El nombre va más pequeño y, al tocarlo, se ve entero 5 segundos.
 - **2026-12-27 · Repaso de la 397 en el iPhone**: tocar el nombre de un sector abría además la piedra de al lado; los nombres de la derecha quedaban debajo de los botones (también en Android); «Guardar nota» apagado casi no se leía; y mientras cargaba, Proyectos y Diario decían «0» o «Ninguno abierto».
   - **Trampa: en iOS, MapLibre elige el marcador más cercano aunque el toque ya sea de otra cosa.** Se decide de quién es al poner el dedo (`mapTapWins`).
   - **Trampa: `.buttonStyle(.plain)` aclara por su cuenta lo que está apagado.** Los botones usan `WideButtonStyle`.

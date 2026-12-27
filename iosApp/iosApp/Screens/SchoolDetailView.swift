@@ -145,7 +145,7 @@ struct SchoolDetailView: View {
                 HStack(spacing: 6) {
                     FloatingSegmented(segments: SchoolTab.allCases.map { FloatingSegment($0, $0.label) }, selected: tab, onSelect: select)
                         .guideTarget("detail.tabs")
-                    SchoolMoreButton(vm: vm, presence: presence) { sheet = .more }
+                    SchoolMoreButton(presence: presence) { sheet = .more }
                 }
                 SchoolStaleBanner(vm: vm) { Task { await vm.load(school: school) } }
             }
@@ -156,6 +156,7 @@ struct SchoolDetailView: View {
                                    people: presence.people.count, wind: vm.forecast?.current, windOn: $windOn,
                                    aspects: !data.orientations.isEmpty, aspect: data.aspect, onSheet: { sheet = $0 })
                     SchoolPlacesRows(blocks: data.blocks, user: user, lit: map.litPlace) { place in
+                        if map.letGo(place) { return }
                         // La tarjeta abierta del todo taparía el sitio al que se va.
                         if stage == .full { stage = .hours }
                         map.goTo(place, blocks: data.blocks)
