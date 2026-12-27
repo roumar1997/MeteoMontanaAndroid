@@ -17,8 +17,8 @@
     {
       "name": "Proponer una piedra foto a foto, con lista de líneas, deshacer y barra de pestañas a la vista (tests en verde en Android; falta probar en el iPhone, build 387; dentro de feature/rediseno-flotante)",
       "done": false
-      },
-      {
+    },
+    {
       "name": "Panel de admin de iOS como la maqueta en todas sus pantallas y sin el «Algo ha fallado» falso (shared con tests; falta probar en el iPhone, build 387; dentro de feature/rediseno-flotante)",
       "done": false
     },
@@ -156,6 +156,14 @@
     }
   ],
   "features": [
+    {
+      "version": "7.5",
+      "name": "Tabla de viento, corazón en las notas y fecha clara en la quedada (rediseño flotante)",
+      "ios": "hecho",
+      "android": "hecho",
+      "androidTest": "probado por Claude en el emulador contra staging el 2026-12-27; falta Álvaro",
+      "iosTest": "pruebas en CI; sin mirar en el iPhone"
+    },
     {
       "name": "Buscador por grado (Vías/Bloques)",
       "ios": "publicado",
