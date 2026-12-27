@@ -8,9 +8,11 @@ object SectorLabel {
     private const val MAX_LETTERS = 18
 
     /** [hidden] = piedras recogidas bajo el sector: se cuentan aunque el nombre no quepa entero. */
-    fun of(name: String, hidden: Int): String {
+    fun of(name: String, hidden: Int): String = short(name).uppercase() + if (hidden > 0) " (+$hidden)" else ""
+
+    /** Un nombre largo, recortado. */
+    fun short(name: String): String {
         val clean = name.trim()
-        val short = if (clean.length <= MAX_LETTERS) clean else clean.take(MAX_LETTERS - 1).trimEnd() + "…"
-        return short.uppercase() + if (hidden > 0) " (+$hidden)" else ""
+        return if (clean.length <= MAX_LETTERS) clean else clean.take(MAX_LETTERS - 1).trimEnd() + "…"
     }
 }

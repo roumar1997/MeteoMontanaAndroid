@@ -15,16 +15,18 @@ struct SchoolMapCanvas: View {
     let allBlocks: [Block]
 
     var body: some View {
+        let areas = self.areas
         MapLibreView(
-            center: school.coordinate, zoom: 15, markers: markers, style: state.satellite ? .satellite : .topo,
+            center: school.coordinate, zoom: 15, markers: markers(areas), style: state.satellite ? .satellite : .topo,
             onZoomChange: { state.zoomChanged($0) },
             onCameraChange: { _, _ in if placing.pinned { report() } },
             onTapMarker: { tapped($0) },
-            onMapTap: { at in if placing.onMap { placing.tapMap(at) } else if state.pointed != nil { state.pointed = nil } },
+            onMapTap: { at in if placing.onMap { placing.tapMap(at) } else { tappedMap(at) } },
             polylines: SchoolMarkers.walls(state.visible(blocks)),
             onBearingChange: { state.turned($0) },
             onPainted: { state.didPaint() },
             onReady: { state.attach($0) },
+            areas: areas ?? [],
             onUserMove: { state.handled = true })
             .onChange(of: state.stoneKey(blocks), initial: true) { _, _ in state.stonesChanged(blocks, user: user, school: school.coordinate) }
             // Colocando algo, el mapa no se mueve solo: se perdería el sitio que se estaba mirando.
@@ -64,9 +66,28 @@ struct SchoolMapCanvas: View {
         if let b = allBlocks.first(where: { $0.id == id }) { state.tap(b, blocks: allBlocks) }
     }
 
-    private var markers: [CumbreMarker] {
+    /// De lejos, los sectores como zonas; nil de cerca o colocando algo, que hace falta ver cada piedra con su número.
+    private var areas: [SectorArea]? {
+        guard let zoom = state.areaZoom, !placing.onMap else { return nil }
+        return SectorAreas.shared.of(visible: state.visible(blocks), all: blocks, zoom: zoom, school: GeoPoint(lat: school.lat, lon: school.lon))
+    }
+
+    /// El nombre o la zona de un sector lo abren como su pin.
+    private func tappedMap(_ at: CLLocationCoordinate2D) {
+        if state.pointed != nil { state.pointed = nil }
+        guard let areas, let zoom = state.map?.zoomLevel,
+              let id = SectorAreas.shared.hit(areas: areas, visible: state.visible(blocks), at: GeoPoint(lat: at.latitude, lon: at.longitude), zoom: zoom),
+              let sector = allBlocks.first(where: { $0.id == id }) else { return }
+        state.tap(sector, blocks: allBlocks)
+    }
+
+    private func markers(_ areas: [SectorArea]?) -> [CumbreMarker] {
         var list = SchoolMarkers.of(school: school, visible: state.visible(blocks), all: allBlocks,
                                     collapsed: state.collapsedSectors, sectorNames: state.showsSectorNames, movingId: placing.movingId(school: school.id))
+        if let areas {
+            let shown = Set(areas.filter { !$0.needsPin }.map(\.id))
+            list = list.filter { !shown.contains($0.id) }.map { var m = $0; m.small = m.kind == .block; m.showName = false; return m }
+        }
         if let user { list.append(SchoolMarkers.user(user, heading: heading)) }
         return list
     }

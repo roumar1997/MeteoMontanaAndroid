@@ -1,0 +1,70 @@
+package com.meteomontana.android.domain.usecase.map
+
+import com.meteomontana.android.domain.model.Block
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SectorAreasTest {
+    private val zoom = 15.0
+
+    private fun block(id: String, type: String, lat: Double, lon: Double, sector: String? = null, name: String = id) = Block(
+        id = id, schoolId = "s", type = type, name = name, lat = lat, lon = lon, photoPath = null, description = null,
+        createdByUid = "", createdAt = "", lines = emptyList(), sectorBlockId = sector
+    )
+
+    private val pradera = listOf(
+        block("pradera", "ZONE", 40.5400, -4.1800, name = "Pradera"),
+        block("p1", "BLOCK", 40.5402, -4.1802, "pradera"), block("p2", "BLOCK", 40.5410, -4.1790, "pradera"), block("p3", "BLOCK", 40.5398, -4.1785, "pradera")
+    )
+    private val lejos = listOf(block("equipo", "ZONE", 40.5500, -4.1700, name = "Equipo A"), block("e1", "BLOCK", 40.5500, -4.1700, "equipo"))
+    private val all = pradera + lejos
+
+    @Test fun `cada zona rodea sus piedras y cuenta cuantas tiene`() {
+        val areas = SectorAreas.of(all, all, zoom).associateBy { it.id }
+        assertEquals(3, areas.getValue("pradera").count)
+        assertEquals("Pradera", areas.getValue("pradera").name)
+        val ring = areas.getValue("pradera").outline
+        assertTrue(ring.minOf { it.lat } < 40.5398 && ring.maxOf { it.lat } > 40.5410)
+        assertTrue(ring.minOf { it.lon } < -4.1802 && ring.maxOf { it.lon } > -4.1785)
+    }
+
+    @Test fun `con las piedras recogidas queda el nombre con su numero y sin contorno`() {
+        val area = SectorAreas.of(all.filterNot { it.sectorBlockId == "pradera" }, all, zoom).first { it.id == "pradera" }
+        assertEquals(3, area.count)
+        assertTrue(area.outline.isEmpty())
+        assertFalse(area.needsPin)
+    }
+
+    @Test fun `sin la capa de sectores no hay zonas`() =
+        assertTrue(SectorAreas.of(all.filterNot { it.type == "ZONE" }, all, zoom).isEmpty())
+
+    @Test fun `dos sectores en el mismo sitio no escriben un nombre encima del otro`() {
+        val crowd = (1..40).map { block("z$it", "ZONE", 40.54, -4.18, name = "Sector numero $it") }
+        val areas = SectorAreas.of(crowd, crowd, zoom)
+        assertTrue(areas.any { it.name != null })
+        assertTrue(areas.any { it.name == null })
+        assertTrue(areas.filter { it.name == null }.all { it.needsPin })
+        val named = areas.filter { it.name != null }
+        assertEquals(named.size, named.map { it.label }.distinct().size)
+    }
+
+    @Test fun `tocar el nombre o el hueco de la zona va al sector, y tocar una piedra no`() {
+        val areas = SectorAreas.of(all, all, zoom)
+        val area = areas.first { it.id == "pradera" }
+        assertEquals("pradera", SectorAreas.hit(areas, all, area.label, zoom))
+        assertNull(SectorAreas.hit(areas, all, GeoPoint(40.5410, -4.1790), zoom))
+        assertEquals("pradera", SectorAreas.hit(areas, pradera.take(1), GeoPoint(40.5404, -4.1791), zoom))
+        assertNull(SectorAreas.hit(areas, all, GeoPoint(40.5450, -4.1750), zoom))
+    }
+
+    @Test fun `de cerca vuelve el mapa de siempre`() {
+        assertTrue(SectorAreas.isFar(15.3))
+        assertFalse(SectorAreas.isFar(16.5))
+        assertEquals(15.25, SectorAreas.step(15.37))
+        assertNotNull(SectorAreas.of(emptyList(), emptyList(), zoom))
+    }
+}

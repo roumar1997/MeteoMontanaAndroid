@@ -47,10 +47,12 @@ struct CumbreMarker: Identifiable {
     var glyph: String?
     var selected = false
     var badge: String?
+    /// Solo .block: vista de lejos, pequeña y sin número.
+    var small = false
 
     /// Firma estable para cachear/diff (incluye todo lo que afecta al dibujo).
     var drawSignature: String {
-        "\(id)|\(kindKey)|\(color.hexKey)|\(score ?? -1)|\(showName ? (name ?? "") : "")|\(discipline ?? "")|\(glyph ?? "")|\(selected)|\(badge ?? "")"
+        "\(id)|\(kindKey)|\(color.hexKey)|\(score ?? -1)|\(showName ? (name ?? "") : "")|\(discipline ?? "")|\(glyph ?? "")|\(selected)|\(badge ?? "")|\(small)"
     }
     /// Para saber si hay que volver a ponerlo: también si se ha movido.
     var placeSignature: String { drawSignature + String(format: "@%.6f,%.6f", coordinate.latitude, coordinate.longitude) }
@@ -154,6 +156,8 @@ struct MapLibreView: UIViewRepresentable {
     /// Lo dan los mapas con piezas flotando encima: reciben el mapa y llevan ellos la cámara, la brújula solo sale al
     /// girar, no se inclina y un toque avisa siempre (también sobre un marcador).
     var onReady: ((MLNMapView) -> Void)? = nil
+    /// De lejos: los sectores como zonas, con su nombre. Van debajo de los marcadores.
+    var areas: [SectorArea] = []
     /// Alguien ha movido el mapa con los dedos.
     var onUserMove: (() -> Void)? = nil
 
@@ -326,6 +330,7 @@ struct MapLibreView: UIViewRepresentable {
             let userMarker = markers.first { $0.id == "__USER__" }
             let baseSig = others.map { $0.placeSignature }.joined(separator: ";")
                 + "||" + parent.polylines.map { $0.signature }.joined(separator: ";")
+                + "||" + parent.areas.map(\.signature).joined(separator: ";")
             if !force && baseSig == lastSignature {
                 if let u = userMarker, u.placeSignature != lastUserSignature {
                     lastUserSignature = u.placeSignature
@@ -350,6 +355,7 @@ struct MapLibreView: UIViewRepresentable {
             if let existing = map.annotations, !existing.isEmpty { map.removeAnnotations(existing) }
             byAnnotation.removeAll()
             polylineStyle.removeAll()
+            for area in parent.areas { map.addAnnotations(area.annotations) }
             // Polilíneas primero (van debajo de los marcadores).
             for poly in parent.polylines where poly.coordinates.count >= 2 {
                 var coords = poly.coordinates
@@ -482,6 +488,7 @@ struct MapLibreView: UIViewRepresentable {
                 view.centerOffset = CGVector(dx: 0, dy: view.frame.height / 2 + 2)
                 return view
             }
+            if let area = annotation as? AreaNameAnnotation { return MLNAnnotationView.still(annotation, MarkerRenderer.areaLabel(area.text, count: area.count)) }
             guard let a = annotation as? CumbreAnnotation, a.marker.id == "__USER__" else { return nil }
             return MLNAnnotationView.still(annotation, MarkerRenderer.image(for: a.marker))
         }
@@ -503,14 +510,17 @@ struct MapLibreView: UIViewRepresentable {
 
         // Estilo de las polilíneas (piedra→sector viejo/nuevo, etc.).
         func mapView(_ mapView: MLNMapView, strokeColorForShapeAnnotation annotation: MLNShape) -> UIColor {
-            polylineStyle[ObjectIdentifier(annotation)]?.color ?? .clear
+            annotation is AreaOutline ? .white : polylineStyle[ObjectIdentifier(annotation)]?.color ?? .clear
         }
         func mapView(_ mapView: MLNMapView, lineWidthForPolylineAnnotation annotation: MLNPolyline) -> CGFloat {
-            polylineStyle[ObjectIdentifier(annotation)]?.width ?? 3
+            annotation is AreaOutline ? 2.2 : polylineStyle[ObjectIdentifier(annotation)]?.width ?? 3
         }
         func mapView(_ mapView: MLNMapView, alphaForShapeAnnotation annotation: MLNShape) -> CGFloat {
-            polylineStyle[ObjectIdentifier(annotation)]?.alpha ?? 1
+            annotation is AreaVeil ? AreaVeil.alpha : polylineStyle[ObjectIdentifier(annotation)]?.alpha ?? 1
         }
+        func mapView(_ mapView: MLNMapView, fillColorForPolygonAnnotation annotation: MLNPolygon) -> UIColor { AreaVeil.color }
+        /// Las líneas y las zonas no recogen toques: se los quitarían a las piedras.
+        func mapView(_ mapView: MLNMapView, shapeAnnotationIsEnabled annotation: MLNShape) -> Bool { !(annotation is MLNMultiPoint) }
 
         func mapViewDidFinishRenderingMap(_ mapView: MLNMapView, fullyRendered: Bool) { if fullyRendered { parent.onPainted?() } }
         func mapViewRegionIsChanging(_ mapView: MLNMapView) { parent.onBearingChange?(mapView.direction) }
@@ -557,39 +567,5 @@ struct MapLibreView: UIViewRepresentable {
                 }
             }
         }
-    }
-}
-
-/// Chips "Topográfico / Satélite" para superponer sobre cualquier mapa (espejo
-/// de los chips de Android). El padre mantiene el @State y lo pasa a MapLibreView.
-struct MapStyleChips: View {
-    @Binding var selection: MapStyleKind
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(MapStyleKind.allCases, id: \.self) { kind in
-                let on = selection == kind
-                Button { selection = kind } label: {
-                    Text(kind.label)
-                        .font(Cumbre.mono(11, .bold)).tracking(0.4)
-                        .foregroundStyle(on ? Color.black : .white)
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(on ? Color.white : Color.black.opacity(0.55))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(8)
-    }
-}
-
-extension UIColor {
-    /// Clave estable por color. INCLUYE el alfa: el filtro de grado atenúa los
-    /// pines fuera de rango (mismo RGB, distinto alfa) — sin el alfa aquí, la
-    /// caché de iconos daba la misma clave y el pin no se repintaba al filtrar.
-    var hexKey: String {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        getRed(&r, green: &g, blue: &b, alpha: &a)
-        return String(format: "%02X%02X%02X%02X",
-                      Int(r * 255), Int(g * 255), Int(b * 255), Int(a * 255))
     }
 }

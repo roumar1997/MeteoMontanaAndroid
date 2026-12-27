@@ -6,6 +6,8 @@ import com.meteomontana.android.ui.components.cachedIcon
 import com.meteomontana.android.ui.components.wallPointBitmap
 import com.meteomontana.android.ui.components.blockBitmap
 import com.meteomontana.android.ui.components.blockKindBitmap
+import com.meteomontana.android.ui.components.smallBlockBitmap
+import com.meteomontana.android.domain.usecase.map.SectorArea
 import com.meteomontana.android.util.AppText
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.size
@@ -51,6 +53,8 @@ internal class MarkerPlacer {
         /** Las que quedarían tapadas por otra puesta en el mismo punto: dónde se pintan. */
         spread: Map<String, GeoPoint> = emptyMap(),
         names: List<SectorName> = emptyList(),
+        /** De lejos: los sectores como zonas y las piedras pequeñas. null = de cerca. */
+        areas: List<SectorArea>? = null,
         onBlockTap: (Block) -> Unit
     ) {
         map.clear()
@@ -58,10 +62,15 @@ internal class MarkerPlacer {
         polylineBlockMap.clear()
     
         val iconFactory = IconFactory.getInstance(ctx)
+        areas?.let(map::drawAreas)
+        val asArea = areas.orEmpty().filterNot { it.needsPin }.map { it.id }.toSet()
+        fun stoneIcon(b: Block, faded: Boolean) =
+            if (areas != null) cachedIcon(iconFactory, "small:${b.discipline.uppercase()}") { smallBlockBitmap(ctx, b.discipline) ?: blockBitmap(b.name) }
+            else cachedIcon(iconFactory, "block:${b.name}:${b.discipline}:$faded") { (blockKindBitmap(ctx, b.name, b.discipline) ?: blockBitmap(b.name)).fadedIf(faded) }
     
         // Orden de pintado: piedras primero, PARKING/ZONE/SCHOOL después → los
         // sectores no quedan tapados por las piedras.
-        val paintOrder = blocks.sortedBy {
+        val paintOrder = blocks.filterNot { it.id in asArea }.sortedBy {
             com.meteomontana.android.domain.usecase.map.MapGeometry.paintRank(it.type)
         }
         paintOrder.forEach { b ->
@@ -89,9 +98,7 @@ internal class MarkerPlacer {
                 val midMarker = map.addMarker(
                     MarkerOptions()
                         .position(mid)
-                        .icon(cachedIcon(iconFactory, "block:${b.name}:${b.discipline}:$faded") {
-                            (blockKindBitmap(ctx, b.name, b.discipline) ?: blockBitmap(b.name)).fadedIf(faded)
-                        })
+                        .icon(stoneIcon(b, faded))
                         .title(b.name)
                 )
                 markerBlockMap[midMarker.id] = b
@@ -105,8 +112,7 @@ internal class MarkerPlacer {
                     pinBitmap(ctx, R.drawable.ic_map_sector, 40).fadedIf(isOriginalBeingMoved) }
                 "SCHOOL"  -> cachedIcon(iconFactory, "school:$isOriginalBeingMoved") {
                     pinBitmap(ctx, R.drawable.ic_map_school, 40).fadedIf(isOriginalBeingMoved) }
-                else      -> cachedIcon(iconFactory, "block:${b.name}:${b.discipline}:$faded") {
-                    (blockKindBitmap(ctx, b.name, b.discipline) ?: blockBitmap(b.name)).fadedIf(faded) }
+                else      -> stoneIcon(b, faded)
             }
             val marker = map.addMarker(
                 MarkerOptions()

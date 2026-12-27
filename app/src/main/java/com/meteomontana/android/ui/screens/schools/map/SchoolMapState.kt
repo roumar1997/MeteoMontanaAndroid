@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.usecase.map.GeoPoint
 import com.meteomontana.android.domain.usecase.map.MapGeometry
+import com.meteomontana.android.domain.usecase.map.SectorArea
+import com.meteomontana.android.domain.usecase.map.SectorAreas
 import com.meteomontana.android.domain.util.PlacingCamera
 import com.meteomontana.android.domain.util.CameraSpot
 import com.meteomontana.android.ui.screens.propose.ProposeStep
@@ -170,6 +172,17 @@ internal class SchoolMapState {
                 approach(target.lat, target.lon, ZOOM_PIEDRA)
             }
         }
+    }
+
+    /** Las zonas pintadas; null de cerca, cuando cada sector tiene su pin. */
+    var areas: List<SectorArea>? = null
+
+    /** Toque en el mapa de lejos: el nombre o la zona de un sector lo abren como su pin. */
+    fun tapArea(lat: Double, lon: Double, blocks: List<Block>): Boolean {
+        val zoom = map?.cameraPosition?.zoom ?: return false
+        val id = SectorAreas.hit(areas ?: return false, visible(blocks), GeoPoint(lat, lon), zoom) ?: return false
+        tap(blocks.firstOrNull { it.id == id } ?: return false, blocks)
+        return true
     }
 
     /** Toque en un marcador: las piedras abren su ficha; sectores y parkings, la corta. */

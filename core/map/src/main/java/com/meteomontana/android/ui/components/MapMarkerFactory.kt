@@ -109,6 +109,52 @@ fun mapLabelBitmap(text: String, density: Float): Bitmap {
     return bmp
 }
 
+/** El nombre de una zona con su número de piedras en terracota, centrado en su punto. Espejo de `MarkerRenderer.areaLabel` (iOS). */
+fun areaLabelBitmap(name: String, count: Int, density: Float): Bitmap {
+    val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f * density; typeface = Typeface.DEFAULT_BOLD }
+    val number = if (count > 0) "  $count" else ""
+    val w = ink.measureText(name + number) + 16f * density
+    val h = 20f * density
+    val bmp = Bitmap.createBitmap(kotlin.math.ceil(w + 2 * density).toInt(), kotlin.math.ceil(h + 2 * density).toInt(), Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    fun pill(grow: Float, argb: Int) = c.drawRoundRect(
+        density - grow, density - grow, density + w + grow, density + h + grow, h / 2 + grow, h / 2 + grow, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb }
+    )
+    pill(density * 0.8f, android.graphics.Color.argb(70, 0, 0, 0))
+    pill(0f, android.graphics.Color.argb(240, 255, 255, 255))
+    val y = density + h / 2 - (ink.ascent() + ink.descent()) / 2
+    ink.color = android.graphics.Color.parseColor("#1C1C1A")
+    c.drawText(name, 9f * density, y, ink)
+    ink.color = android.graphics.Color.parseColor(PIEDRA_COLOR)
+    c.drawText(number, 9f * density + ink.measureText(name), y, ink)
+    return bmp
+}
+
+/** La piedra vista de lejos: el icono de su modalidad, pequeño y sin número. Espejo de `MarkerRenderer.smallBlock` (iOS). */
+fun smallBlockBitmap(ctx: android.content.Context, discipline: String): Bitmap? {
+    val density = ctx.resources.displayMetrics.density
+    val route = discipline.equals("ROUTE", ignoreCase = true)
+    val src = android.graphics.BitmapFactory.decodeResource(
+        ctx.resources, if (route) com.meteomontana.android.core.map.R.drawable.kind_route else com.meteomontana.android.core.map.R.drawable.kind_boulder,
+        android.graphics.BitmapFactory.Options().apply { inScaled = false }
+    ) ?: return null
+    val edge = 1.6f * density
+    val h = (if (route) 17f else 13f) * density
+    val box = RectF(edge * 2, edge * 2, edge * 2 + h * src.width / src.height, edge * 2 + h)
+    val bmp = Bitmap.createBitmap((box.right + edge * 2).toInt(), (box.bottom + edge * 2).toInt(), Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    fun ink(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = android.graphics.PorterDuffColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN)
+    }
+    val white = ink(android.graphics.Color.WHITE)
+    for (i in 0 until 12) {
+        val a = i / 12f * (Math.PI * 2).toFloat()
+        c.drawBitmap(src, null, RectF(box).apply { offset(cos(a) * edge, sin(a) * edge) }, white)
+    }
+    c.drawBitmap(src, null, box, ink(android.graphics.Color.parseColor(PIEDRA_COLOR)))
+    return bmp
+}
+
 /**
  * Pin de piedra (BLOCK). Polígono irregular terra con el nombre dentro.
  * Usa el mismo helper compartido que el mapa del admin para coherencia visual.

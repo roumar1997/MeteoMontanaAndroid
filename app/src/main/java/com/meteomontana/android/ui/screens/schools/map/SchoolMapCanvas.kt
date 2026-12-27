@@ -38,6 +38,7 @@ import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.model.School
 import com.meteomontana.android.domain.model.UserLocation
 import com.meteomontana.android.domain.usecase.map.GeoPoint
+import com.meteomontana.android.domain.usecase.map.SectorAreas
 import com.meteomontana.android.ui.components.MapViewLifecycleEffect
 import com.meteomontana.android.ui.components.floating.MapInsets
 import com.meteomontana.android.ui.components.rememberDeviceHeading
@@ -91,7 +92,12 @@ internal fun SchoolMapCanvas(
 
     fun paint(map: MapLibreMap) {
         val s = scene.value
-        placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg, s.spread, s.names) { tapped ->
+        val zoom = map.cameraPosition.zoom
+        // Colocando algo hace falta ver cada piedra con su número.
+        val areas = if (SectorAreas.isFar(zoom) && !state.placing) SectorAreas.of(state.visible(allBlocks.value), allBlocks.value, zoom, GeoPoint(school.lat, school.lon)) else null
+        state.areas = areas
+        val names = areas?.mapNotNull { a -> a.name?.let { SectorName(it, a.label.lat, a.label.lon, a.count) } } ?: s.names.takeIf { zoom >= SectorLabel.MIN_ZOOM }.orEmpty()
+        placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg, s.spread, names, areas) { tapped ->
             // Señalando algo, tocar una piedra es señalar ahí: abrir su ficha taparía lo que se está haciendo.
             when {
                 state.edit.tracing -> state.edit.addPoint(tapped.lat, tapped.lon)
@@ -102,7 +108,7 @@ internal fun SchoolMapCanvas(
     }
 
     var styles by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state.map, state.proposal.ghost, markers, wall, user, heading, styles) {
+    LaunchedEffect(state.map, state.proposal.ghost, markers, wall, user, heading, styles, state.placing) {
         val map = state.map ?: return@LaunchedEffect
         paint(map)
         delay(150)
@@ -143,7 +149,7 @@ internal fun SchoolMapCanvas(
     Box(modifier.onSizeChanged { size = it }) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
-            factory = { c -> createMapView(c, state, school, onReady = ::paint) }
+            factory = { c -> createMapView(c, state, school, blocks = { allBlocks.value }, onReady = ::paint) }
         )
         // La punta del pin marca el centro exacto: la imagen va entera por encima de él.
         if (state.proposal.pinned) Image(
@@ -189,7 +195,7 @@ private fun schoolMarker(school: School) = Block(
 )
 
 @SuppressLint("ClickableViewAccessibility")
-private fun createMapView(context: Context, state: SchoolMapState, school: School, onReady: (MapLibreMap) -> Unit): MapView =
+private fun createMapView(context: Context, state: SchoolMapState, school: School, blocks: () -> List<Block>, onReady: (MapLibreMap) -> Unit): MapView =
     newMapView(context).apply {
         onCreate(null)
         state.view = this
@@ -211,7 +217,7 @@ private fun createMapView(context: Context, state: SchoolMapState, school: Schoo
                 when {
                     state.edit.tracing -> { state.edit.addPoint(point.latitude, point.longitude); true }
                     flow.onMap -> { flow.tapMap(point.latitude, point.longitude); true }
-                    else -> { state.pointed = null; false }
+                    else -> { state.pointed = null; state.tapArea(point.latitude, point.longitude, blocks()) }
                 }
             }
             state.map = map
@@ -221,7 +227,7 @@ private fun createMapView(context: Context, state: SchoolMapState, school: Schoo
     }
 
 /**
- * Los grupos de piedras dependen del zoom, así que se repinta al cambiarlo. De paso vigila que el SDK no haya perdido los
+ * Las zonas de los sectores dependen del zoom, así que se repinta al cambiarlo. De paso vigila que el SDK no haya perdido los
  * marcadores: pasa si un repintado coincide con un gesto.
  */
 @Composable
@@ -231,7 +237,7 @@ private fun RepaintOnZoom(map: MapLibreMap?, isEmpty: () -> Boolean, paint: (Map
         var last = map.cameraPosition.zoom
         map.addOnCameraIdleListener {
             val zoom = map.cameraPosition.zoom
-            if (kotlin.math.abs(zoom - last) > 0.4 || (map.annotations.isEmpty() && !isEmpty())) { last = zoom; paint(map) }
+            if (SectorAreas.isFar(zoom) != SectorAreas.isFar(last) || (SectorAreas.isFar(zoom) && kotlin.math.abs(zoom - last) > SectorAreas.ZOOM_STEP) || (map.annotations.isEmpty() && !isEmpty())) { last = zoom; paint(map) }
         }
     }
 }

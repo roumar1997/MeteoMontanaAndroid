@@ -14,6 +14,7 @@ enum MarkerRenderer {
         switch m.kind {
         case .parking: return parking()
         case .zone:    return zone()
+        case .block where m.small: return smallBlock(discipline: m.discipline, color: m.color)
         case .block:   return block(name: m.name ?? m.title, color: m.color, discipline: m.discipline)
         case .school:  return assetPin("ic_map_school", height: 40)
         case .user:    return userDot(bearing: m.score)
@@ -95,6 +96,39 @@ enum MarkerRenderer {
             UIBezierPath(roundedRect: chip, cornerRadius: 9).fill()
             (text as NSString).draw(at: CGPoint(x: chip.midX - ts.width / 2, y: chip.midY - ts.height / 2),
                                     withAttributes: [.font: font, .foregroundColor: UIColor(rgb: 0x1C1C1A)])
+        }
+    }
+
+    /// El nombre de una zona con su número de piedras en terracota. Espejo de `areaLabelBitmap` (Android).
+    static func areaLabel(_ name: String, count: Int) -> UIImage {
+        let font = UIFont.boldSystemFont(ofSize: 12)
+        let text = NSMutableAttributedString(string: name, attributes: [.font: font, .foregroundColor: UIColor(rgb: 0x1C1C1A)])
+        if count > 0 { text.append(NSAttributedString(string: "  \(count)", attributes: [.font: font, .foregroundColor: UIColor(rgb: 0xC2410C)])) }
+        let ts = text.size()
+        let chip = CGRect(x: 1, y: 1, width: ceil(ts.width) + 16, height: 20)
+        return UIGraphicsImageRenderer(size: CGSize(width: chip.width + 2, height: chip.height + 2)).image { _ in
+            UIColor.black.withAlphaComponent(0.27).setFill()
+            UIBezierPath(roundedRect: chip.insetBy(dx: -0.8, dy: -0.8), cornerRadius: 10.8).fill()
+            UIColor.white.withAlphaComponent(0.94).setFill()
+            UIBezierPath(roundedRect: chip, cornerRadius: 10).fill()
+            text.draw(at: CGPoint(x: chip.midX - ts.width / 2, y: chip.midY - ts.height / 2))
+        }
+    }
+
+    /// La piedra vista de lejos: el icono de su modalidad, pequeño y sin número. Espejo de `smallBlockBitmap` (Android).
+    private static func smallBlock(discipline: String?, color: UIColor) -> UIImage {
+        let route = discipline?.uppercased() == "ROUTE"
+        guard let icon = UIImage(named: route ? "kind_route" : "kind_boulder"), icon.size.height > 0 else { return dot(color: color) }
+        let edge: CGFloat = 1.6
+        let height: CGFloat = route ? 17 : 13
+        let box = CGRect(x: edge * 2, y: edge * 2, width: height * icon.size.width / icon.size.height, height: height)
+        return UIGraphicsImageRenderer(size: CGSize(width: box.maxX + edge * 2, height: box.maxY + edge * 2)).image { _ in
+            let white = icon.withTintColor(.white, renderingMode: .alwaysOriginal)
+            for k in 0..<12 {
+                let a = CGFloat(k) / 12 * .pi * 2
+                white.draw(in: box.offsetBy(dx: cos(a) * edge, dy: sin(a) * edge))
+            }
+            icon.withTintColor(color, renderingMode: .alwaysOriginal).draw(in: box)
         }
     }
 

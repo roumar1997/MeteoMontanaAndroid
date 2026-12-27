@@ -1,6 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.map
 
-import com.meteomontana.android.domain.util.SectorLabel
+import com.meteomontana.android.ui.components.areaLabelBitmap
 import com.meteomontana.android.ui.components.mapLabelBitmap
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
@@ -13,7 +13,9 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
 /** El rótulo de un sector y el sitio de su pin. */
-internal data class SectorName(val text: String, val lat: Double, val lon: Double)
+internal data class SectorName(val text: String, val lat: Double, val lon: Double, /** De una zona: cuántas piedras tiene. null = va bajo su pin. */ val stones: Int? = null) {
+    val key: String get() = "$text|${stones ?: ""}"
+}
 
 /**
  * Los nombres de los sectores, en una capa propia por encima de las piedras: dibujados con su pin quedaban tapados por ellas
@@ -26,9 +28,11 @@ internal class SectorNamesLayer {
     fun show(map: MapLibreMap, names: List<SectorName>, density: Float) {
         val style = map.style?.takeIf { it.isFullyLoaded } ?: return
         if (drawnIn !== style) { images.clear(); drawnIn = style }
-        names.forEach { if (images.add(it.text)) style.addImage(ID + it.text, mapLabelBitmap(it.text, density)) }
+        names.forEach { n ->
+            if (images.add(n.key)) style.addImage(ID + n.key, n.stones?.let { areaLabelBitmap(n.text, it, density) } ?: mapLabelBitmap(n.text, density))
+        }
         val features = FeatureCollection.fromFeatures(names.map { n ->
-            Feature.fromGeometry(Point.fromLngLat(n.lon, n.lat)).apply { addStringProperty(IMAGE, ID + n.text) }
+            Feature.fromGeometry(Point.fromLngLat(n.lon, n.lat)).apply { addStringProperty(IMAGE, ID + n.key) }
         })
         style.getSourceAs<GeoJsonSource>(ID)?.setGeoJson(features) ?: style.addSource(GeoJsonSource(ID, features))
         raise(map)
@@ -43,7 +47,7 @@ internal class SectorNamesLayer {
         style.addLayer(
             SymbolLayer(ID, ID).withProperties(
                 PropertyFactory.iconImage(Expression.get(IMAGE)), PropertyFactory.iconAllowOverlap(true), PropertyFactory.iconIgnorePlacement(true)
-            ).apply { minZoom = SectorLabel.MIN_ZOOM.toFloat() }
+            )
         )
     }
 

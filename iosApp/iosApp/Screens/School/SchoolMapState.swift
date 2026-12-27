@@ -20,6 +20,8 @@ final class SchoolMapState: ObservableObject {
     var onOpen: ((Block) -> Void)?
     /// Para enseñar el nombre de los sectores al acercarse.
     @Published private(set) var showsSectorNames = false
+    /// El zoom con el que se pintan los sectores como zonas; nil de cerca, cuando cada uno tiene su pin.
+    @Published private(set) var areaZoom: Double?
     @Published private(set) var bearing: Double = 0
     @Published private(set) var painted = false
 
@@ -64,6 +66,8 @@ final class SchoolMapState: ObservableObject {
     func zoomChanged(_ zoom: Double) {
         let names = zoom >= SectorLabel.shared.MIN_ZOOM
         if names != showsSectorNames { showsSectorNames = names }
+        let far = SectorAreas.shared.isFar(zoom: zoom) ? SectorAreas.shared.step(zoom: zoom) : nil
+        if far != areaZoom { areaZoom = far }
     }
 
     func turned(_ degrees: Double) { if abs(degrees - bearing) > 0.5 { bearing = degrees } }
