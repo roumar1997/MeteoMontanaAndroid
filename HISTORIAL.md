@@ -1,4 +1,4 @@
-- **2026-12-27** — Build 396 repasada en el iPhone contra producción (solo mirando): bien. Encontrado: las notas y los comentarios de líneas se firmaban con el nombre guardado al escribirlos; ahora con el actual (servidor, commit addb289 en `develop`; falta pasarlo a producción).
+- **2026-12-27** — Build 396 repasada en el iPhone contra producción (solo mirando): bien. Encontrado: las notas y los comentarios de líneas se firmaban con el nombre guardado al escribirlos; ahora con el actual (servidor, en producción, main 1093994).
 - **2026-12-27** — Servidor del rediseño en producción (V125–V138, con el «sí, fusiona» de Álvaro y copia de la base hecha antes). Build 396: igual que la 395 pero contra producción, solo para Álvaro por TestFlight; no se publica.
 - **2026-12-27** — Avisos en iPhone: tocar un mensaje del equipo, una respuesta a una sugerencia, una solicitud para seguirte, una propuesta revisada o «este finde» abre su pantalla (antes solo abría la app; Android ya lo hacía), y suenan (servidor).
   - **Trampa: `willPresent` sin `.list` no guarda el aviso.** Lo que llegaba con la app abierta salía unos segundos y no quedaba en el centro de notificaciones.
