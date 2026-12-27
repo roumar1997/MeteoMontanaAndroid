@@ -9,10 +9,10 @@ import androidx.compose.runtime.setValue
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Block
 import com.meteomontana.android.domain.usecase.map.GeoBounds
+import com.meteomontana.android.domain.usecase.map.GeoPoint
 import com.meteomontana.android.domain.usecase.map.MapFrameRoom
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.geometry.LatLngBounds
 import com.meteomontana.android.domain.util.Geo
 
 // Estilos del mapa de una escuela (satélite/topográfico), zooms y encuadre inicial.
@@ -72,30 +72,20 @@ internal fun fitSchoolBoundsCameraUpdate(
     fallbackToAll: Boolean = true
 ): org.maplibre.android.camera.CameraUpdate? {
     val stones = com.meteomontana.android.domain.usecase.map.MapGeometry.boundsForVisibleBlocks(markers, emptySet())
-    val points: List<Pair<Double, Double>> = when {
-        stones != null -> listOf(stones.south to stones.west, stones.north to stones.east)
-        fallbackToAll -> markers.map { it.lat to it.lon }
+    val places: List<GeoPoint> = when {
+        stones != null -> listOf(GeoPoint(stones.south, stones.west), GeoPoint(stones.north, stones.east))
+        fallbackToAll -> markers.map { GeoPoint(it.lat, it.lon) }
         else -> emptyList()
     }
-    if (points.isEmpty()) return null
-    val boundsBuilder = LatLngBounds.Builder()
-    points.forEach { boundsBuilder.include(LatLng(it.first, it.second)) }
-    if (userLoc != null) {
-        val avgLat = points.map { it.first }.average()
-        val avgLon = points.map { it.second }.average()
-        val distKm = Geo.haversineKm(userLoc.lat, userLoc.lon, avgLat, avgLon)
-        if (distKm <= MAX_USER_LOCATION_INCLUDE_KM) {
-            boundsBuilder.include(LatLng(userLoc.lat, userLoc.lon))
-        }
-    }
-    val bounds = boundsBuilder.build()
+    if (places.isEmpty()) return null
+    val near = userLoc?.takeIf { Geo.haversineKm(it.lat, it.lon, places.map(GeoPoint::lat).average(), places.map(GeoPoint::lon).average()) <= MAX_USER_LOCATION_INCLUDE_KM }
+    val points = places + listOfNotNull(near?.let { GeoPoint(it.lat, it.lon) })
+    // A mano y no con `LatLngBounds.Builder`: con un solo punto (una escuela sin nada en el mapa) cierra la app.
+    val bounds = GeoBounds(south = points.minOf { it.lat }, west = points.minOf { it.lon }, north = points.maxOf { it.lat }, east = points.maxOf { it.lon })
+    if (bounds.north - bounds.south < SAME_SPOT && bounds.east - bounds.west < SAME_SPOT) return flatCamera(places.first().lat, places.first().lon, ZOOM_SECTOR)
     // La cámara se calcula aquí, sin márgenes: los de `newLatLngBounds` se quedan puestos y descentran lo que se mire después.
-    val fit = com.meteomontana.android.domain.usecase.map.MapGeometry.cameraToFit(
-        GeoBounds(south = bounds.latitudeSouth, west = bounds.longitudeWest, north = bounds.latitudeNorth, east = bounds.longitudeEast), frame.room()
-    )
-    val single = fit == null || (bounds.latitudeSpan < SAME_SPOT && bounds.longitudeSpan < SAME_SPOT)
-    return if (single) flatCamera(points.first().first, points.first().second, ZOOM_SECTOR)
-    else flatCamera(fit!!.center.lat, fit.center.lon, fit.zoom)
+    val fit = com.meteomontana.android.domain.usecase.map.MapGeometry.cameraToFit(bounds, frame.room()) ?: return flatCamera(places.first().lat, places.first().lon, ZOOM_SECTOR)
+    return flatCamera(fit.center.lat, fit.center.lon, fit.zoom)
 }
 
 /** Una cámara mirando al norte y sin márgenes: el punto queda en el centro exacto de la pantalla. */
