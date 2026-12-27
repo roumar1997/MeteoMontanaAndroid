@@ -145,7 +145,7 @@ final class SchoolMapState: ObservableObject {
                                  right: MapFrameRoom.companion.BESIDE_CONTROLS)
         // Un solo punto no define ningún marco.
         guard ne.latitude - sw.latitude > 0.00002 || ne.longitude - sw.longitude > 0.00002 else {
-            whole = WholeFrame(camera: center(sw, zoom: Self.sectorZoom, animated: animated), free: space)
+            whole = center(sw, zoom: Self.sectorZoom, animated: animated).map { WholeFrame(camera: $0, free: space) }
             return
         }
         let bounds = GeoBounds(south: sw.latitude, west: sw.longitude, north: ne.latitude, east: ne.longitude)
