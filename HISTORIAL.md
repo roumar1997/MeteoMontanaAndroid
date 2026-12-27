@@ -1,3 +1,6 @@
+- **2026-12-27 · Repaso de la 397 en el iPhone**: tocar el nombre de un sector abría además la piedra de al lado; los nombres de la derecha quedaban debajo de los botones (también en Android); «Guardar nota» apagado casi no se leía; y mientras cargaba, Proyectos y Diario decían «0» o «Ninguno abierto».
+  - **Trampa: en iOS, MapLibre elige el marcador más cercano aunque el toque ya sea de otra cosa.** Se decide de quién es al poner el dedo (`mapTapWins`).
+  - **Trampa: `.buttonStyle(.plain)` aclara por su cuenta lo que está apagado.** Los botones usan `WideButtonStyle`.
 - **2026-12-27 · Android se cerraba al abrir una escuela sin nada en el mapa** (solo en el rediseño, no en lo publicado).
   - **Trampa: `LatLngBounds.Builder().build()` lanza una excepción con un solo punto.** Los límites se calculan a mano (`GeoBounds`).
 - **2026-12-27 · Mapa de la escuela**: sectores y parkings vuelven a ir en dos filas (lo pidió Álvaro el día 23; el 25 se juntaron para ganar mapa sin consultárselo), y al acercar o mover el mapa sale «Ver la escuela entera» (`WholeView`, shared). Para que quepa, la cabecera queda en una fila (cámara, cómo llegar, descargar, favorita y compartir); chat, buscar, procesionaria, caminos y ayuda pasan a «···», al lado de las pestañas.

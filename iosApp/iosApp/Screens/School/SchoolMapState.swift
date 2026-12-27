@@ -39,7 +39,7 @@ final class SchoolMapState: ObservableObject {
     private var waitingAim: SchoolPlacing.Aim?
     private var framed = false
     /// Dónde quedó el mapa al encuadrar la escuela.
-    private var whole: CameraSpot?
+    @Published private(set) var whole: WholeFrame?
     private var framedStones: GeoBounds?
 
     private static let sectorZoom = 16.5
@@ -78,7 +78,7 @@ final class SchoolMapState: ObservableObject {
 
     private func moved() {
         guard let now = look else { return }
-        let next = WholeView.shared.isAway(whole: whole, now: now)
+        let next = WholeView.shared.isAway(whole: whole?.camera, now: now)
         if next != away { away = next }
     }
 
@@ -137,20 +137,21 @@ final class SchoolMapState: ObservableObject {
         let lats = points.map(\.latitude), lons = points.map(\.longitude)
         let sw = CLLocationCoordinate2D(latitude: lats.min()!, longitude: lons.min()!)
         let ne = CLLocationCoordinate2D(latitude: lats.max()!, longitude: lons.max()!)
-        // Un solo punto no define ningún marco.
-        guard ne.latitude - sw.latitude > 0.00002 || ne.longitude - sw.longitude > 0.00002 else {
-            whole = center(sw, zoom: Self.sectorZoom, animated: animated)
-            return
-        }
         let room = map.bounds.height - insets.top - insets.bottom
         let top = insets.top + 44, bottom = insets.bottom + 40
         let free = room > 120 ? (top: top, bottom: bottom) : (top: 60, bottom: 60)
         // La cámara se calcula aquí: `setVisibleCoordinateBounds` no hace nada si solo ha cambiado lo que tapan los bordes.
-        let space = MapFrameRoom(width: map.bounds.width, height: map.bounds.height, top: free.top, bottom: free.bottom, side: 40)
+        let space = MapFrameRoom(width: map.bounds.width, height: map.bounds.height, top: free.top, bottom: free.bottom, side: 40,
+                                 right: MapFrameRoom.companion.BESIDE_CONTROLS)
+        // Un solo punto no define ningún marco.
+        guard ne.latitude - sw.latitude > 0.00002 || ne.longitude - sw.longitude > 0.00002 else {
+            whole = WholeFrame(camera: center(sw, zoom: Self.sectorZoom, animated: animated), free: space)
+            return
+        }
         let bounds = GeoBounds(south: sw.latitude, west: sw.longitude, north: ne.latitude, east: ne.longitude)
         guard let camera = MapGeometry.shared.cameraToFit(bounds: bounds, room: space) else { return }
         map.setCenter(.init(latitude: camera.center.lat, longitude: camera.center.lon), zoomLevel: camera.zoom, direction: 0, animated: animated)
-        whole = CameraSpot(lat: camera.center.lat, lon: camera.center.lon, zoom: camera.zoom, bearing: 0)
+        whole = WholeFrame(camera: CameraSpot(lat: camera.center.lat, lon: camera.center.lon, zoom: camera.zoom, bearing: 0), free: space)
     }
 
     func flyTo(_ at: CLLocationCoordinate2D, zoom: Double) {

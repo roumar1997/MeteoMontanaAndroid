@@ -53,7 +53,7 @@ internal data class MapFrame(val top: Int = 0, val bottom: Int = 0, val side: In
     fun room(): MapFrameRoom {
         val free = height - top - bottom > 120 * density
         fun dp(px: Int) = (px / density).toDouble()
-        return MapFrameRoom(dp(width), dp(height), if (free) dp(top) + 44 else 60.0, if (free) dp(bottom) + 40 else 60.0, dp(side))
+        return MapFrameRoom(dp(width), dp(height), if (free) dp(top) + 44 else 60.0, if (free) dp(bottom) + 40 else 60.0, dp(side), MapFrameRoom.BESIDE_CONTROLS)
     }
 }
 

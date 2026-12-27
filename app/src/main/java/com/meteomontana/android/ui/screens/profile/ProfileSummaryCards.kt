@@ -95,8 +95,13 @@ private fun RowScope.ProjectsCard(m: ProfilePageModel, onClick: () -> Unit) {
     val projects = m.journal.projects
     val cover = m.journal.projectCover()
     PhotoCard(cover, m, stringResource(R.string.pf_projects), onClick) {
-        val count = m.stats?.projectCount ?: projects.size
-        CardTitle(if (count == 0) stringResource(R.string.pf_projects_none) else pluralStringResource(R.plurals.pf_projects_open, count, count))
+        // Sin saberlo todavía no se dice «ninguno».
+        val count = m.stats?.projectCount ?: projects.size.takeUnless { it == 0 && (m.journal.loading || m.journal.failed) }
+        CardTitle(when (count) {
+            null -> stringResource(if (m.journal.loading) R.string.pf_loading else R.string.pf_latest_failed)
+            0 -> stringResource(R.string.pf_projects_none)
+            else -> pluralStringResource(R.plurals.pf_projects_open, count, count)
+        })
         BestToday(m)
     }
 }

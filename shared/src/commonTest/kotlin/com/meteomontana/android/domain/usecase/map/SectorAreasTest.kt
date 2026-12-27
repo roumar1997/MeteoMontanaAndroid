@@ -1,6 +1,8 @@
 package com.meteomontana.android.domain.usecase.map
 
 import com.meteomontana.android.domain.model.Block
+import com.meteomontana.android.domain.util.CameraSpot
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -66,9 +68,9 @@ class SectorAreasTest {
 
     @Test fun `no se rehacen si nada ha cambiado`() {
         val cache = SectorAreasCache()
-        val first = cache.of(all, all, zoom, null)
-        assertTrue(first === cache.of(all.toList(), all.toList(), zoom, null))
-        assertFalse(first === cache.of(all, all, 15.5, null))
+        val first = cache.of(all, all, zoom, null, null)
+        assertTrue(first === cache.of(all.toList(), all.toList(), zoom, null, null))
+        assertFalse(first === cache.of(all, all, 15.5, null, null))
     }
 
     @Test fun `tocar el nombre o el hueco de la zona va al sector, y tocar una piedra no`() {
@@ -78,6 +80,29 @@ class SectorAreasTest {
         assertNull(SectorAreas.hit(areas, all, GeoPoint(40.5410, -4.1790), zoom))
         assertEquals("pradera", SectorAreas.hit(areas, pradera.take(1), GeoPoint(40.5404, -4.1791), zoom))
         assertNull(SectorAreas.hit(areas, all, GeoPoint(40.5450, -4.1750), zoom))
+    }
+
+    /** Albarracín en un iPhone (2026-12-27): «Arrastradero» y «Valle de la Madera» salían debajo de los botones de la derecha. */
+    @Test fun `con la escuela entera en pantalla ningun nombre se sale ni queda bajo los botones`() {
+        val sectors = listOf(
+            Triple("Arrastradero", 40.38595, -1.40000), Triple("Entreaguas", 40.39075, -1.40770), Triple("La fuente", 40.38894, -1.40350),
+            Triple("La fuente este", 40.38840, -1.39890), Triple("La Senda", 40.39136, -1.41050), Triple("Mezquita", 40.39270, -1.41620),
+            Triple("Parking", 40.38876, -1.40980), Triple("Techos", 40.39190, -1.39830), Triple("Tierra media", 40.39650, -1.41535),
+            Triple("Valle de la Madera", 40.38990, -1.39906)
+        )
+        val blocks = sectors.flatMap { (name, lat, lon) -> listOf(block(name, "ZONE", lat, lon), block("$name 1", "BLOCK", lat, lon, name)) }
+        val room = MapFrameRoom(390.0, 844.0, top = 328.0, bottom = 402.0, side = 40.0, right = MapFrameRoom.BESIDE_CONTROLS)
+        val camera = MapGeometry.cameraToFit(MapGeometry.boundsForVisibleBlocks(blocks)!!, room)!!
+        val whole = WholeFrame(CameraSpot(camera.center.lat, camera.center.lon, camera.zoom, 0.0), room)
+        val areas = SectorAreas.of(blocks, blocks, SectorAreas.step(camera.zoom), null, whole)
+        val named = areas.filter { it.name != null }
+        assertTrue(named.size >= 8, "solo salen ${named.size}")
+        val world = 512 * 2.0.pow(camera.zoom)
+        named.forEach { a ->
+            val x = 195 + (a.label.lon - camera.center.lon) / 360 * world
+            val half = ((a.name!!.length + 3) * 6.9 + 18) / 2
+            assertTrue(x - half >= 0 && x + half <= 390 - 54, "${a.name} de ${x - half} a ${x + half}")
+        }
     }
 
     @Test fun `de cerca vuelve el mapa de siempre`() {

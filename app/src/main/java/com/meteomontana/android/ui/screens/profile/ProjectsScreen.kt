@@ -41,8 +41,8 @@ internal fun ProjectsScreen(onBack: () -> Unit, go: (Destination) -> Unit, vm: D
     FloatingListPage(stringResource(R.string.pf_projects), onBack) {
         item(key = "tabs") {
             Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ChoicePill(stringResource(R.string.dy_count, stringResource(R.string.pf_boulders), state.projects.size - count), !routes, { picked = false })
-                ChoicePill(stringResource(R.string.dy_count, stringResource(R.string.pf_routes), count), routes, { picked = true })
+                ChoicePill(tabLabel(stringResource(R.string.pf_boulders), (state.projects.size - count).takeIf { state.known }), !routes, { picked = false })
+                ChoicePill(tabLabel(stringResource(R.string.pf_routes), count.takeIf { state.known }), routes, { picked = true })
             }
         }
         if (shown.isEmpty()) item(key = "notice") {
@@ -60,6 +60,10 @@ internal fun ProjectsScreen(onBack: () -> Unit, go: (Destination) -> Unit, vm: D
         }
     }
 }
+
+/** Mientras no se sabe cuántos hay, la pestaña va sin número. */
+@Composable
+internal fun tabLabel(name: String, count: Int?) = if (count == null) name else stringResource(R.string.dy_count, name, count)
 
 @Composable
 private fun SchoolHead(name: String, score: Int?, onOpen: (() -> Unit)?) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

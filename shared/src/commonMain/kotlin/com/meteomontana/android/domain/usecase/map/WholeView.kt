@@ -7,6 +7,9 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.pow
 
+/** Dónde quedó el mapa al encuadrar la escuela entera, y qué parte de la pantalla estaba libre. */
+data class WholeFrame(val camera: CameraSpot, val free: MapFrameRoom)
+
 /** La vista de la escuela entera, y si el mapa se ha ido de ella: entonces sale el botón para volver. La usan las dos apps. */
 object WholeView {
     private const val ZOOMED = 0.5

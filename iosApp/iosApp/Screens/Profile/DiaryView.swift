@@ -91,9 +91,9 @@ struct DiaryView: View {
 
     private func tabs(_ here: [JournalSession], _ tab: DiaryTab) -> some View {
         let routes = here.filter { Diary.shared.isRoute(e: $0) }.count
-        var segments = [FloatingSegment(DiaryTab.boulders, L("dy_count", L("pf_boulders"), here.count - routes)),
-                        FloatingSegment(DiaryTab.routes, L("dy_count", L("pf_routes"), routes))]
-        if gymsOn { segments.append(FloatingSegment(DiaryTab.gym, L("dy_count", L("pf_gym"), gym.loaded && gym.summaryKnown ? "\(gym.summary.ascents)" : "—"))) }
+        var segments = [FloatingSegment(DiaryTab.boulders, tabLabel("pf_boulders", vm.state.known ? here.count - routes : nil)),
+                        FloatingSegment(DiaryTab.routes, tabLabel("pf_routes", vm.state.known ? routes : nil))]
+        if gymsOn { segments.append(FloatingSegment(DiaryTab.gym, tabLabel("pf_gym", gym.loaded && gym.summaryKnown ? Int(gym.summary.ascents) : nil))) }
         return FloatingSegmented(segments: segments, selected: tab) { picked = $0; filter.grades = [] }.padding(.bottom, 10)
     }
 
@@ -187,6 +187,14 @@ struct DiarySectorsView: View {
     }
 }
 
+/// Mientras no se sabe cuántos hay, la pestaña va sin número.
+private func tabLabel(_ key: String, _ count: Int?) -> String { count.map { L("dy_count", L(key), $0) } ?? L(key) }
+
+private extension ProfileJournalState {
+    /// Ya se sabe cuántos hay: sin eso no se dice «0».
+    var known: Bool { !entries.isEmpty || !(loading || failed) }
+}
+
 /// Lo que se está probando y aún no ha salido, por escuelas, con la nota que tiene hoy cada una.
 struct ProjectsView: View {
     let uid: String?
@@ -202,8 +210,8 @@ struct ProjectsView: View {
         let shown = s.projects.filter { Diary.shared.isRoute(e: $0) == routes }
         FullListPage(title: L("pf_projects"), onRefresh: { await vm.load(uid: uid) }) {
             HStack(spacing: 6) {
-                ChoicePill(L("dy_count", L("pf_boulders"), s.projects.count - count), !routes) { picked = false }
-                ChoicePill(L("dy_count", L("pf_routes"), count), routes) { picked = true }
+                ChoicePill(tabLabel("pf_boulders", s.known ? s.projects.count - count : nil), !routes) { picked = false }
+                ChoicePill(tabLabel("pf_routes", s.known ? count : nil), routes) { picked = true }
                 Spacer(minLength: 0)
             }
             .padding(.bottom, 10)

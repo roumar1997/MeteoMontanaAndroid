@@ -95,7 +95,7 @@ struct FloatingTextButton: View {
                 .padding(.horizontal, 18).padding(.vertical, 9).frame(minHeight: 38)
                 .background(enabled ? Cumbre.terraFill : Cumbre.paper, in: Capsule())
         }
-        .buttonStyle(.plain).disabled(!enabled)
+        .buttonStyle(WideButtonStyle()).disabled(!enabled)
     }
 }
 

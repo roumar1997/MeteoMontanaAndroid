@@ -39,6 +39,8 @@ data class DiaryState(
 ) {
     val done: List<JournalSession> = Diary.done(entries)
     val projects: List<JournalSession> = Diary.projects(entries)
+    /** Ya se sabe cuántos hay: sin eso no se dice «0». */
+    val known: Boolean get() = entries.isNotEmpty() || (!loading && error == null)
 
     fun gradeOf(e: JournalSession): String? = Diary.gradeOf(e, info)
 }

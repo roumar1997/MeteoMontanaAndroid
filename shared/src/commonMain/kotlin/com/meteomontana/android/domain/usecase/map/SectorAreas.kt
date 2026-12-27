@@ -39,13 +39,19 @@ object SectorAreas {
     private const val TILE = 512.0
     private const val LETTER = 6.9
     private const val LABEL_SIDES = 18.0
-    /** El encuadre deja 40 puntos alrededor de las piedras (44 arriba): más allá, el nombre quedaría fuera o tapado. */
+    /** El encuadre deja 40 puntos alrededor de las piedras (44 arriba) y, a la derecha, 20 hasta los botones: más allá, el nombre quedaría tapado. */
     private const val ROOM = 38.0
     private const val ROOM_ABOVE = 42.0
+    private const val ROOM_RIGHT = 20.0
     private const val FINGER = 20.0
     /** Lo que cuesta, al colocar un nombre, cada punto que se separa de su zona, quedar más cerca de otra y no salir. */
     private const val AWAY = 12.0
     private const val CONFUSING = 700.0
+    /** Cada punto cuadrado de nombre que no se vería. */
+    private const val HIDDEN = 4.0
+    /** Lo que ocupan los botones de la derecha, y el aire hasta ellos y hasta los bordes. */
+    private const val CONTROLS = 54.0
+    private const val EDGE = 6.0
     private const val MISSING = 6000.0
 
     fun isFar(zoom: Double): Boolean = zoom < NEAR_ZOOM
@@ -55,10 +61,13 @@ object SectorAreas {
 
     /**
      * [visible] = lo que se está pintando; [all] = también las piedras recogidas bajo su sector, que cuentan aunque no se vean.
-     * [school] = dónde está el pin de la escuela, para no taparlo.
+     * [school] = dónde está el pin de la escuela, para no taparlo. [whole] = la vista de la escuela entera: en ella, ningún nombre se
+     * sale de la pantalla ni queda debajo de los botones.
      */
-    fun of(visible: List<Block>, all: List<Block>, zoom: Double, school: GeoPoint? = null): List<SectorArea> {
-        val plane = Plane(zoom)
+    fun of(visible: List<Block>, all: List<Block>, zoom: Double, school: GeoPoint? = null, whole: WholeFrame? = null): List<SectorArea> {
+        // En la vista entera se cuenta con su zoom exacto, no con el del salto: hay que saber dónde cae cada borde.
+        val shownWhole = whole?.takeIf { step(it.camera.zoom) == zoom }
+        val plane = Plane(shownWhole?.camera?.zoom ?: zoom)
         val stones = visible.filter { it.isStone && it.sectorBlockId != null }.groupBy { it.sectorBlockId }
         val counts = all.filter { it.isStone }.groupingBy { it.sectorBlockId }.eachCount()
         val shapes = visible.filter { it.type.equals("ZONE", true) }
@@ -73,8 +82,9 @@ object SectorAreas {
             visible.filter { it.isStone }.map { plane.at(it.place()).let { p -> Box(p.x - 10, p.y - 8, p.x + 10, p.y + 8) } } +
             shapes.filter { it.shown > 0 }.map { it.box.shrunk(6.0) }
         val dots = visible.filter { it.isStone }.map { plane.at(it.place()) }
-        val screen = if (dots.isEmpty()) null else
-            Box(dots.minOf { it.x } - ROOM, dots.minOf { it.y } - ROOM_ABOVE, dots.maxOf { it.x } + ROOM, dots.maxOf { it.y } + ROOM)
+        val screen = if (shownWhole != null) freeScreen(plane.at(GeoPoint(shownWhole.camera.lat, shownWhole.camera.lon)), shownWhole.free)
+        else if (dots.isEmpty()) null
+        else Box(dots.minOf { it.x } - ROOM, dots.minOf { it.y } - ROOM_ABOVE, dots.maxOf { it.x } + ROOM_RIGHT, dots.maxOf { it.y } + ROOM)
 
         val options = shapes.associateWith { shape ->
             val name = SectorLabel.short(shape.sector.name)
@@ -110,6 +120,13 @@ object SectorAreas {
         return areas.filter { inside(it.outline.map(plane::at), finger) }.minByOrNull { it.count }?.id
     }
 
+    /** Lo que se ve de verdad con la escuela entera en pantalla: entre lo de arriba, lo de abajo y los botones. */
+    private fun freeScreen(center: P, free: MapFrameRoom): Box {
+        val left = center.x - free.width / 2
+        val top = center.y - free.height / 2
+        return Box(left + EDGE, top + free.top - ROOM_ABOVE, left + free.width - CONTROLS - EDGE, top + free.height - free.bottom + ROOM)
+    }
+
     /** Lo que ocupa a lo ancho un nombre con su número. */
     private fun labelWidth(name: String, count: Int): Double =
         (name.length + if (count > 0) 2 + count.toString().length else 0) * LETTER + LABEL_SIDES
@@ -129,10 +146,10 @@ object SectorAreas {
                 P(b.right + w * 0.6, up), P(b.right + w * 0.6, down), P(b.left - w * 0.6, up), P(b.left - w * 0.6, down)
             ).map { at ->
                 val box = Box(at.x - w, at.y - h, at.x + w, at.y + h)
-                val outside = limits != null && box.overlap(limits) < box.area - 1
+                val outside = if (limits == null) 0.0 else box.area - box.overlap(limits)
                 val own = box.distance(b)
                 val confusing = shapes.any { it !== shape && it.shown > 0 && box.distance(it.box) < own }
-                Spot(box, things.sumOf(box::overlap) + gap * AWAY + (if (outside) width * LABEL_HEIGHT else 0.0) + if (confusing) CONFUSING else 0.0)
+                Spot(box, things.sumOf(box::overlap) + gap * AWAY + outside * HIDDEN + if (confusing) CONFUSING else 0.0)
             }
         }
     }
@@ -224,14 +241,16 @@ class SectorAreasCache {
     private var visible: List<Block> = emptyList()
     private var all: List<Block> = emptyList()
     private var zoom = Double.NaN
+    private var whole: WholeFrame? = null
     private var last: List<SectorArea> = emptyList()
 
-    fun of(visible: List<Block>, all: List<Block>, zoom: Double, school: GeoPoint?): List<SectorArea> {
-        if (zoom != this.zoom || visible != this.visible || all != this.all) {
-            last = SectorAreas.of(visible, all, zoom, school)
+    fun of(visible: List<Block>, all: List<Block>, zoom: Double, school: GeoPoint?, whole: WholeFrame?): List<SectorArea> {
+        if (zoom != this.zoom || whole != this.whole || visible != this.visible || all != this.all) {
+            last = SectorAreas.of(visible, all, zoom, school, whole)
             this.visible = visible
             this.all = all
             this.zoom = zoom
+            this.whole = whole
         }
         return last
     }

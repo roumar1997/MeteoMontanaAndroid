@@ -170,7 +170,8 @@ struct WideButton: View {
 }
 
 /// Apagado solo se aclara el fondo: con el estilo de serie el texto dejaba de leerse.
-private struct WideButtonStyle: ButtonStyle {
+/// `.plain` aclara por su cuenta lo apagado, y el texto dejaba de leerse.
+struct WideButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1) }
 }
 

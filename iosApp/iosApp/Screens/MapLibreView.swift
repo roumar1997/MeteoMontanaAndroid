@@ -122,6 +122,8 @@ struct MapLibreView: UIViewRepresentable {
     /// Si está presente, un tap en el mapa (no en un marcador) devuelve la
     /// coordenada — para fijar la posición al proponer una mejora.
     var onMapTap: ((CLLocationCoordinate2D) -> Void)? = nil
+    /// Ese toque es del mapa: el marcador que MapLibre encuentre cerca del dedo no se abre.
+    var mapTapWins: ((CLLocationCoordinate2D) -> Bool)? = nil
     /// Coords a encuadrar UNA sola vez al terminar de cargar el mapa (≥2). Para
     /// mapas estáticos como la corrección de posición (viejo ✕ + nuevo ★): así
     /// se garantiza que AMBOS marcadores entran en pantalla aunque el movimiento
@@ -253,6 +255,7 @@ struct MapLibreView: UIViewRepresentable {
         weak var mapView: MLNMapView?
         var currentStyle: MapStyleKind = .topo
         var tapRecognizer: UITapGestureRecognizer?
+        private var touchIsForMap = false
         private var lastSignature: String = ""
         var lastUserSignature = ""
         private var lastFittedIds: Set<String> = []
@@ -307,6 +310,12 @@ struct MapLibreView: UIViewRepresentable {
 
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             other is UITapGestureRecognizer
+        }
+
+        /// Se decide al poner el dedo: cuando MapLibre elige el marcador, el mapa ya puede estar acercándose.
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if let map = mapView { touchIsForMap = parent.mapTapWins?(map.convert(touch.location(in: map), toCoordinateFrom: map)) ?? false }
+            return true
         }
 
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
@@ -502,7 +511,7 @@ struct MapLibreView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, didSelect annotation: MLNAnnotation) {
-            if let a = annotation as? CumbreAnnotation { parent.onTapMarker?(a.marker.id) }
+            if !touchIsForMap, let a = annotation as? CumbreAnnotation { parent.onTapMarker?(a.marker.id) }
             mapView.deselectAnnotation(annotation, animated: false)
         }
 

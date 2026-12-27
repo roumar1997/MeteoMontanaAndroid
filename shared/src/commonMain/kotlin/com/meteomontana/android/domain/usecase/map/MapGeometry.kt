@@ -26,8 +26,15 @@ data class GeoBounds(val south: Double, val west: Double, val north: Double, val
 /** Dónde se pone la cámara, mirando al norte. */
 data class GeoCamera(val center: GeoPoint, val zoom: Double)
 
-/** Lo que mide el mapa y lo que tapan los bordes, en puntos. */
-data class MapFrameRoom(val width: Double, val height: Double, val top: Double, val bottom: Double, val side: Double)
+/** Lo que mide el mapa y lo que tapan los bordes, en puntos. [right] = el lado derecho, si tapa más que el izquierdo ([side]). */
+data class MapFrameRoom(val width: Double, val height: Double, val top: Double, val bottom: Double, val side: Double, val right: Double) {
+    constructor(width: Double, height: Double, top: Double, bottom: Double, side: Double) : this(width, height, top, bottom, side, side)
+
+    companion object {
+        /** El lado derecho del mapa de una escuela: ahí va la columna de botones. */
+        const val BESIDE_CONTROLS = 78.0
+    }
+}
 
 /**
  * Geometría PURA de los mapas de escuela: parseo del trazado de un muro y orden
@@ -100,7 +107,7 @@ object MapGeometry {
 
     /** La cámara que mete [bounds] en la parte libre, centrado en ella. null si no hay sitio o es un solo punto. */
     fun cameraToFit(bounds: GeoBounds, room: MapFrameRoom): GeoCamera? {
-        val freeWidth = room.width - 2 * room.side
+        val freeWidth = room.width - room.side - room.right
         val freeHeight = room.height - room.top - room.bottom
         val south = mercatorY(bounds.south)
         val north = mercatorY(bounds.north)
@@ -110,7 +117,8 @@ object MapGeometry {
         val world = minOf(if (spanX > 0) freeWidth / spanX else Double.MAX_VALUE, if (spanY > 0) freeHeight / spanY else Double.MAX_VALUE)
         // Lo de abajo tapa más: el centro de la pantalla cae al sur del centro de las piedras.
         val y = (south + north) / 2 - (room.bottom - room.top) / 2 / world
-        return GeoCamera(GeoPoint(latitudeAt(y), (bounds.west + bounds.east) / 2), log2(world / TILE_DP))
+        val lon = (bounds.west + bounds.east) / 2 + (room.right - room.side) / 2 / world * 360
+        return GeoCamera(GeoPoint(latitudeAt(y), lon), log2(world / TILE_DP))
     }
 
     private fun mercatorY(lat: Double) = ln(tan(PI / 4 + lat * PI / 360)) / (2 * PI)

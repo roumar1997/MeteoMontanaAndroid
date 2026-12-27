@@ -23,6 +23,7 @@ import com.meteomontana.android.domain.usecase.map.GeoPoint
 import com.meteomontana.android.domain.usecase.map.MapGeometry
 import com.meteomontana.android.domain.usecase.map.SectorArea
 import com.meteomontana.android.domain.usecase.map.SectorAreas
+import com.meteomontana.android.domain.usecase.map.WholeFrame
 import com.meteomontana.android.domain.usecase.map.WholeView
 import com.meteomontana.android.domain.util.PlacingCamera
 import com.meteomontana.android.domain.util.CameraSpot
@@ -126,7 +127,8 @@ internal class SchoolMapState {
         edit.photo = saved.edit.photo
     }
 
-    private var whole: CameraSpot? = null
+    var whole by mutableStateOf<WholeFrame?>(null)
+        private set
     /** El mapa se ha acercado o movido: se ofrece volver a la escuela entera. */
     var away by mutableStateOf(false)
         private set
@@ -135,7 +137,7 @@ internal class SchoolMapState {
     fun showWhole(update: CameraUpdate, animated: Boolean) {
         val m = map ?: return
         runCatching {
-            whole = update.getCameraPosition(m)?.let { p -> p.target?.let { CameraSpot(it.latitude, it.longitude, p.zoom, p.bearing) } }
+            whole = update.getCameraPosition(m)?.let { p -> p.target?.let { WholeFrame(CameraSpot(it.latitude, it.longitude, p.zoom, p.bearing), frame.room()) } }
             if (animated) m.animateCamera(update) else { m.moveCamera(update); moved() }
         }
     }
@@ -143,7 +145,7 @@ internal class SchoolMapState {
     /** El mapa se ha parado en otro sitio. */
     fun moved() {
         val at = map?.cameraPosition ?: return
-        away = WholeView.isAway(whole, CameraSpot(at.target?.latitude ?: return, at.target?.longitude ?: return, at.zoom, at.bearing))
+        away = WholeView.isAway(whole?.camera, CameraSpot(at.target?.latitude ?: return, at.target?.longitude ?: return, at.zoom, at.bearing))
     }
 
     /** Vuelve a la escuela entera. */

@@ -48,9 +48,12 @@ struct ProfileSummaryCards: View {
     // MARK: Proyectos y lo último
 
     private var projects: some View {
+        // Sin saberlo todavía no se dice «ninguno».
+        let unknown = m.stats == nil && m.journal.projects.isEmpty && (m.journal.loading || m.journal.failed)
         let open = m.stats.map { Int($0.projectCount) } ?? m.journal.projects.count
+        let title = unknown ? L(m.journal.loading ? "pf_loading" : "pf_latest_failed") : (open == 0 ? L("pf_projects_none") : LP("pf_projects_open", open))
         return PhotoCard(e: m.journal.projectCover(), journal: m.journal, label: L("pf_projects")) { go(.projects(uid: m.uid)) } content: {
-            CardTitle(open == 0 ? L("pf_projects_none") : LP("pf_projects_open", open))
+            CardTitle(title)
             // En lo mío, la escuela de mis proyectos con mejor nota hoy; en lo de otra persona, solo dónde los tiene.
             if let best = m.journal.bestProjectSchool() {
                 if m.person.own, let score = best.score?.intValue {

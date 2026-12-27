@@ -96,7 +96,7 @@ internal fun SchoolMapCanvas(
         val s = scene.value
         val zoom = map.cameraPosition.zoom
         // Colocando algo hace falta ver cada piedra con su número.
-        val areas = if (SectorAreas.isFar(zoom) && !state.placing) areaCache.of(state.visible(allBlocks.value), allBlocks.value, zoom, GeoPoint(school.lat, school.lon)) else null
+        val areas = if (SectorAreas.isFar(zoom) && !state.placing) areaCache.of(state.visible(allBlocks.value), allBlocks.value, zoom, GeoPoint(school.lat, school.lon), state.whole) else null
         state.areas = areas
         val names = areas?.mapNotNull { a -> a.name?.let { SectorName(it, a.label.lat, a.label.lon, a.count) } } ?: s.names.takeIf { zoom >= SectorLabel.MIN_ZOOM }.orEmpty()
         placer.place(context, map, s.markers, state.proposal.ghost, s.user, s.wall, s.headingDeg, s.spread, names, areas) { tapped ->
@@ -110,7 +110,7 @@ internal fun SchoolMapCanvas(
     }
 
     var styles by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state.map, state.proposal.ghost, markers, wall, user, heading, styles, state.placing) {
+    LaunchedEffect(state.map, state.proposal.ghost, markers, wall, user, heading, styles, state.placing, state.whole) {
         val map = state.map ?: return@LaunchedEffect
         paint(map)
         delay(150)

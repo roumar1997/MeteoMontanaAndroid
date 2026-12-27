@@ -25,10 +25,11 @@ class CameraToFitTest {
         val camera = MapGeometry.cameraToFit(stones, room)!!
         val (left, bottom) = camera.screen(stones.south, stones.west, room)
         val (right, top) = camera.screen(stones.north, stones.east, room)
-        assertTrue(left >= room.side - 0.01 && right <= room.width - room.side + 0.01)
+        assertTrue(left >= room.side - 0.01 && right <= room.width - room.right + 0.01)
         assertTrue(top >= room.top - 0.01 && bottom <= room.height - room.bottom + 0.01)
         // Toca los bordes por un lado al menos, y queda en medio de lo libre.
         assertTrue(abs(left - room.side) < 0.01 || abs(top - room.top) < 0.01)
+        assertEquals((room.side + room.width - room.right) / 2, (left + right) / 2, 0.01)
         assertEquals((room.top + room.height - room.bottom) / 2, (top + bottom) / 2, 0.01)
     }
 
@@ -36,6 +37,11 @@ class CameraToFitTest {
         check(MapFrameRoom(402.0, 874.0, top = 314.0, bottom = 144.0, side = 40.0))
         check(MapFrameRoom(402.0, 874.0, top = 314.0, bottom = 312.0, side = 40.0))
         check(MapFrameRoom(402.0, 874.0, top = 314.0, bottom = 480.0, side = 40.0))
+    }
+
+    @Test fun nadaQuedaDebajoDeLosBotonesDeLaDerecha() {
+        check(MapFrameRoom(390.0, 844.0, top = 324.0, bottom = 400.0, side = 40.0, right = MapFrameRoom.BESIDE_CONTROLS))
+        check(MapFrameRoom(390.0, 844.0, top = 60.0, bottom = 60.0, side = 40.0, right = MapFrameRoom.BESIDE_CONTROLS))
     }
 
     @Test fun sinSitioOConUnSoloPuntoNoHayEncuadre() {

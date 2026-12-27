@@ -22,6 +22,7 @@ struct SchoolMapCanvas: View {
             onCameraChange: { _, _ in if placing.pinned { report() } },
             onTapMarker: { tapped($0) },
             onMapTap: { at in if placing.onMap { placing.tapMap(at) } else { tappedMap(at) } },
+            mapTapWins: { sector(at: $0) != nil },
             polylines: SchoolMarkers.walls(state.visible(blocks)),
             onBearingChange: { state.turned($0) },
             onPainted: { state.didPaint() },
@@ -69,16 +70,21 @@ struct SchoolMapCanvas: View {
     /// De lejos, los sectores como zonas; nil de cerca o colocando algo, que hace falta ver cada piedra con su número.
     private var areas: [SectorArea]? {
         guard let zoom = state.areaZoom, !placing.onMap else { return nil }
-        return state.areaCache.of(visible: state.visible(blocks), all: blocks, zoom: zoom, school: GeoPoint(lat: school.lat, lon: school.lon))
+        return state.areaCache.of(visible: state.visible(blocks), all: blocks, zoom: zoom, school: GeoPoint(lat: school.lat, lon: school.lon), whole: state.whole)
     }
 
     /// El nombre o la zona de un sector lo abren como su pin.
     private func tappedMap(_ at: CLLocationCoordinate2D) {
         if state.pointed != nil { state.pointed = nil }
+        if let sector = sector(at: at) { state.tap(sector, blocks: allBlocks) }
+    }
+
+    /// El sector cuyo nombre o zona está en ese punto, si se ven las zonas.
+    private func sector(at: CLLocationCoordinate2D) -> Block? {
         guard let areas, let zoom = state.map?.zoomLevel,
-              let id = SectorAreas.shared.hit(areas: areas, visible: state.visible(blocks), at: GeoPoint(lat: at.latitude, lon: at.longitude), zoom: zoom),
-              let sector = allBlocks.first(where: { $0.id == id }) else { return }
-        state.tap(sector, blocks: allBlocks)
+              let id = SectorAreas.shared.hit(areas: areas, visible: state.visible(blocks), at: GeoPoint(lat: at.latitude, lon: at.longitude), zoom: zoom)
+        else { return nil }
+        return allBlocks.first { $0.id == id }
     }
 
     private func markers(_ areas: [SectorArea]?) -> [CumbreMarker] {

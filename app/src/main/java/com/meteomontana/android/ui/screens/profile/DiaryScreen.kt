@@ -89,7 +89,7 @@ internal fun DiaryScreen(opening: DiaryOpening, onBack: () -> Unit, go: (Destina
         if (gym != null && tab == DiaryTab.GYM) gym.SortButton()
     }) {
         val ofTab = if (opening.school != null) here else here.filter { Diary.isRoute(it) == (tab == DiaryTab.ROUTES) }
-        if (opening.school == null) item(key = "tabs") { DiaryTabs(here, gym, tab) { picked = it; filter = filter.copy(grades = emptySet()) } }
+        if (opening.school == null) item(key = "tabs") { DiaryTabs(here, state.known, gym, tab) { picked = it; filter = filter.copy(grades = emptySet()) } }
         if (gym != null && tab == DiaryTab.GYM) gymDiary(gym, go) else {
             if (ofTab.isNotEmpty()) item(key = "filters") { DiaryFilters(ofTab, state, filter) { filter = it } }
             val rows = Diary.filter(ofTab, state.info, filter)
@@ -126,13 +126,13 @@ internal fun LazyListScope.diaryMonths(
 }
 
 @Composable
-private fun DiaryTabs(done: List<JournalSession>, gym: GymDiary?, tab: DiaryTab, onPick: (DiaryTab) -> Unit) {
+private fun DiaryTabs(done: List<JournalSession>, known: Boolean, gym: GymDiary?, tab: DiaryTab, onPick: (DiaryTab) -> Unit) {
     val routes = done.count(Diary::isRoute)
     FloatingSegmented(
         listOfNotNull(
-            FloatingSegment(DiaryTab.BOULDERS, stringResource(R.string.dy_count, stringResource(R.string.pf_boulders), done.size - routes)),
-            FloatingSegment(DiaryTab.ROUTES, stringResource(R.string.dy_count, stringResource(R.string.pf_routes), routes)),
-            gym?.let { FloatingSegment(DiaryTab.GYM, stringResource(R.string.dy_count, stringResource(R.string.pf_gym), it.state.summary.ascents)) }
+            FloatingSegment(DiaryTab.BOULDERS, tabLabel(stringResource(R.string.pf_boulders), (done.size - routes).takeIf { known })),
+            FloatingSegment(DiaryTab.ROUTES, tabLabel(stringResource(R.string.pf_routes), routes.takeIf { known })),
+            gym?.let { FloatingSegment(DiaryTab.GYM, tabLabel(stringResource(R.string.pf_gym), it.state.summary.ascents.takeIf { _ -> it.state.summaryKnown })) }
         ), tab, onPick, Modifier.fillMaxWidth().padding(bottom = 10.dp)
     )
 }
