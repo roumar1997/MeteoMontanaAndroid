@@ -31,10 +31,36 @@ struct TrayCountPill: View {
     let text: String
     let tray: MapTrayState
     @ObservedObject var map: PinMapState
+    /// Lo que se despliega desde su lado («Comparar favoritas»): entonces van los dos en una fila.
+    var fold: TrayFold?
+
     var body: some View {
-        FloatingCountPill(label: map.hiddenBelow > 0 ? L("fl_hidden_below", map.hiddenBelow) : text, highlighted: map.hiddenBelow > 0) { tray.mapOnly = true }
-            .frame(maxWidth: .infinity).padding(.bottom, Floating.gap)
+        if let fold {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { pill.fixedSize(); Spacer(minLength: 0); foldPill(fold).fixedSize() }
+                VStack(alignment: .leading, spacing: 6) { pill; foldPill(fold) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Floating.side).padding(.bottom, Floating.gap)
+        } else {
+            pill.frame(maxWidth: .infinity).padding(.bottom, Floating.gap)
+        }
     }
+
+    private var pill: some View {
+        FloatingCountPill(label: map.hiddenBelow > 0 ? L("fl_hidden_below", map.hiddenBelow) : text, highlighted: map.hiddenBelow > 0) { tray.mapOnly = true }
+    }
+
+    private func foldPill(_ fold: TrayFold) -> some View {
+        FloatingCountPill(label: fold.label, highlighted: false, icon: fold.open ? "chevron.up" : "chevron.down", leading: fold.icon, action: fold.toggle)
+    }
+}
+
+/// Algo que se abre y se cierra desde el lado del contador.
+struct TrayFold {
+    let label: String
+    let icon: String
+    let open: Bool
+    let toggle: () -> Void
 }
 
 /// Lo que dice el contador: mientras se carga o si falla, un «0» parecería un resultado.

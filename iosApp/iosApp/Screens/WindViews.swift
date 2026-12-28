@@ -39,20 +39,3 @@ struct GustText: View {
             .lineLimit(1).minimumScaleFactor(0.5)
     }
 }
-
-/// «Mucho viento · 28 km/h» en el color principal, o el viento de ahora en gris.
-struct WindPill: View {
-    let score: SchoolScore
-    var body: some View {
-        if let speed = WindGuide.shared.cardSpeed(hourlyWind: Array(score.hourlyWind.prefix(10))) {
-            let kmh = speed.intValue
-            let strong = WindGuide.shared.isStrongSpeed(kmh: Int32(kmh))
-            Text(strong ? L("Mucho viento · %@ km/h", kmh) : L("Viento %@ km/h", kmh))
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(strong ? .white : Cumbre.ink2)
-                .lineLimit(1)
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(strong ? Cumbre.terraFill : Cumbre.paper, in: Capsule())
-        }
-    }
-}

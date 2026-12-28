@@ -278,10 +278,12 @@ struct FloatingCountPill: View {
     let label: String
     let highlighted: Bool
     var icon = "chevron.down"
+    var leading: String?
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
+                if let leading { Image(systemName: leading).font(.system(size: 12)).foregroundStyle(Cumbre.terra) }
                 Text(label).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(highlighted ? Cumbre.terra : Cumbre.ink)
                     .lineLimit(1)
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink2)

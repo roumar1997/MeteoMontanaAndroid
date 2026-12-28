@@ -297,12 +297,13 @@ fun FloatingMiniBar(title: String, subtitle: String, icon: ImageVector, onClick:
 
 /** Píldora centrada sobre el arranque de la lista: «16 escuelas ⌄» o, en terracota, «3 debajo de la lista ⌄». */
 @Composable
-fun FloatingCountPill(label: String, highlighted: Boolean, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun FloatingCountPill(label: String, highlighted: Boolean, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, leading: ImageVector? = null) {
     Row(
         modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.background)
             .clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 34.dp).padding(start = 14.dp, end = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
+        if (leading != null) Icon(leading, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
         Text(
             label, maxLines = 1,
             color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,

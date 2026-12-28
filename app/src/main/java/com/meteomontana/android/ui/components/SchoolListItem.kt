@@ -1,6 +1,7 @@
 package com.meteomontana.android.ui.components
 
 import com.meteomontana.android.domain.util.CardHours
+import com.meteomontana.android.domain.util.nowInSpain
 import com.meteomontana.android.util.AppText
 import com.meteomontana.android.domain.util.oneDecimal
 import com.meteomontana.android.ui.theme.scoreInk
@@ -45,30 +46,32 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.School
+import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.Serif
 import com.meteomontana.android.ui.theme.scoreColor
 
 /**
- * Tarjeta de una escuela en la lista (Álvaro, 2026-10-19, propuesta A; espejo de SchoolListCards.swift):
+ * Tarjeta de una escuela en la lista (Álvaro, 2026-12-28, propuesta E; gemela de SchoolCard.swift):
  *
  *   ╭──────────────────────────────────────────╮
- *   │ ( 60 )  El Burguillo [crashpad]        ☆ │
- *   │         [Bueno] Granito · 40 km [Roca seca]│
- *   │ ▆▆▆▆[▆]▆▆▆▆▆                              │
- *   │ 18 19 20 21 22 23 00 01 02 03            │
- *   │              Mejor hora: a las 21 h (67) │
+ *   │ (79) Peña pintada      [Mejor: 14 h (88)] ☆│
+ *   │      Muy bueno · Granito · 28 km · Viento…│
+ *   │      Seca hasta el martes · Empeora mié…  │
+ *   │ 11 h  12 h  13 h [14 h] 15 h              │
  *   ╰──────────────────────────────────────────╯
  *
- * La nota en un anillo que se llena con su color; con días elegidos, el anillo es la nota del tramo y abajo van
- * los cuadraditos de cada día. Solo cambia cómo se ve: mismos datos y mismos gestos.
+ * Con días elegidos, el anillo es la nota del tramo y abajo van los cuadraditos de cada día.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -87,8 +90,10 @@ fun SchoolListItem(
     onLongClick: (() -> Unit)? = null,
     onToggleFavorite: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    /** Pastillas de seca/mojada con la previsión (si no se pasa, la pastilla simple de siempre). */
-    dryPill: (@Composable () -> Unit)? = null
+    /** Seca o mojada con la previsión (si no se pasa, el texto simple). */
+    dryLine: (@Composable () -> Unit)? = null,
+    /** La hora de España; las pruebas la fijan. */
+    now: String = nowInSpain()
 ) {
     val value = range?.combinedScore ?: todayScore
     val shape = RoundedCornerShape(20.dp)
@@ -106,30 +111,30 @@ fun SchoolListItem(
             .background(schoolCardBg())
             .let { if (selectedForCompare) it.border(2.dp, MaterialTheme.colorScheme.primary, shape) else it }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ScoreRing(value, wet = range == null && dry == false)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // Nombre + iconos ocupan todo lo que sobra: la estrella queda pegada a la derecha (como iOS).
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = school.name,
-                            style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 18.sp),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        val kind = com.meteomontana.android.domain.util.SchoolKind.from(school.style)
-                        if (!kind.isEmpty) SchoolKindIcons(kind)
+        val hours = hourlyScores?.take(HOURS).orEmpty()
+        // La hora y las etiquetas se calculan una vez por lista de notas (no en cada recomposición).
+        val card = remember(hours, school.id) { CardHours.of(hours, school.lat, school.lon, now) }
+        Row(
+            Modifier.padding(start = 12.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ScoreRing(value, wet = range == null && dry == false, diameter = 48.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Si el nombre y la mejor hora no caben juntos, la hora baja a su propia línea.
+                    FlowRow(
+                        Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SchoolName(school)
+                        card.best?.takeIf { range == null }?.let { BestHourPill(card.hours[it], hours[it], isNow = it == 0) }
                     }
                     // Procesionaria: solo si ya se sabe Y estamos en su temporada (Álvaro, 2026-09-05).
                     if (processionaryAlertActive) {
                         Box(
-                            Modifier.size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error),
+                            Modifier.padding(start = 6.dp).size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error),
                             contentAlignment = Alignment.Center
                         ) { ProcessionaryIcon(tint = Color.White, modifier = Modifier.size(12.dp)) }
                     }
@@ -143,40 +148,66 @@ fun SchoolListItem(
                             .padding(6.dp)
                     )
                 }
-                // Nota en palabras · roca y distancia · seca/mojada; se parten en dos líneas si no caben.
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    if (value != null) SoftPill(niceScoreLabel(value), MaterialTheme.colorScheme.onSurfaceVariant, cumbrePillBg())
-                    val meta = schoolMeta(school, distanceKm)
-                    if (meta.isNotEmpty()) {
-                        Text(meta, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    }
-                    if (range == null) WindPill(wind?.hourlyWind.orEmpty())
-                    if (range == null && dry != null) {
-                        if (dryPill != null) dryPill()
-                        else {
-                            val c = if (dry) okColor() else rainBlue()
-                            SoftPill(
-                                stringResource(if (dry) R.string.schools_card_dry_rock else R.string.schools_card_wet_rock),
-                                c, c.copy(alpha = 0.14f)
-                            )
-                        }
-                    }
+                val meta = schoolMeta(school, distanceKm, value, if (range == null) wind?.hourlyWind.orEmpty() else emptyList())
+                if (meta.isNotEmpty()) Text(meta, style = LineStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (range == null && dry != null) {
+                    if (dryLine != null) dryLine()
+                    else ColoredLine(
+                        stringResource(if (dry) R.string.schools_card_dry_rock else R.string.schools_card_wet_rock) to if (dry) okColor() else rainBlue()
+                    )
                 }
             }
         }
         if (range != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 DayRangeRow(range = range, modifier = Modifier.weight(1f))
                 RainSummaryTag(range)
             }
-        } else if (!hourlyScores.isNullOrEmpty()) {
-            HourBars(hourlyScores.take(10), school, wind)
+        } else if (hours.isNotEmpty()) {
+            HourStrip(hours, card.hours, wind, card.best)
         }
     }
 }
+
+private const val HOURS = 10
+private val LineStyle = TextStyle(fontFamily = Sans, fontSize = 12.sp, lineHeight = 16.sp)
+
+@Composable
+private fun SchoolName(school: School) = Row(
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+) {
+    Text(
+        text = school.name,
+        style = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 17.sp),
+        color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f, fill = false)
+    )
+    val kind = com.meteomontana.android.domain.util.SchoolKind.from(school.style)
+    if (!kind.isEmpty) SchoolKindIcons(kind)
+}
+
+/** «Mejor: 14 h (88)»; al lector de pantalla se le dice la frase entera. */
+@Composable
+private fun BestHourPill(hour: Int, score: Int, isNow: Boolean) {
+    val spoken = if (isNow) stringResource(R.string.schools_card_best_now, score) else stringResource(R.string.schools_card_best_at, hour, score)
+    val primary = MaterialTheme.colorScheme.primary
+    SoftPill(
+        if (isNow) stringResource(R.string.schools_card_best_now_short, score) else stringResource(R.string.schools_card_best_at_short, hour, score),
+        primary, primary.copy(alpha = 0.14f), Modifier.semantics { contentDescription = spoken }
+    )
+}
+
+/** Textos de colores seguidos: «Seca hasta el martes · Empeora miércoles». */
+@Composable
+internal fun ColoredLine(vararg parts: Pair<String, Color>) = Text(
+    buildAnnotatedString {
+        parts.forEachIndexed { i, (text, color) ->
+            if (i > 0) append(" · ")
+            withStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold)) { append(text) }
+        }
+    },
+    style = LineStyle, color = MaterialTheme.colorScheme.onSurfaceVariant
+)
 
 /** Fondo de las tarjetas: un punto más claro que el fondo de la pantalla (espejo de iOS 0xFBFAF6 / 0x211F19). */
 @Composable
@@ -190,53 +221,34 @@ private fun schoolCardBg(): Color =
 private fun niceScoreLabel(score: Int): String =
     CatalogLabels.scoreLabel(score)
 
-/** «Granito · 26 km» (o la comunidad si no hay distancia). */
-private fun schoolMeta(school: School, distanceKm: Double?): String = buildList {
-    school.rockType?.takeIf { it.isNotBlank() }?.let { add(CatalogLabels.rock(it)) }
-    if (distanceKm != null) add("${distanceKm.toInt()} km")
-    else school.region?.takeIf { it.isNotBlank() }?.let { add(CatalogLabels.region(it)) }
-}.joinToString(" · ")
+/** «Muy bueno · Granito · 26 km · Viento 9 km/h» (la comunidad si no hay distancia); si sopla fuerte, el viento va resaltado. */
+@Composable
+private fun schoolMeta(school: School, distanceKm: Double?, score: Int?, hourlyWind: List<Int>): AnnotatedString {
+    val parts = buildList {
+        if (score != null) add(niceScoreLabel(score))
+        school.rockType?.takeIf { it.isNotBlank() }?.let { add(CatalogLabels.rock(it)) }
+        if (distanceKm != null) add("${distanceKm.toInt()} km")
+        else school.region?.takeIf { it.isNotBlank() }?.let { add(CatalogLabels.region(it)) }
+    }
+    val kmh = WindGuide.cardSpeed(hourlyWind.take(HOURS))
+    val strong = kmh != null && WindGuide.isStrongSpeed(kmh)
+    val wind = kmh?.let { stringResource(if (strong) R.string.wind_card_strong else R.string.wind_card_calm, it) }
+    val primary = MaterialTheme.colorScheme.primary
+    return buildAnnotatedString {
+        append(parts.joinToString(" · "))
+        if (wind == null) return@buildAnnotatedString
+        if (parts.isNotEmpty()) append(" · ")
+        if (strong) withStyle(SpanStyle(color = primary, fontWeight = FontWeight.Bold)) { append(wind) } else append(wind)
+    }
+}
 
 /** Pastilla suave (fondo tintado, sin borde). */
 @Composable
-internal fun SoftPill(text: String, fg: Color, bg: Color) {
+private fun SoftPill(text: String, fg: Color, bg: Color, modifier: Modifier = Modifier) {
     Text(
         text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1,
-        modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 3.dp)
+        modifier = modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 3.dp)
     )
-}
-
-/** Las próximas horas en una tabla que se desliza y la mejor hora dicha con palabras. */
-@Composable
-private fun HourBars(scores: List<Int>, school: School, wind: SchoolScore?) {
-    // La hora y las etiquetas se calculan una vez por lista de scores (no en cada recomposición).
-    val card = remember(scores, school.id) { CardHours.of(scores, school.lat, school.lon) }
-    val best = card.best
-    val bestText = when (best) {
-        null -> null
-        0 -> stringResource(R.string.schools_card_best_now, scores[best])
-        else -> stringResource(R.string.schools_card_best_at, card.hours[best], scores[best])
-    }
-    Column(Modifier.semantics(mergeDescendants = true) { bestText?.let { contentDescription = it } }) {
-        HourStrip(scores, card.hours, wind)
-        if (bestText != null) Text(
-            bestText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-        )
-    }
-}
-
-/** «Mucho viento · 28 km/h» en el color principal, o el viento de ahora en gris. */
-@Composable
-private fun WindPill(hourlyWind: List<Int>) {
-    val kmh = WindGuide.cardSpeed(hourlyWind.take(10)) ?: return
-    if (WindGuide.isStrongSpeed(kmh)) {
-        SoftPill(stringResource(R.string.wind_card_strong, kmh), MaterialTheme.colorScheme.onPrimary,
-            MaterialTheme.colorScheme.primary)
-    } else {
-        SoftPill(stringResource(R.string.wind_card_calm, kmh), MaterialTheme.colorScheme.onSurfaceVariant, cumbrePillBg())
-    }
 }
 
 /**

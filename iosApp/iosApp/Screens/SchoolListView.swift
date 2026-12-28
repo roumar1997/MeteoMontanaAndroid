@@ -31,6 +31,8 @@ struct SchoolListView: View {
     /// «Una piedra, desde una foto»: el selector de fotos está abierto.
     @State private var stonePhoto = false
     @State private var showsProposals = false
+    /// «Comparar favoritas» se queda como lo dejes.
+    @AppStorage("favoritesCompare") private var favoritesOpen = false
     @FocusState private var searching: Bool
 
     private static let madrid = CLLocationCoordinate2D(latitude: 40.4168, longitude: -3.7038)
@@ -127,7 +129,7 @@ struct SchoolListView: View {
         } miniBar: {
             FloatingMiniBar(title: content.count, subtitle: content.summary) { tray.mapOnly = false }
         } rows: {
-            if !keyboard { TrayCountPill(text: content.count, tray: tray, map: map) }
+            if !keyboard { TrayCountPill(text: content.count, tray: tray, map: map, fold: favoritesFold) }
             rows
         }
         .overlay(alignment: .bottom) {
@@ -147,10 +149,16 @@ struct SchoolListView: View {
     @ViewBuilder private var rows: some View {
         let actions = SchoolsActions(openSchool: { openSchool($0) }, openLine: openLine, openGym: openGym, showGyms: gymsOn ? { setTab(.gyms) } : nil)
         switch tab {
-        case .schools: SchoolsRows(vm: vm, tray: tray, actions: actions)
+        case .schools: SchoolsRows(vm: vm, tray: tray, actions: actions, comparing: favoritesFold?.open == true)
         case .lines: LinesRows(vm: vm, explore: explore, tray: tray, catalog: catalog, open: $linesOpen, actions: actions) { open(.filters($0)) }
         case .gyms: GymsRows(vm: gyms, tray: tray, needsLocation: vm.needsLocationPermission, onRequestLocation: vm.requestLocation, onOpen: openGym) { open(.newWall) }
         }
+    }
+
+    /// Tus favoritas día a día sin tener que quedarse solo con ellas: se despliega al lado del contador y se queda como lo dejes.
+    private var favoritesFold: TrayFold? {
+        guard tab == .schools, vm.showMode != .favorites, !vm.favoriteIds.isEmpty, !typing else { return nil }
+        return TrayFold(label: L("tc_compare_favs"), icon: "star.fill", open: favoritesOpen) { favoritesOpen.toggle() }
     }
 
     /// La tarjeta del punto tocado; nil si no hay ninguno o ya no está en la lista.

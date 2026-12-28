@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.dp
 import com.meteomontana.android.domain.model.RangeDayScore
 import com.meteomontana.android.domain.model.RangeScore
 import com.meteomontana.android.domain.model.School
+import com.meteomontana.android.domain.model.SchoolScore
 import com.meteomontana.android.ui.components.DayRangeRow
 import com.meteomontana.android.ui.components.SchoolListItem
 import com.meteomontana.android.ui.components.ScoreRing
@@ -51,6 +52,23 @@ class SchoolCardsScreenshotTest {
             school = school.copy(name = "Cuenca Alta del Manzanares - Sector Cinco Cerros y Alrededores"),
             onClick = {}
         )
+    }
+
+    private val today = SchoolScore(
+        id = "la-pedriza", todayScore = 79, hourlyScores = listOf(79, 81, 84, 88, 84, 84, 72, 72, 60, 58), dryRock = true,
+        hourlyRain = List(10) { 0.0 }, hourlyWind = listOf(9, 6, 5, 5, 12, 15, 4, 6, 7, 8),
+        hourlyWindDirection = listOf(5, 10, 34, 39, 48, 48, 340, 11, 90, 180), hourlyGusts = listOf(52, 56, 53, 50, 45, 43, 41, 36, 30, 28)
+    )
+
+    /** De hoy: mejor hora, viento y rachas; un nombre corto, uno largo y otra mojada con lluvia y mucho viento. */
+    @Test fun schoolListItem_today() = rule.captureVariants("schools", "listItemToday") {
+        val wet = today.copy(dryRock = false, hourlyRain = List(10) { if (it < 3) 1.4 else 0.0 }, hourlyWind = List(10) { 42 })
+        val now = "2026-12-28T11:00"
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SchoolListItem(school, 79, today.hourlyScores, today, 28.0, dry = true, onClick = {}, now = now)
+            SchoolListItem(school.copy(name = "Alto del Telégrafo y Peñas de la Cabra"), 79, today.hourlyScores, today, 128.0, dry = true, onClick = {}, now = now)
+            SchoolListItem(school, 79, wet.hourlyScores, wet, 28.0, dry = false, onClick = {}, now = now)
+        }
     }
 
     @Test fun scoreRingAndDayRow() = rule.captureVariants("schools", "scoreRing") {

@@ -517,6 +517,8 @@
     <string name="badge_trusted_info">De confianza: lo que propone se publica sin pasar por revisión. Se consigue con 20 aportaciones aprobadas o lo da un admin.</string>
     <string name="schools_card_dry_rock">Roca seca</string>
     <string name="schools_card_wet_rock">Roca mojada</string>
+    <string name="schools_card_best_now_short">Mejor: ahora (%1$d)</string>
+    <string name="schools_card_best_at_short">Mejor: %1$d h (%2$d)</string>
     <string name="schools_card_best_now">Mejor hora: ahora (%1$d)</string>
     <string name="schools_card_best_at">Mejor hora: a las %1$d h (%2$d)</string>
     <string name="title_info_special">«%1$s» es un título especial que le ha dado el equipo de Cumbre.</string>

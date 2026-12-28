@@ -121,7 +121,7 @@ internal fun SchoolsTray(
         miniBar = { FloatingMiniBar(content.countText, content.summary, CumbreIcons.ChevronUp, { tray.mapOnly = false }) }
     ) {
         if (!typing) item(key = "count-pill", contentType = "pill") {
-            TrayCountPill(content.countText, tray, map)
+            TrayCountPill(content.countText, tray, map, content.fold)
         }
         content.lead.forEach { lead -> trayItem(lead.key, "lead") { lead.content() } }
         content.cards(this)

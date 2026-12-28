@@ -1843,7 +1843,9 @@
 "school_search_kind_parking" = "Parking";
 "school_search_kind_sector" = "Sector";
 "schools_card_best_at" = "Best hour: %1$@:00 (%2$@)";
+"schools_card_best_at_short" = "Best: %1$@:00 (%2$@)";
 "schools_card_best_now" = "Best hour: now (%1$@)";
+"schools_card_best_now_short" = "Best: now (%1$@)";
 "schools_card_dry_rock" = "Dry rock";
 "schools_card_no_score" = "No score";
 "schools_card_wet_rock" = "Wet rock";
@@ -1933,7 +1935,7 @@
 "tab_profile" = "Profile";
 "tab_radar" = "Radar";
 "tab_schools" = "Schools";
-"tc_compare_favs" = "Compare your favorites";
+"tc_compare_favs" = "Compare favorites";
 "tc_fix" = "Fix";
 "tc_in_list" = "See in the list";
 "tc_open_gym" = "View gym";

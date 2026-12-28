@@ -58,27 +58,23 @@ enum RockDryText {
     }
 }
 
-/// Pastillas compactas de seca/mojada de la lista: «Mojada · seca en ~6 h», «Seca hasta el viernes» + «Empeora sábado».
-struct SchoolDryPill: View {
+/// Seca o mojada en la lista: «Mojada · seca en ~6 h», «Seca hasta el viernes · Empeora sábado».
+struct SchoolDryLine: View {
     let schoolId: String
     let dry: Bool
     @State private var outlook: RockDryOutlook?
 
     var body: some View {
-        FlowLayoutView(spacing: 6) {
-            if let o = outlook {
-                let c = o.wet ? rainBlue : Cumbre.ok
-                pill(RockDryText.texts(o).0, c)
-                if !o.wet, let w = o.worsensOnDate { pill(L("dry_chip_worsens", RockDryText.dayName(w)), rainBlue) }
-            } else {
-                pill(dry ? L("Roca seca") : L("Roca mojada"), dry ? Cumbre.ok : rainBlue)
-            }
-        }
-        .task(id: schoolId) { outlook = await RockDryOutlookCache.outlook(schoolId) }
+        line.font(.system(size: 12, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+            .task(id: schoolId) { outlook = await RockDryOutlookCache.outlook(schoolId) }
     }
 
-    private func pill(_ text: String, _ c: Color) -> some View {
-        Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(c).lineLimit(1)
-            .padding(.horizontal, 9).padding(.vertical, 3).background(c.opacity(0.14), in: Capsule())
+    private var line: Text {
+        guard let o = outlook else {
+            return Text(dry ? L("Roca seca") : L("Roca mojada")).foregroundColor(dry ? Cumbre.ok : rainBlue)
+        }
+        let state = Text(RockDryText.texts(o).0).foregroundColor(o.wet ? rainBlue : Cumbre.ok)
+        guard !o.wet, let w = o.worsensOnDate else { return state }
+        return state + Text(" · ").foregroundColor(Cumbre.ink2) + Text(L("dry_chip_worsens", RockDryText.dayName(w))).foregroundColor(rainBlue)
     }
 }

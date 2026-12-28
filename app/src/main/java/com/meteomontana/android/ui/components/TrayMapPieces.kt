@@ -1,12 +1,15 @@
 package com.meteomontana.android.ui.components
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingCountPill
@@ -30,16 +33,27 @@ internal fun TrayMapControls(tray: MapTrayState, map: PinMapState, lat: Double?,
         }))
     })
 
-/** «5 quedadas ⌄» o, si la lista tapa puntos, «3 debajo de la lista ⌄». Tocarla deja solo el mapa. */
+/** Algo que se abre y se cierra desde el lado del contador («Comparar favoritas»). */
+class TrayFold(val label: String, val icon: ImageVector, val open: Boolean, val onToggle: () -> Unit)
+
+/** «5 quedadas ⌄» o, si la lista tapa puntos, «3 debajo de la lista ⌄». Tocarla deja solo el mapa. Con [fold], los dos en una fila. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TrayCountPill(countText: String, tray: MapTrayState, map: PinMapState) =
-    Box(Modifier.fillMaxWidth().padding(bottom = Floating.Gap), contentAlignment = Alignment.Center) {
-        val hidden = map.hiddenBelow
-        FloatingCountPill(
-            if (hidden > 0) stringResource(R.string.fl_hidden_below, hidden) else countText, highlighted = hidden > 0,
-            icon = CumbreIcons.ChevronDown, onClick = { tray.mapOnly = true }
-        )
-    }
+internal fun TrayCountPill(countText: String, tray: MapTrayState, map: PinMapState, fold: TrayFold? = null) = FlowRow(
+    Modifier.fillMaxWidth().padding(horizontal = if (fold == null) 0.dp else Floating.Side).padding(bottom = Floating.Gap),
+    horizontalArrangement = if (fold == null) Arrangement.Center else Arrangement.SpaceBetween,
+    verticalArrangement = Arrangement.spacedBy(6.dp)
+) {
+    val hidden = map.hiddenBelow
+    FloatingCountPill(
+        if (hidden > 0) stringResource(R.string.fl_hidden_below, hidden) else countText, highlighted = hidden > 0,
+        icon = CumbreIcons.ChevronDown, onClick = { tray.mapOnly = true }
+    )
+    if (fold != null) FloatingCountPill(
+        fold.label, highlighted = false, icon = if (fold.open) CumbreIcons.ChevronUp else CumbreIcons.ChevronDown,
+        onClick = fold.onToggle, leading = fold.icon
+    )
+}
 
 /** Lo que dice el contador: mientras se carga o si falla, un «0» parecería un resultado. */
 @Composable

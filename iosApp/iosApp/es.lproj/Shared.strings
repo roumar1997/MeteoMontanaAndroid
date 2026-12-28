@@ -1843,7 +1843,9 @@
 "school_search_kind_parking" = "Parking";
 "school_search_kind_sector" = "Sector";
 "schools_card_best_at" = "Mejor hora: a las %1$@ h (%2$@)";
+"schools_card_best_at_short" = "Mejor: %1$@ h (%2$@)";
 "schools_card_best_now" = "Mejor hora: ahora (%1$@)";
+"schools_card_best_now_short" = "Mejor: ahora (%1$@)";
 "schools_card_dry_rock" = "Roca seca";
 "schools_card_no_score" = "Sin nota";
 "schools_card_wet_rock" = "Roca mojada";
@@ -1933,7 +1935,7 @@
 "tab_profile" = "Perfil";
 "tab_radar" = "Radar";
 "tab_schools" = "Escuelas";
-"tc_compare_favs" = "Comparar tus favoritas";
+"tc_compare_favs" = "Comparar favoritas";
 "tc_fix" = "Corregir";
 "tc_in_list" = "Ver en la lista";
 "tc_open_gym" = "Ver rocódromo";

@@ -1,20 +1,11 @@
 import SwiftUI
 import Shared
 
-// Tarjeta de una escuela: la nota en un anillo que se llena con su color, pastillas (nota, roca · km, viento, seca o
-// mojada) y las próximas horas como barras con la mejor marcada. Gemelo de `SchoolListItem.kt`.
+// Tarjeta de una escuela (Álvaro, 2026-12-28, propuesta E): la nota en un anillo, la mejor hora junto al nombre, dos líneas de
+// datos y las próximas horas con la mejor marcada. Gemela de `SchoolListItem.kt`.
 
 /// Azul de lluvia (anillo, gota y etiqueta de roca mojada).
 let rainBlue = Cumbre.dyn(0x2563C7, 0x7BA3EE)
-
-/// «Granito · 26 km» (o la comunidad si no hay distancia).
-private func schoolMeta(_ school: School, distanceKm: Int?) -> String {
-    var parts: [String] = []
-    if let r = school.rockType, !r.isEmpty { parts.append(rockLabel(r)) }
-    if let km = distanceKm { parts.append("\(km) km") }
-    else if let reg = school.region, !reg.isEmpty { parts.append(regionLabel(reg)) }
-    return parts.joined(separator: " · ")
-}
 
 struct SchoolCardView: View {
     let school: School
@@ -28,40 +19,55 @@ struct SchoolCardView: View {
 
     private var value: Int? { range.map { Int($0.combinedScore) } ?? score.map { Int($0.todayScore) } }
 
+    private static let hours = 10
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                ScoreRing(score: value, wet: range == nil && score?.dryRock == false)
-                VStack(alignment: .leading, spacing: 5) {
-                    titleRow
-                    pills
+        let scores = range == nil ? (score?.hourlyScores.prefix(Self.hours).map { $0.intValue } ?? []) : []
+        // Hora de España y mejor hora con luz: la regla, en shared.
+        let card = CardHours.companion.now(scores: scores.map { KotlinInt(value: Int32($0)) }, lat: school.lat, lon: school.lon)
+        let hours = card.hours.map { $0.intValue }
+        let best = card.best?.intValue
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 10) {
+                ScoreRing(score: value, wet: range == nil && score?.dryRock == false, size: 48)
+                VStack(alignment: .leading, spacing: 1) {
+                    titleRow(best.map { BestHourPill(hour: hours[$0], score: scores[$0], isNow: $0 == 0) })
+                    meta.font(.system(size: 12)).foregroundStyle(Cumbre.ink2).fixedSize(horizontal: false, vertical: true)
+                    if range == nil, let dry = score?.dryRock { SchoolDryLine(schoolId: school.id, dry: dry) }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.leading, 12).padding(.trailing, 8)
             if let range {
                 HStack(alignment: .center, spacing: 8) {
                     DayRangeRow(range: range)
                     Spacer(minLength: 4)
                     RainSummaryTag(range: range)
                 }
-            } else if let h = score?.hourlyScores.prefix(10).map({ $0.intValue }), !h.isEmpty {
-                HourBars(scores: Array(h), school: school, wind: score)
+                .padding(.horizontal, 12)
+            } else if !scores.isEmpty {
+                HourStripCanvas(scores: scores, hours: hours, wind: score, best: best).accessibilityHidden(true)
             }
         }
-        .padding(12)
+        .padding(.vertical, 10)
+        // Las horas se deslizan hasta el borde de la tarjeta.
+        .clipShape(RoundedRectangle(cornerRadius: Floating.cardRadius, style: .continuous))
         .floatingCard()
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(isSelected ? Cumbre.terra : Color.clear, lineWidth: 2))
     }
 
-    private var titleRow: some View {
+    private func titleRow(_ best: BestHourPill?) -> some View {
         HStack(alignment: .center, spacing: 6) {
-            Text(school.name)
-                .font(Cumbre.serif(18, .bold))
-                .foregroundStyle(Cumbre.ink)
-                .lineLimit(2).minimumScaleFactor(0.85)
-                .layoutPriority(1)
-            let kind = SchoolKind(style: school.style)
-            if !kind.isEmpty { SchoolKindIcons(kind: kind, height: 15) }
-            Spacer(minLength: 0)
+            if let best {
+                // Si el nombre y la mejor hora no caben juntos, la hora baja a su propia línea.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { name(lines: 1).fixedSize(); Spacer(minLength: 0); best }
+                    VStack(alignment: .leading, spacing: 2) { name(lines: 2); best }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                name(lines: 2).frame(maxWidth: .infinity, alignment: .leading)
+            }
             // Procesionaria: solo si ya se sabe Y estamos en su temporada (espejo de Android).
             if processionaryAlertActive {
                 ProcessionaryIcon(tint: .white)
@@ -79,40 +85,43 @@ struct SchoolCardView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(L(isFavorite ? "school_list_item_quitar_de_favoritos" : "school_list_item_anadir_a_favoritos"))
-            .padding(.vertical, -6)
+            .padding(.vertical, -4).padding(.leading, -6)
         }
     }
 
-    /// Nota en palabras · roca y distancia · seca/mojada. Se parte en dos líneas si no cabe.
-    private var pills: some View {
-        let meta = schoolMeta(school, distanceKm: distanceKm)
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { pillContent(meta) }
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
-                    if value != nil { SoftPill(text: Cumbre.scoreLabel(value), fg: Cumbre.ink2, bg: Cumbre.paper) }
-                    if !meta.isEmpty { Text(meta).font(.system(size: 12.5)).foregroundStyle(Cumbre.ink2).lineLimit(1) }
-                }
-                HStack(spacing: 6) { windPill; rockPill }
-            }
+    private func name(lines: Int) -> some View {
+        let kind = SchoolKind(style: school.style)
+        return HStack(spacing: 6) {
+            Text(school.name).font(Cumbre.serif(17, .bold)).foregroundStyle(Cumbre.ink).lineLimit(lines)
+            if !kind.isEmpty { SchoolKindIcons(kind: kind, height: 15) }
         }
     }
 
-    @ViewBuilder private func pillContent(_ meta: String) -> some View {
-        if value != nil { SoftPill(text: Cumbre.scoreLabel(value), fg: Cumbre.ink2, bg: Cumbre.paper) }
-        if !meta.isEmpty { Text(meta).font(.system(size: 12.5)).foregroundStyle(Cumbre.ink2).lineLimit(1) }
-        windPill
-        rockPill
+    /// «Muy bueno · Granito · 26 km · Viento 9 km/h» (la comunidad si no hay distancia); si sopla fuerte, el viento va resaltado.
+    private var meta: Text {
+        var parts: [String] = []
+        if value != nil { parts.append(Cumbre.scoreLabel(value)) }
+        if let r = school.rockType, !r.isEmpty { parts.append(rockLabel(r)) }
+        if let km = distanceKm { parts.append("\(km) km") } else if let reg = school.region, !reg.isEmpty { parts.append(regionLabel(reg)) }
+        let base = Text(parts.joined(separator: " · "))
+        guard range == nil, let wind = score.flatMap({ WindGuide.shared.cardSpeed(hourlyWind: Array($0.hourlyWind.prefix(Self.hours))) }) else { return base }
+        let kmh = wind.intValue
+        let strong = WindGuide.shared.isStrongSpeed(kmh: Int32(kmh))
+        let text = strong ? Text(L("Mucho viento · %@ km/h", kmh)).fontWeight(.bold).foregroundColor(Cumbre.terra) : Text(L("Viento %@ km/h", kmh))
+        return parts.isEmpty ? text : base + Text(" · ") + text
     }
+}
 
-    @ViewBuilder private var windPill: some View {
-        if range == nil, let s = score { WindPill(score: s) }
-    }
-
-    @ViewBuilder private var rockPill: some View {
-        if range == nil, let dry = score?.dryRock {
-            SchoolDryPill(schoolId: school.id, dry: dry)
-        }
+/// «Mejor: 14 h (88)»; al lector de pantalla se le dice la frase entera.
+private struct BestHourPill: View {
+    let hour: Int
+    let score: Int
+    let isNow: Bool
+    var body: some View {
+        SoftPill(text: isNow ? L("schools_card_best_now_short", score) : L("schools_card_best_at_short", hour, score),
+                 fg: Cumbre.terra, bg: Cumbre.terra.opacity(0.14))
+            .fixedSize()
+            .accessibilityLabel(isNow ? L("schools_card_best_now", score) : L("schools_card_best_at", hour, score))
     }
 }
 
@@ -161,29 +170,6 @@ struct ScoreRing: View {
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(score.map { L("Nota %@, %@", $0, Cumbre.scoreLabel($0)) } ?? L("Sin nota"))
-    }
-}
-
-/// Las próximas horas en una tabla que se desliza y la mejor hora dicha con palabras.
-struct HourBars: View {
-    let scores: [Int]
-    let school: School
-    /// Lluvia y viento de esas mismas horas, para pintarlos bajo cada barra.
-    var wind: SchoolScore?
-
-    var body: some View {
-        // Hora de España y mejor hora con luz: la regla, en shared.
-        let card = CardHours.companion.now(scores: scores.map { KotlinInt(value: Int32($0)) }, lat: school.lat, lon: school.lon)
-        let hours = card.hours.map { $0.intValue }
-        let best = card.best?.intValue
-        let bestText = best.map { $0 == 0 ? L("schools_card_best_now", scores[$0]) : L("schools_card_best_at", hours[$0], scores[$0]) }
-        VStack(spacing: 4) {
-            HourStripCanvas(scores: scores, hours: hours, wind: wind)
-            if let bestText {
-                Text(bestText).font(.system(size: 12, weight: .semibold)).foregroundStyle(Cumbre.ink2).frame(maxWidth: .infinity, alignment: .trailing)
-            }
-        }
-        .accessibilityElement(children: .ignore).accessibilityLabel(bestText ?? "")
     }
 }
 

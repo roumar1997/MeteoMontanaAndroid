@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.schools.explore
 
+import com.meteomontana.android.ui.components.TrayFold
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -25,6 +26,8 @@ class TrayTab(
     /** La tarjeta del punto tocado; null si no hay ninguno o ya no está en la lista. */
     val pinCard: (@Composable () -> Unit)? = null,
     val clustered: Boolean = false,
+    /** Lo que se despliega desde el lado del contador. */
+    val fold: TrayFold? = null,
     val cards: LazyListScope.() -> Unit
 )
 

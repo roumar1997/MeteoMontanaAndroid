@@ -458,6 +458,8 @@
     <string name="badge_trusted_info">Trusted: what they propose is published without review. Earned with 20 approved contributions or granted by an admin.</string>
     <string name="schools_card_dry_rock">Dry rock</string>
     <string name="schools_card_wet_rock">Wet rock</string>
+    <string name="schools_card_best_now_short">Best: now (%1$d)</string>
+    <string name="schools_card_best_at_short">Best: %1$d:00 (%2$d)</string>
     <string name="schools_card_best_now">Best hour: now (%1$d)</string>
     <string name="schools_card_best_at">Best hour: %1$d:00 (%2$d)</string>
     <string name="title_info_special">“%1$s” is a special title given by the Cumbre team.</string>
