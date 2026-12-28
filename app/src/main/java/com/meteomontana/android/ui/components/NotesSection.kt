@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,8 @@ import com.meteomontana.android.R
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.domain.model.FileRef
 import com.meteomontana.android.domain.model.Note
+import com.meteomontana.android.domain.usecase.notes.NoteOrdering
+import com.meteomontana.android.domain.util.JustAdded
 
 @Composable
 fun NotesSection(
@@ -54,19 +57,25 @@ fun NotesSection(
     var photoNote by remember { mutableStateOf<Note?>(null) }
     // Con más «me gusta» primero por defecto; el orden vive en shared (NoteOrdering).
     var mostLikedFirst by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
-    val ordered = remember(notes, mostLikedFirst) {
-        com.meteomontana.android.domain.usecase.notes.NoteOrdering.byLikes(notes, mostLikedFirst)
+    // La que acabo de escribir sale la primera, para ver que se ha guardado, hasta que se cambie el orden.
+    val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+    var justWritten by remember { mutableStateOf<String?>(null) }
+    var known by remember { mutableStateOf(notes.map { it.id }) }
+    LaunchedEffect(notes) {
+        val ids = notes.map { it.id }
+        JustAdded.of(known, ids)?.takeIf { id -> notes.any { it.id == id && it.uid == myUid } }?.let { justWritten = it }
+        known = ids
     }
+    val ordered = remember(notes, mostLikedFirst, justWritten) { NoteOrdering.byLikes(notes, mostLikedFirst, justWritten) }
     // Moderación: denunciar notas ajenas (bandera) + ocultar al instante.
     val moderation: ModerationViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val hiddenIds by moderation.hiddenIds.collectAsStateWithLifecycle()
     var reportTarget by remember { mutableStateOf<Note?>(null) }
-    val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
 
     Column(modifier.fillMaxWidth().padding(horizontal = Floating.Side), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.guideTarget("detail_notes.write")) { NoteComposer(schoolName, onPublish) }
         if (notes.size > 1) FloatingPill(
-            stringResource(if (mostLikedFirst) R.string.notes_order_most_liked else R.string.notes_order_least_liked), { mostLikedFirst = !mostLikedFirst },
+            stringResource(if (mostLikedFirst) R.string.notes_order_most_liked else R.string.notes_order_least_liked), { mostLikedFirst = !mostLikedFirst; justWritten = null },
             Modifier.guideTarget("detail_notes.order"), trailing = CumbreIcons.Sort, minHeight = 36.dp
         )
         if (notes.isEmpty() && failed) Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {

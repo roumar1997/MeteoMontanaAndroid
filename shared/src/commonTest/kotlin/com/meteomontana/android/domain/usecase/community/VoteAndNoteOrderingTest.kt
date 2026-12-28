@@ -35,6 +35,11 @@ class VoteAndNoteOrderingTest {
         assertEquals(listOf("a", "c", "b", "d"), NoteOrdering.byLikes(notes, mostLikedFirst = true).map { it.id })
     }
 
+    @Test fun `notas - la recien escrita va la primera en los dos ordenes`() {
+        assertEquals(listOf("d", "a", "c", "b"), NoteOrdering.byLikes(notes, mostLikedFirst = true, justWritten = "d").map { it.id })
+        assertEquals(listOf("a", "d", "c", "b"), NoteOrdering.byLikes(notes, mostLikedFirst = false, justWritten = "a").map { it.id })
+    }
+
     @Test fun `notas - con menos me gusta primero y el empate sigue siendo la mas reciente`() {
         assertEquals(listOf("d", "c", "b", "a"), NoteOrdering.byLikes(notes, mostLikedFirst = false).map { it.id })
     }

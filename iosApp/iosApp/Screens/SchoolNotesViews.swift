@@ -18,6 +18,9 @@ struct NotesSectionView: View {
     @State private var draft = ""
     @State private var image: UIImage?
     @State private var mostLikedFirst = true
+    /// La que acabo de escribir sale la primera, para ver que se ha guardado, hasta que se cambie el orden.
+    @State private var justWritten: String?
+    @FocusState private var writing: Bool
     @State private var opened: Note?
     @State private var reporting: Note?
     // Las denunciadas por ti se ocultan al instante.
@@ -25,14 +28,14 @@ struct NotesSectionView: View {
     private let me = AppDependencies.shared.authBridge.currentUid()
 
     private var ordered: [Note] {
-        NoteOrdering.shared.byLikes(notes: notes.filter { !moderation.hiddenIds.contains("NOTE:\($0.id)") }, mostLikedFirst: mostLikedFirst)
+        NoteOrdering.shared.byLikes(notes: notes.filter { !moderation.hiddenIds.contains("NOTE:\($0.id)") }, mostLikedFirst: mostLikedFirst, justWritten: justWritten)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             composer.guideTarget("detail_notes.write")
             if notes.count > 1 {
-                Button { mostLikedFirst.toggle() } label: {
+                Button { mostLikedFirst.toggle(); justWritten = nil } label: {
                     HStack(spacing: 6) {
                         Text(L(mostLikedFirst ? "notes_order_most_liked" : "notes_order_least_liked")).font(.system(size: 13, weight: .semibold))
                         Image(systemName: "arrow.up.arrow.down").font(.system(size: 12))
@@ -56,6 +59,9 @@ struct NotesSectionView: View {
             }
         }
         .padding(.horizontal, Floating.side)
+        .onChange(of: notes.map(\.id)) { before, now in
+            if let id = JustAdded.shared.of(before: before, now: now), notes.contains(where: { $0.id == id && $0.uid == me }) { justWritten = id }
+        }
         .fullScreenCover(item: $opened) { n in NotePhotoPage(note: n) }
         .sheet(item: $reporting) { n in
             ReportSheet(title: L("notes_section_v2_denunciar_nota"), authorLabel: n.author) { reason, alsoBlock, details in
@@ -68,7 +74,7 @@ struct NotesSectionView: View {
     private var composer: some View {
         VStack(alignment: .leading, spacing: 10) {
             TextField("", text: $draft, prompt: Text(schoolName.map { L("notes_write_hint", $0) } ?? L("notes_section_comparte_algo_util_orientacion")).foregroundStyle(Cumbre.ink2), axis: .vertical)
-                .lineLimit(3...8).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
+                .lineLimit(3...8).focused($writing).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
             if let image {
                 Color.clear.frame(height: 120).overlay { Image(uiImage: image).resizable().scaledToFill() }.clipShape(RoundedRectangle(cornerRadius: 12))
                     .overlay(alignment: .topTrailing) {
@@ -83,7 +89,7 @@ struct NotesSectionView: View {
                 Spacer()
                 FloatingTextButton(L("fl_save_note"), enabled: !publishing && draft.nilIfBlank != nil) {
                     let text = draft.trimmingCharacters(in: .whitespacesAndNewlines), photo = image
-                    Task { if await onPublish(text, photo) { draft = ""; image = nil } }
+                    Task { if await onPublish(text, photo) { draft = ""; image = nil; writing = false } }
                 }
             }
         }
@@ -108,7 +114,7 @@ private struct NoteCard: View {
                         Text(note.author ?? L("notes_section_anonimo")).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(1)
                         VerifiedCheck(uid: note.uid, size: 13)
                     }
-                    Text((note.authorUsername.map { "@\($0) · " } ?? "") + feedRelativeTime(note.createdAt)).font(.system(size: 13)).foregroundStyle(Cumbre.ink2).lineLimit(1)
+                    Text((note.authorUsername.map { "@\($0) · " } ?? "") + feedRelativeTime(note.createdAt)).font(.system(size: 13)).foregroundStyle(Cumbre.ink2)
                 }
                 Spacer(minLength: 0)
                 if let onReport {

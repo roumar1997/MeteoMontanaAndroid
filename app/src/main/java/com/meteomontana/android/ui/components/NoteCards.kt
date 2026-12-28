@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -65,7 +66,7 @@ internal fun NoteCard(n: Note, onPhotoClick: () -> Unit, onVote: (Int) -> Unit,
                 }
                 val handle = n.authorUsername?.let { "@$it · " }.orEmpty()
                 Text(handle + relativeTime(n.createdAt), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (canReport) {
                 Icon(CumbreIcons.Flag, stringResource(R.string.notes_section_v2_denunciar),
@@ -107,6 +108,7 @@ private fun NoteLike(count: Int, liked: Boolean, onClick: () -> Unit) {
 internal fun NoteComposer(schoolName: String?, onPublish: (String, FileRef?, (Boolean) -> Unit) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     var photoUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) photoUri = uri }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -131,7 +133,7 @@ internal fun NoteComposer(schoolName: String?, onPublish: (String, FileRef?, (Bo
                 sending = true
                 onPublish(text.trim(), photoUri?.let { FileRef(it.toString()) }) { done ->
                     sending = false
-                    if (done) { text = ""; photoUri = null }
+                    if (done) { text = ""; photoUri = null; focus.clearFocus() }
                 }
             }
         }
