@@ -87,7 +87,7 @@ internal fun HourStrip(scores: List<Int>, hours: List<Int>, wind: SchoolScore?, 
         )
     }
     // Con la letra del móvil grande la columna crece con ella; nada se encoge ni se corta.
-    val (columnWidth, scoreHeight) = with(density) { maxOf(COLUMN, maxOf(rows.widest.toDp(), rows.windWidest.toDp() + if (rows.arrows.isEmpty()) 0.dp else ARROW + ARROW_GAP) + 2.dp) to maxOf(SCORE, rows.scoreHeight.toDp() + 4.dp) }
+    val (columnWidth, scoreHeight) = with(density) { maxOf(COLUMN, maxOf(rows.widest.toDp(), rows.windWidest.toDp() + if (rows.arrows.isEmpty()) 0.dp else ARROW + ARROW_GAP) + 6.dp) to maxOf(SCORE, rows.scoreHeight.toDp() + 4.dp) }
     val rowGaps = ROW_GAP * rows.gaps
     val height = with(density) { rows.textHeight.toDp() } + scoreHeight + rowGaps
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {

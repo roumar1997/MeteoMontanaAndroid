@@ -3,6 +3,7 @@ package com.meteomontana.android.ui.components
 import com.meteomontana.android.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -81,8 +82,11 @@ private fun HourCell(h: HourForecast, anyRain: Boolean, night: Boolean) {
             MonoText(" ", 10.sp, ink2)
         }
         WindArrow(h.windDirection, 13.dp, ink2)
-        MonoText("${h.windSpeed.roundToInt()} km/h", 11.sp, MaterialTheme.colorScheme.onSurface)
-        h.windGust?.roundToInt()?.let { GustText(it, "$it km/h", 11.sp) }
+        // Con aire a los lados: con la letra del móvil grande, los km/h de una hora se pegaban a los de la siguiente.
+        Column(Modifier.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            MonoText("${h.windSpeed.roundToInt()} km/h", 11.sp, MaterialTheme.colorScheme.onSurface)
+            h.windGust?.roundToInt()?.let { GustText(it, "$it km/h", 11.sp) }
+        }
     }
 }
 
