@@ -75,23 +75,20 @@ class ProfileViewModel @Inject constructor(
         val follow = try { getFollowStatus(profile.uid) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         if (follow != null) runCatching { profileCache.save(profile, stats, follow.followers, follow.following) }
         val before = _uiState.value as? ProfileUiState.Success
-        ProfileUiState.Success(withPhoto(profile), stats, follow?.followers ?: before?.followers, follow?.following ?: before?.following)
+        ProfileUiState.Success(profile, stats, follow?.followers ?: before?.followers, follow?.following ?: before?.following)
     }
 
     private fun saved(): ProfileUiState.Success? = runCatching { profileCache.load() }.getOrNull()
         ?.takeIf { it.profile.uid == authManager.currentUid() }
-        ?.let { ProfileUiState.Success(withPhoto(it.profile), it.stats, it.followers, it.following) }
+        ?.let { ProfileUiState.Success(it.profile, it.stats, it.followers, it.following) }
 
     /** Sin conexión y sin nada guardado: lo que se sabe de la cuenta con la que se ha entrado. */
     private fun minimal(): ProfileUiState.Success? = authManager.currentUid()?.let { uid ->
         ProfileUiState.Success(
             PrivateProfile(
                 uid = uid, email = authManager.currentEmail(), username = null, displayName = authManager.currentDisplayName(),
-                photoUrl = authManager.currentPhotoUrl(), bio = null, topGrade = null, isPublic = true, isAdmin = false, isPremium = false
+                photoUrl = null, bio = null, topGrade = null, isPublic = true, isAdmin = false, isPremium = false
             ), stats = null, offline = true
         )
     }
-
-    /** Sin foto propia, la de la cuenta de Google. */
-    private fun withPhoto(p: PrivateProfile): PrivateProfile = if (p.photoUrl.isNullOrBlank()) p.copy(photoUrl = authManager.currentPhotoUrl()) else p
 }

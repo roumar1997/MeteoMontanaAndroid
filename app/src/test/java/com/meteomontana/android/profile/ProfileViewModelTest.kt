@@ -59,7 +59,6 @@ class ProfileViewModelTest {
         getFollowStatus = mockk()
         cache = mockk(relaxed = true)
         auth = mockk(relaxed = true) {
-            every { currentPhotoUrl() } returns null
             every { currentUid() } returns "me"
         }
         coEvery { getFollowStatus(any()) } returns FollowStatus(10, 5, false, false)

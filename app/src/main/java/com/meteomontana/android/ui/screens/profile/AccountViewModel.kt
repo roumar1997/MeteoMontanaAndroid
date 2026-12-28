@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class AccountState(
+    val uid: String? = null,
     val name: String = "",
     val handle: String? = null,
     val photoUrl: String? = null,
@@ -71,7 +72,7 @@ class AccountViewModel @Inject constructor(
     }
 
     private fun AccountState.of(p: PrivateProfile?): AccountState =
-        if (p == null) this else copy(name = p.displayName ?: p.username.orEmpty(), handle = p.username, photoUrl = p.photoUrl, isPrivate = !p.isPublic)
+        if (p == null) this else copy(uid = p.uid, name = p.displayName ?: p.username.orEmpty(), handle = p.username, photoUrl = p.photoUrl, isPrivate = !p.isPublic)
 
     fun dismissFailure() = _state.update { it.copy(deleteFailed = false) }
 }

@@ -43,7 +43,7 @@ final class ProfileModel: ObservableObject {
     var person: ProfilePerson? {
         profile.map {
             ProfilePerson(uid: $0.uid, own: true, name: $0.displayName ?? $0.username ?? "", handle: ProfilePerson.handle($0.username, uid: $0.uid),
-                          photoUrl: photo($0), following: following, followers: followers, premium: $0.isPremium, offline: offline)
+                          photoUrl: $0.photoUrl?.nilIfBlank, following: following, followers: followers, premium: $0.isPremium, offline: offline)
         }
     }
 
@@ -86,11 +86,8 @@ final class ProfileModel: ObservableObject {
     /// Sin conexión y sin nada guardado: lo que se sabe de la cuenta con la que se ha entrado.
     private func minimal() -> PrivateProfile? {
         auth.currentUid().map {
-            PrivateProfile(uid: $0, email: auth.currentEmail(), username: nil, displayName: auth.currentDisplayName(), photoUrl: auth.currentPhotoUrl(),
+            PrivateProfile(uid: $0, email: auth.currentEmail(), username: nil, displayName: auth.currentDisplayName(), photoUrl: nil,
                            bio: nil, topGrade: nil, isPublic: true, isAdmin: false, isPremium: false, gender: nil, gearJson: nil)
         }
     }
-
-    /// Sin foto propia, la de la cuenta de Google.
-    private func photo(_ p: PrivateProfile) -> String? { p.photoUrl?.nilIfBlank ?? auth.currentPhotoUrl()?.nilIfBlank }
 }

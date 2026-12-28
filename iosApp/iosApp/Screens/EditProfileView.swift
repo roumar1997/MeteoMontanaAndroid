@@ -81,7 +81,7 @@ struct EditProfileView: View {
     private func photo(_ p: PrivateProfile) -> some View {
         PageCard {
             ProfilePhoto(person: ProfilePerson(uid: p.uid, own: true, name: p.displayName ?? "", handle: p.username ?? "",
-                                               photoUrl: p.photoUrl?.nilIfBlank ?? AppDependencies.shared.authBridge.currentPhotoUrl()),
+                                               photoUrl: p.photoUrl?.nilIfBlank),
                          size: 112, asButton: true) { Task { await vm.photoChanged() } }
                 .frame(maxWidth: .infinity)
         }

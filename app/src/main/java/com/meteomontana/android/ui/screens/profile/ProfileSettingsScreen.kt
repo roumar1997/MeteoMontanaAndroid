@@ -96,7 +96,7 @@ internal fun ProfileSettingsScreen(onBack: () -> Unit, go: (Destination) -> Unit
 @Composable
 private fun MeCard(state: AccountState, onEdit: () -> Unit) = PageCard {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PersonAvatar(state.photoUrl, state.name, null, 42.dp)
+        PersonAvatar(state.photoUrl, state.name, state.uid, 42.dp)
         TwoLines(state.name.ifBlank { stringResource(R.string.pf_section_you) }, state.handle?.let { "@$it" }.orEmpty(), Modifier.weight(1f))
         FloatingPill(stringResource(R.string.profile_edit), onEdit)
     }
