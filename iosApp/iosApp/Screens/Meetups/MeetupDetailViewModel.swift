@@ -34,9 +34,11 @@ final class MeetupDetailViewModel: ObservableObject {
     func load(id: String) async {
         loading = true
         failure = nil
+        // Lo guardado, mientras llega lo de ahora.
+        if meetup == nil { meetup = (try? await container.getMeetup?.saved(id: id)) ?? nil }
         do {
             meetup = try await container.getMeetup?.execute(id: id)
-        } catch { failure = ErrorPresenter.friendly(error, fallback: L("meetup_detail_screen_v2_no_se_pudo_cargar_la")) }
+        } catch { meetup = nil; failure = ErrorPresenter.friendly(error, fallback: L("meetup_detail_screen_v2_no_se_pudo_cargar_la")) }
         loading = false
         guard let m = meetup else { return }
         await extras(m)

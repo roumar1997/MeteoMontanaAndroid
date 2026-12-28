@@ -10,6 +10,9 @@ import com.meteomontana.android.domain.repository.ForecastRepository
 import com.meteomontana.android.domain.repository.MeetupRepository
 import com.meteomontana.android.domain.repository.SchoolRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 /** Lo que enseña la tarjeta de algo mandado a un chat. */
 sealed interface ChatCard {
@@ -38,6 +41,16 @@ class ResolveChatCardUseCase(
         is ChatLink.Board -> ChatCard.Board(link.board, link.name, link.grade, link.angle)
     }
 
+    /** La tarjeta en cuanto se pueda: si falla (null), se vuelve a probar un par de veces, que con mala red es lo normal. */
+    fun watch(link: ChatLink): Flow<ChatCard?> = flow {
+        for (wait in TRIES_MS) {
+            delay(wait)
+            val card = invoke(link)
+            emit(card)
+            if (card != null) return@flow
+        }
+    }
+
     /** El enlace de una piedra sin líneas lleva el id de la piedra: entonces vale su primera línea. */
     private fun line(all: List<Block>, id: String, school: School?): ChatCard.Line? {
         val stone = all.firstOrNull { b -> b.lines.any { it.id == id } } ?: all.firstOrNull { it.id == id } ?: return null
@@ -51,4 +64,6 @@ class ResolveChatCardUseCase(
 
     private suspend fun <T> orNull(load: suspend () -> T?): T? =
         try { load() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+
+    private companion object { val TRIES_MS = listOf(0L, 3_000L, 10_000L, 30_000L) }
 }

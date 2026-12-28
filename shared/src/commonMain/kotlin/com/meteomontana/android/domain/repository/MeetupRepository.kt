@@ -17,6 +17,9 @@ interface MeetupRepository {
     /** Detalle de una quedada. Offline: la de la caché, o null. */
     suspend fun getMeetup(id: String): Meetup?
 
+    /** Lo que ya hay guardado de ella, sin preguntar al servidor: se enseña mientras llega lo de ahora. */
+    suspend fun savedMeetup(id: String): Meetup?
+
     /** Resuelve la quedada por su conversación de chat (abrir detalle desde el chat). */
     suspend fun getMeetupByConversation(conversationId: String): Meetup?
 

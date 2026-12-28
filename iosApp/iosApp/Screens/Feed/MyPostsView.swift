@@ -23,7 +23,7 @@ struct MyPostsView: View {
         } footer: { EmptyView() }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $nav) { $0.screen }
-        .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { id, delta in pager.update(id) { $0.withComments(delta: delta) } },
+        .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { id, total in pager.update(id) { $0.withCommentCount(total: total) } },
                     onDelete: { await pager.delete($0) })
         .onAppear { Task { await pager.load() } }
     }

@@ -68,7 +68,7 @@ data class FeedPost(
     /** Con los «me gusta» que dice el servidor. */
     fun withLikes(mine: Boolean, count: Long): FeedPost = copy(likedByMe = mine, likeCount = count)
 
-    fun withComments(delta: Int): FeedPost = copy(commentCount = (commentCount + delta).coerceAtLeast(0))
+    fun withCommentCount(total: Int): FeedPost = copy(commentCount = total.toLong())
 }
 
 /** Vía de la cara portada de un post NEW_BLOCK. */

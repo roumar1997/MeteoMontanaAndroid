@@ -11,6 +11,9 @@ final class FeedCommentsModel: ObservableObject {
     @Published private(set) var loading = true
     /// No han llegado: no es lo mismo que no tener ninguno.
     @Published private(set) var failed = false
+    /// Cuántos hay de verdad, para la tarjeta; nil mientras no hayan llegado.
+    var total: Int? { loaded ? comments.count : nil }
+    private var loaded = false
     @Published var text = ""
     @Published private(set) var sending = false
     @Published private(set) var replyTo: FeedComment?
@@ -24,7 +27,7 @@ final class FeedCommentsModel: ObservableObject {
     func load() async {
         loading = comments.isEmpty
         failed = false
-        if let list = try? await container.getFeedComments.invoke(postId: postId) { comments = list } else { failed = comments.isEmpty }
+        if let list = try? await container.getFeedComments.invoke(postId: postId) { loaded = true; comments = list } else { failed = comments.isEmpty }
         loading = false
     }
 
@@ -44,7 +47,7 @@ final class FeedCommentsModel: ObservableObject {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let parent = replyTo?.id
         guard let created = await reporting(L("fl_comment_failed"), {
-            try await container.addFeedComment.invoke(postId: postId, text: body, parentId: parent)
+            try await container.addFeedComment.invoke(postId: postId, text: body, parentId: parent, known: Set(comments.map(\.id)))
         }) else { return false }
         comments.append(created)
         failed = false
@@ -53,13 +56,11 @@ final class FeedCommentsModel: ObservableObject {
         return true
     }
 
-    /// Cuántos se han ido (con el comentario caen sus respuestas); nil si no se ha podido borrar.
-    func delete(_ comment: FeedComment) async -> Int32? {
+    /// Con el comentario caen sus respuestas.
+    func delete(_ comment: FeedComment) async {
         let done: Bool? = await reporting(L("fd_delete_failed")) { try await container.deleteFeedComment.invoke(commentId: comment.id); return true }
-        guard done == true else { return nil }
-        let before = comments.count
+        guard done == true else { return }
         comments = FeedThreads.shared.without(list: comments, id: comment.id)
-        return Int32(before - comments.count)
     }
 
     /// Se ve al momento; si el servidor no lo acepta, vuelve a como estaba.

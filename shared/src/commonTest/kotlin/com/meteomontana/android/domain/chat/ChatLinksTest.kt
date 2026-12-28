@@ -33,6 +33,11 @@ class ChatLinksTest {
         assertNull(ChatLinks.parse("$base/s/b?board=kilter").link)
     }
 
+    @Test fun aCardThatCannotLoadIsStillNamed() {
+        assertEquals("La Pedriza", ChatLinks.caption(ChatLinks.compose("La Pedriza", ChatLink.School("x"), base)))
+        assertNull(ChatLinks.caption("Mirad: $base/s/e/x"))
+    }
+
     @Test fun thePreviewIsTheCaptionAlone() {
         assertEquals("First time · 7A+", ChatLinks.preview(ChatLinks.compose("First time · 7A+", ChatLink.Line("z", "l"), base)))
         assertEquals("Hola", ChatLinks.preview("Hola"))

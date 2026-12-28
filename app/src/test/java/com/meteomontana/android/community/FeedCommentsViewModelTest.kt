@@ -44,13 +44,14 @@ class FeedCommentsViewModelTest {
         val vm = vm()
         vm.load(1); advanceUntilIdle()
         assertTrue(vm.state.value.failed)
+        assertEquals(null, vm.state.value.total)
         vm.load(2); advanceUntilIdle()
         assertFalse(vm.state.value.failed)
     }
 
     @Test fun `un comentario que no sale se avisa y no aparece`() = runTest {
         coEvery { get(1) } returns emptyList()
-        coEvery { add(1, "hola", null) } throws RuntimeException("500") andThen comment("c1")
+        coEvery { add(1, "hola", null, any()) } throws RuntimeException("500") andThen comment("c1")
         val vm = vm(); vm.load(1); advanceUntilIdle()
         val sent = mutableListOf<Boolean>()
         vm.add("hola", null) { sent += it }; advanceUntilIdle()
@@ -64,9 +65,9 @@ class FeedCommentsViewModelTest {
         coEvery { get(1) } returns listOf(comment("c1"))
         coEvery { delete("c1") } throws RuntimeException("500")
         val vm = vm(); vm.load(1); advanceUntilIdle()
-        var done: Int? = 9
+        var done = true
         vm.delete(comment("c1")) { done = it }; advanceUntilIdle()
-        assertEquals(null, done)
+        assertFalse(done)
         assertEquals(1, vm.state.value.comments.size)
     }
 
@@ -74,9 +75,10 @@ class FeedCommentsViewModelTest {
         coEvery { get(1) } returns listOf(comment("a"), comment("a1", "a"), comment("a2", "a1"), comment("b"))
         coEvery { delete("a") } returns Unit
         val vm = vm(); vm.load(1); advanceUntilIdle()
-        var gone: Int? = null
-        vm.delete(comment("a")) { gone = it }; advanceUntilIdle()
-        assertEquals(3, gone)
+        var done = false
+        vm.delete(comment("a")) { done = it }; advanceUntilIdle()
+        assertTrue(done)
+        assertEquals(1, vm.state.value.total)
         assertEquals(listOf("b"), vm.state.value.comments.map { it.id })
     }
 

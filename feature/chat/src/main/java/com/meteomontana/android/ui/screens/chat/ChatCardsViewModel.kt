@@ -18,7 +18,7 @@ import javax.inject.Inject
 class ChatCardsViewModel @Inject constructor(private val resolve: ResolveChatCardUseCase) : ViewModel() {
     private val _cards = MutableStateFlow<Map<ChatLink, ChatCard?>>(emptyMap())
 
-    /** Sin entrada: aún se está buscando. Con null: ya no existe y se enseña su enlace. */
+    /** Sin entrada: aún se está buscando. Con null: ya no existe o no se ha podido cargar, y se enseña su texto. */
     val cards: StateFlow<Map<ChatLink, ChatCard?>> = _cards.asStateFlow()
 
     private val asked = mutableSetOf<ChatLink>()
@@ -26,10 +26,9 @@ class ChatCardsViewModel @Inject constructor(private val resolve: ResolveChatCar
     fun want(link: ChatLink) {
         if (!asked.add(link)) return
         viewModelScope.launch {
-            val card = resolve(link)
-            _cards.update { it + (link to card) }
+            resolve.watch(link).collect { card -> _cards.update { it + (link to card) } }
             // Pudo fallar por la red: se vuelve a probar la próxima vez que se vea.
-            if (card == null) asked.remove(link)
+            if (_cards.value[link] == null) asked.remove(link)
         }
     }
 }

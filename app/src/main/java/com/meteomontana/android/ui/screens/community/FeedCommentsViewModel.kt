@@ -25,8 +25,12 @@ data class FeedCommentsState(
     val loading: Boolean = true,
     /** No han llegado: no es lo mismo que no tener ninguno. */
     val failed: Boolean = false,
-    val comments: List<FeedComment> = emptyList()
-)
+    val comments: List<FeedComment> = emptyList(),
+    /** Han llegado alguna vez: entonces su número es el bueno para la tarjeta. */
+    val loaded: Boolean = false
+) {
+    val total: Int? get() = comments.size.takeIf { loaded }
+}
 
 /** Los comentarios de una publicación, se miren desde el Feed, desde un perfil o desde un aviso. */
 @HiltViewModel
@@ -49,7 +53,7 @@ class FeedCommentsViewModel @Inject constructor(
             val result = runCatching { getComments(postId) }
             _state.update { s ->
                 if (s.postId != postId) s
-                else result.fold({ s.copy(loading = false, failed = false, comments = it) }, { s.copy(loading = false, failed = s.comments.isEmpty()) })
+                else result.fold({ s.copy(loading = false, failed = false, comments = it, loaded = true) }, { s.copy(loading = false, failed = s.comments.isEmpty()) })
             }
         }
     }
@@ -58,21 +62,19 @@ class FeedCommentsViewModel @Inject constructor(
     fun add(text: String, parentId: String?, onDone: (Boolean) -> Unit) {
         val postId = _state.value.postId ?: return onDone(false)
         viewModelScope.launch {
-            val sent = runCatching { addComment(postId, text, parentId) }
+            val sent = runCatching { addComment(postId, text, parentId, _state.value.comments.map { it.id }.toSet()) }
                 .onSuccess { created -> _state.update { if (it.postId == postId) it.copy(comments = it.comments + created, failed = false) else it } }
                 .isSuccess
             onDone(sent)
         }
     }
 
-    /** [onDone] dice cuántos se han ido (con el comentario caen sus respuestas); null si no se ha podido borrar. */
-    fun delete(comment: FeedComment, onDone: (Int?) -> Unit) {
+    /** Con el comentario caen sus respuestas. [onDone] dice si se ha podido borrar. */
+    fun delete(comment: FeedComment, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
-            if (runCatching { deleteComment(comment.id) }.isFailure) return@launch onDone(null)
-            val before = _state.value.comments
-            val left = FeedThreads.without(before, comment.id)
-            _state.update { it.copy(comments = left) }
-            onDone(before.size - left.size)
+            if (runCatching { deleteComment(comment.id) }.isFailure) return@launch onDone(false)
+            _state.update { it.copy(comments = FeedThreads.without(it.comments, comment.id)) }
+            onDone(true)
         }
     }
 

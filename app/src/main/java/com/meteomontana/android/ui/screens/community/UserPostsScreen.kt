@@ -89,6 +89,6 @@ fun UserPostsScreen(
             }
         }
     }
-    FeedSheets(ask, FeedSheetHost(moderation, onOpenUser, { id, delta -> pager.update(id) { it.withComments(delta) } }, pager::delete)) { ask = null }
+    FeedSheets(ask, FeedSheetHost(moderation, onOpenUser, { id, total -> pager.update(id) { it.withCommentCount(total) } }, pager::delete)) { ask = null }
 }
 

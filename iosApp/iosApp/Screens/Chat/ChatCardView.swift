@@ -6,7 +6,7 @@ import Shared
 final class ChatCardsModel: ObservableObject {
     enum State {
         case found(ChatCard)
-        /// Ya no existe o no se ha podido cargar: se enseña su enlace.
+        /// Ya no existe o no se ha podido cargar: se enseña su texto.
         case missing
     }
 
@@ -15,13 +15,19 @@ final class ChatCardsModel: ObservableObject {
 
     static func key(_ link: ChatLink) -> String { link.url(base: ShareBase.url) }
 
-    func want(_ link: ChatLink) async {
+    /// Por su cuenta y no atada a la burbuja: la de un mensaje recién enviado se cambia por la definitiva, y al cancelarse con
+    /// ella salía «Abrir enlace» en todo lo que se mandaba.
+    func want(_ link: ChatLink) {
         let key = Self.key(link)
         guard asked.insert(key).inserted else { return }
-        let card = (try? await AppDependencies.shared.container.resolveChatCard.invoke(link: link)) ?? nil
-        if let card { cards[key] = .found(card) } else {
-            cards[key] = .missing
-            asked.remove(key) // Pudo fallar por la red: se vuelve a probar la próxima vez que se vea.
+        Task { [weak self] in
+            var found = false
+            for await card in AppDependencies.shared.container.resolveChatCard.watch(link: link) {
+                guard let self else { return }
+                found = card != nil
+                self.cards[key] = card.map { .found($0) } ?? .missing
+            }
+            if !found { self?.asked.remove(key) } // Pudo fallar por la red: se vuelve a probar la próxima vez que se vea.
         }
     }
 }
@@ -34,10 +40,11 @@ enum ChatArt {
     static let shade = LinearGradient(colors: [Color(hex: 0x12110E).opacity(0.15), Color(hex: 0x12110E).opacity(0.75)], startPoint: .top, endPoint: .bottom)
 }
 
-/// Lo que alguien ha mandado al chat, como tarjeta. Tocarla lo abre. `ink` es el color del texto de su burbuja. Gemela de
-/// `ChatCardView.kt`.
+/// Lo que alguien ha mandado al chat, como tarjeta. Tocarla lo abre. `ink` es el color del texto de su burbuja; `caption`, su
+/// pie. Gemela de `ChatCardView.kt`.
 struct ChatCardView: View {
     let link: ChatLink
+    let caption: String?
     @ObservedObject var cards: ChatCardsModel
     let ink: Color
     let onOpen: () -> Void
@@ -53,7 +60,7 @@ struct ChatCardView: View {
             case .found(let card): found(card)
             }
         }
-        .task { await cards.want(link) }
+        .onAppear { cards.want(link) }
     }
 
     @ViewBuilder private func found(_ card: ChatCard) -> some View {
@@ -118,10 +125,10 @@ struct ChatCardView: View {
     private func icon(_ name: String) -> some View { Image(systemName: name).font(.system(size: 30)).foregroundStyle(.white.opacity(0.85)) }
 
     private var fallback: some View {
-        Button { if let url = URL(string: ChatCardsModel.key(link)) { UIApplication.shared.open(url) } } label: {
+        Button(action: onOpen) {
             HStack(spacing: 8) {
                 Image(systemName: "link").font(.system(size: 17))
-                Text(L("chat_card_open_link")).font(.system(size: 14, weight: .semibold))
+                Text(caption ?? L("chat_card_open_link")).font(.system(size: 14, weight: .semibold)).multilineTextAlignment(.leading)
             }
             .foregroundStyle(ink).padding(.vertical, 6).frame(width: Self.width, alignment: .leading).contentShape(Rectangle())
         }

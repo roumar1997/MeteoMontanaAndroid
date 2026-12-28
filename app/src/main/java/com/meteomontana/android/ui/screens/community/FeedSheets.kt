@@ -25,7 +25,7 @@ internal class FeedSheetHost(
     val moderation: ModerationViewModel,
     val onOpenUser: (String) -> Unit,
     /** Hay uno más (o uno menos) en los comentarios de esa publicación. */
-    val onCommentCount: (postId: Long, delta: Int) -> Unit,
+    val onCommentCount: (postId: Long, total: Int) -> Unit,
     val onDelete: (FeedPost, (Boolean) -> Unit) -> Unit
 )
 

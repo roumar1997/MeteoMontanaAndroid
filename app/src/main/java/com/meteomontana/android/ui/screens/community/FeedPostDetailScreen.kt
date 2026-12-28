@@ -113,14 +113,14 @@ fun FeedPostDetailScreen(
         return
     }
     val draft = rememberCommentDraft(post.id)
-    val count: (Int) -> Unit = { delta -> viewModel.change { it.withComments(delta) } }
+    val count: (Int) -> Unit = { total -> viewModel.change { it.withCommentCount(total) } }
     val events = FeedPostEvents(
         onOpenStone = { p -> p.schoolId?.let { onOpenSchool(it, p.lineId, p.lineName, p.blockId) } },
         onOpenUser = onOpenUser, onLike = viewModel::toggleLike,
         // Los comentarios ya están debajo: no hace falta abrirlos en una hoja.
         onAsk = { if (it !is FeedAsk.Comments) ask = it }
     )
-    FloatingPage(stringResource(R.string.feed_post_title), onBack, footer = { FeedCommentField(draft, count) }) {
+    FloatingPage(stringResource(R.string.feed_post_title), onBack, footer = { FeedCommentField(draft) }) {
         FeedPostCard(post, events, full = true)
         PageCard(stringResource(R.string.feed_comments_title)) { FeedCommentList(post.id, draft, onOpenUser, count) }
     }

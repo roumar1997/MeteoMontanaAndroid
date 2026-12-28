@@ -92,6 +92,8 @@ class KtorMeetupRepository(
         }
     }
 
+    override suspend fun savedMeetup(id: String): Meetup? = cache?.getById(id)
+
     override suspend fun getMeetupByConversation(conversationId: String): Meetup? {
         return try {
             api.getMeetupByConversation(conversationId)?.toDomain()

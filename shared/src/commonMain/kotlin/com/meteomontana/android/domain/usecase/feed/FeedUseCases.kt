@@ -104,10 +104,20 @@ class GetFeedCommentsUseCase(private val repo: FeedRepository) {
     suspend operator fun invoke(postId: Long): List<FeedComment> = repo.getComments(postId)
 }
 
+/**
+ * Con mala red el comentario puede guardarse y perderse la respuesta: aquí parece que ha fallado. Al reintentar el mismo se mira
+ * antes si ya está, para no ponerlo dos veces. [known]: los que ya se veían, que no cuentan (se puede repetir «jaja» a propósito).
+ */
 class AddFeedCommentUseCase(private val repo: FeedRepository) {
+    private var unsure: Triple<Long, String, String?>? = null
+
     @Throws(Exception::class)
-    suspend operator fun invoke(postId: Long, text: String, parentId: String? = null): FeedComment =
-        repo.addComment(postId, text, parentId)
+    suspend operator fun invoke(postId: Long, text: String, parentId: String?, known: Set<String>): FeedComment {
+        val attempt = Triple(postId, text, parentId)
+        val arrived = if (unsure == attempt) repo.getComments(postId).lastOrNull { it.mine && it.text == text && it.id !in known } else null
+        unsure = attempt
+        return (arrived ?: repo.addComment(postId, text, parentId)).also { unsure = null }
+    }
 }
 
 /** Da like a un comentario; devuelve el likeCount actualizado. */

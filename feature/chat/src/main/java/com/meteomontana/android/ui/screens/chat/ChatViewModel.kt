@@ -1,16 +1,14 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.ChatDirectory
 import com.meteomontana.android.domain.chat.ChatMessages
+import com.meteomontana.android.domain.chat.ChatPerson
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meteomontana.android.domain.model.FollowStatus
-import com.meteomontana.android.domain.model.PrivateProfile
-import com.meteomontana.android.domain.model.PublicProfile
 import com.meteomontana.android.domain.port.AuthService
 import com.meteomontana.android.domain.chat.ChatSender
 import com.meteomontana.android.domain.port.ChatService
-import com.meteomontana.android.domain.usecase.profile.GetMyProfileUseCase
 import com.meteomontana.android.domain.usecase.social.GetFollowStatusUseCase
 import com.meteomontana.android.domain.usecase.social.GetPublicProfileUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -28,9 +27,9 @@ data class ChatUiState(
     val otherUid: String,
     /** Mi uid (de Firebase Auth, disponible offline). Para alinear mis burbujas. */
     val myUid: String? = null,
-    val otherProfile: PublicProfile? = null,
-    val myProfile: PrivateProfile? = null,
-    val canWrite: Boolean = false,
+    /** Quién es: lo guardado en el móvil sale al momento. */
+    val people: Map<String, ChatPerson> = emptyMap(),
+    val canWrite: Boolean = true,
     val messages: List<ChatService.ChatMessage> = emptyList(),
     val loading: Boolean = true,
     /** true si la ventana en vivo llegó llena → puede haber mensajes anteriores
@@ -49,7 +48,7 @@ class ChatViewModel @Inject constructor(
     private val authService: AuthService,
     private val getPublicProfile: GetPublicProfileUseCase,
     private val getFollowStatus: GetFollowStatusUseCase,
-    private val getMyProfile: GetMyProfileUseCase,
+    private val people: ChatDirectory,
     private val sender: ChatSender
 ) : ViewModel() {
     private val otherUid: String = checkNotNull(savedStateHandle["uid"])
@@ -92,43 +91,47 @@ class ChatViewModel @Inject constructor(
         val waiting = ChatMessages.stillPending(lastServer, pending)
         pending.retainAll(waiting)
         val merged = ChatMessages.merged(lastServer, waiting)
-        val canWrite = _state.value.canWrite || lastServer.isNotEmpty() || conversationExists
+        val canWrite = conversationExists || lastServer.isNotEmpty() || allowed ?: true
         val canLoadMore = lastRawCount >= messageLimit.value
-        _state.value = _state.value.copy(
-            messages = merged, canWrite = canWrite, loading = false, canLoadMore = canLoadMore
-        )
+        _state.value = _state.value.copy(messages = merged, canWrite = canWrite, canLoadMore = canLoadMore)
     }
 
-    init {
-        viewModelScope.launch {
-            val other = runCatching { getPublicProfile(otherUid) }.getOrNull()
-            val mine = runCatching { getMyProfile() }.getOrNull()
-            val follow = runCatching { getFollowStatus(otherUid) }
-                .getOrDefault(FollowStatus(0, 0, false, false))
-            // Modelo de privacidad: puedo escribir si el receptor es público, o si
-            // hay relación de seguimiento aceptada (en cualquier sentido). Si ya
-            // existe conversación, lo recalculamos a true.
-            val canWrite = other?.isPublic == true || follow.iFollowThem || follow.theyFollowMe
-            _state.value = _state.value.copy(otherProfile = other, myProfile = mine, canWrite = canWrite)
+    /** ¿Me deja su perfil? null mientras no se sepa: entonces se puede escribir y decide el servidor. */
+    private var allowed: Boolean? = null
 
-            // Mensajes del servidor + mis conversaciones (para el cleared_<me> y para
-            // saber si la conversación existe).
-            @OptIn(ExperimentalCoroutinesApi::class)
-            kotlinx.coroutines.flow.combine(
-                messageLimit.flatMapLatest { chatService.observeMessages(convId, it) },
-                chatService.observeMyConversations()
-            ) { msgs, convs ->
-                lastRawCount = msgs.size
-                conversationExists = convs.any { it.id == convId }
-                val cleared = convs.firstOrNull { it.id == convId }?.clearedAtMillis
-                ChatMessages.after(msgs, cleared)
-            }.collect { server ->
-                lastServer = server
-                rebuildMessages()
-                // Aparte: sin red no se confirma nunca, y aquí dentro dejaría de atender los mensajes siguientes.
-                seen?.cancel()
-                seen = viewModelScope.launch { runCatching { chatService.markRead(convId) } }
-            }
+    // Cada cosa por su lado: con mala red, preguntar por el perfil tarda, y los mensajes ya están en el móvil.
+    init {
+        observeMessages()
+        viewModelScope.launch { people.watch(listOf(otherUid)).collect { found -> _state.value = _state.value.copy(people = found) } }
+        viewModelScope.launch {
+            allowed = askAllowed()
+            rebuildMessages()
+        }
+    }
+
+    /** A un perfil privado solo se le escribe si hay seguimiento, en cualquier sentido. */
+    private suspend fun askAllowed(): Boolean? {
+        val other = runCatching { getPublicProfile(otherUid) }.getOrNull() ?: return null
+        if (other.isPublic) return true
+        val follow = runCatching { getFollowStatus(otherUid) }.getOrNull() ?: return null
+        return follow.iFollowThem || follow.theyFollowMe
+    }
+
+    /** Los mensajes y mis conversaciones: de estas sale si ya existe y desde cuándo se ve. */
+    private fun observeMessages() = viewModelScope.launch {
+        @OptIn(ExperimentalCoroutinesApi::class)
+        combine(messageLimit.flatMapLatest { chatService.observeMessages(convId, it) }, chatService.observeMyConversations()) { msgs, convs ->
+            lastRawCount = msgs.size
+            val mine = convs.firstOrNull { it.id == convId }
+            conversationExists = mine != null
+            ChatMessages.after(msgs, mine?.clearedAtMillis)
+        }.collect { server ->
+            lastServer = server
+            _state.value = _state.value.copy(loading = false)
+            rebuildMessages()
+            // Aparte: sin red no se confirma nunca, y aquí dentro dejaría de atender los mensajes siguientes.
+            seen?.cancel()
+            seen = viewModelScope.launch { runCatching { chatService.markRead(convId) } }
         }
     }
 

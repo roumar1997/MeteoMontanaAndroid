@@ -92,6 +92,16 @@ class FollowStoreTest {
         assertEquals(FollowMark.NOT_FOLLOWING, mark("ana"))
     }
 
+    @Test fun theButtonAnswersBeforeTheServerDoes() {
+        val none = FollowStatus(5, 0, iFollowThem = false, theyFollowMe = true)
+        val mine = FollowStatus(6, 0, iFollowThem = true, theyFollowMe = true)
+        val asked = none.copy(requestPending = true)
+        assertEquals(mine, FollowMark.afterTap(none, isPublic = true))
+        assertEquals(none, FollowMark.afterTap(mine, isPublic = true))
+        assertEquals(asked, FollowMark.afterTap(none, isPublic = false))
+        assertEquals(none, FollowMark.afterTap(asked, isPublic = false))
+    }
+
     @Test fun itDoesNotAskTwiceInARow() = runTest {
         store.check("leo"); store.check("leo")
         assertEquals(1, server.checks)

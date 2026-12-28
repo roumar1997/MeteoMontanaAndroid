@@ -38,7 +38,7 @@ fun ChatThread(
     ui: ConversationUi,
     actions: ConversationActions,
     onTap: (ChatService.ChatMessage) -> Unit,
-    card: @Composable (link: ChatLink, mine: Boolean) -> Unit
+    card: @Composable (link: ChatLink, caption: String?, mine: Boolean) -> Unit
 ) {
     val list = rememberLazyListState()
     val messages = ui.messages
@@ -61,7 +61,7 @@ fun ChatThread(
                 ChatBubble(
                     msg, BubbleSpot(mine, runs[i], ui.group), ui.people[msg.fromUid], nameOf(msg.replyFromUid, ui),
                     onTap = { onTap(msg) }, onReply = { if (ui.canWrite) actions.onReply(msg) }, onOpenProfile = { actions.onOpenProfile(msg.fromUid) },
-                    card = link?.let { { card(it, mine) } }
+                    card = link?.let { { card(it, ChatLinks.caption(msg.text), mine) } }
                 )
             }
         }

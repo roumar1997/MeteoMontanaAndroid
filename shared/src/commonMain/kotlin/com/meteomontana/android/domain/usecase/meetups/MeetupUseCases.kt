@@ -23,6 +23,10 @@ class GetMeetupsUseCase(private val repo: MeetupRepository) {
 class GetMeetupUseCase(private val repo: MeetupRepository) {
     @Throws(Exception::class)
     suspend fun execute(id: String): Meetup? = repo.getMeetup(id)
+
+    /** Lo guardado, al momento: con mala red la ficha tardaba 15 s en salir teniendo ya los datos de la lista. */
+    @Throws(Exception::class)
+    suspend fun saved(id: String): Meetup? = repo.savedMeetup(id)
 }
 
 class CreateMeetupUseCase(private val repo: MeetupRepository) {

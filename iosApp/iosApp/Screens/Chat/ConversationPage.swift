@@ -158,7 +158,7 @@ private struct ChatThread: View {
         let mine = m.fromUid == chat.me
         return ChatBubble(message: m, mine: mine, run: run, group: chat.group, person: chat.people[m.fromUid], quoteName: chat.name(m.replyFromUid),
                           onTap: { onTap(m) }, onReply: { if chat.canWrite { chat.reply(m) } }, onProfile: { onProfile(m.fromUid) }) { link in
-            ChatCardView(link: link, cards: cards, ink: mine ? .white : Cumbre.ink) { onLink(link) }
+            ChatCardView(link: link, caption: ChatLinks.shared.caption(raw: m.text), cards: cards, ink: mine ? .white : Cumbre.ink) { onLink(link) }
         }
     }
 }

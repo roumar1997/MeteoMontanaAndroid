@@ -84,7 +84,7 @@ fun FeedScreen(
             FeedTray(header, list, refreshing = state.refreshing, onRefresh = { pager.load(pulled = true) }) {
                 feedPosts(tab, filter, state, { FeedPages.shown(it, filter, hidden, gone) }, events, pager, onSearchUsers)
             }
-            FeedSheets(ask, FeedSheetHost(moderation, onOpenUser, { id, delta -> pager.update(id) { it.withComments(delta) } }, pager::delete)) { ask = null }
+            FeedSheets(ask, FeedSheetHost(moderation, onOpenUser, { id, total -> pager.update(id) { it.withCommentCount(total) } }, pager::delete)) { ask = null }
         }
     }
     if (filtering) FilterSheet(filter, viewModel::selectFilter) { filtering = false }

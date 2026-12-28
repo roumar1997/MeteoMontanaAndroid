@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.users
 
+import com.meteomontana.android.domain.social.FollowMark
 import com.meteomontana.android.domain.social.FollowStore
 import com.meteomontana.android.util.toUserMessage
 import androidx.lifecycle.SavedStateHandle
@@ -94,11 +95,14 @@ class PublicProfileViewModel @Inject constructor(
             try {
                 // Lo que dice el botón que se ha tocado, y con el uid de verdad: «uid» puede ser su usuario (menciones).
                 follows.know(cur.profile.uid, status, Long.MAX_VALUE)
+                _state.value = cur.copy(status = FollowMark.afterTap(status, cur.profile.isPublic))
                 follows.toggle(cur.profile.uid)
-                _state.value = fetch(cur)
+                // Ya está hecho: que no se pueda releer el perfil no es que haya fallado.
+                attempt { fetch(cur) }?.let { _state.value = it }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                _state.value = cur
                 _actionFailed.value = true
             }
         }

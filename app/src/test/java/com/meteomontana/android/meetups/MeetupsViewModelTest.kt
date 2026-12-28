@@ -84,7 +84,7 @@ class MeetupsViewModelTest {
             every { edit() } returns editor
         }
         context = mockk { every { getSharedPreferences(any(), any()) } returns prefs }
-        getMeetups = mockk(); getMeetup = mockk(); createMeetup = mockk(); joinMeetup = mockk()
+        getMeetups = mockk(); getMeetup = mockk { coEvery { saved(any()) } returns null }; createMeetup = mockk(); joinMeetup = mockk()
         leaveMeetup = mockk(relaxed = true); deleteMeetup = mockk(relaxed = true)
         updateMeetup = mockk(); kick = mockk(relaxed = true); report = mockk(relaxed = true)
         getAlert = mockk(relaxed = true); updateGear = mockk()
@@ -102,6 +102,19 @@ class MeetupsViewModelTest {
         updateMeetup, kick, report, getAlert, updateGear, searchSchools,
         getRangeScores, getMyProfile, location, photoUploader, mockk(relaxed = true),
         mockk(relaxed = true), mockk(relaxed = true), context)
+
+    @Test fun `la ficha sale con lo guardado mientras llega lo del servidor`() = runTest {
+        val late = kotlinx.coroutines.CompletableDeferred<Meetup?>()
+        coEvery { getMeetup.saved("m1") } returns meetup("m1", members = 1)
+        coEvery { getMeetup.execute("m1") } coAnswers { late.await() }
+        val vm = vm(); advanceUntilIdle()
+        vm.loadMeetup("m1"); advanceUntilIdle()
+        assertEquals(1, vm.detailState.value.meetup?.memberCount)
+        late.completeExceptionally(IllegalStateException("404")); advanceUntilIdle()
+        // Ya no existe: la copia no se queda en pantalla.
+        assertNull(vm.detailState.value.meetup)
+        assertTrue(vm.detailState.value.error != null)
+    }
 
     @Test fun `una quedada que ya no existe se dice, no se queda en blanco`() = runTest {
         coEvery { getMeetup.execute("m1") } returns null

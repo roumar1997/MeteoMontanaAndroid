@@ -43,14 +43,15 @@ final class PublicProfileModel: ObservableObject {
 
     /// Seguir, dejar de seguir o retirar la solicitud; después se vuelve a leer, porque puede abrirse o cerrarse el perfil.
     func toggleFollow() async {
-        guard let uid = profile?.uid, let s = status, !busy else { return }
+        guard let p = profile, let s = status, !busy else { return }
         busy = true
         defer { busy = false }
         do {
             // Lo que dice el botón que se ha tocado.
-            c.follows.know(uid: uid, status: s, since: Int64.max)
-            try await c.follows.toggle(uid: uid)
-            await load(uid)
-        } catch { failure = ErrorPresenter.friendly(error) }
+            c.follows.know(uid: p.uid, status: s, since: Int64.max)
+            status = FollowMark.companion.afterTap(status: s, isPublic: p.isPublic)
+            try await c.follows.toggle(uid: p.uid)
+            await load(p.uid)
+        } catch { status = s; failure = ErrorPresenter.friendly(error) }
     }
 }

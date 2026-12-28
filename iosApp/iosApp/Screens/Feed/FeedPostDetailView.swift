@@ -57,7 +57,7 @@ struct FeedPostDetailView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $nav) { $0.screen }
-        .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { _, delta in count(delta) }, onDelete: { post in
+        .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { _, total in count(total) }, onDelete: { post in
             guard await FeedPostActions.delete(post.id) else { return false }
             dismiss()
             return true
@@ -89,9 +89,9 @@ struct FeedPostDetailView: View {
                 FeedCommentList(model: comments, focused: $focused, onOpenUser: { nav = .user($0) }, onCount: count)
             }
         } footer: {
-            FeedCommentField(model: comments, focused: $focused, onCount: count)
+            FeedCommentField(model: comments, focused: $focused)
         }
     }
 
-    private func count(_ delta: Int32) { model.change { $0.withComments(delta: delta) } }
+    private func count(_ total: Int32) { model.change { $0.withCommentCount(total: total) } }
 }

@@ -21,6 +21,13 @@ enum class FollowMark {
             status.requestPending -> REQUESTED
             else -> NOT_FOLLOWING
         }
+
+        /** Cómo quedará al tocar el botón: se enseña ya, sin esperar al servidor. A un perfil privado se le pide. */
+        fun afterTap(status: FollowStatus, isPublic: Boolean): FollowStatus = when (of(status)) {
+            NOT_FOLLOWING -> if (isPublic) status.copy(iFollowThem = true, followers = status.followers + 1) else status.copy(requestPending = true)
+            FOLLOWING -> status.copy(iFollowThem = false, followers = (status.followers - 1).coerceAtLeast(0))
+            REQUESTED -> status.copy(requestPending = false)
+        }
     }
 }
 

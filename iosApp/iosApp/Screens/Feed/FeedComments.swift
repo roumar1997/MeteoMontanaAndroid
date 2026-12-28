@@ -18,7 +18,7 @@ struct FeedCommentsSheet: View {
         FloatingSheet(title: post.title) {
             FeedCommentList(model: model, focused: $focused, onOpenUser: onOpenUser, onCount: onCount)
         } footer: {
-            FeedCommentField(model: model, focused: $focused, onCount: onCount)
+            FeedCommentField(model: model, focused: $focused)
         }
         .task { await model.load() }
     }
@@ -49,9 +49,10 @@ struct FeedCommentList: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: model.total, initial: true) { _, total in if let total { onCount(Int32(total)) } }
         .sheet(item: $deleting) { c in
             ConfirmSheet(title: L("line_comment_delete_title"), text: c.text, confirm: L("line_comments_section_v2_borrar")) {
-                Task { if let gone = await model.delete(c) { onCount(-gone) } }
+                Task { await model.delete(c) }
             }
         }
         .sheet(item: $reporting) { c in
@@ -109,7 +110,6 @@ struct FeedCommentList: View {
 struct FeedCommentField: View {
     @ObservedObject var model: FeedCommentsModel
     var focused: FocusState<Bool>.Binding
-    let onCount: (Int32) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -125,7 +125,7 @@ struct FeedCommentField: View {
             }
             MentionSuggestionsView(text: $model.text)
             SheetField(text: $model.text, hint: L("fl_write_comment"), maxLines: 4, leading: { EmptyView() }, trailing: {
-                Button { Task { if await model.send() { onCount(1) } } } label: {
+                Button { Task { _ = await model.send() } } label: {
                     Image(systemName: "paperplane.fill").font(.system(size: 18)).foregroundStyle(model.ready ? Cumbre.terra : Cumbre.ink2)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }

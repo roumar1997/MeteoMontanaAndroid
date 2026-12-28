@@ -48,6 +48,9 @@ object ChatLinks {
         return clean(raw.removeRange(at)).ifEmpty { raw.substring(at) }
     }
 
+    /** El pie que puso la app con lo que se mandó («La Pedriza»); null si el enlace lo escribió una persona: su texto ya se lee. */
+    fun caption(raw: String): String? = if (raw.startsWith(AUTO)) preview(raw) else null
+
     /** Lo que se copia al portapapeles: el mensaje tal cual, sin la marca invisible. */
     fun copyable(raw: String): String = clean(raw)
 

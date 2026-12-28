@@ -195,9 +195,4 @@ class FeedPagerTest {
         assertEquals(listOf(false, true), results)
         assertEquals(listOf(1L), pager.ids)
     }
-
-    @Test fun `los comentarios no bajan de cero`() {
-        assertEquals(1, post(1).withComments(1).commentCount)
-        assertEquals(0, post(1).withComments(-1).commentCount)
-    }
 }

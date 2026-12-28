@@ -103,7 +103,7 @@ struct FeedView: View {
         }
         .onTabReselect(.feed) { nav = nil; searching = false }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await vm.refresh() } } }
-        .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { id, delta in vm.pager(vm.tab)?.update(id) { $0.withComments(delta: delta) } },
+        .feedSheets($ask, onOpenUser: { nav = .user($0) }, onCommentCount: { id, total in vm.pager(vm.tab)?.update(id) { $0.withCommentCount(total: total) } },
                     onDelete: { await vm.pager(vm.tab)?.delete($0) ?? false })
         .sheet(isPresented: $filtering) {
             FloatingSheet(title: L("fd_show")) {

@@ -206,6 +206,7 @@ class MeetupsViewModel @Inject constructor(
         _detail.update { it.copy(isLoading = true, error = null, inviteLink = null) }
         viewModelScope.launch {
             try {
+                getMeetup.saved(id)?.let { saved -> _detail.update { if (it.meetup == null) it.copy(meetup = saved) else it } }
                 val result = checkNotNull(getMeetup.execute(id)) { "Quedada sin datos" }
                 _detail.update { it.copy(meetup = result, isLoading = false) }
                 // Enlace de invitación (si somos miembros): para el botón de
@@ -215,8 +216,11 @@ class MeetupsViewModel @Inject constructor(
                     val link = runCatching { getInviteLink.execute(id) }.getOrNull()
                     _detail.update { it.copy(inviteLink = link) }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _detail.update { it.copy(isLoading = false, error = e.toUserMessage()) }
+                // Sin red vale la copia y no se llega aquí: es que ya no existe o no se puede ver.
+                _detail.update { it.copy(meetup = null, isLoading = false, error = e.toUserMessage()) }
             }
         }
     }

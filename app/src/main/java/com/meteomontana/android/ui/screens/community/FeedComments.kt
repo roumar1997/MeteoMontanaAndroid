@@ -85,17 +85,19 @@ internal fun rememberCommentDraft(postId: Long): CommentDraft {
 @Composable
 internal fun FeedCommentsSheet(post: FeedPost, onOpenUser: (String) -> Unit, onCount: (Int) -> Unit, onDismiss: () -> Unit) {
     val draft = rememberCommentDraft(post.id)
-    FloatingSheet(feedPostTitle(post), onDismiss, footer = { FeedCommentField(draft, onCount) }) {
+    FloatingSheet(feedPostTitle(post), onDismiss, footer = { FeedCommentField(draft) }) {
         FeedCommentList(post.id, draft, { onDismiss(); onOpenUser(it) }, onCount)
     }
 }
 
-/** La lista, en hilos: cada respuesta va debajo de aquello a lo que contesta. */
+/** La lista, en hilos: cada respuesta va debajo de aquello a lo que contesta. [onCount] dice cuántos hay de verdad, para la tarjeta. */
 @Composable
 internal fun FeedCommentList(postId: Long, draft: CommentDraft, onOpenUser: (String) -> Unit, onCount: (Int) -> Unit) {
     val state by draft.vm.state.collectAsStateWithLifecycle()
     val moderation: ModerationViewModel = hiltViewModel()
     val hidden by moderation.hiddenIds.collectAsStateWithLifecycle()
+    val total = state.total.takeIf { state.postId == postId }
+    LaunchedEffect(postId, total) { total?.let(onCount) }
     val context = LocalContext.current
     val deleteFailed = stringResource(R.string.fd_delete_failed)
     var reporting by remember { mutableStateOf<FeedComment?>(null) }
@@ -116,7 +118,7 @@ internal fun FeedCommentList(postId: Long, draft: CommentDraft, onOpenUser: (Str
     }
     deleting?.let { c ->
         ConfirmSheet(stringResource(R.string.line_comment_delete_title), c.text, stringResource(R.string.line_comments_section_v2_borrar), {
-            draft.vm.delete(c) { gone -> if (gone != null) onCount(-gone) else Toast.makeText(context, deleteFailed, Toast.LENGTH_LONG).show() }
+            draft.vm.delete(c) { done -> if (!done) Toast.makeText(context, deleteFailed, Toast.LENGTH_LONG).show() }
         }) { deleting = null }
     }
     reporting?.let { c ->
@@ -181,7 +183,7 @@ private fun ActionText(text: String, color: androidx.compose.ui.graphics.Color) 
 
 /** Escribir un comentario. Si no se puede enviar, lo escrito se queda. */
 @Composable
-internal fun FeedCommentField(draft: CommentDraft, onCount: (Int) -> Unit) {
+internal fun FeedCommentField(draft: CommentDraft) {
     val context = LocalContext.current
     val failed = stringResource(R.string.fl_comment_failed)
     var text by rememberSaveable { mutableStateOf("") }
@@ -210,7 +212,7 @@ internal fun FeedCommentField(draft: CommentDraft, onCount: (Int) -> Unit) {
                 sending = true
                 draft.vm.add(text.trim(), draft.replyTo?.id) { sent ->
                     sending = false
-                    if (sent) { text = ""; draft.clear(); onCount(1) } else Toast.makeText(context, failed, Toast.LENGTH_LONG).show()
+                    if (sent) { text = ""; draft.clear() } else Toast.makeText(context, failed, Toast.LENGTH_LONG).show()
                 }
             }) { Icon(CumbreIcons.Send, stringResource(R.string.line_comments_section_v2_enviar), Modifier.size(21.dp), tint = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
         }

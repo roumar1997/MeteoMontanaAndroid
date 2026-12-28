@@ -85,6 +85,6 @@ class FeedPagesTest {
     @Test fun poner_y_quitar_el_me_gusta_no_baja_de_cero() {
         assertEquals(1, post(1).withLike(true).likeCount)
         assertEquals(0, post(1).withLike(true).withLike(false).likeCount)
-        assertEquals(0, post(1).withComments(-1).commentCount)
+        assertEquals(3, post(1).withCommentCount(3).commentCount)
     }
 }

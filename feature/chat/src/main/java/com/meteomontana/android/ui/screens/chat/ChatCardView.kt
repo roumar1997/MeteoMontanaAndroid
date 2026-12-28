@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +44,6 @@ import com.meteomontana.android.ui.components.TopoFill
 import com.meteomontana.android.ui.components.toTopoLines
 import com.meteomontana.android.ui.icons.CumbreIcons
 import com.meteomontana.android.ui.meetups.formatDayMonth
-import com.meteomontana.android.ui.share.shareBaseUrl
 import com.meteomontana.android.ui.theme.Sans
 import com.meteomontana.android.ui.theme.scoreColor
 
@@ -54,9 +52,9 @@ private val PHOTO_HEIGHT = 130.dp
 private val BoardBlue = Brush.linearGradient(listOf(Color(0xFF2A2F4A), Color(0xFF14162A)))
 internal val GymTerra = Brush.linearGradient(listOf(Color(0xFFC2410C), Color(0xFF7A2A0A)))
 
-/** Lo que alguien ha mandado al chat, como tarjeta. Tocarla lo abre. [ink] es el color del texto de su burbuja. */
+/** Lo que alguien ha mandado al chat, como tarjeta. Tocarla lo abre. [ink] es el color del texto de su burbuja; [caption], su pie. */
 @Composable
-fun ChatCardView(link: ChatLink, cards: ChatCardsViewModel, ink: Color, onOpen: (ChatLink) -> Unit) {
+fun ChatCardView(link: ChatLink, caption: String?, cards: ChatCardsViewModel, ink: Color, onOpen: (ChatLink) -> Unit) {
     val all by cards.cards.collectAsStateWithLifecycle()
     LaunchedEffect(link) { cards.want(link) }
     if (link !in all) {
@@ -64,7 +62,7 @@ fun ChatCardView(link: ChatLink, cards: ChatCardsViewModel, ink: Color, onOpen: 
         return
     }
     when (val card = all[link]) {
-        null -> LinkFallback(link, ink)
+        null -> LinkFallback(caption, ink) { onOpen(link) }
         is ChatCard.Line -> LineCard(card, ink) { onOpen(link) }
         is ChatCard.School -> CardFrame(PHOTO_HEIGHT, { AerialPhoto(card.lat, card.lon, Modifier.fillMaxSize()) }, { onOpen(link) }) {
             TitleRow(card.name, ink) { card.score?.let { ScoreTag(it) } }
@@ -147,16 +145,14 @@ private fun BoxScope.BoardCover(card: ChatCard.Board) {
     )
 }
 
-/** Ya no existe o no se ha podido cargar: su enlace de siempre. */
+/** Ya no existe o no se ha podido cargar: lo que se mandó, por su nombre. */
 @Composable
-private fun LinkFallback(link: ChatLink, ink: Color) {
-    val opener = LocalUriHandler.current
-    val url = link.url(shareBaseUrl())
+private fun LinkFallback(caption: String?, ink: Color, onClick: () -> Unit) {
     Row(
-        Modifier.width(CARD_WIDTH).clickable { runCatching { opener.openUri(url) } }.padding(vertical = 6.dp),
+        Modifier.width(CARD_WIDTH).clickable(onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(CumbreIcons.Link, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-        Text(stringResource(R.string.chat_card_open_link), color = ink, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(caption ?: stringResource(R.string.chat_card_open_link), color = ink, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     }
 }

@@ -29,8 +29,9 @@ import com.meteomontana.android.domain.chat.ResolveChatCardUseCase
 import com.meteomontana.android.domain.model.BlockLine
 import com.meteomontana.android.ui.screens.chat.ChatCardView
 import com.meteomontana.android.ui.screens.chat.ChatCardsViewModel
-import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,7 +65,7 @@ class ChatScreenshotTest {
             )
         )
         val actions = ConversationActions({}, {}, {}, {}, {}, {}, {}, {})
-        rule.captureVariants("chat", "conversation") { Box(androidx.compose.ui.Modifier.height(640.dp)) { ChatThread(ui, actions, {}) { _, _ -> } } }
+        rule.captureVariants("chat", "conversation") { Box(androidx.compose.ui.Modifier.height(640.dp)) { ChatThread(ui, actions, {}) { _, _, _ -> } } }
     }
 
     @Test fun composerAndMeetup() {
@@ -96,14 +97,14 @@ class ChatScreenshotTest {
         val board = ChatLink.Board("KILTER", "Bloque de ejemplo", "7A", 40)
         val gone = ChatLink.School("borrada")
         val resolve = mockk<ResolveChatCardUseCase>()
-        coEvery { resolve(any()) } returns null
-        coEvery { resolve(line) } returns ChatCard.Line(BlockLine("", "Línea de ejemplo", "7a+", "SIT", null, 0), null, 2, "Zarzalejo", "Mundo al revés")
-        coEvery { resolve(school) } returns ChatCard.School("Zarzalejo", 40.5, -4.1, 91, dryRock = true)
-        coEvery { resolve(board) } returns ChatCard.Board("KILTER", "Bloque de ejemplo", "7A", 40)
+        every { resolve.watch(any()) } returns flowOf(null)
+        every { resolve.watch(line) } returns flowOf(ChatCard.Line(BlockLine("", "Línea de ejemplo", "7a+", "SIT", null, 0), null, 2, "Zarzalejo", "Mundo al revés"))
+        every { resolve.watch(school) } returns flowOf(ChatCard.School("Zarzalejo", 40.5, -4.1, 91, dryRock = true))
+        every { resolve.watch(board) } returns flowOf(ChatCard.Board("KILTER", "Bloque de ejemplo", "7A", 40))
         val cards = ChatCardsViewModel(resolve)
         rule.captureVariants("chat", "cards") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(line, school, board, gone).forEach { ChatCardView(it, cards, MaterialTheme.colorScheme.onBackground) {} }
+                listOf(line, school, board, gone).forEach { ChatCardView(it, null, cards, MaterialTheme.colorScheme.onBackground) {} }
             }
         }
     }

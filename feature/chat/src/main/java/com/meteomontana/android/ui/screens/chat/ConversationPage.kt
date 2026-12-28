@@ -40,6 +40,7 @@ import com.meteomontana.android.domain.chat.ChatLinks
 import com.meteomontana.android.domain.chat.ChatMessages
 import com.meteomontana.android.domain.port.ChatService
 import com.meteomontana.android.feature.chat.R
+import com.meteomontana.android.ui.components.SkeletonChat
 import com.meteomontana.android.ui.components.floating.FitText
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
 import com.meteomontana.android.ui.components.floating.FloatingSheet
@@ -119,9 +120,10 @@ internal fun ConversationPage(
         }
         if (banner != null) Box(Modifier.padding(horizontal = 12.dp).padding(bottom = 6.dp)) { banner() }
         Box(Modifier.weight(1f)) {
-            if (ui.messages.isEmpty() && !ui.loading) ChatEmptyState()
-            else ChatThread(ui, actions, onTap = { picked = it }) { link, mine ->
-                ChatCardView(link, cards, if (mine) Color.White else MaterialTheme.colorScheme.onBackground, actions.onOpenLink)
+            if (ui.messages.isEmpty() && ui.loading) SkeletonChat()
+            else if (ui.messages.isEmpty()) ChatEmptyState()
+            else ChatThread(ui, actions, onTap = { picked = it }) { link, caption, mine ->
+                ChatCardView(link, caption, cards, if (mine) Color.White else MaterialTheme.colorScheme.onBackground, actions.onOpenLink)
             }
         }
         if (ui.canWrite) ChatComposer(

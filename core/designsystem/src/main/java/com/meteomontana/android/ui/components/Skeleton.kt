@@ -199,6 +199,20 @@ fun SkeletonCard() {
     }
 }
 
+private val CHAT_BONES = listOf(180.dp, 120.dp, 220.dp, 150.dp, 90.dp, 200.dp, 140.dp)
+
+/** Una conversación: burbujas a un lado y a otro. */
+@Composable
+fun SkeletonChat() = SkeletonDelay(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(16.dp).shimmer(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CHAT_BONES.forEachIndexed { i, width ->
+            Box(Modifier.fillMaxWidth(), contentAlignment = if (i % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
+                Bone(width, if (i % 3 == 0) 52.dp else 36.dp, RoundedCornerShape(14.dp))
+            }
+        }
+    }
+}
+
 /** Una tarjeta flotante con brillo. */
 @Composable
 private fun SkeletonBlock(content: @Composable () -> Unit) = Box(Modifier.fillMaxWidth().floatingCard().shimmer()) { content() }
