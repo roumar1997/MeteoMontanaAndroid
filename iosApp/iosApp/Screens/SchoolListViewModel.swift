@@ -226,7 +226,9 @@ final class SchoolListViewModel: ObservableObject {
             schools: base, query: query, styleApiValue: style, rockTypes: rocks, maxDistanceKm: radius,
             onlyFavorites: showMode == .favorites, favoriteIds: favoriteIds, userLat: here?.0 ?? 0, userLon: here?.1 ?? 0)
         if sortBy == .distance, let here { return engine.sortByDistance(schools: list, userLat: here.0, userLon: here.1) }
-        return engine.sortByScore(schools: list) { [self] id in KotlinInt(value: Int32(score(id) ?? -1)) }
+        return engine.sortByScore(
+            schools: list, userLat: here.map { KotlinDouble(value: $0.0) }, userLon: here.map { KotlinDouble(value: $0.1) }
+        ) { [self] id in KotlinInt(value: Int32(score(id) ?? -1)) }
     }
 
     static func school(from sv: SavedSchool) -> School {

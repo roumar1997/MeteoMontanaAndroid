@@ -84,7 +84,15 @@ class SchoolFilterEngineTest {
     @Test
     fun `orden por score descendente, sin score al final`() {
         val scores = mapOf("1" to 80, "3" to 95)  // 2 sin score
-        val r = SchoolFilterEngine.sortByScore(all) { scores[it] ?: -1 }
+        val r = SchoolFilterEngine.sortByScore(all, null, null) { scores[it] ?: -1 }
         assertEquals(listOf("3", "1", "2"), r.map { it.id })
+    }
+
+    @Test
+    fun `a igual nota, primero la mas cercana y sin ubicacion por nombre, venga como venga la lista`() {
+        val near = SchoolFilterEngine.sortByDistance(all, 40.5, -4.1).map { it.id }
+        assertEquals(near, SchoolFilterEngine.sortByScore(all, 40.5, -4.1) { 76 }.map { it.id })
+        assertEquals(near, SchoolFilterEngine.sortByScore(all.reversed(), 40.5, -4.1) { 76 }.map { it.id })
+        assertEquals(all.map { it.name }.sorted(), SchoolFilterEngine.sortByScore(all.reversed(), null, null) { 76 }.map { it.name })
     }
 }

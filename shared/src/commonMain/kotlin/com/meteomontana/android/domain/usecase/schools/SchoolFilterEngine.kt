@@ -65,7 +65,12 @@ object SchoolFilterEngine {
         schools.sortedBy { Geo.haversineKm(userLat, userLon, it.lat, it.lon) }
 
     /** Orden por score descendente; [scoreOf] resuelve el score de cada id (hoy o
-     *  tramo — lo decide el caller). Sin score → al final (convención: -1). */
-    fun sortByScore(schools: List<School>, scoreOf: (String) -> Int): List<School> =
-        schools.sortedByDescending { scoreOf(it.id) }
+     *  tramo — lo decide el caller). Sin score → al final (convención: -1). A igual nota, primero la más
+     *  cercana (sin ubicación, por nombre): así los dos móviles las ponen en el mismo orden. */
+    fun sortByScore(schools: List<School>, userLat: Double?, userLon: Double?, scoreOf: (String) -> Int): List<School> =
+        schools.sortedWith(
+            compareByDescending<School> { scoreOf(it.id) }
+                .thenBy { if (userLat != null && userLon != null) Geo.haversineKm(userLat, userLon, it.lat, it.lon) else 0.0 }
+                .thenBy { it.name }
+        )
 }

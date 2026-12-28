@@ -371,7 +371,7 @@ class SchoolListViewModel @Inject constructor(
         scores: Map<String, com.meteomontana.android.domain.model.SchoolScore>
     ): List<School> = when (f.sortBy) {
         SortBy.Distance -> SchoolFilterEngine.sortByDistance(list, userLat, userLon)
-        SortBy.Score -> SchoolFilterEngine.sortByScore(list) { id ->
+        SortBy.Score -> SchoolFilterEngine.sortByScore(list, userLat, userLon) { id ->
             if (rangeMode) _rangeScores.value[id]?.combinedScore ?: -1
             else scores[id]?.todayScore ?: -1
         }
