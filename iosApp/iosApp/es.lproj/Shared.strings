@@ -1277,6 +1277,8 @@
 "pf_best_month" = "Mejor mes: %1$@ (%2$@)";
 "pf_block" = "Bloquear";
 "pf_block_note" = "No podrá escribirte y dejarás de ver lo que publica.";
+"pf_blocked" = "Has bloqueado a esta persona";
+"pf_blocked_note" = "Desbloquéala para ver sus ascensos y escribirle.";
 "pf_board_empty" = "Nada todavía";
 "pf_boards" = "Boards";
 "pf_boards_all" = "Ver todos los boards";

@@ -1277,6 +1277,8 @@
 "pf_best_month" = "Best month: %1$@ (%2$@)";
 "pf_block" = "Block";
 "pf_block_note" = "They won’t be able to message you and you’ll stop seeing their posts.";
+"pf_blocked" = "You blocked this person";
+"pf_blocked_note" = "Unblock them to see their ascents and message them.";
 "pf_board_empty" = "Nothing yet";
 "pf_boards" = "Boards";
 "pf_boards_all" = "See all boards";

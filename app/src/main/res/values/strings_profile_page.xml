@@ -14,6 +14,8 @@
     <string name="pf_ascents_here_other">Ver sus ascensos aquí</string>
     <string name="pf_open_school">Abrir la escuela</string>
     <string name="pf_private">Perfil privado</string>
+    <string name="pf_blocked">Has bloqueado a esta persona</string>
+    <string name="pf_blocked_note">Desbloquéala para ver sus ascensos y escribirle.</string>
     <string name="pf_private_note">Síguele para ver sus ascensos.</string>
     <string name="pf_following">siguiendo</string>
     <plurals name="pf_followers">

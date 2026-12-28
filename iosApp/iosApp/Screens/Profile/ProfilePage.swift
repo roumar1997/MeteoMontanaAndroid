@@ -132,7 +132,7 @@ struct ProfilePage<Bar: View>: View {
     private var cards: some View {
         VStack(spacing: 7) {
             if m.person.locked {
-                LockedCard()
+                LockedCard(blocked: m.person.blocked)
             } else if onlyMap {
                 FloatingMiniBar(title: LP(m.person.own ? "pf_map_own" : "pf_map_other", m.journal.climbed.count),
                                 subtitle: LP("pf_ascents_rock_count", m.journal.done.count)) { withAnimation(.easeInOut(duration: 0.25)) { onlyMap = false } }

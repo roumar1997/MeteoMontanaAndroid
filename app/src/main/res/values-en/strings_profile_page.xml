@@ -14,6 +14,8 @@
     <string name="pf_ascents_here_other">See their ascents here</string>
     <string name="pf_open_school">Open the school</string>
     <string name="pf_private">Private profile</string>
+    <string name="pf_blocked">You blocked this person</string>
+    <string name="pf_blocked_note">Unblock them to see their ascents and message them.</string>
     <string name="pf_private_note">Follow them to see their ascents.</string>
     <string name="pf_following">following</string>
     <plurals name="pf_followers">

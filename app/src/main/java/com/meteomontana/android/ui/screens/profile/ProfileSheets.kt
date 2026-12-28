@@ -68,16 +68,16 @@ internal fun SchoolsHereSheet(m: ProfilePageModel, schools: List<ClimbedSchool>,
     }
 }
 
-/** Perfil privado de alguien a quien no se sigue. */
+/** Perfil privado de alguien a quien no se sigue, o de alguien a quien tengo bloqueado. */
 @Composable
-internal fun LockedCard() = Column(
+internal fun LockedCard(blocked: Boolean = false) = Column(
     Modifier.fillMaxWidth().floatingCard().padding(horizontal = 18.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(8.dp)
 ) {
     Icon(CumbreIcons.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
-    Text(stringResource(R.string.pf_private), style = rowTitle(18))
+    Text(stringResource(if (blocked) R.string.pf_blocked else R.string.pf_private), style = rowTitle(18))
     Text(
-        stringResource(R.string.pf_private_note), color = MaterialTheme.colorScheme.onSurfaceVariant,
+        stringResource(if (blocked) R.string.pf_blocked_note else R.string.pf_private_note), color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = TextStyle(fontFamily = Sans, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center)
     )
 }

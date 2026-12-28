@@ -71,13 +71,16 @@ private fun TheirProfile(s: PublicProfileUiState.Success, vm: PublicProfileViewM
     val loadRest = { listOf(rewardsVm.load(uid)) + if (locked) emptyList() else listOfNotNull(journalVm.load(uid), if (gymsOn) gymVm.load(uid, null) else null) }
     LaunchedEffect(uid, locked) { loadRest() }
 
+    val moderation: ModerationViewModel = hiltViewModel()
+    val blockedUids by moderation.blocked.collectAsStateWithLifecycle()
+    val blocked = uid in blockedUids
     val insets = LocalSheetInsets.current
     ProfilePage(
         // Privado (también si lo acabo de dejar de seguir): nada de lo que ya estaba cargado se queda en el mapa.
-        ProfilePageModel(s.person(), s.stats, if (locked) ProfileJournalState() else journal, if (locked) ProfileClimbState() else gym, if (locked) null else rememberPostCount(uid, uid)?.toInt(), rewards, gymsOn),
+        ProfilePageModel(s.person(blocked), s.stats, if (locked) ProfileJournalState() else journal, if (locked) ProfileClimbState() else gym, if (locked) null else rememberPostCount(uid, uid)?.toInt(), rewards, gymsOn),
         ProfilePageHost(
             top = insets.top, bottom = insets.bottom, go = go, refresh = { (loadRest() + vm.load()).joinAll() }, onPhotoChanged = {}, onBubble = onBubble,
-            bar = { TheirBar(s, vm, opening.onBack ?: {}, go) }
+            bar = { TheirBar(s, vm, moderation, blocked, opening.onBack ?: {}, go) }
         ), startInStats = opening.stats, startInGym = opening.gym
     )
     val failed by vm.actionFailed.collectAsStateWithLifecycle()
@@ -85,12 +88,9 @@ private fun TheirProfile(s: PublicProfileUiState.Success, vm: PublicProfileViewM
 }
 
 @Composable
-private fun TheirBar(s: PublicProfileUiState.Success, vm: PublicProfileViewModel, onBack: () -> Unit, go: (Destination) -> Unit) {
+private fun TheirBar(s: PublicProfileUiState.Success, vm: PublicProfileViewModel, moderation: ModerationViewModel, blocked: Boolean, onBack: () -> Unit, go: (Destination) -> Unit) {
     var moderating by remember { mutableStateOf(false) }
-    val moderation: ModerationViewModel = hiltViewModel()
     val uid = s.profile.uid
-    val blockedUids by moderation.blocked.collectAsStateWithLifecycle()
-    val blocked = uid in blockedUids
     LaunchedEffect(uid) { moderation.loadBlocked() }
     // Bloquear quita el seguirse de los dos lados: se vuelve a leer cómo queda.
     var seenBlocked by remember(uid) { mutableStateOf(blocked) }
@@ -152,7 +152,7 @@ private fun ModerationSheets(s: PublicProfileUiState.Success, vm: ModerationView
 
 private fun PublicProfileUiState.Success.label(): String = profile.username?.let { "@$it" } ?: profile.displayName.orEmpty()
 
-private fun PublicProfileUiState.Success.person() = ProfilePerson(
+private fun PublicProfileUiState.Success.person(blocked: Boolean) = ProfilePerson(
     uid = profile.uid, own = false, name = profile.displayName ?: profile.username.orEmpty(), handle = profile.username ?: profile.uid.take(HANDLE_LENGTH),
-    photoUrl = profile.photoUrl, following = status?.following, followers = status?.followers, followsMe = status?.theyFollowMe == true, locked = profile.locked
+    photoUrl = profile.photoUrl, following = status?.following, followers = status?.followers, followsMe = status?.theyFollowMe == true, locked = profile.locked, blocked = blocked
 )

@@ -153,7 +153,7 @@ private fun ColumnScope.SummaryBottom(m: ProfilePageModel, go: (Destination) -> 
     val schools = m.journal.climbed.size
     val ascents = m.journal.done.size
     when {
-        m.person.locked -> LockedCard()
+        m.person.locked -> LockedCard(m.person.blocked)
         onlyMap -> FloatingMiniBar(
             pluralStringResource(if (m.person.own) R.plurals.pf_map_own else R.plurals.pf_map_other, schools, schools),
             pluralStringResource(R.plurals.pf_ascents_rock_count, ascents, ascents), CumbreIcons.ChevronUp, onBack

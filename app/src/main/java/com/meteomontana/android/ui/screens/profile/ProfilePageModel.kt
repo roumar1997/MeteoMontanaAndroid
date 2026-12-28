@@ -19,6 +19,8 @@ data class ProfilePerson(
     val followsMe: Boolean = false,
     /** Privado y no me ha aceptado: solo se ve la cabecera. */
     val locked: Boolean = false,
+    /** Le tengo bloqueado. */
+    val blocked: Boolean = false,
     /** Sin conexión no se puede cambiar la foto. */
     val offline: Boolean = false
 ) {

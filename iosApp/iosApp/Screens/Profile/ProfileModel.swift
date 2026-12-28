@@ -15,6 +15,8 @@ struct ProfilePerson: Equatable {
     var followsMe = false
     /// Privado y no me ha aceptado: solo se ve la cabecera.
     var locked = false
+    /// Le tengo bloqueado.
+    var blocked = false
     /// Sin conexión no se puede cambiar la foto.
     var offline = false
 

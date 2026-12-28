@@ -21,7 +21,7 @@ struct PublicProfileView: View {
 
     var body: some View {
         Group {
-            if let person = vm.person {
+            if let person {
                 ProfilePage(ProfilePageData(person: person, journal: journal.state, gym: gym, posts: vm.posts, rewards: rewards.rewards, gymsOn: flags.flags.isGymsEnabled),
                             go: { route = $0 }, refresh: refresh) { bar(person) }
             } else {
@@ -42,6 +42,12 @@ struct PublicProfileView: View {
         .onChange(of: blocked) { _, _ in Task { await refresh() } }
         .sheet(item: $ask) { sheet($0) }
         .failureSheet($vm.failure)
+    }
+
+    private var person: ProfilePerson? {
+        var p = vm.person
+        p?.blocked = blocked
+        return p
     }
 
     private var blocked: Bool { vm.profile.map { moderation.blocked.contains($0.uid) } ?? false }

@@ -151,11 +151,14 @@ struct SchoolsHereSheet: View {
 
 /// Perfil privado de alguien a quien no se sigue.
 struct LockedCard: View {
+    /// Le tengo bloqueado.
+    var blocked = false
+
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: "lock").font(.system(size: 26)).foregroundStyle(Cumbre.ink2)
-            Text(L("pf_private")).font(Cumbre.serif(18, .bold)).foregroundStyle(Cumbre.ink)
-            Text(L("pf_private_note")).font(.system(size: 14)).foregroundStyle(Cumbre.ink2).multilineTextAlignment(.center)
+            Text(L(blocked ? "pf_blocked" : "pf_private")).font(Cumbre.serif(18, .bold)).foregroundStyle(Cumbre.ink)
+            Text(L(blocked ? "pf_blocked_note" : "pf_private_note")).font(.system(size: 14)).foregroundStyle(Cumbre.ink2).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(.horizontal, 18).padding(.vertical, 24).floatingCard()
     }
