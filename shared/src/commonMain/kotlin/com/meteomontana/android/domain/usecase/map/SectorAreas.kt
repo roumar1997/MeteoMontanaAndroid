@@ -46,7 +46,7 @@ object SectorAreas {
     private const val FINGER = 20.0
     /** Lo que cuesta, al colocar un nombre, cada punto que se separa de su zona, quedar más cerca de otra y no salir. */
     private const val AWAY = 12.0
-    private const val CONFUSING = 700.0
+    private const val CONFUSING = 4000.0
     /** Cada punto cuadrado de nombre que no se vería. */
     private const val HIDDEN = 4.0
     /** Lo que ocupan los botones de la derecha, y el aire hasta ellos y hasta los bordes. */
@@ -143,12 +143,14 @@ object SectorAreas {
             val down = b.bottom + h + gap
             listOf(
                 P(b.centerX, up), P(b.centerX, down), P(b.right + w + gap, b.centerY), P(b.left - w - gap, b.centerY),
-                P(b.right + w * 0.6, up), P(b.right + w * 0.6, down), P(b.left - w * 0.6, up), P(b.left - w * 0.6, down)
+                P(b.right + w * 0.6, up), P(b.right + w * 0.6, down), P(b.left - w * 0.6, up), P(b.left - w * 0.6, down),
+                P(b.right + w, up), P(b.right + w, down), P(b.left - w, up), P(b.left - w, down)
             ).map { at ->
                 val box = Box(at.x - w, at.y - h, at.x + w, at.y + h)
                 val outside = if (limits == null) 0.0 else box.area - box.overlap(limits)
-                val own = box.distance(b)
-                val confusing = shapes.any { it !== shape && it.shown > 0 && box.distance(it.box) < own }
+                // Se mide desde el centro: un nombre puede rozar su zona con una punta y estar entero encima de la de al lado.
+                val own = b.distance(at)
+                val confusing = shapes.any { it !== shape && it.shown > 0 && it.box.distance(at) < own }
                 Spot(box, things.sumOf(box::overlap) + gap * AWAY + outside * HIDDEN + if (confusing) CONFUSING else 0.0)
             }
         }
@@ -212,9 +214,9 @@ object SectorAreas {
         val centerX get() = (left + right) / 2
         val centerY get() = (top + bottom) / 2
         val area get() = (right - left) * (bottom - top)
-        fun distance(o: Box): Double {
-            val dx = maxOf(o.left - right, left - o.right, 0.0)
-            val dy = maxOf(o.top - bottom, top - o.bottom, 0.0)
+        fun distance(p: P): Double {
+            val dx = maxOf(left - p.x, p.x - right, 0.0)
+            val dy = maxOf(top - p.y, p.y - bottom, 0.0)
             return dx * dx + dy * dy
         }
         fun shrunk(by: Double) = Box(left + by, top + by, right - by, bottom - by)

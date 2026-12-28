@@ -263,11 +263,15 @@ final class SchoolDetailViewModel: ObservableObject {
         if let n = try? await getNotes.invoke(schoolId: schoolId) { notes = n; notesFailed = false } else { notesFailed = notes.isEmpty }
     }
 
-    /** Voto de utilidad (1/-1; repetir retira) y recarga: vuelve ordenado por utilidad. */
+    /// El corazón de una nota, al momento; si no llega al servidor, vuelve a como estaba.
     func voteNote(_ note: Note, value: Int) async {
-        await reporting(L("error_unknown")) { try await AppDependencies.shared.container.noteApi.voteNote(noteId: note.id, value: Int32(value)) }
-        notes = (try? await getNotes.invoke(schoolId: note.schoolId)) ?? notes
+        guard let before = notes.first(where: { $0.id == note.id }) else { return }
+        showNote(note.id) { $0.tapped(value: Int32(value)) }
+        let mine = await reporting(L("error_unknown")) { try await AppDependencies.shared.container.noteApi.voteNote(noteId: note.id, value: Int32(value)) }
+        showNote(note.id) { $0.voted(vote: mine?.int32Value ?? before.myVote) }
     }
+
+    private func showNote(_ id: String, _ edit: (Note) -> Note) { notes = notes.map { $0.id == id ? edit($0) : $0 } }
 
     /// Publica una nota (texto + foto opcional) y refresca la lista. Si hay
     /// imagen, la sube a Firebase Storage y adjunta su URL.

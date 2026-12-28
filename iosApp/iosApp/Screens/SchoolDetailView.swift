@@ -174,6 +174,8 @@ struct SchoolDetailView: View {
         hideKeyboard()
         if next != .map { visited.insert(next) }
         tab = next
+        // Puede haberlas nuevas desde que se abrió la escuela.
+        if next == .notes { Task { await vm.loadNotes(schoolId: school.id) } }
     }
 
     // MARK: - Abajo

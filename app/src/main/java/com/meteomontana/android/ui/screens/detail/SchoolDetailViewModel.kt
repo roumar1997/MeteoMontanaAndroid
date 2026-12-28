@@ -288,21 +288,21 @@ class SchoolDetailViewModel @Inject constructor(
     private fun SchoolDetailUiState.keepingNotesOf(shown: SchoolDetailUiState.Success?): SchoolDetailUiState =
         if (this is SchoolDetailUiState.Success && notesFailed && shown?.notes?.isNotEmpty() == true) copy(notes = shown.notes, notesFailed = false) else this
 
-    /** Voto de utilidad en una nota (1/-1; repetir retira). Actualiza en local. */
-    fun voteNote(note: com.meteomontana.android.domain.model.Note, value: Int) {
+    /** El corazón de una nota, al momento; si no llega al servidor, vuelve a como estaba. */
+    fun voteNote(note: Note, value: Int) {
+        val before = (_uiState.value as? SchoolDetailUiState.Success)?.notes?.firstOrNull { it.id == note.id } ?: return
+        fun show(edit: (Note) -> Note) = change { copy(notes = notes.map { if (it.id == note.id) edit(it) else it }) }
+        show { it.tapped(value) }
         viewModelScope.launch {
-            val newVote = runCatching { voteNoteUseCase(note.id, value) }.onFailure(::report).getOrNull() ?: return@launch
-            (_uiState.value as? SchoolDetailUiState.Success)?.let { s ->
-                _uiState.value = s.copy(notes = s.notes.map { nte ->
-                    if (nte.id != note.id) nte else {
-                        val dUp = (if (newVote == 1) 1 else 0) - (if (nte.myVote == 1) 1 else 0)
-                        val dDown = (if (newVote == -1) 1 else 0) - (if (nte.myVote == -1) 1 else 0)
-                        nte.copy(upvotesCount = nte.upvotesCount + dUp,
-                            downvotesCount = nte.downvotesCount + dDown, myVote = newVote)
-                    }
-                })
-            }
+            runCatching { voteNoteUseCase(note.id, value) }
+                .onSuccess { mine -> show { it.voted(mine) } }
+                .onFailure { e -> show { it.voted(before.myVote) }; report(e) }
         }
+    }
+
+    /** Al entrar en «Notas»: puede haberlas nuevas desde que se abrió la escuela. */
+    fun refreshNotes() {
+        viewModelScope.launch { runCatching { getNotes(schoolId) }.onSuccess { fresh -> change { copy(notes = fresh, notesFailed = false) } } }
     }
 
     /** [onDone] dice si lo escrito ya se puede quitar de la pantalla (enviado o en cola). */

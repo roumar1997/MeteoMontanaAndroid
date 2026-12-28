@@ -17,4 +17,14 @@ data class LineComment(
     val downvotesCount: Int,
     /** Mi voto: 1, -1 o 0. */
     val myVote: Int
-)
+) {
+    private val votes: HelpfulVote get() = HelpfulVote(upvotesCount, downvotesCount, myVote)
+
+    /** Como queda nada más tocar el corazón. */
+    fun tapped(value: Int): LineComment = with(votes.tapped(value))
+
+    /** Con el voto que dice el servidor. */
+    fun voted(vote: Int): LineComment = with(votes.to(vote))
+
+    private fun with(v: HelpfulVote): LineComment = copy(upvotesCount = v.up, downvotesCount = v.down, myVote = v.mine)
+}

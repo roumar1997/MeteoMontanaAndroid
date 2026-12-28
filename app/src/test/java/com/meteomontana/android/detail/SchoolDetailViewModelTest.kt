@@ -60,6 +60,7 @@ class SchoolDetailViewModelTest {
     private lateinit var getSchoolById: GetSchoolByIdUseCase
     private lateinit var getForecast: GetForecastUseCase
     private lateinit var getNotes: GetNotesUseCase
+    private val voteNote = mockk<com.meteomontana.android.domain.usecase.notes.VoteNoteUseCase>(relaxed = true)
     private lateinit var createNote: CreateNoteUseCase
     private lateinit var getMyFavorites: GetMyFavoritesUseCase
     private lateinit var addFavorite: AddFavoriteUseCase
@@ -172,7 +173,7 @@ class SchoolDetailViewModelTest {
             monthlyStatsRepo, savedSchoolRepo, offlineTiles,
             mockk(relaxed = true),  // cacheFotos — fotos de la escuela guardada
             outboxRepo,
-            mockk<com.meteomontana.android.domain.usecase.notes.VoteNoteUseCase>(relaxed = true),
+            voteNote,
             rateLine,
             com.meteomontana.android.ui.screens.schools.PhotoProposalSeed(io.mockk.mockk(relaxed = true)),
             com.meteomontana.android.ui.screens.detail.ProcessionaryActions(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
@@ -278,6 +279,21 @@ class SchoolDetailViewModelTest {
         val notes = (vm.uiState.value as SchoolDetailUiState.Success).notes
         assertEquals(1, notes.size)
         assertEquals("hola", notes.first().text)
+    }
+
+    @Test fun `al entrar en notas salen las nuevas, y el corazon se quita si no llega`() = runTest {
+        val note = Note(id = "n1", schoolId = schoolId, text = "hola", author = "Ana", uid = "u1", createdAt = "2026-06-06", upvotesCount = 2, downvotesCount = 0)
+        coEvery { getNotes(schoolId) } returnsMany listOf(emptyList(), listOf(note))
+        coEvery { voteNote("n1", 1) } throws RuntimeException("500")
+        val vm = newVm()
+        advanceUntilIdle()
+        vm.refreshNotes()
+        advanceUntilIdle()
+        fun shown() = (vm.uiState.value as SchoolDetailUiState.Success).notes.single()
+        vm.voteNote(note, 1)
+        assertEquals(3 to 1, shown().upvotesCount to shown().myVote)
+        advanceUntilIdle()
+        assertEquals(2 to 0, shown().upvotesCount to shown().myVote)
     }
 
     @Test fun `una nota que no se envia avisa y no se da por hecha`() = runTest {

@@ -114,6 +114,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
 
     FollowRequests(s.blocks, models.detail, map) { tab = SchoolTab.MAP }
     LaunchedEffect(map.placing) { if (map.placing) tab = SchoolTab.MAP }
+    LaunchedEffect(tab) { if (tab == SchoolTab.NOTES) viewModel.refreshNotes() }
     BackHandler(enabled = tab != SchoolTab.MAP && ui.sheet == null) { tab = SchoolTab.MAP }
     BackHandler(enabled = tab == SchoolTab.MAP && stage == TodayStage.FULL) { stage = TodayStage.HOURS }
 

@@ -12,6 +12,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -52,20 +53,15 @@ class LineCommentsViewModel @Inject constructor(
         }
     }
 
+    /** Al momento; si no llega al servidor, vuelve a como estaba. */
     fun vote(commentId: String, value: Int) {
+        val before = _comments.value.firstOrNull { it.id == commentId } ?: return
+        fun show(edit: (LineComment) -> LineComment) = _comments.update { all -> all.map { if (it.id == commentId) edit(it) else it } }
+        show { it.tapped(value) }
         viewModelScope.launch {
-            runCatching { voteCommentUseCase(commentId, value) }.onFailure { _failed.value = it.toUserMessage() }.onSuccess { myVote ->
-                _comments.value = _comments.value.map { c ->
-                    if (c.id != commentId) c else {
-                        val old = c.myVote
-                        c.copy(
-                            myVote = myVote,
-                            upvotesCount = c.upvotesCount + (if (myVote == 1) 1 else 0) - (if (old == 1) 1 else 0),
-                            downvotesCount = c.downvotesCount + (if (myVote == -1) 1 else 0) - (if (old == -1) 1 else 0)
-                        )
-                    }
-                }
-            }
+            runCatching { voteCommentUseCase(commentId, value) }
+                .onSuccess { mine -> show { it.voted(mine) } }
+                .onFailure { e -> show { it.voted(before.myVote) }; _failed.value = e.toUserMessage() }
         }
     }
 

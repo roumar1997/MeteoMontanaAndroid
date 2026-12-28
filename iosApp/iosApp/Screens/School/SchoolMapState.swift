@@ -162,12 +162,15 @@ final class SchoolMapState: ObservableObject {
         // Un solo punto no define ningún marco.
         guard ne.latitude - sw.latitude > 0.00002 || ne.longitude - sw.longitude > 0.00002 else {
             whole = center(sw, zoom: Self.sectorZoom, animated: animated).map { WholeFrame(camera: $0, free: space) }
+            if !animated { moved() }
             return
         }
         let bounds = GeoBounds(south: sw.latitude, west: sw.longitude, north: ne.latitude, east: ne.longitude)
         guard let camera = MapGeometry.shared.cameraToFit(bounds: bounds, room: space) else { return }
-        map.setCenter(.init(latitude: camera.center.lat, longitude: camera.center.lon), zoomLevel: camera.zoom, direction: 0, animated: animated)
+        // Antes de mover: el mapa avisa mientras se mueve, y comparado con el encuadre viejo parecía que se había ido.
         whole = WholeFrame(camera: CameraSpot(lat: camera.center.lat, lon: camera.center.lon, zoom: camera.zoom, bearing: 0), free: space)
+        map.setCenter(.init(latitude: camera.center.lat, longitude: camera.center.lon), zoomLevel: camera.zoom, direction: 0, animated: animated)
+        if !animated { moved() }
     }
 
     func flyTo(_ at: CLLocationCoordinate2D, zoom: Double) {

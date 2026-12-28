@@ -35,22 +35,17 @@ final class LineCommentsStore: ObservableObject {
         return true
     }
 
+    /// Al momento; si no llega al servidor, vuelve a como estaba.
     func vote(commentId: String, value: Int) async {
-        guard let myVote = await reporting(L("No se pudo registrar el voto"), {
+        guard let before = comments.first(where: { $0.id == commentId }) else { return }
+        show(commentId) { $0.tapped(value: Int32(value)) }
+        let mine = await reporting(L("No se pudo registrar el voto"), {
             try await container.voteLineComment.invoke(commentId: commentId, value: Int32(value))
-        }) else { return }
-        comments = comments.map { c in
-            guard c.id == commentId else { return c }
-            let old = Int(c.myVote)
-            let neu = Int(truncating: myVote)
-            return LineComment(
-                id: c.id, blockId: c.blockId, lineId: c.lineId, author: c.author,
-                uid: c.uid, createdAt: c.createdAt, text: c.text,
-                upvotesCount: c.upvotesCount + Int32((neu == 1 ? 1 : 0) - (old == 1 ? 1 : 0)),
-                downvotesCount: c.downvotesCount + Int32((neu == -1 ? 1 : 0) - (old == -1 ? 1 : 0)),
-                myVote: Int32(neu))
-        }
+        })
+        show(commentId) { $0.voted(vote: mine?.int32Value ?? before.myVote) }
     }
+
+    private func show(_ id: String, _ edit: (LineComment) -> LineComment) { comments = comments.map { $0.id == id ? edit($0) : $0 } }
 
     func delete(commentId: String) async {
         guard await reporting(L("No se pudo borrar el comentario"), {

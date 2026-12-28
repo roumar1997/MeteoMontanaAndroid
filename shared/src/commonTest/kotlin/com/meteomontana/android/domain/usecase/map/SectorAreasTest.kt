@@ -66,6 +66,30 @@ class SectorAreasTest {
         }
     }
 
+    @Test fun `tres zonas juntas no se cambian el nombre`() {
+        fun zone(id: String, name: String, vararg at: Pair<Double, Double>) =
+            listOf(block(id, "ZONE", at[0].first, at[0].second, name = name)) + at.mapIndexed { i, p -> block("$id$i", "BLOCK", p.first, p.second, id) }
+        val place = zone("campo", "Campo de fútbol", 40.539322 to -4.177068, 40.539374 to -4.176728) +
+            zone("alunecer", "Alunecer", 40.538180 to -4.177753, 40.538355 to -4.178255, 40.538582 to -4.177870) +
+            zone("mundo", "Mundo al revés", 40.536798 to -4.174500, 40.537539 to -4.175047, 40.538861 to -4.175123) +
+            zone("equipo", "Equipo A", 40.536806 to -4.179805, 40.536873 to -4.179673) +
+            zone("inferior", "Pradera inferior", 40.535496 to -4.179773, 40.535866 to -4.179867) +
+            zone("pradera", "Pradera", 40.534902 to -4.179661, 40.535556 to -4.178973, 40.536129 to -4.177036)
+        listOf(14.0, 14.25, 14.5, 14.75, 15.0, 15.25, 15.5).forEach { zoom ->
+            val areas = SectorAreas.of(place, place, zoom)
+            areas.forEach { a ->
+                assertNotNull(a.name, "$zoom ${a.id}")
+                fun away(o: SectorArea): Double {
+                    val dLat = maxOf(o.outline.minOf { it.lat } - a.label.lat, a.label.lat - o.outline.maxOf { it.lat }, 0.0)
+                    val dLon = maxOf(o.outline.minOf { it.lon } - a.label.lon, a.label.lon - o.outline.maxOf { it.lon }, 0.0) * 0.76
+                    return dLat * dLat + dLon * dLon
+                }
+                // Pradera inferior está metida en el rectángulo de Pradera, y a su izquierda se acaba la pantalla.
+                if (a.id != "inferior") assertTrue(areas.filter { it.id != a.id }.none { away(it) < away(a) }, "$zoom ${a.id} parece de otra zona")
+            }
+        }
+    }
+
     @Test fun `no se rehacen si nada ha cambiado`() {
         val cache = SectorAreasCache()
         val first = cache.of(all, all, zoom, null, null)
