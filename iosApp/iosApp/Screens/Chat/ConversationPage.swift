@@ -122,6 +122,7 @@ private struct ChatThread: View {
     let onProfile: (String) -> Void
     let onLink: (ChatLink) -> Void
     @State private var atBottom = true
+    private static let end = "end"
 
     var body: some View {
         let messages = chat.messages
@@ -130,6 +131,8 @@ private struct ChatThread: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 2) {
+                    // El final de verdad: bajando al último mensaje, se quedaba pegado a la caja de escribir.
+                    Color.clear.frame(height: 6).id(Self.end)
                     ForEach(Array(messages.enumerated().reversed()), id: \.element.id) { i, m in
                         VStack(spacing: 0) {
                             if let day = days[i] { ChatDayDivider(millis: day) }
@@ -143,13 +146,13 @@ private struct ChatThread: View {
                         FloatingTextButton(L("chat_load_older")) { chat.loadOlder() }.scaleEffect(x: 1, y: -1)
                     }
                 }
-                .padding(.horizontal, 12).padding(.vertical, 8)
+                .padding(.horizontal, 12).padding(.bottom, 8)
             }
             .scaleEffect(x: 1, y: -1)
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: messages.last?.id) { _, id in
-                guard let id, atBottom || messages.last?.fromUid == chat.me else { return }
-                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .top) }
+                guard id != nil, atBottom || messages.last?.fromUid == chat.me else { return }
+                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.end, anchor: .top) }
             }
         }
     }

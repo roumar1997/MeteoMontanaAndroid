@@ -105,7 +105,7 @@ struct SendToChatSheet: View {
         case .meetup:
             if blank, model.meetups?.isEmpty == true { SheetNote(L("chat_send_meetup_empty")).padding(.vertical, 10) } else {
                 list(model.meetups, id: { $0.id }) { m in
-                    PickRow(title: m.name, detail: ([m.placeName ?? m.schoolName].compactMap { $0 } + m.days.prefix(3).map { MeetupDays.label($0) }).joined(separator: " · "),
+                    PickRow(title: m.name, detail: ([m.placeName ?? m.schoolName].compactMap { $0 } + m.days.prefix(3).map { MeetupDays.short($0) }).joined(separator: " · "),
                             leading: { tile("person.2") }, trailing: { EmptyView() }) { onSend(ChatCaptions.shared.meetup(meetup: m, base: base)) }
                 }
             }

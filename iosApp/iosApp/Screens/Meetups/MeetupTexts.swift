@@ -55,6 +55,12 @@ enum MeetupDays {
     static func full(_ iso: String) -> String { write(iso, LongDate.shared.pattern(lang: LanguageManager.shared.effectiveCode)) }
     static func month(_ iso: String) -> String { write(iso, "MMM").replacingOccurrences(of: ".", with: "").uppercased() }
 
+    /// «5 ene», para donde no se ve el mes en otro sitio.
+    static func short(_ iso: String) -> String {
+        let p = iso.split(separator: "-").compactMap { Int($0) }
+        return p.count == 3 ? "\(p[2]) \(CalendarLabels.monthInDate(p[1]))" : iso
+    }
+
     private static func write(_ iso: String, _ pattern: String) -> String {
         guard let day = date(iso) else { return iso }
         let f = DateFormatter()

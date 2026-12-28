@@ -54,5 +54,6 @@ fun gearSummaryText(gearJson: String?, discipline: String?, gym: Boolean): Strin
 /** Texto compacto del total (para el banner del chat). */
 fun totalGearSummary(members: List<MeetupMember>, discipline: String?, gym: Boolean): String = gearText(totalGear(members), discipline, gym)
 
+/** Siempre en el mismo orden, el de iOS: el de la mochila cambia de una persona a otra. */
 private fun gearText(gear: Map<String, Int>, discipline: String?, gym: Boolean): String =
-    GearJson.forDiscipline(gear, discipline, gym).entries.joinToString(" · ") { "${it.value} ${gearLabel(it.key, it.value)}" }
+    GearJson.forDiscipline(gear, discipline, gym).entries.sortedBy { it.key }.joinToString(" · ") { "${it.value} ${gearLabel(it.key, it.value)}" }

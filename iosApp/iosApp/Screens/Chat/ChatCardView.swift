@@ -84,7 +84,7 @@ struct ChatCardView: View {
                 icon("person.2")
             } text: {
                 title(m.name) { EmptyView() }
-                small(([m.placeName ?? m.schoolName].compactMap { $0 } + m.days.prefix(2).map { MeetupDays.label($0) }).joined(separator: " · "))
+                small(([m.placeName ?? m.schoolName].compactMap { $0 } + m.days.prefix(2).map { MeetupDays.short($0) }).joined(separator: " · "))
             }
         case .board(let c):
             panel(84, tappable: false) {
