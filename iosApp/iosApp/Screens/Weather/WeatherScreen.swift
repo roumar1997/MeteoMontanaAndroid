@@ -25,7 +25,7 @@ struct WeatherScreen<Header: View>: View {
             let safeTop = geo.safeAreaInsets.top, bottom = max(tabBar, geo.safeAreaInsets.bottom)
             let covered = bottom - geo.safeAreaInsets.bottom
             ZStack(alignment: .top) {
-                weatherMap(PinMapPadding(top: safeTop + top, bottom: bottom + card)).ignoresSafeArea()
+                weatherMap(PinMapPadding(top: safeTop + top, bottom: bottom + card, sides: PinMapPadding.besideButtons)).ignoresSafeArea()
                 StatusBarShade(height: safeTop).ignoresSafeArea()
                 VStack(alignment: .trailing, spacing: 8) {
                     VStack(spacing: Floating.gap) {

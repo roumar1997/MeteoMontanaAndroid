@@ -100,7 +100,7 @@ internal fun SchoolsTray(
                 onSelect = { id -> onPin(id); content.pins.find { it.id == id }?.let { map.visit(it.lat, it.lon) } }, onTapEmpty = { onPin(null) },
                 userLat = location?.lat, userLon = location?.lon,
                 frame = content.frame.takeIf { tray.measured }, frameKey = content.frameKey,
-                padding = PinMapPadding(insets.top, insets.bottom), clustered = content.clustered
+                padding = PinMapPadding(insets.top, insets.bottom, sides = PinMapPadding.BESIDE_BUTTONS), clustered = content.clustered
             )
         },
         mapControls = { collapsed ->

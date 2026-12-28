@@ -47,7 +47,12 @@ const val CLUSTER_PREFIX = "cluster:"
  * Lo que tapan las barras y las tarjetas: se encuadra en lo que queda libre. [breath] = aire de más por arriba y por abajo al
  * encuadrar, para puntos grandes o con el nombre debajo (se encuadra su centro, no el dibujo).
  */
-data class PinMapPadding(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val sides: Dp = 28.dp, val breath: Dp = 6.dp)
+data class PinMapPadding(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val sides: Dp = 28.dp, val breath: Dp = 6.dp) {
+    companion object {
+        /** Los lados cuando el mapa lleva su columna de botones: ningún punto encuadrado queda debajo. */
+        val BESIDE_BUTTONS = 72.dp
+    }
+}
 
 internal const val START_ZOOM = 5.0
 private val AROUND_ZOOM = 7.5..9.0

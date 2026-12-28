@@ -137,7 +137,7 @@ private fun WeatherMap(state: WeatherUiState, map: PinMapState, top: Dp, bottom:
     PinMap(
         pins, painter, map, onPin, Modifier.fillMaxSize(), userLat = state.me?.lat, userLon = state.me?.lon,
         frame = frame.takeIf { ready }, frameKey = "${state.picks}|${place?.id}|${place != null && state.stones.isNotEmpty()}",
-        padding = PinMapPadding(top, bottom)
+        padding = PinMapPadding(top, bottom, sides = PinMapPadding.BESIDE_BUTTONS)
     )
 }
 

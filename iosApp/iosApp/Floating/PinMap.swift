@@ -25,6 +25,8 @@ struct MapPin: Equatable, Identifiable {
 struct PinMapPadding: Equatable {
     var top: CGFloat = 0
     var bottom: CGFloat = 0
+    /// Los lados cuando el mapa lleva su columna de botones: ningún punto encuadrado queda debajo.
+    static let besideButtons: CGFloat = 72
     var sides: CGFloat = 28
     var breath: CGFloat = 6
     var edges: UIEdgeInsets { UIEdgeInsets(top: top + breath, left: sides, bottom: bottom + breath, right: sides) }

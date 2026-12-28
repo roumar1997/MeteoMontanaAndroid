@@ -146,7 +146,7 @@ private fun MeetupsTray(
                 pins, painter, map, modifier = Modifier.fillMaxSize(), userLat = ui.me?.lat, userLon = ui.me?.lon,
                 onSelect = { id -> onSelect(id); pins.find { it.id == id }?.let { map.visit(it.lat, it.lon) } }, onTapEmpty = { onSelect(null) },
                 frame = frame.takeIf { tray.measured }, frameKey = "${ui.me != null}|${places.map { it.id }.sorted()}",
-                padding = PinMapPadding(insets.top, insets.bottom)
+                padding = PinMapPadding(insets.top, insets.bottom, sides = PinMapPadding.BESIDE_BUTTONS)
             )
         },
         mapControls = { collapsed -> TrayMapControls(tray, map, ui.me?.lat, ui.me?.lon, collapsed, onRequestLocation) },

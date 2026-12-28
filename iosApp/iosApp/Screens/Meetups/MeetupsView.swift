@@ -51,7 +51,7 @@ struct MeetupsView: View {
         return MapTrayScaffold(state: tray, onRefresh: { await Task { await vm.load() }.value }, card: pinCard(places)) { insets in
             PinMap(pins: places.map(pin), paint: PinImages.paint, state: map, user: me,
                    frame: tray.measured ? trayFrame(places.map { GeoSpot(lat: $0.spot.lat, lon: $0.spot.lon) }, lat: vm.me?.lat, lon: vm.me?.lon) : nil,
-                   frameKey: "\(vm.me != nil)|\(places.map(\.id).sorted())", padding: PinMapPadding(top: insets.top, bottom: insets.bottom), onSelect: { id in
+                   frameKey: "\(vm.me != nil)|\(places.map(\.id).sorted())", padding: PinMapPadding(top: insets.top, bottom: insets.bottom, sides: PinMapPadding.besideButtons), onSelect: { id in
                 selected = id
                 if let p = places.first(where: { $0.id == id }) { map.visit(lat: p.spot.lat, lon: p.spot.lon) }
             }, onTapEmpty: { selected = nil; map.leave() })
