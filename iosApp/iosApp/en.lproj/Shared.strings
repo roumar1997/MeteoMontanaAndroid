@@ -206,6 +206,7 @@
 "cal_months_short_8" = "Sep";
 "cal_months_short_9" = "Oct";
 "chat_add" = "Send something from the app";
+"chat_blocked_reason" = "You blocked this person. Unblock them on their profile to message them";
 "chat_card_board" = "Board problem";
 "chat_card_open_link" = "Open link";
 "chat_card_school" = "School";

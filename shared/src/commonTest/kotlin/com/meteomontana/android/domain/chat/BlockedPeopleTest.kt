@@ -82,6 +82,17 @@ class BlockedPeopleTest {
         assertTrue(ChatRows.isHidden(list.quiet(conv("beto", 500, cleared = 300))))
     }
 
+    @Test fun betweenTwoOnlyWhatTheyWroteBeforeBeingBlockedIsShown() {
+        val chat = listOf(
+            ChatService.ChatMessage("1", "beto", "antes", 50),
+            ChatService.ChatMessage("2", "ana", "mio", 150),
+            ChatService.ChatMessage("3", "beto", "despues", 200),
+            ChatService.ChatMessage("4", "beto", "sin hora", null)
+        )
+        assertEquals(listOf("1", "2"), list.visibleWith("beto", chat).map { it.id })
+        assertEquals(chat, BlockList().visibleWith("beto", chat))
+    }
+
     @Test fun inAGroupTheirMessagesAreNotShownNorQuoted() {
         val group = list.quiet(conv("beto", 500, group = true))
         assertNull(group.lastMessage)

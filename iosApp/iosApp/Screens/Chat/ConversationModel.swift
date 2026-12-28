@@ -20,12 +20,17 @@ final class ConversationModel: ObservableObject {
     @Published private(set) var canLoadMore = false
     @Published private(set) var replyingTo: ChatServiceChatMessage?
     @Published var canWrite = true
+    /// Entre dos: tengo bloqueada a la otra persona. Ni le escribo ni veo lo que escriba.
+    @Published var blocked = false { didSet { if blocked != oldValue { rebuild() } } }
+    var open: Bool { canWrite && !blocked }
     /// Lo anterior a esta hora se borró «para mí».
     var clearedAt: KotlinLong? { didSet { if clearedAt != oldValue { rebuild() } } }
 
     let source: ConversationSource
     /// Con más de dos personas: cada mensaje lleva nombre y foto.
     let group: Bool
+    /// La otra persona, si es entre dos.
+    let other: String?
     let maxLength: Int
     let me = AppDependencies.shared.authBridge.currentUid() ?? ""
     let directory = AppDependencies.shared.container.chatDirectory()
@@ -38,8 +43,9 @@ final class ConversationModel: ObservableObject {
     /// Lo que se acaba de escribir se ve ya, sin esperar a que vuelva del servidor.
     private var pending: [ChatServiceChatMessage] = []
 
-    init(source: ConversationSource, group: Bool, maxLength: Int = 1000) {
+    init(source: ConversationSource, group: Bool, other: String? = nil, maxLength: Int = 1000) {
         self.source = source
+        self.other = other
         self.group = group
         self.maxLength = maxLength
     }
@@ -104,7 +110,8 @@ final class ConversationModel: ObservableObject {
     private func rebuild() {
         var visible = ChatMessages.shared.after(messages: server, clearedAt: clearedAt)
         // Con más gente, lo de quien tengo bloqueado no se enseña.
-        if group { visible = AppDependencies.shared.container.blockedPeople.current.visible(messages: visible) }
+        let blocks = AppDependencies.shared.container.blockedPeople.current
+        if group { visible = blocks.visible(messages: visible) } else if let other { visible = blocks.visibleWith(other: other, messages: visible) }
         pending = ChatMessages.shared.stillPending(server: visible, pending: pending)
         messages = ChatMessages.shared.merged(server: visible, pending: pending)
     }

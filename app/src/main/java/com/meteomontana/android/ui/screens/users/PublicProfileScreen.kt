@@ -87,17 +87,28 @@ private fun TheirProfile(s: PublicProfileUiState.Success, vm: PublicProfileViewM
 @Composable
 private fun TheirBar(s: PublicProfileUiState.Success, vm: PublicProfileViewModel, onBack: () -> Unit, go: (Destination) -> Unit) {
     var moderating by remember { mutableStateOf(false) }
+    val moderation: ModerationViewModel = hiltViewModel()
+    val uid = s.profile.uid
+    val blockedUids by moderation.blocked.collectAsStateWithLifecycle()
+    val blocked = uid in blockedUids
+    LaunchedEffect(uid) { moderation.loadBlocked() }
+    // Bloquear quita el seguirse de los dos lados: se vuelve a leer cómo queda.
+    var seenBlocked by remember(uid) { mutableStateOf(blocked) }
+    LaunchedEffect(blocked) { if (seenBlocked != blocked) { seenBlocked = blocked; vm.load() } }
     FloatingHeader {
         FloatingHeaderIcon(CumbreIcons.ChevronLeft, stringResource(com.meteomontana.android.feature.chat.R.string.common_back), onBack)
         Spacer(Modifier.weight(1f))
-        if (!s.profile.locked && !s.me) FloatingHeaderIcon(CumbreIcons.Bubble, stringResource(R.string.pf_message), { go(Destination.Chat(s.profile.uid)) })
+        if (!s.profile.locked && !s.me && !blocked) FloatingHeaderIcon(CumbreIcons.Bubble, stringResource(R.string.pf_message), { go(Destination.Chat(s.profile.uid)) })
         FloatingHeaderIcon(CumbreIcons.Share, stringResource(R.string.pf_share), { go(Destination.ShareProfile(s.profile.uid)) })
         if (!s.me) {
             FloatingHeaderIcon(CumbreIcons.Flag, stringResource(R.string.pf_report), { moderating = true })
-            FollowButton(s, vm::toggleFollow)
+            if (blocked) FloatingPill(stringResource(R.string.w_unblock), { moderation.unblock(uid) }, Modifier.padding(start = 4.dp), leading = CumbreIcons.PersonAdd)
+            else FollowButton(s, vm::toggleFollow)
         }
     }
-    if (moderating) ModerationSheets(s) { moderating = false }
+    if (moderating) ModerationSheets(s, moderation, blocked) { moderating = false }
+    val failed by moderation.failed.collectAsStateWithLifecycle()
+    if (failed) FloatingSheet(s.label(), moderation::dismissFailure) { SheetNote(stringResource(R.string.pf_action_failed)) }
 }
 
 @Composable
@@ -121,12 +132,9 @@ private fun FollowButton(s: PublicProfileUiState.Success, onToggle: () -> Unit) 
 
 /** Denunciar o bloquear (o dejar de bloquear). */
 @Composable
-private fun ModerationSheets(s: PublicProfileUiState.Success, onClose: () -> Unit) {
-    val vm: ModerationViewModel = hiltViewModel()
-    val blocked by vm.blocked.collectAsStateWithLifecycle()
+private fun ModerationSheets(s: PublicProfileUiState.Success, vm: ModerationViewModel, blocked: Boolean, onClose: () -> Unit) {
     var reporting by remember { mutableStateOf(false) }
     val uid = s.profile.uid
-    LaunchedEffect(Unit) { vm.loadBlocked() }
     if (reporting) {
         ReportDialog(
             title = stringResource(R.string.public_profile_screen_v2_denunciar_usuario), authorLabel = s.label(),
@@ -137,7 +145,7 @@ private fun ModerationSheets(s: PublicProfileUiState.Success, onClose: () -> Uni
     }
     FloatingSheet(s.label(), onClose) {
         SheetAction(CumbreIcons.Flag, stringResource(R.string.pf_report_user), { reporting = true })
-        if (uid in blocked) SheetAction(CumbreIcons.PersonAdd, stringResource(R.string.w_unblock), { vm.unblock(uid); onClose() })
+        if (blocked) SheetAction(CumbreIcons.PersonAdd, stringResource(R.string.w_unblock), { vm.unblock(uid); onClose() })
         else SheetAction(CumbreIcons.PersonRemove, stringResource(R.string.pf_block), { vm.block(uid); onClose() }, detail = stringResource(R.string.pf_block_note), tint = MaterialTheme.colorScheme.error)
     }
 }

@@ -1,8 +1,11 @@
 package com.meteomontana.android.chat
 
 import androidx.lifecycle.SavedStateHandle
+import com.meteomontana.android.domain.chat.BlockedPeople
 import com.meteomontana.android.domain.chat.ChatDirectory
 import com.meteomontana.android.domain.chat.ChatSender
+import com.meteomontana.android.domain.port.KeyValueStore
+import com.meteomontana.android.domain.repository.BlockedPeopleRepository
 import com.meteomontana.android.domain.repository.ChatPushRepository
 import com.meteomontana.android.domain.model.FollowStatus
 import com.meteomontana.android.domain.model.PublicProfile
@@ -47,6 +50,19 @@ class ChatViewModelTest {
     private lateinit var getPublic: GetPublicProfileUseCase
     private lateinit var getFollow: GetFollowStatusUseCase
     private lateinit var push: ChatPushRepository
+    private val saved = mutableMapOf<String, String>()
+    private val onServer = mutableListOf<String>()
+    private val blocked = BlockedPeople(
+        mockk<KeyValueStore> {
+            every { getString(any()) } answers { saved[firstArg()] }
+            every { putString(any(), any()) } answers { saved[firstArg()] = secondArg() }
+        },
+        object : BlockedPeopleRepository {
+            override suspend fun mine() = onServer.toSet()
+            override suspend fun block(uid: String) { onServer += uid }
+            override suspend fun unblock(uid: String) { onServer -= uid }
+        }, { 500 }
+    ) { "me" }
 
     private fun publicProfile(isPublic: Boolean) = PublicProfile(
         uid = "otro", username = "otro", displayName = "Otro", photoUrl = null,
@@ -67,7 +83,7 @@ class ChatViewModelTest {
 
     private fun vm() = ChatViewModel(
         SavedStateHandle(mapOf("uid" to "otro")),
-        chat, auth, getPublic, getFollow, ChatDirectory { getPublic(it) }, ChatSender(chat, push, CoroutineScope(d)))
+        chat, auth, getPublic, getFollow, ChatDirectory { getPublic(it) }, ChatSender(chat, push, CoroutineScope(d)), blocked)
 
     @Test fun `canWrite true si el receptor es publico`() = runTest {
         coEvery { getPublic("otro") } returns publicProfile(isPublic = true)
@@ -88,6 +104,22 @@ class ChatViewModelTest {
         coEvery { getFollow("otro") } returns FollowStatus(0, 0, false, false)
         val vm = vm(); advanceUntilIdle()
         assertFalse(vm.state.value.canWrite)
+    }
+
+    @Test fun `con alguien bloqueado ni se escribe ni se ve lo que manda despues`() = runTest {
+        coEvery { getPublic("otro") } returns publicProfile(isPublic = true)
+        coEvery { getFollow("otro") } returns FollowStatus(0, 0, false, false)
+        every { chat.observeMessages(any(), any()) } returns flowOf(
+            listOf(ChatService.ChatMessage("1", "otro", "antes", 100), ChatService.ChatMessage("2", "otro", "despues", 900))
+        )
+        blocked.block("otro")
+        val vm = vm(); advanceUntilIdle()
+        assertTrue(vm.state.value.blocked)
+        assertFalse(vm.state.value.canWrite)
+        assertEquals(listOf("antes"), vm.state.value.messages.map { it.text })
+        blocked.unblock("otro"); advanceUntilIdle()
+        assertTrue(vm.state.value.canWrite)
+        assertEquals(listOf("antes", "despues"), vm.state.value.messages.map { it.text })
     }
 
     @Test fun `send sin permiso no hace nada`() = runTest {

@@ -64,6 +64,12 @@ class ModerationViewModel @Inject constructor(
 
     val blocked: StateFlow<Set<String>> = people.observe().map { it.uids }.stateIn(viewModelScope, SharingStarted.Eagerly, people.current.uids)
 
+    private val _failed = MutableStateFlow(false)
+    /** Bloquear o desbloquear no ha llegado al servidor. */
+    val failed: StateFlow<Boolean> = _failed
+
+    fun dismissFailure() { _failed.value = false }
+
     fun loadBlocked() {
         viewModelScope.launch { people.refresh() }
     }
@@ -79,11 +85,11 @@ class ModerationViewModel @Inject constructor(
         }.await()
 
     fun block(uid: String) {
-        viewModelScope.launch { runCatching { people.block(uid); follows.blocked(uid) } }
+        viewModelScope.launch { runCatching { people.block(uid); follows.blocked(uid) }.onFailure { _failed.value = true } }
     }
 
     fun unblock(uid: String) {
-        viewModelScope.launch { runCatching { people.unblock(uid) } }
+        viewModelScope.launch { runCatching { people.unblock(uid) }.onFailure { _failed.value = true } }
     }
 }
 

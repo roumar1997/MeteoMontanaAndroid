@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.chat
 
+import com.meteomontana.android.domain.chat.BlockedPeople
 import com.meteomontana.android.domain.chat.ChatDirectory
 import com.meteomontana.android.domain.chat.ChatMessages
 import com.meteomontana.android.domain.chat.ChatPerson
@@ -30,6 +31,8 @@ data class ChatUiState(
     /** Quién es: lo guardado en el móvil sale al momento. */
     val people: Map<String, ChatPerson> = emptyMap(),
     val canWrite: Boolean = true,
+    /** Tengo bloqueada a la otra persona: ni le escribo ni veo lo que escriba. */
+    val blocked: Boolean = false,
     val messages: List<ChatService.ChatMessage> = emptyList(),
     val loading: Boolean = true,
     /** true si la ventana en vivo llegó llena → puede haber mensajes anteriores
@@ -49,7 +52,8 @@ class ChatViewModel @Inject constructor(
     private val getPublicProfile: GetPublicProfileUseCase,
     private val getFollowStatus: GetFollowStatusUseCase,
     private val people: ChatDirectory,
-    private val sender: ChatSender
+    private val sender: ChatSender,
+    private val blocked: BlockedPeople
 ) : ViewModel() {
     private val otherUid: String = checkNotNull(savedStateHandle["uid"])
     private val me: String = authService.currentUid() ?: ""
@@ -91,9 +95,10 @@ class ChatViewModel @Inject constructor(
         val waiting = ChatMessages.stillPending(lastServer, pending)
         pending.retainAll(waiting)
         val merged = ChatMessages.merged(lastServer, waiting)
-        val canWrite = conversationExists || lastServer.isNotEmpty() || allowed ?: true
+        val blockedNow = blocked.current.has(otherUid)
+        val canWrite = !blockedNow && (conversationExists || lastServer.isNotEmpty() || allowed ?: true)
         val canLoadMore = lastRawCount >= messageLimit.value
-        _state.value = _state.value.copy(messages = merged, canWrite = canWrite, canLoadMore = canLoadMore)
+        _state.value = _state.value.copy(messages = merged, canWrite = canWrite, blocked = blockedNow, canLoadMore = canLoadMore)
     }
 
     /** ¿Me deja su perfil? null mientras no se sepa: entonces se puede escribir y decide el servidor. */
@@ -103,6 +108,7 @@ class ChatViewModel @Inject constructor(
     init {
         observeMessages()
         viewModelScope.launch { people.watch(listOf(otherUid)).collect { found -> _state.value = _state.value.copy(people = found) } }
+        viewModelScope.launch { blocked.refresh() }
         viewModelScope.launch {
             allowed = askAllowed()
             rebuildMessages()
@@ -120,11 +126,11 @@ class ChatViewModel @Inject constructor(
     /** Los mensajes y mis conversaciones: de estas sale si ya existe y desde cuándo se ve. */
     private fun observeMessages() = viewModelScope.launch {
         @OptIn(ExperimentalCoroutinesApi::class)
-        combine(messageLimit.flatMapLatest { chatService.observeMessages(convId, it) }, chatService.observeMyConversations()) { msgs, convs ->
+        combine(messageLimit.flatMapLatest { chatService.observeMessages(convId, it) }, chatService.observeMyConversations(), blocked.observe()) { msgs, convs, list ->
             lastRawCount = msgs.size
             val mine = convs.firstOrNull { it.id == convId }
             conversationExists = mine != null
-            ChatMessages.after(msgs, mine?.clearedAtMillis)
+            list.visibleWith(otherUid, ChatMessages.after(msgs, mine?.clearedAtMillis))
         }.collect { server ->
             lastServer = server
             _state.value = _state.value.copy(loading = false)

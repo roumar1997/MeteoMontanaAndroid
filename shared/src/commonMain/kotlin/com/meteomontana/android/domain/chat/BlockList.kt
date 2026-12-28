@@ -12,6 +12,12 @@ data class BlockList(val since: Map<String, Long> = emptyMap()) {
     fun visible(messages: List<ChatService.ChatMessage>): List<ChatService.ChatMessage> =
         messages.filterNot { has(it.fromUid) }.map { if (has(it.replyFromUid)) it.copy(replyToId = null, replyText = null, replyFromUid = null) else it }
 
+    /** Entre dos: lo que la otra persona, bloqueada, ha escrito desde entonces no se enseña. Lo de antes, y lo mío, sí. */
+    fun visibleWith(other: String, messages: List<ChatService.ChatMessage>): List<ChatService.ChatMessage> {
+        val blockedAt = since[other] ?: return messages
+        return messages.filterNot { m -> m.fromUid == other && (m.createdAtMillis ?: Long.MAX_VALUE) > blockedAt }
+    }
+
     /**
      * La conversación tal como sale en la lista. Entre dos, lo que escribe alguien bloqueado no cuenta como sin leer ni sube el
      * chat: se queda donde estaba al bloquear (o escondida, si se había borrado). En un grupo no se enseña su último mensaje.

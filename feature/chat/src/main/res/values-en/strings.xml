@@ -19,6 +19,7 @@
     <string name="chat_list_screen_no_leido">Unread</string>
     <string name="chat_filter_all">All</string>
     <string name="w_user">User</string>
+    <string name="chat_blocked_reason">You blocked this person. Unblock them on their profile to message them</string>
     <string name="chat_screen_v2_no_puedes_escribir_este_perfil">You can\'t message: this profile is private and doesn\'t follow you</string>
     <string name="school_presence_row_v3_tu">You</string>
     <string name="chat_screen_v2_cancelar_respuesta">Cancel reply</string>

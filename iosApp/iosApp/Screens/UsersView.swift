@@ -38,9 +38,13 @@ struct PublicProfileView: View {
         .profileRoutes($route)
         .sheet(isPresented: $sharing) { if let person = vm.person { ProfileSharePage(person: person, journal: journal.state, rewards: rewards.rewards).risen() } }
         .task { await refresh(); await moderation.loadBlocked() }
+        // Bloquear quita el seguirse de los dos lados: se vuelve a leer cómo queda.
+        .onChange(of: blocked) { _, _ in Task { await refresh() } }
         .sheet(item: $ask) { sheet($0) }
         .failureSheet($vm.failure)
     }
+
+    private var blocked: Bool { vm.profile.map { moderation.blocked.contains($0.uid) } ?? false }
 
     private var back: some View { FloatingHeaderIcon(icon: "chevron.left", label: L("common_back")) { dismiss() }.frame(width: 44) }
 
@@ -51,7 +55,7 @@ struct PublicProfileView: View {
                 FloatingHeaderIcon(icon: "shield", label: L("Admin"), badge: admin.alerts, tint: admin.alerts > 0 ? Cumbre.bad : Cumbre.terra) { ask = .admin }.frame(minWidth: 34, maxWidth: 42)
             }
             Spacer(minLength: 4)
-            if !p.locked && !vm.isMe { FloatingHeaderIcon(icon: "bubble.left", label: L("pf_message")) { route = .chat(uid: p.uid, name: p.name.nilIfBlank ?? p.handle) }.frame(minWidth: 34, maxWidth: 42) }
+            if !p.locked && !vm.isMe && !blocked { FloatingHeaderIcon(icon: "bubble.left", label: L("pf_message")) { route = .chat(uid: p.uid, name: p.name.nilIfBlank ?? p.handle) }.frame(minWidth: 34, maxWidth: 42) }
             FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("pf_share")) { sharing = true }.frame(minWidth: 34, maxWidth: 42)
             if !vm.isMe {
                 FloatingHeaderIcon(icon: "flag", label: L("pf_report")) { ask = .moderation }.frame(minWidth: 34, maxWidth: 42)
@@ -62,7 +66,9 @@ struct PublicProfileView: View {
 
     /// Mientras no se sabe si le sigo, no hay botón.
     @ViewBuilder private var follow: some View {
-        if let s = vm.status {
+        if blocked {
+            FloatingPill(L("w_unblock"), leading: "person.badge.plus", minHeight: 38) { if let id = vm.profile?.uid { Task { await moderation.unblock(id) } } }
+        } else if let s = vm.status {
             if s.iFollowThem || s.requestPending {
                 FloatingPill(L(s.iFollowThem ? "pf_unfollow" : "pf_requested"), leading: s.iFollowThem ? "checkmark" : "clock", minHeight: 38) { ask = .stop }.disabled(vm.busy)
             } else {

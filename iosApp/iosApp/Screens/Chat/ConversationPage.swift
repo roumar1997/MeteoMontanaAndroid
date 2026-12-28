@@ -69,7 +69,7 @@ struct ConversationPage<Leading: View, Actions: View, Banner: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if chat.canWrite {
+            if chat.open {
                 ChatComposer(text: $text, maxLength: chat.maxLength, reply: chat.replyingTo.map { (chat.name($0.fromUid), ChatLinks.shared.preview(raw: $0.text)) },
                              onAdd: { adding = true }, onSend: { let written = text.trimmingCharacters(in: .whitespacesAndNewlines); text = ""; send(written) }, onCancelReply: { chat.cancelReply() })
             } else if !chat.loading { ChatClosedBar(text: closedReason) }
@@ -79,7 +79,7 @@ struct ConversationPage<Leading: View, Actions: View, Banner: View>: View {
         .navigationDestination(item: $route) { $0.screen }
         .sheet(isPresented: $adding) { SendToChatSheet { message in adding = false; send(message) } }
         .sheet(isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } })) {
-            if let m = picked { MessageMenu(message: m, canReply: chat.canWrite) { chat.reply(m) } }
+            if let m = picked { MessageMenu(message: m, canReply: chat.open) { chat.reply(m) } }
         }
         .onAppear { chat.start() }
         .onDisappear { chat.stop() }
@@ -160,7 +160,7 @@ private struct ChatThread: View {
     private func row(_ m: ChatServiceChatMessage, _ run: ChatRunPos) -> some View {
         let mine = m.fromUid == chat.me
         return ChatBubble(message: m, mine: mine, run: run, group: chat.group, person: chat.people[m.fromUid], quoteName: chat.name(m.replyFromUid),
-                          onTap: { onTap(m) }, onReply: { if chat.canWrite { chat.reply(m) } }, onProfile: { onProfile(m.fromUid) }) { link in
+                          onTap: { onTap(m) }, onReply: { if chat.open { chat.reply(m) } }, onProfile: { onProfile(m.fromUid) }) { link in
             ChatCardView(link: link, caption: ChatLinks.shared.caption(raw: m.text), cards: cards, ink: mine ? .white : Cumbre.ink) { onLink(link) }
         }
     }

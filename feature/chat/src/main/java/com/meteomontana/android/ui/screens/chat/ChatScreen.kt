@@ -21,7 +21,8 @@ fun ChatScreen(exits: ChatExits, bottomInset: Dp, viewModel: ChatViewModel = hil
         name,
         ConversationUi(
             state.myUid.orEmpty(), state.messages, state.people, group = false, loading = state.loading,
-            canLoadMore = state.canLoadMore, canWrite = state.canWrite, closedReason = stringResource(R.string.chat_screen_v2_no_puedes_escribir_este_perfil),
+            canLoadMore = state.canLoadMore, canWrite = state.canWrite, 
+            closedReason = stringResource(if (state.blocked) R.string.chat_blocked_reason else R.string.chat_screen_v2_no_puedes_escribir_este_perfil),
             replyingTo = state.replyingTo, failedText = state.failedText
         ),
         ConversationActions(

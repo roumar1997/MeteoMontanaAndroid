@@ -19,6 +19,7 @@
     <string name="chat_list_screen_no_leido">No leído</string>
     <string name="chat_filter_all">Todos</string>
     <string name="w_user">Usuario</string>
+    <string name="chat_blocked_reason">Has bloqueado a esta persona. Desbloquéala en su perfil para escribirle</string>
     <string name="chat_screen_v2_no_puedes_escribir_este_perfil">No puedes escribir: este perfil es privado y no te sigue</string>
     <string name="school_presence_row_v3_tu">Tú</string>
     <string name="chat_screen_v2_cancelar_respuesta">Cancelar respuesta</string>
