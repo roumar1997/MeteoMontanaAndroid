@@ -71,7 +71,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: bash scripts/install-xcodegen.sh
 
       # GoogleService-Info.plist está fuera de git (credenciales Firebase).
       # Con el secret → Firebase real (login Google). Sin él → dummy estructural

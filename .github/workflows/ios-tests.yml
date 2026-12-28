@@ -57,7 +57,7 @@ jobs:
           restore-keys: spm-${{ runner.os }}-
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: bash scripts/install-xcodegen.sh
 
       # Dummy estructural: los tests son de LÓGICA (no llaman a Firebase), pero la
       # app anfitriona llama a FirebaseApp.configure() al lanzar en el simulador,
