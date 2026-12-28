@@ -60,7 +60,7 @@ struct GymPeopleCard: View {
                 Button(action: onPeople) {
                     HStack(spacing: 10) {
                         if !people.isEmpty {
-                            HStack(spacing: -12) { ForEach(people.prefix(3), id: \.uid) { p in AvatarCircle(url: p.photoUrl, size: 30, uid: p.uid) } }
+                            HStack(spacing: -12) { ForEach(people.prefix(3), id: \.uid) { p in AvatarCircle(url: p.photoUrl, size: 30, uid: p.uid, name: p.username ?? p.displayName) } }
                         }
                         TwoLines(people.isEmpty ? L("gp_people") : L("gym_here_now", people.count),
                                  L(presence.here ? "gym_here_you" : (people.isEmpty ? "gym_here_none" : "gym_section_who")))

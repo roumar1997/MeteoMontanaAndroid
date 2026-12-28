@@ -82,7 +82,7 @@ struct PlaceChatView: View {
                 HStack(spacing: 9) {
                     if !presence.people.isEmpty {
                         HStack(spacing: -9) {
-                            ForEach(presence.people.prefix(3), id: \.uid) { p in AvatarCircle(url: p.photoUrl, size: 30, uid: p.uid).overlay(Circle().stroke(.white, lineWidth: 2)) }
+                            ForEach(presence.people.prefix(3), id: \.uid) { p in AvatarCircle(url: p.photoUrl, size: 30, uid: p.uid, name: p.username ?? p.displayName).overlay(Circle().stroke(.white, lineWidth: 2)) }
                         }
                     }
                     VStack(alignment: .leading, spacing: 1) {

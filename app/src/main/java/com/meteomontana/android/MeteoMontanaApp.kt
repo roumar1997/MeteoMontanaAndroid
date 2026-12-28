@@ -37,6 +37,7 @@ class MeteoMontanaApp : Application(), ImageLoaderFactory {
         // Lo que no hace falta para pintar la primera pantalla espera a que el hilo principal quede libre.
         android.os.Looper.myQueue().addIdleHandler {
             com.meteomontana.android.data.map.MapLibreInit.ensure(this)
+            com.meteomontana.android.push.PushChannel.ensure(this)
             // Lo que guardó una versión anterior es de quien tiene la sesión abierta ahora.
             CoroutineScope(Dispatchers.IO).launch { accountStores.get(); runCatching { outbox.adopt() } }
             outboxFlusher.start(this)

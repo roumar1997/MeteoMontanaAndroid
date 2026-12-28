@@ -30,7 +30,7 @@ import org.junit.Test
  *  - join/create mapean los códigos del backend (GENDER_REQUIRED, MEETUP_FULL…)
  *    a mensajes claros — si el backend cambia un código, el usuario vería un
  *    error críptico
- *  - leave decrementa el aforo optimista sin bajar de 0
+ *  - al salir se vuelve a pedir la ficha: quien sale deja de verse en ella
  *  - distanceToMeetup usa Haversine y tolera coords faltantes (null)
  *  - los filtros persisten (relation/privacy/distancia/disciplina)
  */
@@ -189,15 +189,36 @@ class MeetupsViewModelTest {
         assertEquals(null, vm.createError.value)
     }
 
-    @Test fun `leave decrementa aforo optimista sin bajar de cero`() = runTest {
+    @Test fun `al salir se vuelve a pedir la ficha y quien sale deja de verse`() = runTest {
         val vm = vm(); advanceUntilIdle()
-        vm.loadMeetup("m1")
-        coEvery { getMeetup.execute("m1") } returns meetup("m1", members = 0)
-        advanceUntilIdle()
+        coEvery { getMeetup.execute("m1") } returns meetup("m1", members = 3).copy(joined = true)
+        vm.loadMeetup("m1"); advanceUntilIdle()
+        val without = meetup("m1", members = 2)
+        coEvery { getMeetup.execute("m1") } returns without
         vm.leave("m1"); advanceUntilIdle()
-        // memberCount ya era 0 → maxOf(0, -1) = 0
-        assertEquals(0, vm.detailState.value.meetup!!.memberCount)
-        assertTrue(!vm.detailState.value.meetup!!.joined)
+        assertEquals(without, vm.detailState.value.meetup)
+        assertTrue(!vm.detailState.value.gone)
+    }
+
+    @Test fun `si al salir ya no se puede ver, se cierra la ficha`() = runTest {
+        val vm = vm(); advanceUntilIdle()
+        coEvery { getMeetup.execute("m1") } returns meetup("m1").copy(joined = true)
+        vm.loadMeetup("m1"); advanceUntilIdle()
+        coEvery { getMeetup.execute("m1") } throws IllegalStateException("404")
+        vm.leave("m1"); advanceUntilIdle()
+        assertTrue(vm.detailState.value.gone)
+    }
+
+    @Test fun `al volver a la ficha se pone al dia quien va, y si falla se queda lo que habia`() = runTest {
+        val vm = vm(); advanceUntilIdle()
+        coEvery { getMeetup.execute("m1") } returns meetup("m1", members = 2)
+        vm.loadMeetup("m1"); advanceUntilIdle()
+        coEvery { getMeetup.execute("m1") } returns meetup("m1", members = 3)
+        vm.refreshDetail(); advanceUntilIdle()
+        assertEquals(3, vm.detailState.value.meetup!!.memberCount)
+        coEvery { getMeetup.execute("m1") } throws IllegalStateException("sin red")
+        vm.refreshDetail(); advanceUntilIdle()
+        assertEquals(3, vm.detailState.value.meetup!!.memberCount)
     }
 
     @Test fun `distanceToMeetup devuelve null si no hay ubicacion o coords`() = runTest {

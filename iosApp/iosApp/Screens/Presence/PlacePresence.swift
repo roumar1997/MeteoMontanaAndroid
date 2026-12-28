@@ -150,7 +150,7 @@ struct PresencePeopleSheet: View {
                 let me = p.uid == myUid
                 Button { onOpenChat(p) } label: {
                     HStack(spacing: 12) {
-                        AvatarCircle(url: p.photoUrl, size: 40, uid: p.uid)
+                        AvatarCircle(url: p.photoUrl, size: 40, uid: p.uid, name: p.shownName)
                         Text(me ? L("here_me") : p.shownName).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Cumbre.ink)
                             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         if !me { Image(systemName: "bubble.left").font(.system(size: 18)).foregroundStyle(Cumbre.ink2) }

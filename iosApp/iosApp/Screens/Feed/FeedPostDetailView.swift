@@ -63,6 +63,7 @@ struct FeedPostDetailView: View {
             return true
         })
         .task { if model.post == nil { await model.load() } }
+        .revealsNew(comments.comments.map(\.id))
         .task { await comments.load() }
         .onChange(of: model.gone) { _, gone in if gone { ErrorPresenter.shared.show(L("feed_post_gone")); dismiss() } }
         // Lo denunciado deja de verse: al cerrar el aviso de gracias, se vuelve atrás.

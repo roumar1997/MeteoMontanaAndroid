@@ -94,7 +94,7 @@ struct PersonRow<Trailing: View>: View {
         HStack(spacing: 12) {
             Button(action: onTap) {
                 HStack(spacing: 12) {
-                    AvatarCircle(url: photoUrl, size: 42)
+                    AvatarCircle(url: photoUrl, size: 42, uid: uid, name: name)
                     TwoLines(name, [username?.nilIfBlank.map { "@\($0)" }, detail?.nilIfBlank].compactMap { $0 }.joined(separator: " · "))
                 }
                 .contentShape(Rectangle())

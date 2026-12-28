@@ -5,6 +5,7 @@ import com.meteomontana.android.domain.chat.ChatRunPos
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,7 +100,8 @@ internal fun ChatBubble(
             horizontalArrangement = Arrangement.spacedBy(7.dp, if (spot.mine) Alignment.End else Alignment.Start), verticalAlignment = Alignment.Bottom
         ) {
             if (spot.group && !spot.mine) Box(Modifier.size(AVATAR)) {
-                if (spot.run.last) Box(Modifier.clip(CircleShape).clickable(onClick = onOpenProfile)) {
+                // Sin recortar: la aureola va por fuera de la foto.
+                if (spot.run.last) Box(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onOpenProfile)) {
                     PersonAvatar(person?.photoUrl, person?.name, msg.fromUid, AVATAR)
                 }
             }

@@ -71,7 +71,9 @@ data class MeetupDetailUiState(
      *  follows. Espejo de MeetupDetailView.swift — Android no lo cargaba y el
      *  texto de compartir se quedaba en "búscala en Cumbre" (Álvaro,
      *  2026-08-24: paridad con iOS). */
-    val inviteLink: String? = null
+    val inviteLink: String? = null,
+    /** Se ha salido de una que ya no se puede volver a ver: se vuelve a la lista. */
+    val gone: Boolean = false
 )
 
 @HiltViewModel
@@ -225,6 +227,17 @@ class MeetupsViewModel @Inject constructor(
         }
     }
 
+    /** Al volver a la ficha: quién va puede haber cambiado. Sin avisar si falla. */
+    fun refreshDetail() {
+        val now = _detail.value
+        val id = now.meetup?.id ?: return
+        if (now.isLoading || now.joining || now.leaving) return
+        viewModelScope.launch {
+            val fresh = runCatching { getMeetup.execute(id) }.getOrNull() ?: return@launch
+            _detail.update { if (it.meetup?.id == id && !it.joining && !it.leaving) it.copy(meetup = fresh) else it }
+        }
+    }
+
     fun join(id: String) {
         _detail.update { it.copy(joining = true) }
         viewModelScope.launch {
@@ -242,6 +255,7 @@ class MeetupsViewModel @Inject constructor(
                     }
                 }
                 _detail.update { it.copy(meetup = updated, joining = false) }
+                runCatching { getInviteLink.execute(id) }.getOrNull()?.let { link -> _detail.update { it.copy(inviteLink = link) } }
                 // Actualizar también en la lista
                 _list.update { s ->
                     s.copy(meetups = s.meetups.map { m -> if (m.id == id) updated else m })
@@ -270,14 +284,10 @@ class MeetupsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 leaveMeetup.execute(id)
-                val updated = prev?.copy(joined = false,
-                    memberCount = maxOf(0, (prev.memberCount) - 1))
-                _detail.update { it.copy(meetup = updated, leaving = false) }
-                _list.update { s ->
-                    s.copy(meetups = s.meetups.map { m ->
-                        if (m.id == id) m.copy(joined = false, memberCount = maxOf(0, m.memberCount - 1)) else m
-                    })
-                }
+                // Se vuelve a pedir: así quien sale deja de verse en la lista de personas. Si ya no se puede ver, no hay ficha.
+                val fresh = runCatching { getMeetup.execute(id) }.getOrNull()
+                _detail.update { it.copy(meetup = fresh ?: it.meetup, leaving = false, inviteLink = null, gone = fresh == null) }
+                _list.update { s -> s.copy(meetups = s.meetups.mapNotNull { m -> if (m.id == id) fresh else m }) }
             } catch (e: Exception) {
                 _detail.update { it.copy(meetup = prev, leaving = false, error = e.toUserMessage()) }
             }

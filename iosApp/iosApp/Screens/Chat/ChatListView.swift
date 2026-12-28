@@ -156,7 +156,7 @@ struct ContactRow<Trailing: View>: View {
     @ViewBuilder let trailing: () -> Trailing
     var body: some View {
         HStack(spacing: 12) {
-            AvatarCircle(url: person.photoUrl, size: 40, uid: person.uid)
+            AvatarCircle(url: person.photoUrl, size: 40, uid: person.uid, name: ChatPeople.name(person))
             Text(ChatPeople.name(person)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }

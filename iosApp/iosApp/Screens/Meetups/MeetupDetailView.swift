@@ -26,6 +26,7 @@ struct MeetupDetailView: View {
     let meetupId: String
     @StateObject private var vm = MeetupDetailViewModel()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var sheet: DetailSheet?
     @State private var exit: DetailExit?
 
@@ -34,7 +35,8 @@ struct MeetupDetailView: View {
             if let meetup = vm.shown { page(meetup) } else { empty }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task { if vm.meetup == nil { await vm.load(id: meetupId) } else { await vm.refreshMe() } }
+        .task { if vm.meetup == nil { await vm.load(id: meetupId) } else { await vm.refresh() } }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await vm.refresh() } } }
         .onChange(of: vm.gone) { _, gone in if gone { dismiss() } }
         .navigationDestination(item: $exit) { exit in
             switch exit {

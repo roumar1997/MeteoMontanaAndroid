@@ -87,7 +87,7 @@ struct ProfileSettingsView: View {
     private var meCard: some View {
         PageCard {
             HStack(spacing: 12) {
-                AvatarCircle(url: me.person?.photoUrl, size: 42)
+                AvatarCircle(url: me.person?.photoUrl, size: 42, name: me.person?.name)
                 TwoLines(me.person?.name.nilIfBlank ?? L("pf_section_you"), me.person.map { "@\($0.handle)" } ?? "")
                 FloatingPill(L("profile_edit")) { page = .edit }
             }

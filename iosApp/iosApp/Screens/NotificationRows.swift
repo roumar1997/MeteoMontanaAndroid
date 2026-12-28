@@ -87,12 +87,8 @@ struct NotificationRowView: View {
             if NotificationPhrases.shared.fromTeam(type: n.type) {
                 Image("logo_cumbre").resizable().scaledToFill()
                     .frame(width: 44, height: 44).clipShape(Circle())
-            } else if let url = n.actorPhotoUrl {
-                AvatarCircle(url: url, size: 44, uid: n.actorUid)
             } else {
-                Text(String((n.actorName ?? n.title).trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
-                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(Cumbre.ink2)
-                    .frame(width: 44, height: 44).background(Cumbre.paper2).clipShape(Circle())
+                AvatarCircle(url: n.actorPhotoUrl, size: 44, uid: n.actorUid, name: n.actorName ?? n.title)
             }
             if !NotificationPhrases.shared.fromTeam(type: n.type) {
                 let icon = cornerIcon(n.type)

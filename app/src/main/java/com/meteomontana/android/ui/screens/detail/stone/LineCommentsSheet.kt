@@ -47,6 +47,8 @@ import com.meteomontana.android.ui.components.ReportDialog
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.relativeTime
+import com.meteomontana.android.ui.components.rememberJustAdded
+import com.meteomontana.android.ui.components.revealIf
 import com.meteomontana.android.ui.theme.Sans
 
 /** Los comentarios de una línea, los más votados primero, y el campo para escribir siempre a la vista. */
@@ -56,7 +58,8 @@ internal fun LineCommentsSheet(line: BlockLine, title: String, blockId: String, 
     var deleting by remember { mutableStateOf<LineComment?>(null) }
     FloatingSheet(title, onDismiss, footer = { CommentField(blockId, line.id, vm) }) {
         if (comments.isEmpty()) SheetNote(stringResource(R.string.fl_no_comments), Modifier.padding(vertical = 12.dp))
-        comments.forEach { c -> CommentRow(c, mine = c.uid == myUid, vm, onDelete = { deleting = c }) { reporting = c } }
+        val added = rememberJustAdded(comments.map { it.id })
+        comments.forEach { c -> CommentRow(c, mine = c.uid == myUid, vm, Modifier.revealIf(added == c.id), onDelete = { deleting = c }) { reporting = c } }
     }
     deleting?.let { c ->
         ConfirmSheet(stringResource(R.string.line_comment_delete_title), c.text, stringResource(R.string.line_comments_section_v2_borrar), { vm.delete(c.id) }) { deleting = null }
@@ -71,9 +74,9 @@ internal fun LineCommentsSheet(line: BlockLine, title: String, blockId: String, 
 }
 
 @Composable
-private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel, onDelete: () -> Unit, onReport: () -> Unit) {
+private fun CommentRow(c: LineComment, mine: Boolean, vm: LineCommentsViewModel, modifier: Modifier, onDelete: () -> Unit, onReport: () -> Unit) {
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         // El comentario solo sabe de quién es: la foto llega con su aureola.
         PersonAvatar(rememberUserBadge(c.uid)?.photoUrl, c.author, c.uid, 34.dp)
         Column(Modifier.weight(1f)) {

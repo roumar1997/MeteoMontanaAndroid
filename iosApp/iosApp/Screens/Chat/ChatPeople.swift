@@ -37,13 +37,25 @@ enum MutedChats {
     static func sync() async { try? await mutes.sync() }
 }
 
-private let personColors: [Color] = [
-    Cumbre.dyn(0xC2410C, 0xF0A27A), Cumbre.dyn(0x2F7D6B, 0x7CC9B6), Cumbre.dyn(0x3D67B8, 0x8FB2F2), Cumbre.dyn(0x8A4FA8, 0xCFA0E6), Cumbre.dyn(0x96700F, 0xE0BC5E)
+/// En claro y en oscuro.
+private let personColors: [(light: UInt32, dark: UInt32)] = [
+    (0xC2410C, 0xF0A27A), (0x2F7D6B, 0x7CC9B6), (0x3D67B8, 0x8FB2F2), (0x8A4FA8, 0xCFA0E6), (0x96700F, 0xE0BC5E)
 ]
+
+private func personIndex(_ uid: String) -> Int {
+    let hash = uid.utf16.reduce(Int32(0)) { $0 &* 31 &+ Int32($1) }
+    let n = Int32(personColors.count)
+    return Int((hash % n + n) % n)
+}
 
 /// Un color por persona, siempre el mismo (y el mismo que en Android), para distinguir quién habla en un grupo.
 func personColor(_ uid: String) -> Color {
-    let hash = uid.utf16.reduce(Int32(0)) { $0 &* 31 &+ Int32($1) }
-    let n = Int32(personColors.count)
-    return personColors[Int((hash % n + n) % n)]
+    let pair = personColors[personIndex(uid)]
+    return Cumbre.dyn(pair.light, pair.dark)
+}
+
+/// El fondo de su inicial: el mismo en claro y en oscuro, que la letra es blanca.
+func personFill(_ uid: String) -> Color {
+    let light = personColors[personIndex(uid)].light
+    return Cumbre.dyn(light, light)
 }

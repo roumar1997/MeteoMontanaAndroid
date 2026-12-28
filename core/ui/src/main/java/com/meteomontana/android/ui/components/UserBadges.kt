@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -183,6 +184,7 @@ fun rememberUserBadgeStore(): UserBadgeStore {
 /** El verificado y el título de una persona (null mientras llega o si no hay red). */
 @Composable
 fun rememberUserBadge(uid: String?): UserBadge? {
+    if (LocalInspectionMode.current) return null // en las vistas previas y las capturas de prueba no hay almacén
     val store = rememberUserBadgeStore()
     LaunchedEffect(uid) { store.want(uid) }
     val all by store.badges.collectAsState()

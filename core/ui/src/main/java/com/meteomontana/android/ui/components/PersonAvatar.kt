@@ -14,19 +14,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
 /** Foto redonda con la aureola de su titulo. Debajo va la inicial: se ve si no hay foto, mientras llega y si no se puede traer. */
 @Composable
 fun PersonAvatar(photoUrl: String?, name: String?, uid: String?, size: androidx.compose.ui.unit.Dp) =
-    Box((if (photoUrl != null) Modifier.userRing(uid, size) else Modifier).size(size).clip(CircleShape).background(PEOPLE_LIGHT[personIndex(uid)]), contentAlignment = Alignment.Center) {
-        Text(name?.trim()?.trimStart('@')?.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, color = Color.White)
+    Box(Modifier.userRing(uid, size).size(size).clip(CircleShape).background(PEOPLE_LIGHT[personIndex(uid)]), contentAlignment = Alignment.Center) {
+        Text(name?.trim()?.trimStart('@')?.firstOrNull()?.uppercase().orEmpty(), style = MaterialTheme.typography.titleSmall, fontSize = with(LocalDensity.current) { (size * INITIAL).toSp() }, color = Color.White)
         if (photoUrl != null) AsyncImage(
             model = photoUrl, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(size).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         )
     }
+
+/** La inicial crece con la foto (y no con la letra del móvil, que se saldría del círculo). */
+private const val INITIAL = 0.38f
 
 private val PEOPLE_LIGHT = listOf(0xFFC2410C, 0xFF2F7D6B, 0xFF3D67B8, 0xFF8A4FA8, 0xFF96700F).map { Color(it) }
 private val PEOPLE_DARK = listOf(0xFFF0A27A, 0xFF7CC9B6, 0xFF8FB2F2, 0xFFCFA0E6, 0xFFE0BC5E).map { Color(it) }

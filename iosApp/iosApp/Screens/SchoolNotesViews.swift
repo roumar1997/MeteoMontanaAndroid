@@ -102,7 +102,7 @@ private struct NoteCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                AvatarCircle(url: note.authorPhotoUrl, size: 36, uid: note.uid)
+                AvatarCircle(url: note.authorPhotoUrl, size: 36, uid: note.uid, name: note.author)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
                         Text(note.author ?? L("notes_section_anonimo")).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(1)

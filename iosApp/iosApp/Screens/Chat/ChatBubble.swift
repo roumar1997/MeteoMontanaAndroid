@@ -24,7 +24,7 @@ struct ChatBubble<Card: View>: View {
                 if group && !mine {
                     Group {
                         if run.last {
-                            Button(action: onProfile) { AvatarCircle(url: person?.photoUrl, size: Self.avatar, uid: message.fromUid) }
+                            Button(action: onProfile) { AvatarCircle(url: person?.photoUrl, size: Self.avatar, uid: message.fromUid, name: person?.name) }
                                 .buttonStyle(.plain).accessibilityLabel(person?.name ?? "")
                         } else { Color.clear }
                     }

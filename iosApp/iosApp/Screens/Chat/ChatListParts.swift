@@ -77,7 +77,7 @@ struct ChatRowView: View {
 
     @ViewBuilder private var avatar: some View {
         let icon = place ? "mountain.2" : "person.2"
-        if row.kind == .person { AvatarCircle(url: row.photoUrl, size: 50, uid: (row.target as? ChatTargetPerson)?.uid) } else if row.kind == .school || row.kind == .meetup, let lat = row.lat, let lon = row.lon {
+        if row.kind == .person { AvatarCircle(url: row.photoUrl, size: 50, uid: (row.target as? ChatTargetPerson)?.uid, name: row.title) } else if row.kind == .school || row.kind == .meetup, let lat = row.lat, let lon = row.lon {
             AerialPhoto(lat: lat.doubleValue, lon: lon.doubleValue, zoom: 15).frame(width: 50, height: 50)
                 .overlay(alignment: .bottomTrailing) {
                     Image(systemName: icon).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white).frame(width: 20, height: 20)

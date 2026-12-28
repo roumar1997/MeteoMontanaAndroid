@@ -105,7 +105,7 @@ private fun PlaceBanner(state: PlaceChatUiState, presence: PresenceUiState, onPe
             Row(Modifier.weight(1f).clickable(onClick = onPeople), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (presence.people.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy((-9).dp)) {
                     presence.people.take(MAX_FACES).forEach { p ->
-                        Box(Modifier.clip(CircleShape).border(2.dp, Color.White, CircleShape)) { PersonAvatar(p.photoUrl, p.username ?: p.displayName, p.uid, 30.dp) }
+                        Box(Modifier.border(2.dp, Color.White, CircleShape)) { PersonAvatar(p.photoUrl, p.username ?: p.displayName, p.uid, 30.dp) }
                     }
                 }
                 Column {

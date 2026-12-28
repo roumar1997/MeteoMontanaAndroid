@@ -38,7 +38,7 @@ struct FeedPostCard: View {
     private var author: some View {
         Button { events.onOpenUser(post.author.uid) } label: {
             HStack(spacing: 9) {
-                AvatarCircle(url: post.author.photoUrl, size: 38, uid: post.author.uid)
+                AvatarCircle(url: post.author.photoUrl, size: 38, uid: post.author.uid, name: post.authorName)
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 4) {
                         Text(post.authorName).font(.system(size: 14, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(1)

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,7 +38,7 @@ const val SCREENSHOT_DIR = "src/test/screenshots"
 private fun ShotFrame(variant: ShotVariant, content: @Composable () -> Unit) {
     val base = LocalDensity.current
     MeteoMontanaTheme(darkTheme = variant.dark) {
-        CompositionLocalProvider(LocalDensity provides Density(base.density, variant.fontScale)) {
+        CompositionLocalProvider(LocalDensity provides Density(base.density, variant.fontScale), LocalInspectionMode provides true) {
             Box(
                 Modifier
                     .testTag(SHOT_TAG)

@@ -81,6 +81,9 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/notification_terra" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="meteomontana_general" />
 
         <!-- FileProvider: expone la imagen de "compartir condiciones" a otras apps -->
         <provider

@@ -20,6 +20,7 @@ struct FeedCommentsSheet: View {
         } footer: {
             FeedCommentField(model: model, focused: $focused)
         }
+        .revealsNew(model.comments.map(\.id))
         .task { await model.load() }
     }
 }
@@ -45,7 +46,7 @@ struct FeedCommentList: View {
             } else if thread.isEmpty {
                 SheetNote(L("fd_no_comments")).padding(.vertical, 12)
             } else {
-                ForEach(thread) { row($0) }
+                ForEach(thread) { row($0).id($0.id) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,7 +68,7 @@ struct FeedCommentList: View {
         let uid = c.author?.uid ?? c.uid
         let open = { if let uid { onOpenUser(uid) } }
         return HStack(alignment: .top, spacing: 10) {
-            Button(action: open) { AvatarCircle(url: c.author?.photoUrl, size: 34, uid: uid) }.buttonStyle(.plain)
+            Button(action: open) { AvatarCircle(url: c.author?.photoUrl, size: 34, uid: uid, name: c.author?.shownName) }.buttonStyle(.plain)
             VStack(alignment: .leading, spacing: 2) {
                 Button(action: open) {
                     (Text(c.author?.shownName ?? L("fd_someone")).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink)

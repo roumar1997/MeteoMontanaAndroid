@@ -51,6 +51,13 @@ final class MeetupDetailViewModel: ObservableObject {
         myGear = p.gearJson
     }
 
+    /// Al volver a la ficha: quién va puede haber cambiado. Sin avisar si falla.
+    func refresh() async {
+        await refreshMe()
+        guard let id = meetup?.id, !busy, let fresh = try? await container.getMeetup?.execute(id: id), !busy else { return }
+        meetup = fresh
+    }
+
     /// Lo que acompaña a la ficha: si algo de esto falla, simplemente no sale.
     private func extras(_ m: Meetup) async {
         let gyms = Dictionary(container.gyms.getCachedGyms.invoke().map { (KotlinLong(longLong: $0.id), MeetupSpot(lat: $0.lat, lon: $0.lon)) }, uniquingKeysWith: { a, _ in a })

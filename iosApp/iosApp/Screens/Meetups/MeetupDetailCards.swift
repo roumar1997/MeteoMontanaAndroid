@@ -167,7 +167,7 @@ struct MeetupPeopleCard: View {
         return HStack(spacing: 4) {
             Button { onOpen(m.uid) } label: {
                 HStack(spacing: 12) {
-                    AvatarCircle(url: m.photoUrl, size: 42, uid: m.uid)
+                    AvatarCircle(url: m.photoUrl, size: 42, uid: m.uid, name: m.displayName ?? handle)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(m.displayName ?? handle ?? L("fl_meetup_someone")).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink).lineLimit(2)

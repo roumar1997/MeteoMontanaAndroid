@@ -1,6 +1,5 @@
 package com.meteomontana.android.ui.screens.profile
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,8 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -33,6 +33,7 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.meteomontana.android.R
 import com.meteomontana.android.ui.components.FullScreenPhotoDialog
+import com.meteomontana.android.ui.components.PersonAvatar
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.SheetNote
@@ -75,7 +76,7 @@ private fun Avatar(p: ProfilePerson, size: Dp, animated: Boolean, enabled: Boole
     val description = stringResource(R.string.profile_photo_title)
     val frame = Modifier.size(size).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape).clickable(enabled = enabled, onClick = onTap)
     if (p.photoUrl == null) {
-        Image(painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre), description, Modifier.userRing(p.uid, size, animated).then(frame))
+        Box(Modifier.semantics { contentDescription = description }.clickable(enabled = enabled, onClick = onTap)) { PersonAvatar(null, p.name, p.uid, size) }
         return
     }
     // La foto nueva se sube a la misma dirección: no se lee de la memoria para no enseñar la de antes.

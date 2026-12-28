@@ -134,6 +134,8 @@ struct AvatarCircle: View {
     let size: CGFloat
     /// De quién es la foto: con él se pinta la aureola de su título (Álvaro, 2026-10-19). nil = sin aureola.
     var uid: String? = nil
+    /// Con él, quien no tiene foto sale con su inicial y su color, igual que en Android.
+    var name: String?
     /// Con todas las figuras del efecto dando vueltas; quien lo pide ya les deja sitio alrededor.
     var animated = false
     @State private var image: UIImage?
@@ -150,7 +152,7 @@ struct AvatarCircle: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: "person.crop.circle.fill").resizable().foregroundStyle(Cumbre.ink3)
+                placeholder
             }
         }
         .frame(width: size, height: size)
@@ -168,6 +170,17 @@ struct AvatarCircle: View {
             image = nil
             guard let url = photo, !url.isEmpty else { return }
             if let img = await ImageCache.image(url, maxPixel: max(300, Int(size * 3))) { image = img }
+        }
+    }
+
+    @ViewBuilder private var placeholder: some View {
+        if let initial = name?.trimmingCharacters(in: CharacterSet(charactersIn: "@ ")).first {
+            ZStack {
+                personFill(uid ?? "")
+                Text(String(initial).uppercased()).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(.white)
+            }
+        } else {
+            Image(systemName: "person.crop.circle.fill").resizable().foregroundStyle(Cumbre.ink3)
         }
     }
 }

@@ -3,11 +3,9 @@ package com.meteomontana.android.push
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import co.touchlab.kermit.Logger
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -78,8 +76,8 @@ class PushService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        ensureChannel()
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+        PushChannel.ensure(this)
+        val builder = NotificationCompat.Builder(this, PushChannel.ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFFC0532B.toInt())  // Terra: tiñe el icono y el nombre de la app
             .setContentTitle(title)
@@ -149,17 +147,7 @@ class PushService : FirebaseMessagingService() {
         return out
     }
 
-    private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(CHANNEL_ID, getString(R.string.push_channel_name), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = getString(R.string.push_channel_description)
-            }
-            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(ch)
-        }
-    }
-
     companion object {
-        private const val CHANNEL_ID = "meteomontana_general"
         private const val LARGE_ICON_PX = 192
     }
 }

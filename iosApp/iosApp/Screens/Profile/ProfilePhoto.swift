@@ -41,7 +41,7 @@ struct ProfilePhoto: View {
 
     private var avatar: some View {
         Button { if canChange { menu = true } else { zoom = true } } label: {
-            AvatarCircle(url: person.photoUrl, size: size, uid: person.uid, animated: animated)
+            AvatarCircle(url: person.photoUrl, size: size, uid: person.uid, name: person.name, animated: animated)
                 .overlay {
                     if uploading {
                         ZStack { Circle().fill(.black.opacity(0.35)); ProgressView().tint(.white) }.frame(width: size, height: size)

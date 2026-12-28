@@ -60,6 +60,8 @@ import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetField
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.relativeTime
+import com.meteomontana.android.ui.components.rememberJustAdded
+import com.meteomontana.android.ui.components.revealIf
 import com.meteomontana.android.ui.theme.Sans
 
 /** Lo que se está escribiendo y a quién se contesta. */
@@ -110,9 +112,12 @@ internal fun FeedCommentList(postId: Long, draft: CommentDraft, onOpenUser: (Str
             ChoicePill(stringResource(R.string.sb_retry), selected = false, onClick = { draft.vm.load(postId) })
         }
         thread.isEmpty() -> SheetNote(stringResource(R.string.fd_no_comments), Modifier.padding(vertical = 12.dp))
-        else -> thread.forEach { c ->
-            CommentRow(c, draft, onOpenUser) {
-                if (c.mine) deleting = c else reporting = c
+        else -> {
+            val added = rememberJustAdded(thread.map { it.id })
+            thread.forEach { c ->
+                CommentRow(c, draft, onOpenUser, Modifier.revealIf(added == c.id)) {
+                    if (c.mine) deleting = c else reporting = c
+                }
             }
         }
     }
@@ -134,13 +139,13 @@ internal fun FeedCommentList(postId: Long, draft: CommentDraft, onOpenUser: (Str
 
 /** [onEnd]: borrar el mío o denunciar el de otra persona. */
 @Composable
-private fun CommentRow(c: FeedComment, draft: CommentDraft, onOpenUser: (String) -> Unit, onEnd: () -> Unit) {
+private fun CommentRow(c: FeedComment, draft: CommentDraft, onOpenUser: (String) -> Unit, modifier: Modifier, onEnd: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val name = c.author?.shownName ?: stringResource(R.string.fd_someone)
     val uid = c.author?.uid ?: c.uid
     val open = Modifier.clickable(enabled = uid != null) { uid?.let(onOpenUser) }
     Row(
-        Modifier.fillMaxWidth().padding(start = if (c.parentId != null) 34.dp else 0.dp).padding(vertical = 8.dp),
+        modifier.fillMaxWidth().padding(start = if (c.parentId != null) 34.dp else 0.dp).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(open) { PersonAvatar(c.author?.photoUrl, name, uid, 34.dp) }

@@ -17,10 +17,11 @@ struct LineCommentsSheet: View {
     var body: some View {
         FloatingSheet(title: title) {
             if comments.isEmpty { SheetNote(L("fl_no_comments")).padding(.vertical, 12) }
-            ForEach(comments, id: \.id) { c in row(c) }
+            ForEach(comments, id: \.id) { c in row(c).id(c.id) }
         } footer: {
             field
         }
+        .revealsNew(comments.map(\.id))
         .sheet(item: $deleting) { c in
             ConfirmSheet(title: L("line_comment_delete_title"), text: c.text, confirm: L("line_comments_section_v2_borrar")) { Task { await store.delete(commentId: c.id) } }
         }
@@ -34,7 +35,7 @@ struct LineCommentsSheet: View {
     private func row(_ c: LineComment) -> some View {
         let mine = c.uid != nil && c.uid == Auth.auth().currentUser?.uid
         return HStack(alignment: .top, spacing: 10) {
-            AvatarCircle(url: nil, size: 34, uid: c.uid)
+            AvatarCircle(url: nil, size: 34, uid: c.uid, name: c.author)
             VStack(alignment: .leading, spacing: 2) {
                 (Text(c.author).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Cumbre.ink)
                     + Text("  " + (c.createdAt.map(feedRelativeTime) ?? "")).font(.system(size: 12)).foregroundStyle(Cumbre.ink2))

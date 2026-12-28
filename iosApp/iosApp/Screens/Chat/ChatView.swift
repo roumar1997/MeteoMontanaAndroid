@@ -44,7 +44,7 @@ struct ChatView: View {
     var body: some View {
         let person = chat.people[otherUid]
         ConversationPage(title: person?.name ?? otherName, chat: chat, closedReason: L("chat_screen_v2_no_puedes_escribir_este_perfil"), route: $route, titleRoute: .profile(otherUid),
-                         leading: { AvatarCircle(url: person?.photoUrl, size: 34, uid: otherUid) }, actions: { EmptyView() }, banner: { EmptyView() })
+                         leading: { AvatarCircle(url: person?.photoUrl, size: 34, uid: otherUid, name: person?.name ?? otherName) }, actions: { EmptyView() }, banner: { EmptyView() })
             .task { await chat.know([otherUid]) }
             .task { await watch() }
     }

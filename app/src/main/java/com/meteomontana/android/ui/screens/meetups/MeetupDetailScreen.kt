@@ -77,7 +77,8 @@ fun MeetupDetailScreen(meetupId: String, exits: MeetupExits, viewModel: MeetupsV
 
     LaunchedEffect(meetupId) { viewModel.loadMeetup(meetupId) }
     // Al volver de Editar perfil, el género y la mochila ya son otros.
-    LifecycleResumeEffect(Unit) { viewModel.refreshMe(); onPauseOrDispose {} }
+    LifecycleResumeEffect(Unit) { viewModel.refreshMe(); viewModel.refreshDetail(); onPauseOrDispose {} }
+    LaunchedEffect(state.gone) { if (state.gone) exits.onBack() }
     LaunchedEffect(state.meetup?.schoolId, state.meetup?.days) {
         val m = state.meetup ?: return@LaunchedEffect
         if (m.schoolId.isNotBlank() && m.days.isNotEmpty()) viewModel.loadMeetupDayScores(m.schoolId, m.days.toSet())

@@ -90,7 +90,7 @@ struct RankingList: View {
         let name = person.displayName.flatMap { $0.isEmpty ? nil : $0 } ?? handle ?? L("fd_someone")
         return HStack(spacing: 12) {
             Text("\(place)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink2).frame(minWidth: 22)
-            AvatarCircle(url: person.photoUrl, size: 38, uid: person.uid)
+            AvatarCircle(url: person.photoUrl, size: 38, uid: person.uid, name: name)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Cumbre.ink)
                 if let handle, handle != name { Text(handle).font(.system(size: 12)).foregroundStyle(Cumbre.ink2).lineLimit(1) }
