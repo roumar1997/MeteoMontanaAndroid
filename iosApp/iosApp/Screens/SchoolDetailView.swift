@@ -30,7 +30,7 @@ struct SchoolDetailView: View {
     @State private var windOn = true
     @State var user: CLLocationCoordinate2D?
     /// Llave de su seguimiento de la posición.
-    @State private var following: UUID?
+    @State private var locationKey: UUID?
     /// Lo que trae el enlace, hasta que lleguen las piedras.
     @State private var pendingVia: String?
     @State var showsChat = false
@@ -113,8 +113,8 @@ struct SchoolDetailView: View {
         }
         .onDisappear {
             compass.stop()
-            AppDependencies.shared.locationBridge.stopStream(following)
-            following = nil
+            AppDependencies.shared.locationBridge.stopStream(locationKey)
+            locationKey = nil
         }
     }
 
@@ -341,8 +341,8 @@ struct SchoolDetailView: View {
 
     private func followUser() {
         let bridge = AppDependencies.shared.locationBridge
-        guard following == nil, bridge.hasPermission() else { return }
-        following = bridge.startStream { at in
+        guard locationKey == nil, bridge.hasPermission() else { return }
+        locationKey = bridge.startStream { at in
             DispatchQueue.main.async { user = CLLocationCoordinate2D(latitude: at.lat, longitude: at.lon) }
         }
     }

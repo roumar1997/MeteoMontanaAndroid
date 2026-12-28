@@ -12,7 +12,7 @@ struct ApproachFollowView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var user: CLLocationCoordinate2D?
     /// Llave de su seguimiento de la posición.
-    @State private var following: UUID?
+    @State private var locationKey: UUID?
     @State private var pin: ApproachPin?
     @State private var placing = false
     @State private var spot: PinSpot?
@@ -33,9 +33,9 @@ struct ApproachFollowView: View {
             .task {
                 let bridge = AppDependencies.shared.locationBridge
                 guard bridge.hasPermission() else { return }
-                following = bridge.startStream { loc in DispatchQueue.main.async { user = CLLocationCoordinate2D(latitude: loc.lat, longitude: loc.lon) } }
+                locationKey = bridge.startStream { loc in DispatchQueue.main.async { user = CLLocationCoordinate2D(latitude: loc.lat, longitude: loc.lon) } }
             }
-            .onDisappear { AppDependencies.shared.locationBridge.stopStream(following) }
+            .onDisappear { AppDependencies.shared.locationBridge.stopStream(locationKey) }
             .sheet(item: $pin) { ApproachPinSheet(pin: $0) }
             .sheet(item: $spot) { s in NewApproachPinSheet(approachId: approach.id, at: s.at) { placing = false; onChanged(); dismiss() } }
             .sheet(isPresented: $asksDelete) {

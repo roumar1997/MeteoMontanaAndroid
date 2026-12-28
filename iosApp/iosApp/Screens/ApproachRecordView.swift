@@ -41,7 +41,7 @@ struct ApproachRecordView: View {
     @State private var errorMessage: String?
     @State private var userCoord: CLLocationCoordinate2D?
     /// Llave de su seguimiento de la posición.
-    @State private var following: UUID?
+    @State private var locationKey: UUID?
 
     @State private var placingPin = false
     @State private var newPinCoord: CLLocationCoordinate2D?
@@ -90,7 +90,7 @@ struct ApproachRecordView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cerrar") {
-                        AppDependencies.shared.locationBridge.stopStream(following)
+                        AppDependencies.shared.locationBridge.stopStream(locationKey)
                         timer?.invalidate()
                         dismiss()
                     }
@@ -99,7 +99,7 @@ struct ApproachRecordView: View {
         }
         .task {
             guard AppDependencies.shared.locationBridge.hasPermission() else { return }
-            following = AppDependencies.shared.locationBridge.startStream { loc in
+            locationKey = AppDependencies.shared.locationBridge.startStream { loc in
                 DispatchQueue.main.async {
                     userCoord = CLLocationCoordinate2D(latitude: loc.lat, longitude: loc.lon)
                 }
@@ -108,7 +108,7 @@ struct ApproachRecordView: View {
         .onDisappear {
             timer?.invalidate()
             timer = nil
-            AppDependencies.shared.locationBridge.stopStream(following)
+            AppDependencies.shared.locationBridge.stopStream(locationKey)
         }
     }
 
