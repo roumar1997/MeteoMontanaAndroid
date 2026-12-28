@@ -144,7 +144,7 @@ private struct MeetupChatCard: View {
                         pill("arrow.triangle.turn.up.right.diamond", "group_chat_screen_v3_como_llegar") { openDirections(lat: lat.doubleValue, lon: lon.doubleValue) }
                     }
                     pill("person.badge.plus", "chat_invite", onInvite)
-                    if !MeetupGearItem.shared.forPlace(discipline: meetup.discipline, gym: meetup.isGymMeetup).isEmpty { pill("backpack", "meetup_detail_my_gear", onGear) }
+                    if !MeetupGearItem.shared.toBring(discipline: meetup.discipline, gym: meetup.isGymMeetup).isEmpty { pill("backpack", "meetup_detail_my_gear", onGear) }
                 }
             }
         }

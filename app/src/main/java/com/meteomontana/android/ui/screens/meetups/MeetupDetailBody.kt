@@ -144,7 +144,7 @@ internal fun MeetupDescriptionCard(text: String?, editable: Boolean, onEdit: () 
 @Composable
 internal fun MeetupGearCard(meetup: Meetup, canEdit: Boolean, onEdit: () -> Unit) {
     // En un rocódromo sin vía no hay nada que llevar: la tarjeta solo ofrecía una hoja vacía.
-    val nothingToBring = MeetupGearItem.forPlace(meetup.discipline, meetup.gymId != null).isEmpty()
+    val nothingToBring = MeetupGearItem.toBring(meetup.discipline, meetup.gymId != null).isEmpty()
     if (meetup.gearCoverage.isEmpty() && (!canEdit || nothingToBring)) return
     PageCard(stringResource(R.string.fl_meetup_gear), trailing = {
         if (canEdit) SmallAction(stringResource(com.meteomontana.android.feature.chat.R.string.meetup_detail_my_gear), CumbreIcons.Backpack, onEdit)

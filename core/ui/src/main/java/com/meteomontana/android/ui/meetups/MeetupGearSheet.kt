@@ -42,9 +42,9 @@ private fun legacyKey(item: String): String = when (item) {
     else -> "crashpads"
 }
 
-/** Material que se ofrece según el lugar y la modalidad (misma regla que al crear la quedada: `forPlace`). */
+/** Material que se ofrece según el lugar y la modalidad (`MeetupGearItem.toBring`). */
 fun gearKeysForPlace(discipline: String?, gym: Boolean): List<String> =
-    MeetupGearItem.forPlace(discipline, gym).map(::legacyKey)
+    MeetupGearItem.toBring(discipline, gym).map(::legacyKey)
 
 private fun labelRes(key: String): Int = when (key) {
     "cuerda" -> R.string.gear_rope

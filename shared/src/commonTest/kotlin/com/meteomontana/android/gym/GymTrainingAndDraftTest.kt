@@ -165,6 +165,14 @@ class GymTrainingAndDraftTest {
     }
 
     @Test
+    fun `sin decir bloque o via se puede llevar de todo a la roca y nada al rocodromo`() {
+        assertEquals(listOf("ROPE", "GRIGRI", "QUICKDRAWS", "CRASHPAD"), MeetupGearItem.toBring(null, gym = false))
+        assertEquals(emptyList(), MeetupGearItem.toBring(null, gym = true))
+        assertEquals(listOf("CRASHPAD"), MeetupGearItem.toBring("BOULDER", gym = false))
+        assertEquals(listOf("ROPE", "GRIGRI"), MeetupGearItem.toBring("ROUTE", gym = true))
+    }
+
+    @Test
     fun `una escuela envia schoolId sin gymId y un nombre propio manda sobre el automatico`() {
         val r = MeetupDraft(name = "  Sabado de cuerda ").withSchool("zarzalejo", "Zarzalejo").toggleDay("2026-11-28").toRequest("x")
         assertEquals("zarzalejo", r.schoolId)

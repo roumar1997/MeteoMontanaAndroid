@@ -126,7 +126,7 @@ struct MeetupGearCard: View {
     var body: some View {
         let asked = meetup.gearCoverage
         // En un rocódromo sin vía no hay nada que llevar: la tarjeta solo ofrecía una hoja vacía.
-        let nothing = MeetupGearItem.shared.forPlace(discipline: meetup.discipline, gym: meetup.gymId != nil).isEmpty
+        let nothing = MeetupGearItem.shared.toBring(discipline: meetup.discipline, gym: meetup.gymId != nil).isEmpty
         if !asked.isEmpty || (canEdit && !nothing) {
             PageCard {
                 CardHeader(label: L("fl_meetup_gear")) { if canEdit { SmallAction(label: L("meetup_detail_my_gear"), icon: "backpack", action: onEdit) } }

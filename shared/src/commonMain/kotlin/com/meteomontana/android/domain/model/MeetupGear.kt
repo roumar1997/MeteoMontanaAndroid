@@ -38,6 +38,13 @@ object MeetupGearItem {
             else -> emptyList()
         }
 
+    /**
+     * Lo que puede llevar quien va. Como [forPlace], pero en roca y sin modalidad dicha, todo: nadie sabe aun que hara falta,
+     * y sin esto quien ya habia apuntado algo no podia cambiarlo.
+     */
+    fun toBring(discipline: String?, gym: Boolean): List<String> =
+        forPlace(if (discipline == null && !gym) "BOTH" else discipline, gym)
+
     /** Material que tiene sentido pedir segun la modalidad: vias: cuerda, gri-gri y cintas; bloque: crashpads. */
     fun forDiscipline(discipline: String?): List<String> = when (discipline) {
         "ROUTE" -> listOf(ROPE, GRIGRI, QUICKDRAWS)

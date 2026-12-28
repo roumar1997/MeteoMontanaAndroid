@@ -78,7 +78,7 @@ struct EditGearSheet: View {
     @State private var mine: [String: Int] = [:]
     @Environment(\.dismiss) private var dismiss
 
-    private var keys: [String] { MeetupGearItem.shared.forPlace(discipline: discipline, gym: gym).compactMap { GearJson.shared.keyFor(item: $0) } }
+    private var keys: [String] { MeetupGearItem.shared.toBring(discipline: discipline, gym: gym).compactMap { GearJson.shared.keyFor(item: $0) } }
 
     var body: some View {
         FloatingSheet(title: L("meetup_gear_sheet_title"), subtitle: placeName) {
