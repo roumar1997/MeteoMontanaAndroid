@@ -9,21 +9,14 @@ import Shared
 final class LineCommentsStore: ObservableObject {
     // Modelo de DOMINIO (LineComment), no el DTO de red — espejo de Android.
     @Published var comments: [LineComment] = []
-    private var loadedBlockId: String?
 
     // Regla DI (ARCHITECTURE §2): por los use cases del container, nunca la API.
     private var container: IosDependencyContainer { AppDependencies.shared.container }
 
     func load(blockId: String) async {
-        guard loadedBlockId != blockId else { return }
-        loadedBlockId = blockId
-        // La carga es pasiva (no una acción del usuario): si falla, no
-        // molestamos con banner; el hilo sale vacío y se reintenta al reabrir.
-        if let list = try? await container.getLineComments.invoke(blockId: blockId) {
-            comments = list
-        } else {
-            loadedBlockId = nil
-        }
+        // Al abrir la piedra y al abrir los comentarios: así salen los que han puesto otros mientras tanto. Si falla, no se
+        // molesta con un aviso (no es una acción del usuario) y se queda lo que hubiera.
+        if let list = try? await container.getLineComments.invoke(blockId: blockId) { comments = list }
     }
 
     /// true si el comentario ha llegado.

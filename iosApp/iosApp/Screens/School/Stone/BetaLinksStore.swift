@@ -11,20 +11,13 @@ import Shared
 @MainActor
 final class BetaLinksStore: ObservableObject {
     @Published var links: [BetaLink] = []
-    private var loadedBlockId: String?
 
     // Regla DI (ARCHITECTURE §2): por los use cases del container, nunca la API.
     private var container: IosDependencyContainer { AppDependencies.shared.container }
 
     func load(blockId: String) async {
-        guard loadedBlockId != blockId else { return }
-        loadedBlockId = blockId
-        // Carga pasiva: si falla, el hilo sale vacío y se reintenta al reabrir.
-        if let list = try? await container.getBetaLinks.invoke(blockId: blockId, lineId: nil) {
-            links = list
-        } else {
-            loadedBlockId = nil
-        }
+        // Al abrir la piedra y al abrir los vídeos. Si falla, se queda lo que hubiera.
+        if let list = try? await container.getBetaLinks.invoke(blockId: blockId, lineId: nil) { links = list }
     }
 
     /// true si el vídeo se ha guardado.

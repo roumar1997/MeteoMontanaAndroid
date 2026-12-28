@@ -287,6 +287,11 @@ private fun StoneAbout(block: Block, links: List<BetaLink>, onVideos: () -> Unit
 @Composable
 private fun StoneSheets(sheet: StoneSheet?, block: Block, faces: Int, sectors: List<Block>, journal: StoneJournal, community: StoneCommunity, host: StoneHost, show: (StoneSheet?) -> Unit) {
     val close = { show(null) }
+    // Lo que han puesto otros desde que se abrió la piedra.
+    LaunchedEffect(sheet) {
+        if (sheet is StoneSheet.Comments) community.comments.load(block.id)
+        if (sheet is StoneSheet.Videos) community.links.load(block.id)
+    }
     when (sheet) {
         null -> Unit
         is StoneSheet.Vote -> GradeVoteSheet(sheet.line, lineTitle(block, sheet.line), canVote = sheet.line.id in journal.done || sheet.line.id in journal.projects, community.votes, close)

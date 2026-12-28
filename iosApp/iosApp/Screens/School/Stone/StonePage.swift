@@ -249,7 +249,9 @@ struct StonePage: View {
         switch which {
         case .vote(let line): GradeVoteSheet(line: line, name: block.lineTitle(line), canVote: journal.done.contains(line.id) || journal.projects.contains(line.id), store: votes)
         case .comments(let line): LineCommentsSheet(line: line, title: block.lineTitle(line), blockId: block.id, comments: comments(of: line.id), store: comments)
+            .task { await comments.load(blockId: block.id) }
         case .videos(let of): LineVideosSheet(of: of, links: links(of: of.line?.id), store: links) { swap(.addVideo(of)) }
+            .task { await links.load(blockId: block.id) }
         case .addVideo(let of): AddVideoSheet(of: of, blockId: block.id, store: links) { swap(.videos(of)) }
         case .aspect(let photo): OrientationVoteSheet(store: votes, blockId: block.id, photos: block.stoneFaces.withPhoto.count, photoIndex: photo)
         case .delete:
