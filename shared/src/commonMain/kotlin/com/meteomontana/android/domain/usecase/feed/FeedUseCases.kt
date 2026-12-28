@@ -4,6 +4,7 @@ import com.meteomontana.android.domain.model.FeedComment
 import com.meteomontana.android.domain.model.FeedPost
 import com.meteomontana.android.domain.port.KeyValueStore
 import com.meteomontana.android.domain.repository.FeedRepository
+import com.meteomontana.android.domain.social.FollowStore
 
 /** Ámbitos del feed que entiende el backend. */
 object FeedScope {
@@ -24,15 +25,21 @@ object FeedKind {
 }
 
 /** Página del feed; [before] = id del último post (cursor hacia lo antiguo).
- *  [uid] solo con scope=user (posts de ese usuario; vacío si es privado). */
-class GetFeedPageUseCase(private val repo: FeedRepository) {
+ *  [uid] solo con scope=user (posts de ese usuario; vacío si es privado).
+ *  Lo de seguidos dice también quién ha aceptado mi solicitud: sin apuntarlo, el Feed lo seguía escondiendo. */
+class GetFeedPageUseCase(private val repo: FeedRepository, private val follows: FollowStore? = null) {
     @Throws(Exception::class)
     suspend operator fun invoke(
         scope: String,
         before: Long? = null,
         limit: Int = 20,
         uid: String? = null
-    ): List<FeedPost> = repo.getFeed(scope, before, limit, uid)
+    ): List<FeedPost> {
+        val since = follows?.moment() ?: 0
+        val page = repo.getFeed(scope, before, limit, uid)
+        if (scope == FeedScope.FOLLOWING) follows?.accepted(page.mapNotNull { it.author?.uid }.toSet(), since)
+        return page
+    }
 }
 
 /** Cuantas publicaciones enseña un perfil (el propio si [uid] es null); sirve para la ficha «Publicaciones». */

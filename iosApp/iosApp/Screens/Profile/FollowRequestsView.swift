@@ -39,6 +39,7 @@ final class FollowRequestsViewModel: ObservableObject {
 /// Solicitudes para seguirme: aceptar (y seguir también), aceptar o rechazar. Gemela de `FollowRequestsScreen.kt`.
 struct FollowRequestsView: View {
     @StateObject private var vm = FollowRequestsViewModel()
+    @StateObject private var follow = FollowModel()
     @State private var opened: PersonTarget?
 
     var body: some View {
@@ -49,15 +50,18 @@ struct FollowRequestsView: View {
         }
         .navigationDestination(item: $opened) { PublicProfileView(uid: $0.uid) }
         .task { await vm.load() }
+        .task { await follow.load() }
         .failureSheet($vm.failure)
     }
 
+    /// A quien ya sigo solo queda aceptarle.
     private func row(_ p: PublicProfile) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let followed = follow.now.markOf(uid: p.uid) == .following
+        return VStack(alignment: .leading, spacing: 0) {
             PersonRow(p, detail: L(vm.busy.contains(p.uid) ? "ac_sending" : "ac_wants_to_follow"), onTap: { opened = PersonTarget(uid: p.uid, name: p.shownName) }) { EmptyView() }
             FlowLayoutView(spacing: 6) {
-                ChoicePill(L("ac_accept_and_follow"), true) { Task { await vm.answer(p.uid, .acceptAndFollow) } }
-                ChoicePill(L("ac_accept"), false) { Task { await vm.answer(p.uid, .accept) } }
+                if !followed { ChoicePill(L("ac_accept_and_follow"), true) { Task { await vm.answer(p.uid, .acceptAndFollow) } } }
+                ChoicePill(L("ac_accept"), followed) { Task { await vm.answer(p.uid, .accept) } }
                 ChoicePill(L("ac_reject"), false) { Task { await vm.answer(p.uid, .reject) } }
             }
             .disabled(vm.busy.contains(p.uid))

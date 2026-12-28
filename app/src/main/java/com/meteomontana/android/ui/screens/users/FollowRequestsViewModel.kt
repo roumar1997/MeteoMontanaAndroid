@@ -1,5 +1,6 @@
 package com.meteomontana.android.ui.screens.users
 
+import com.meteomontana.android.domain.social.FollowMark
 import com.meteomontana.android.domain.social.FollowStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,6 +25,8 @@ data class FollowRequestsState(
     val error: String? = null,
     val people: List<PublicProfile> = emptyList(),
     val busy: Set<String> = emptySet(),
+    /** A quiénes ya sigo: a esos solo queda aceptarles. */
+    val following: Set<String> = emptySet(),
     val failure: String? = null
 )
 
@@ -40,7 +43,13 @@ class FollowRequestsViewModel @Inject constructor(
     private val _state = MutableStateFlow(FollowRequestsState())
     val state: StateFlow<FollowRequestsState> = _state.asStateFlow()
 
-    init { load() }
+    init {
+        load()
+        viewModelScope.launch { follows.load() }
+        viewModelScope.launch {
+            follows.observe().collect { now -> _state.update { it.copy(following = now.marks.filterValues { m -> m == FollowMark.FOLLOWING }.keys) } }
+        }
+    }
 
     fun load() {
         _state.update { it.copy(loading = it.people.isEmpty(), error = null) }

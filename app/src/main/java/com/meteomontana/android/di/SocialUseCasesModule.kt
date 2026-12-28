@@ -90,8 +90,8 @@ object SocialUseCasesModule {
         repo, com.meteomontana.android.data.local.SharedPrefsKeyValueStore(context, "cumbre_profile_prefs"))
 
     @Provides @Singleton
-    fun provideGetFeedPageUseCase(repo: com.meteomontana.android.domain.repository.FeedRepository) =
-        com.meteomontana.android.domain.usecase.feed.GetFeedPageUseCase(repo)
+    fun provideGetFeedPageUseCase(repo: com.meteomontana.android.domain.repository.FeedRepository, follows: FollowStore) =
+        com.meteomontana.android.domain.usecase.feed.GetFeedPageUseCase(repo, follows)
 
     @Provides @Singleton
     fun provideGetFeedPostUseCase(repo: com.meteomontana.android.domain.repository.FeedRepository) =

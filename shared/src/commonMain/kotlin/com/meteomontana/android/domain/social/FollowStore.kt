@@ -87,6 +87,11 @@ class FollowStore(
         s.learned(uids.associateWith { FollowMark.FOLLOWING } + gone, since)
     }
 
+    /** Salen en mi Feed de seguidos, pedido en [since]: a quien tenía mi solicitud pendiente, me la ha aceptado. */
+    fun accepted(uids: Set<String>, since: Long) = edit { s ->
+        s.learned(uids.filter { s.follows.marks[it] == FollowMark.REQUESTED }.associateWith { FollowMark.FOLLOWING }, since)
+    }
+
     /** Al bloquear a alguien se deja de seguirle. */
     fun blocked(uid: String) = edit { it.changed(uid, FollowMark.NOT_FOLLOWING) }
 

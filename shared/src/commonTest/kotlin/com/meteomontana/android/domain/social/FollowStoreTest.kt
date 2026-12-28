@@ -102,6 +102,19 @@ class FollowStoreTest {
         assertEquals(none, FollowMark.afterTap(asked, isPublic = false))
     }
 
+    @Test fun someoneInMyFeedHasAcceptedMyRequest() = runTest {
+        store.know("pri", FollowStatus(0, 0, iFollowThem = false, theyFollowMe = false), store.moment())
+        store.toggle("pri")
+        assertEquals(FollowMark.REQUESTED, mark("pri"))
+        val before = store.moment()
+        store.accepted(setOf("pri", "leo"), before)
+        assertEquals(FollowMark.FOLLOWING, mark("pri"))
+        assertNull(mark("leo"))
+        store.toggle("pri")
+        store.accepted(setOf("pri"), before)
+        assertEquals(FollowMark.NOT_FOLLOWING, mark("pri"))
+    }
+
     @Test fun itDoesNotAskTwiceInARow() = runTest {
         store.check("leo"); store.check("leo")
         assertEquals(1, server.checks)

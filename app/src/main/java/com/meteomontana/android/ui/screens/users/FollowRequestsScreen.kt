@@ -28,7 +28,7 @@ fun FollowRequestsScreen(onBack: () -> Unit, onUserClick: (String) -> Unit = {},
         when {
             state.loading || state.error != null -> item(key = "wait") { DiaryNotice(state.loading, state.error, viewModel::load) }
             state.people.isEmpty() -> item(key = "none") { EmptyNotice(stringResource(R.string.follow_requests_screen_v2_no_tienes_solicitudes_pendientes)) }
-            else -> cardOf("requests", state.people, { it.uid }) { p -> RequestRow(p, p.uid in state.busy, { onUserClick(p.uid) }) { viewModel.answer(p.uid, it) } }
+            else -> cardOf("requests", state.people, { it.uid }) { p -> RequestRow(p, p.uid in state.busy, p.uid in state.following, { onUserClick(p.uid) }) { viewModel.answer(p.uid, it) } }
         }
     }
     FailureSheet(state.failure, viewModel::dismissFailure)
@@ -36,11 +36,11 @@ fun FollowRequestsScreen(onBack: () -> Unit, onUserClick: (String) -> Unit = {},
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RequestRow(p: PublicProfile, busy: Boolean, onClick: () -> Unit, onAnswer: (RequestAnswer) -> Unit) = Column(Modifier.padding(bottom = 10.dp)) {
+private fun RequestRow(p: PublicProfile, busy: Boolean, followed: Boolean, onClick: () -> Unit, onAnswer: (RequestAnswer) -> Unit) = Column(Modifier.padding(bottom = 10.dp)) {
     PersonRow(p, onClick, stringResource(if (busy) R.string.ac_sending else R.string.ac_wants_to_follow))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ChoicePill(stringResource(R.string.ac_accept_and_follow), true, { if (!busy) onAnswer(RequestAnswer.AcceptAndFollow) })
-        ChoicePill(stringResource(R.string.ac_accept), false, { if (!busy) onAnswer(RequestAnswer.Accept) })
+        if (!followed) ChoicePill(stringResource(R.string.ac_accept_and_follow), true, { if (!busy) onAnswer(RequestAnswer.AcceptAndFollow) })
+        ChoicePill(stringResource(R.string.ac_accept), followed, { if (!busy) onAnswer(RequestAnswer.Accept) })
         ChoicePill(stringResource(R.string.ac_reject), false, { if (!busy) onAnswer(RequestAnswer.Reject) })
     }
 }
