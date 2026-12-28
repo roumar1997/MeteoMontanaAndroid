@@ -170,7 +170,7 @@ private struct RowThumb: View {
             Cumbre.softTerra
             Image(systemName: icon).font(.system(size: 20)).foregroundStyle(Cumbre.onSoftTerra)
             if case .server(let path) = photo { PhotoFill(path: path, maxPixel: 240) }
-            if let local { Image(uiImage: local).resizable().scaledToFill() }
+            if let local { Image(uiImage: local).resizable().scaledToFill().allowsHitTesting(false) }
         }
         .frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).accessibilityHidden(true)
         .task(id: photo) {

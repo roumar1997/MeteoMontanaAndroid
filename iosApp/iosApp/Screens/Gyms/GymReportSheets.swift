@@ -89,7 +89,7 @@ private struct GymPhotoRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if let photo = vm.photo {
-                Image(uiImage: photo).resizable().scaledToFill().frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 12)).accessibilityHidden(true)
+                Image(uiImage: photo).resizable().scaledToFill().allowsHitTesting(false).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 12)).accessibilityHidden(true)
             }
             ChoicePill(L(vm.photo == nil ? "gym_add_photo" : "gym_change_photo"), false) { presentSystemPhotoPicker(context: "gym-report") { [vm] in vm.photo = $0 } }
             if vm.photo == nil { Text(L("gym_optional")).font(.system(size: 13)).foregroundStyle(Cumbre.ink2) }

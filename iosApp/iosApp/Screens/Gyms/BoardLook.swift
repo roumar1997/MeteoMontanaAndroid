@@ -19,7 +19,7 @@ enum BoardStyle {
 struct BoardFace: View {
     let board: BoardKind
     var body: some View {
-        Color.clear.overlay { Image(photo).resizable().scaledToFill() }.clipped().accessibilityHidden(true)
+        Color.clear.overlay { Image(photo).resizable().scaledToFill() }.clipped().contentShape(Rectangle()).accessibilityHidden(true)
     }
 
     private var photo: String {

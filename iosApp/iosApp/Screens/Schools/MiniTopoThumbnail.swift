@@ -27,7 +27,7 @@ struct MiniTopoThumbnail: View {
     var body: some View {
         ZStack {
             Cumbre.rule.opacity(0.15)
-            if let image { Image(uiImage: image).resizable().scaledToFill() }
+            if let image { Image(uiImage: image).resizable().scaledToFill().allowsHitTesting(false) }
             if points.count >= 2 {
                 GeometryReader { geo in
                     Path { path in

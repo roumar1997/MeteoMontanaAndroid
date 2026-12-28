@@ -135,7 +135,7 @@ struct TopoPhotoView: View {
         ZStack {
             Color.black
             if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+                Image(uiImage: image).resizable().scaledToFill().allowsHitTesting(false)
                     .transition(.opacity)
             } else {
                 PhotoPlaceholder()

@@ -50,7 +50,7 @@ struct PhotoLinesPage: View {
             HStack(spacing: 12) {
                 Color.clear.frame(width: 84, height: 84)
                     .overlay {
-                        if let taken = face.photo { Image(uiImage: taken).resizable().scaledToFill() }
+                        if let taken = face.photo { Image(uiImage: taken).resizable().scaledToFill().allowsHitTesting(false) }
                         else if let path = face.existingPhoto { PhotoFill(path: path, maxPixel: 280) }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).accessibilityHidden(true)

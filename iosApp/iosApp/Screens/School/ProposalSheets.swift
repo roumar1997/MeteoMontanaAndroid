@@ -106,7 +106,7 @@ struct StonePhotosSheet: View {
 
     private func thumb(_ i: Int) -> some View {
         Color.clear.frame(width: 104, height: 104)
-            .overlay { if photos.indices.contains(i) { Image(uiImage: photos[i]).resizable().scaledToFill() } }
+            .overlay { if photos.indices.contains(i) { Image(uiImage: photos[i]).resizable().scaledToFill().allowsHitTesting(false) } }
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityElement().accessibilityLabel(L("fl_photo_number", i + 1)).accessibilityAddTraits(.isImage)
             .overlay(alignment: .topTrailing) {

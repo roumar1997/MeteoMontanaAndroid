@@ -106,7 +106,7 @@ struct NotificationRowView: View {
             FollowPill(uid: uid, name: n.actorName ?? "", model: follow)
         } else if let t = n.thumbUrl, let u = URL(string: t) {
             CachedImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { Rectangle().fill(Cumbre.paper) }
-                .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 10))
+                .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 10)).contentShape(Rectangle())
         } else if NotificationTarget.companion.of(n: n) != nil { MenuChevron() }
     }
 }

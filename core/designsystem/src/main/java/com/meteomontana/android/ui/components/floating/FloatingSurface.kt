@@ -1,8 +1,10 @@
 package com.meteomontana.android.ui.components.floating
 
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -74,6 +76,9 @@ fun floatingCardColor(): Color =
 fun Modifier.floatingBar(shape: Shape = CircleShape): Modifier =
     this.shadow(3.dp, shape, clip = false).clip(shape).background(floatingBarColor())
 
+/** Lo que se toca aquí, fuera de sus botones, no llega a lo que haya debajo. */
+fun Modifier.stopsTaps(): Modifier = pointerInput(Unit) { detectTapGestures {} }
+
 /** Tarjeta suelta sobre el mapa: opaca, redondeada y con más sombra que una barra. */
 @Composable
 fun Modifier.floatingCard(shape: Shape = Floating.CardShape): Modifier =
@@ -83,7 +88,7 @@ fun Modifier.floatingCard(shape: Shape = Floating.CardShape): Modifier =
 @Composable
 fun FloatingHeader(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.fillMaxWidth().floatingBar(Floating.HeaderShape)
+        modifier.fillMaxWidth().floatingBar(Floating.HeaderShape).stopsTaps()
             .defaultMinSize(minHeight = Floating.HeaderHeight).padding(start = 3.dp, end = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content

@@ -127,7 +127,7 @@ private struct FaceThumb: View {
         Button(action: action) {
             ZStack {
                 Cumbre.bg
-                if let photo = face.photo { Image(uiImage: photo).resizable().scaledToFill() }
+                if let photo = face.photo { Image(uiImage: photo).resizable().scaledToFill().allowsHitTesting(false) }
                 else if let path = face.existingPhoto { PhotoFill(path: path, maxPixel: 220) }
                 else { Image(systemName: "photo").font(.system(size: 17)).foregroundStyle(Cumbre.ink2) }
             }

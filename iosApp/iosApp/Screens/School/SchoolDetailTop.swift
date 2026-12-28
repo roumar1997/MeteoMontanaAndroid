@@ -22,7 +22,7 @@ struct SchoolDetailHeader: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.leading, 3).padding(.trailing, 5)
-        .floatingBar(radius: Floating.headerRadius)
+        .floatingBar(radius: Floating.headerRadius).stopsTaps()
         .task(id: whole) {
             guard whole, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
             whole = false

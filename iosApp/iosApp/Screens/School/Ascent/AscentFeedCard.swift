@@ -50,7 +50,7 @@ struct AscentFeedCard: View {
         } label: {
             HStack(spacing: 12) {
                 if let photo {
-                    Image(uiImage: photo).resizable().scaledToFill().frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 12))
+                    Image(uiImage: photo).resizable().scaledToFill().allowsHitTesting(false).frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 12))
                 } else {
                     Image(systemName: "camera").font(.system(size: 18)).foregroundStyle(Cumbre.terra).frame(width: 24)
                 }

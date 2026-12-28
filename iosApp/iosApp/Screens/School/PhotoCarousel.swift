@@ -109,7 +109,8 @@ struct PhotoFill: View {
     @State private var image: UIImage?
     var body: some View {
         Cumbre.paper
-            .overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } }
+            // Recortar no quita los toques: lo que sobresale de la foto, invisible, pulsaría lo que tiene alrededor.
+            .overlay { if let image { Image(uiImage: image).resizable().scaledToFill().allowsHitTesting(false) } }
             .clipped()
             .task(id: path) { image = await ImageCache.image(path, maxPixel: maxPixel) }
     }
@@ -191,7 +192,7 @@ struct WholePhoto<Photo: View>: View {
             let width = same ? box.width : min(box.width, box.height * ratio)
             ZStack {
                 if !same {
-                    Image(uiImage: image).resizable().scaledToFill().frame(width: box.width, height: box.height)
+                    Image(uiImage: image).resizable().scaledToFill().allowsHitTesting(false).frame(width: box.width, height: box.height)
                         .blur(radius: 22, opaque: true).overlay(Color(hex: 0x141412).opacity(0.4)).clipped().accessibilityHidden(true)
                 }
                 photo().frame(width: width, height: same ? box.height : width / max(ratio, 0.01))

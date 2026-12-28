@@ -168,7 +168,7 @@ struct AvatarCircle: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(Circle())
+        .clipShape(Circle()).contentShape(Circle())
         .overlay(Circle().stroke(Cumbre.rule, lineWidth: 1))
         .overlay(AvatarRing(badge: uid.flatMap { badges.badges[$0] }, size: size, animated: animated || size >= 60))
         // Con hadas o dragones animados (perfil): hueco encima y debajo para que no se corten ni tapen el nombre.

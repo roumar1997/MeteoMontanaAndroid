@@ -71,7 +71,7 @@ struct MeetupDetailView: View {
         } content: {
             if let url = meetup.photoUrl.flatMap({ URL(string: $0) }) {
                 Color.clear.aspectRatio(16 / 9, contentMode: .fit).overlay {
-                    CachedImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Cumbre.paper }
+                    CachedImage(url: url) { $0.resizable().scaledToFill().allowsHitTesting(false) } placeholder: { Cumbre.paper }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Floating.cardRadius, style: .continuous))
             }

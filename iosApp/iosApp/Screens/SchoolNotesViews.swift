@@ -76,7 +76,7 @@ struct NotesSectionView: View {
             TextField("", text: $draft, prompt: Text(schoolName.map { L("notes_write_hint", $0) } ?? L("notes_section_comparte_algo_util_orientacion")).foregroundStyle(Cumbre.ink2), axis: .vertical)
                 .lineLimit(3...8).focused($writing).font(.system(size: 15)).foregroundStyle(Cumbre.ink)
             if let image {
-                Color.clear.frame(height: 120).overlay { Image(uiImage: image).resizable().scaledToFill() }.clipShape(RoundedRectangle(cornerRadius: 12))
+                Color.clear.frame(height: 120).overlay { Image(uiImage: image).resizable().scaledToFill().allowsHitTesting(false) }.clipShape(RoundedRectangle(cornerRadius: 12))
                     .overlay(alignment: .topTrailing) {
                         Button { self.image = nil } label: {
                             Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(width: 28, height: 28).background(.black.opacity(0.6), in: Circle())

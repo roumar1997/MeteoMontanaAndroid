@@ -60,6 +60,7 @@ import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.SheetNote
 import com.meteomontana.android.ui.components.floating.floatingBar
+import com.meteomontana.android.ui.components.floating.stopsTaps
 import com.meteomontana.android.ui.guide.LocalGuideController
 import com.meteomontana.android.ui.guide.guideTarget
 import com.meteomontana.android.ui.icons.CumbreIcons
@@ -81,7 +82,7 @@ internal fun SchoolHeader(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, mo
     var whole by remember { mutableStateOf(false) }
     LaunchedEffect(whole) { if (whole) { delay(WHOLE_NAME_MS); whole = false } }
     Row(
-        Modifier.padding(horizontal = Floating.Side).fillMaxWidth().floatingBar(Floating.HeaderShape).padding(start = 3.dp, end = 5.dp),
+        Modifier.padding(horizontal = Floating.Side).fillMaxWidth().floatingBar(Floating.HeaderShape).stopsTaps().padding(start = 3.dp, end = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BackIcon(onBack)

@@ -178,7 +178,7 @@ struct MeetupFinalStep: View {
             SheetField(model.defaultName, text: Binding(get: { model.draft.name }, set: { model.draft = model.draft.with(name: $0) }))
             HStack(spacing: 10) {
                 if let url = draft.photoUrl.flatMap({ URL(string: $0) }) {
-                    CachedImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Cumbre.paper }
+                    CachedImage(url: url) { $0.resizable().scaledToFill().allowsHitTesting(false) } placeholder: { Cumbre.paper }
                         .frame(width: 58, height: 58).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 WideButton(L(draft.photoUrl == nil ? "mw_photo_add" : "mw_photo_change"), look: .soft, enabled: !model.uploading, icon: "camera") { picking = true }

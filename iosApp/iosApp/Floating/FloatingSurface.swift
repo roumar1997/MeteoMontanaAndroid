@@ -29,6 +29,11 @@ extension View {
             .shadow(color: .black.opacity(0.16), radius: 5, y: 2))
     }
 
+    /// Lo que se toca aquí, fuera de sus botones, no llega a lo que haya debajo.
+    func stopsTaps(radius: CGFloat = Floating.headerRadius) -> some View {
+        contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous)).onTapGesture {}
+    }
+
     /// Botón redondo o píldora encendida: terracota con la misma sombra que las barras.
     fileprivate func floatingFill(active: Bool) -> some View {
         background(Capsule().fill(active ? Cumbre.terraFill : Cumbre.bg.opacity(0.93))
@@ -43,7 +48,7 @@ struct FloatingHeader<Content: View>: View {
         HStack(spacing: 0) { content }
             .frame(maxWidth: .infinity, minHeight: Floating.headerHeight)
             .padding(.leading, 3).padding(.trailing, 5)
-            .floatingBar(radius: Floating.headerRadius)
+            .floatingBar(radius: Floating.headerRadius).stopsTaps()
     }
 }
 
