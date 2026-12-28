@@ -56,17 +56,13 @@ final class LocationBridge: NSObject, IosLocationBridge, CLLocationManagerDelega
         // Dos peticiones a la vez: la segunda no puede dejar a la primera esperando para siempre.
         let waiting = pending
         pending = { waiting?($0); callback($0) }
-        // OJO: si el mapa de la escuela ya tiene un stream CONTINUO activo
-        // (startStream, el puntito de "mi ubicación"), NO se debe pedir
-        // requestLocation() a la vez sobre el mismo manager — Apple no
-        // soporta bien mezclar ambos modos y la petición puntual se quedaba
-        // sin resolver NUNCA (foto por cámara "sin ubicación" solo DENTRO de
-        // una escuela, nunca desde Escuelas, donde no hay stream corriendo;
-        // Rodrigo, 2026-08-22). El stream ya en marcha entrega la siguiente
-        // posición por didUpdateLocations, que resuelve `pending` igual.
-        if streamCallback == nil {
+        // OJO: con un seguimiento en marcha NO se pide requestLocation() a la vez sobre el mismo manager: Apple no soporta bien
+        // mezclarlos y la petición se quedaba sin resolver NUNCA (foto «sin ubicación» solo DENTRO de una escuela, 2026-08-22).
+        // Se reinicia el seguimiento, que entrega una posición nada más empezar y resuelve `pending`.
+        if followers.isEmpty {
+            asking = true
             manager.requestLocation()
-        }
+        } else { restart() }
     }
 
     /// La pide la pantalla de Tiempo cuando aún no hay permiso.
@@ -78,16 +74,36 @@ final class LocationBridge: NSObject, IosLocationBridge, CLLocationManagerDelega
     // requestLocation() cada 5 s daba fixes pobres en montaña (el GPS se
     // enfría entre peticiones). startUpdatingLocation mantiene el chip
     // caliente y afina en segundos, como las apps de mapas.
-    private var streamCallback: ((UserLocation) -> Void)?
+    /// Quién está siguiendo la posición. Son varios a la vez: al cambiar de pantalla, la nueva empieza antes de que la vieja se vaya,
+    /// y con uno solo la que se iba dejaba a la otra sin punto azul ni «mi ubicación».
+    private var followers: [UUID: (UserLocation) -> Void] = [:]
+    /// Hay un `requestLocation()` sin contestar. Al acabar, bien o mal, iOS para también el seguimiento.
+    private var asking = false
 
-    func startStream(callback: @escaping (UserLocation) -> Void) {
-        streamCallback = callback
+    /// Devuelve la llave para `stopStream`.
+    func startStream(callback: @escaping (UserLocation) -> Void) -> UUID {
+        let key = UUID()
+        followers[key] = callback
+        restart()
+        return key
+    }
+
+    func stopStream(_ key: UUID?) {
+        guard let key, followers.removeValue(forKey: key) != nil, followers.isEmpty else { return }
+        manager.stopUpdatingLocation()
+    }
+
+    /// Parar y empezar: iOS solo entrega la primera posición al empezar, y con el móvil quieto puede no haber otra.
+    private func restart() {
+        manager.stopUpdatingLocation()
         manager.startUpdatingLocation()
     }
 
-    func stopStream() {
-        streamCallback = nil
-        manager.stopUpdatingLocation()
+    /// La petición suelta se ha llevado por delante el seguimiento: se retoma.
+    private func asked() {
+        guard asking else { return }
+        asking = false
+        if !followers.isEmpty, hasPermission() { restart() }
     }
 
     // MARK: - CLLocationManagerDelegate
@@ -95,12 +111,14 @@ final class LocationBridge: NSObject, IosLocationBridge, CLLocationManagerDelega
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let loc = locations.last else { resolvePending(nil); return }
         let u = UserLocation(lat: loc.coordinate.latitude, lon: loc.coordinate.longitude)
-        streamCallback?(u)
+        followers.values.forEach { $0(u) }
         resolvePending(u)
+        asked()
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         resolvePending(nil)
+        asked()
     }
 
     private func resolvePending(_ location: UserLocation?) {
