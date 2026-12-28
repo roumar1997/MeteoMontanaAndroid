@@ -90,6 +90,10 @@ struct SchoolListView: View {
         .onChange(of: exploreContext) { _, c in explore.setContext(c) }
         .onChange(of: router.tabSchoolRequest?.id) { _, _ in consumeAssistantRequest() }
         .onChange(of: [vm.userLat, vm.userLon]) { _, _ in gyms.setOrigin(lat: vm.userLat, lon: vm.userLon) }
+        .task(id: scenePhase) {
+            // Con la lista abierta, al cambiar de hora cambian las notas.
+            while scenePhase == .active, (try? await Task.sleep(for: .milliseconds(NextHour.shared.waitMillis()))) != nil { await vm.refreshStaleScores() }
+        }
         .onChange(of: scenePhase) { _, phase in
             // Al volver de aceptar el permiso, la ubicación se pide sin tener que reabrir la app.
             if phase == .active { Task { await vm.refreshLocationIfNeeded(); await vm.refreshStaleScores() } }

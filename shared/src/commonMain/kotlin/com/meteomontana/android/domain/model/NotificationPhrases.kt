@@ -7,6 +7,9 @@ package com.meteomontana.android.domain.model
  * fall back to their previous text (older servers).
  */
 object NotificationPhrases {
+    /** Lo manda Cumbre, no una persona: sale con el logo. */
+    fun fromTeam(type: String): Boolean = type == "TEAM_MESSAGE" || type == "PROPOSAL_REVIEWED"
+
     fun action(type: String, many: Boolean, postPhrase: String?, lang: String): String? {
         val p = postPhrase?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val en = lang.lowercase().startsWith("en")

@@ -1,5 +1,8 @@
 package com.meteomontana.android.ui.screens.schools
 
+import com.meteomontana.android.domain.util.NextHour
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.saveable.listSaver
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -94,6 +97,10 @@ fun SchoolListScreen(
 ) {
     val access = rememberLocationAccess(viewModel::onLocationGranted)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshUnread(); viewModel.refreshStaleScores() }
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { while (true) { delay(NextHour.waitMillis()); viewModel.refreshStaleScores() } }
+    }
     // Los avisos y las fichas se abren en una capa encima: al cerrarla no hay ON_RESUME.
     LaunchedEffect(visible) { if (visible) { viewModel.refreshFavorites(); viewModel.refreshUnread() } }
     if (!welcomeDone(viewModel, access, onOnboardingActive)) return

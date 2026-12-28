@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.meteomontana.android.R
 import com.meteomontana.android.domain.model.Notification
+import com.meteomontana.android.domain.model.NotificationPhrases
 import com.meteomontana.android.domain.usecase.notifications.NotificationGroup
 
 // Color del iconito de la esquina según el tipo.
@@ -62,7 +63,7 @@ private fun cornerIcon(type: String): Pair<ImageVector, Color> = when (type) {
     "FEED_LIKE", "FEED_COMMENT_LIKE" -> Icons.Filled.Favorite to CornerRed
     "FEED_COMMENT" -> CumbreIcons.Bubble to CornerGreen
     "FEED_MENTION" -> Icons.Filled.AlternateEmail to CornerGreen
-    "MEETUP_NEW" -> CumbreIcons.Groups to CornerGold
+    "MEETUP_NEW", "MEETUP_JOINED" -> CumbreIcons.Groups to CornerGold
     else -> CumbreIcons.Bell to CornerGold
 }
 
@@ -77,7 +78,7 @@ internal fun notificationText(g: NotificationGroup): AnnotatedString {
     val subject = n.subject?.takeIf { it.isNotBlank() }
     val many = g.others > 0
     return buildAnnotatedString {
-        if (n.type == "TEAM_MESSAGE" || who == null) {
+        if (NotificationPhrases.fromTeam(n.type) || who == null) {
             withStyle(bold) { append(n.title) }
             n.body?.takeIf { it.isNotBlank() }?.let { append(" · "); append(it) }
         } else {
@@ -87,7 +88,7 @@ internal fun notificationText(g: NotificationGroup): AnnotatedString {
                 withStyle(bold) { append(stringResource(R.string.notif_n_more, g.others)) }
             }
             append(" ")
-            val phrased = com.meteomontana.android.domain.model.NotificationPhrases.action(n.type, many, n.postPhrase, com.meteomontana.android.util.AppText.lang())
+            val phrased = NotificationPhrases.action(n.type, many, n.postPhrase, com.meteomontana.android.util.AppText.lang())
             append(
                 if (phrased != null) phrased else when (n.type) {
                     "NEW_FOLLOWER" -> stringResource(R.string.notif_act_follow)
@@ -142,7 +143,7 @@ private fun UnreadDot() {
 /** La foto de quien provoca el aviso (o el logo, si es del equipo) con el tipo de aviso en la esquina. */
 @Composable
 private fun NotificationAvatar(n: Notification) = Box(Modifier.size(48.dp)) {
-    if (n.type == "TEAM_MESSAGE") {
+    if (NotificationPhrases.fromTeam(n.type)) {
         Image(painterResource(com.meteomontana.android.core.designsystem.R.drawable.logo_cumbre), null, Modifier.align(Alignment.CenterStart).size(44.dp).clip(CircleShape))
         return@Box
     }

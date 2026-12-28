@@ -13,7 +13,7 @@ private func cornerIcon(_ type: String) -> (symbol: String, color: Color) {
     case "FEED_LIKE", "FEED_COMMENT_LIKE": return ("heart.fill", cornerRed)
     case "FEED_COMMENT": return ("bubble.left.fill", cornerGreen)
     case "FEED_MENTION": return ("at", cornerGreen)
-    case "MEETUP_NEW": return ("person.3.fill", cornerGold)
+    case "MEETUP_NEW", "MEETUP_JOINED": return ("person.3.fill", cornerGold)
     default: return ("bell.fill", cornerGold)
     }
 }
@@ -44,7 +44,7 @@ struct NotificationRowView: View {
     // «**usuario** acción · hace X». Los avisos antiguos (sin actor) siguen con título y cuerpo.
     private var text: Text {
         let age = Text(" · " + notificationDateLabel(n.createdAt)).foregroundColor(Cumbre.ink2)
-        guard n.type != "TEAM_MESSAGE", let who = n.actorName else {
+        guard !NotificationPhrases.shared.fromTeam(type: n.type), let who = n.actorName else {
             var t = Text(n.title).fontWeight(.bold)
             // Text no admite `+=` (no es FloatingPoint): se suma con `+` y se avisa a SwiftLint.
             // swiftlint:disable:next shorthand_operator
@@ -84,7 +84,7 @@ struct NotificationRowView: View {
     // Foto redonda real (con la aureola de su título) o la inicial; iconito del tipo en la esquina.
     private var avatar: some View {
         ZStack(alignment: .bottomTrailing) {
-            if n.type == "TEAM_MESSAGE" {
+            if NotificationPhrases.shared.fromTeam(type: n.type) {
                 Image("logo_cumbre").resizable().scaledToFill()
                     .frame(width: 44, height: 44).clipShape(Circle())
             } else if let url = n.actorPhotoUrl {
@@ -94,7 +94,7 @@ struct NotificationRowView: View {
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(Cumbre.ink2)
                     .frame(width: 44, height: 44).background(Cumbre.paper2).clipShape(Circle())
             }
-            if n.type != "TEAM_MESSAGE" {
+            if !NotificationPhrases.shared.fromTeam(type: n.type) {
                 let icon = cornerIcon(n.type)
                 Image(systemName: icon.symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 20, height: 20).background(icon.color).clipShape(Circle())
