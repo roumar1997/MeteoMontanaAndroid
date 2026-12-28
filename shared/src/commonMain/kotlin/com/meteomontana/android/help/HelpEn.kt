@@ -97,7 +97,7 @@ internal val HELP_EN: List<HelpTopic> = listOf(
             ),
             HelpItem(
                 "When you are there",
-                "Under \"···\", next to the tabs, you will find the school chat, open to everyone, wherever you are. Inside, \"Here\" lets others know you are " +
+                "Under \"···\", at the top right, you will find the school chat, open to everyone, wherever you are. Inside, \"Here\" lets others know you are " +
                     "at the school.",
                 icon = "chat"
             ),

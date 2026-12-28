@@ -91,10 +91,10 @@ final class SchoolMapState: ObservableObject {
         byHand = true
     }
 
-    /// Tocar otra vez el sitio marcado lo desmarca, sin mover el mapa. false = no era el marcado.
-    func letGo(_ place: Block) -> Bool {
+    /// Tocar otra vez el sitio marcado lo desmarca y vuelve a la escuela entera, como al entrar. false = no era el marcado.
+    func letGo(_ place: Block, blocks: [Block], school: CLLocationCoordinate2D) -> Bool {
         guard litPlace == place.id else { return false }
-        litPlace = nil
+        frameSchool(blocks, school: school)
         return true
     }
 

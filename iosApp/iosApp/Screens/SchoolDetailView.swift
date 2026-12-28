@@ -141,12 +141,9 @@ struct SchoolDetailView: View {
     private func top(_ safeTop: CGFloat) -> some View {
         VStack(spacing: Floating.gap) {
             VStack(spacing: Floating.gap) {
-                SchoolDetailHeader(school: school, vm: vm, finder: finder, onBack: { dismiss() }, onSheet: { sheet = $0 })
-                HStack(spacing: 6) {
-                    FloatingSegmented(segments: SchoolTab.allCases.map { FloatingSegment($0, $0.label) }, selected: tab, onSelect: select)
-                        .guideTarget("detail.tabs")
-                    SchoolMoreButton(presence: presence) { sheet = .more }
-                }
+                SchoolDetailHeader(school: school, vm: vm, finder: finder, presence: presence, onBack: { dismiss() }, onSheet: { sheet = $0 })
+                FloatingSegmented(segments: SchoolTab.allCases.map { FloatingSegment($0, $0.label) }, selected: tab, onSelect: select)
+                    .guideTarget("detail.tabs")
                 SchoolStaleBanner(vm: vm) { Task { await vm.load(school: school) } }
             }
             .padding(.horizontal, Floating.side)
@@ -156,7 +153,7 @@ struct SchoolDetailView: View {
                                    people: presence.people.count, wind: vm.forecast?.current, windOn: $windOn,
                                    aspects: !data.orientations.isEmpty, aspect: data.aspect, onSheet: { sheet = $0 })
                     SchoolPlacesRows(blocks: data.blocks, user: user, lit: map.litPlace) { place in
-                        if map.letGo(place) { return }
+                        if map.letGo(place, blocks: shown, school: school.coordinate) { return }
                         // La tarjeta abierta del todo taparía el sitio al que se va.
                         if stage == .full { stage = .hours }
                         map.goTo(place, blocks: data.blocks)

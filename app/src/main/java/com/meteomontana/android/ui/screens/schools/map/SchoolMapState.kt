@@ -148,8 +148,8 @@ internal class SchoolMapState {
 
     fun movedByHand() { handled = true; byHand = true }
 
-    /** Tocar otra vez el sitio marcado lo desmarca, sin mover el mapa. false = no era el marcado. */
-    fun letGo(place: Block): Boolean = (place.id == litPlace).also { if (it) litPlace = null }
+    /** Tocar otra vez el sitio marcado lo desmarca y vuelve a la escuela entera, como al entrar. false = no era el marcado. */
+    fun letGo(place: Block, blocks: List<Block>): Boolean = (place.id == litPlace).also { if (it) frameSchool(blocks) }
 
     /** El mapa se ha parado en otro sitio. */
     fun moved() {

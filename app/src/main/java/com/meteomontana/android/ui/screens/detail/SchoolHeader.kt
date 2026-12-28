@@ -56,7 +56,6 @@ import com.meteomontana.android.ui.components.ProcessionaryIcon
 import com.meteomontana.android.ui.components.floating.Floating
 import com.meteomontana.android.ui.components.floating.FloatingHeaderButton
 import com.meteomontana.android.ui.components.floating.FloatingHeaderIcon
-import com.meteomontana.android.ui.components.floating.FloatingRoundButton
 import com.meteomontana.android.ui.components.floating.FloatingSheet
 import com.meteomontana.android.ui.components.floating.SheetAction
 import com.meteomontana.android.ui.components.floating.SheetNote
@@ -88,7 +87,7 @@ internal fun SchoolHeader(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, mo
         BackIcon(onBack)
         SchoolName(s.school.name.trim(), whole) { whole = !whole }
         if (whole) return@Row
-        val cell = Modifier.width(36.dp)
+        val cell = Modifier.width(34.dp)
         if (s.school.processionaryAlertActive) CaterpillarAlert(cell) { ui.sheet = DetailSheet.PROCESSIONARY }
         SchoolPhotoButton(s.school, finder, cell.guideTarget("detail.photo"))
         FloatingHeaderIcon(CumbreIcons.Directions, stringResource(R.string.fl_menu_directions), { openDirections(context, s.school.lat, s.school.lon) }, cell)
@@ -98,6 +97,7 @@ internal fun SchoolHeader(s: SchoolDetailUiState.Success, ui: SchoolDetailUi, mo
             models.detail::toggleFavorite, cell, tint = if (s.isFavorite) colors.primary else colors.onSurfaceVariant
         )
         FloatingHeaderIcon(CumbreIcons.Share, stringResource(R.string.fl_menu_share), { ui.sharing = true }, cell)
+        SchoolMoreButton(ui, models, cell)
     }
 }
 
@@ -129,13 +129,14 @@ private fun CaterpillarAlert(modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** Lo que no cabe en la cabecera. Relleno mientras se esté marcado como que se está allí. */
+/** El resto de acciones. En color mientras se esté marcado como que se está allí. */
 @Composable
-internal fun SchoolMoreButton(ui: SchoolDetailUi, models: SchoolDetailModels) {
+private fun SchoolMoreButton(ui: SchoolDetailUi, models: SchoolDetailModels, modifier: Modifier) {
     val presence by models.presence.state.collectAsStateWithLifecycle()
-    FloatingRoundButton(
-        CumbreIcons.More, stringResource(R.string.fl_menu), { ui.sheet = DetailSheet.MORE }, Modifier.testTag("detail_more"),
-        active = presence.here
+    val colors = MaterialTheme.colorScheme
+    FloatingHeaderIcon(
+        CumbreIcons.More, stringResource(R.string.fl_menu), { ui.sheet = DetailSheet.MORE }, modifier.testTag("detail_more"),
+        tint = if (presence.here) colors.primary else colors.onSurfaceVariant
     )
 }
 

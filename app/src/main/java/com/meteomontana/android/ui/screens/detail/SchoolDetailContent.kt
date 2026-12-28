@@ -150,7 +150,7 @@ internal fun SchoolDetailContent(s: SchoolDetailUiState.Success, viewModel: Scho
             ) {
                 SchoolDetailTop(s, tab, ui, models, exits) { picked -> tab = picked }
                 if (onMap) SchoolMapTop(s, guide, ui, models, user, windOn, { windOn = !windOn }, { chipsBottom = with(density) { it.toDp() } }) { place ->
-                    if (map.letGo(place)) return@SchoolMapTop
+                    if (map.letGo(place, s.blocks)) return@SchoolMapTop
                     if (stage == TodayStage.FULL) stage = TodayStage.HOURS
                     map.goTo(place, s.blocks)
                 }

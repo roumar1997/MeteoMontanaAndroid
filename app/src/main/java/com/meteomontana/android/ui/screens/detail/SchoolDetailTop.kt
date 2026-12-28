@@ -67,16 +67,13 @@ internal fun SchoolDetailTop(
     val finder: SchoolPhotoFinderViewModel = hiltViewModel()
     SchoolHeader(s, ui, models, finder, exits.onBack)
     SchoolPhotoSheet(finder, s.school.name) { blockId -> finder.cancel(); models.detail.openBlock(blockId) }
-    Row(Modifier.padding(horizontal = Floating.Side), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        FloatingSegmented(
+    FloatingSegmented(
         listOf(
             tabSegment(SchoolTab.MAP, R.string.fl_tab_map), tabSegment(SchoolTab.BLOCKS, R.string.fl_tab_guide),
             tabSegment(SchoolTab.WEATHER, R.string.fl_tab_weather), tabSegment(SchoolTab.NOTES, R.string.fl_tab_notes)
         ),
-        tab, onTab, Modifier.weight(1f).guideTarget("detail.tabs")
-        )
-        SchoolMoreButton(ui, models)
-    }
+        tab, onTab, Modifier.padding(horizontal = Floating.Side).fillMaxWidth().guideTarget("detail.tabs")
+    )
     s.offlineSnapshotAt?.let { NoticeCard { OfflineBanner(it) } }
     s.forecastCachedAt?.let { NoticeCard { StaleForecastBanner(it, models.detail::load) } }
 }

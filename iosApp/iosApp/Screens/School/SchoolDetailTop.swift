@@ -7,9 +7,10 @@ struct SchoolDetailHeader: View {
     let school: School
     @ObservedObject var vm: SchoolDetailViewModel
     @ObservedObject var finder: SchoolPhotoFinder
+    @ObservedObject var presence: PlacePresenceModel
     let onBack: () -> Void
     let onSheet: (SchoolSheet) -> Void
-    private let cell: CGFloat = 36
+    private let cell: CGFloat = 34
     /// Con el nombre entero los iconos se apartan un momento.
     @State private var whole = false
 
@@ -50,6 +51,9 @@ struct SchoolDetailHeader: View {
                            tint: vm.isFavorite ? Cumbre.terra : Cumbre.ink2) { vm.toggleFavorite(schoolId: school.id) }
             .frame(width: cell)
         FloatingHeaderIcon(icon: "square.and.arrow.up", label: L("fl_menu_share")) { onSheet(.share) }.frame(width: cell)
+        // El resto de acciones. En color mientras se esté marcado como que se está allí.
+        FloatingHeaderIcon(icon: "ellipsis", label: L("fl_menu"), tint: presence.here ? Cumbre.terra : Cumbre.ink2) { onSheet(.more) }
+            .frame(width: cell).accessibilityIdentifier("detail_more")
     }
 
     /// La oruga con su «!»: hay aviso de procesionaria. Al tocarla, qué es y qué hacer.
@@ -86,16 +90,6 @@ struct SchoolDetailHeader: View {
             ring().frame(width: 21, height: 21).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel(label)
-    }
-}
-
-/// Lo que no cabe en la cabecera. Relleno mientras se esté marcado como que se está allí.
-struct SchoolMoreButton: View {
-    @ObservedObject var presence: PlacePresenceModel
-    let action: () -> Void
-    var body: some View {
-        FloatingRoundButton(icon: "ellipsis", label: L("fl_menu"), active: presence.here, action: action)
-            .accessibilityIdentifier("detail_more")
     }
 }
 
