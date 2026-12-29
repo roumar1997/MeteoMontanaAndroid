@@ -168,6 +168,8 @@ struct PinMap: View {
     var padding = PinMapPadding()
     var clustered = false
     var raster: MapRaster?
+    /// Los nombres de los pueblos encima del satélite.
+    var names = false
     let onSelect: (String) -> Void
     var onTapEmpty: () -> Void = {}
     @Environment(\.colorScheme) private var scheme
@@ -175,7 +177,7 @@ struct PinMap: View {
     var body: some View {
         let dark = scheme == .dark
         PinMapCore(pins: pins, paint: paint, state: state, user: user, frame: frame, frameKey: frameKey, padding: padding,
-                   clustered: clustered, raster: raster, style: state.satellite ? .satellite : (dark ? .darkPaper : .osmPaper),
+                   clustered: clustered, raster: raster, style: state.satellite ? (names ? .satelliteNames : .satellite) : (dark ? .darkPaper : .osmPaper),
                    onSelect: onSelect, onTapEmpty: onTapEmpty)
             .overlay(alignment: .bottomLeading) {
                 // El crédito que piden el mapa y las fotos de satélite, siempre dentro de la parte libre.
