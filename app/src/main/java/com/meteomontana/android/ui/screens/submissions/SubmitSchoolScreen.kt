@@ -30,6 +30,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meteomontana.android.R
 import com.meteomontana.android.data.api.dto.SubmitSchoolRequest
+import com.meteomontana.android.domain.usecase.geo.SearchPlacesUseCase
 import com.meteomontana.android.domain.util.PastedCoordinates
 import com.meteomontana.android.ui.components.MiniSatellite
 import com.meteomontana.android.ui.components.floating.ChoicePill
@@ -83,7 +84,7 @@ fun SubmitSchoolScreen(onBack: () -> Unit, onMyProposals: () -> Unit, viewModel:
         }
     }) {
         PageCard(stringResource(R.string.submit_school_name)) { SheetField(name, { name = it }, stringResource(R.string.submit_school_screen_v2_ej_la_pedriza), properName = true) }
-        PlaceCard(lat, lon) { la, lo -> lat = la; lon = lo }
+        PlaceCard(lat, lon, viewModel.searchPlaces) { la, lo -> lat = la; lon = lo }
         PageCard(stringResource(R.string.pr_fix_style)) {
             Pills { CATALOG_STYLES.forEach { s -> ChoicePill(styleLabel(s), s in styles, { styles = if (s in styles) styles - s else styles + s }) } }
         }
@@ -103,7 +104,7 @@ fun SubmitSchoolScreen(onBack: () -> Unit, onMyProposals: () -> Unit, viewModel:
 
 /** Dónde está: pegando lo que copia Google Maps, estando allí o señalándolo en el mapa. */
 @Composable
-private fun PlaceCard(lat: Double?, lon: Double?, onChange: (Double, Double) -> Unit) {
+private fun PlaceCard(lat: Double?, lon: Double?, searchPlaces: SearchPlacesUseCase, onChange: (Double, Double) -> Unit) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -128,7 +129,7 @@ private fun PlaceCard(lat: Double?, lon: Double?, onChange: (Double, Double) -> 
             })
         }
     }
-    if (showMap) MapPointPicker(lat?.let { la -> lon?.let { la to it } }, onDismiss = { showMap = false }) { la, lo -> set(la, lo); showMap = false }
+    if (showMap) MapPointPicker(lat?.let { la -> lon?.let { la to it } }, searchPlaces, onDismiss = { showMap = false }) { la, lo -> set(la, lo); showMap = false }
 }
 
 @Composable

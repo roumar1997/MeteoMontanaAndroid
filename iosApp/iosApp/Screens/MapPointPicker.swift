@@ -48,10 +48,10 @@ struct MapPointPicker: View {
                 }
                 if !found.isEmpty {
                     VStack(spacing: 0) {
-                        ForEach(Array(found.enumerated()), id: \.element.id) { i, place in
+                        ForEach(Array(found.enumerated()), id: \.element.name) { i, place in
                             if i > 0 { RowRule() }
                             Button { choose(place) } label: {
-                                Text(place.label).font(.system(size: 15)).foregroundStyle(Cumbre.ink).multilineTextAlignment(.leading)
+                                Text(place.name).font(.system(size: 15)).foregroundStyle(Cumbre.ink).multilineTextAlignment(.leading)
                                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -85,40 +85,33 @@ struct MapPointPicker: View {
         let asked = query.trimmingCharacters(in: .whitespaces)
         guard !asked.isEmpty else { return }
         focused = false
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = asked
-        request.region = MKCoordinateRegion(center: center, span: MKCoordinateSpan(latitudeDelta: 10, longitudeDelta: 10))
-        let items = (try? await MKLocalSearch(request: request).start().mapItems) ?? []
+        let finder = AppDependencies.shared.container.searchPlaces
+        var places = (try? await finder.invoke(query: asked)) ?? []
+        if places.isEmpty { places = finder.tidy(places: await searchOnDevice(asked)) }
         // Mientras contestaba se ha escrito otra cosa.
         guard asked == query.trimmingCharacters(in: .whitespaces) else { return }
-        var seen = Set<String>()
-        let places = Array(items.map(FoundPlace.init).filter { seen.insert($0.label).inserted }.prefix(5))
         notFound = places.isEmpty
         if places.count == 1 { choose(places[0]) } else { found = places }
     }
 
     private func choose(_ place: FoundPlace) {
         found = []
-        go(place.at, zoom: 14)
+        go(CLLocationCoordinate2D(latitude: place.lat, longitude: place.lon), zoom: 14)
+    }
+
+    /// Fuera de España el servidor no busca: lo hace el móvil.
+    private func searchOnDevice(_ asked: String) async -> [FoundPlace] {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = asked
+        return ((try? await MKLocalSearch(request: request).start().mapItems) ?? []).map { item in
+            let p = item.placemark
+            let name = [item.name, p.locality, p.administrativeArea, p.country].compactMap { $0 }.joined(separator: ", ")
+            return FoundPlace(name: name, lat: p.coordinate.latitude, lon: p.coordinate.longitude)
+        }
     }
 
     private func goHere() async {
         if let here = await OneShotPosition.current() { go(here, zoom: 17) }
-    }
-}
-
-/// Un sitio del mundo encontrado por su nombre: «Zarzalejo, Madrid, España».
-private struct FoundPlace: Identifiable {
-    let label: String
-    let at: CLLocationCoordinate2D
-    var id: String { label }
-
-    init(_ item: MKMapItem) {
-        let p = item.placemark
-        var parts: [String] = []
-        for part in [item.name, p.locality, p.administrativeArea, p.country].compactMap({ $0 }) where !parts.contains(part) { parts.append(part) }
-        label = parts.joined(separator: ", ")
-        at = p.coordinate
     }
 }
 

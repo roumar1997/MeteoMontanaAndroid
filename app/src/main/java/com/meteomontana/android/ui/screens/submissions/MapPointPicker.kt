@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import com.meteomontana.android.ui.icons.CumbreIcons
-import android.location.Address
+import android.content.Context
+import com.meteomontana.android.domain.model.FoundPlace
+import com.meteomontana.android.domain.usecase.geo.SearchPlacesUseCase
 import android.location.Geocoder
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,7 +68,7 @@ import org.maplibre.android.maps.Style
  * para acercarse y se mueve el mapa hasta dejar el pin fijo del centro sobre la piedra.
  */
 @Composable
-internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit, onPick: (Double, Double) -> Unit) {
+internal fun MapPointPicker(start: Pair<Double, Double>?, searchPlaces: SearchPlacesUseCase, onDismiss: () -> Unit, onPick: (Double, Double) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -74,16 +76,16 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
     var zoom by remember { mutableStateOf(0.0) }
     var query by remember { mutableStateOf("") }
     var notFound by remember { mutableStateOf(false) }
-    var found by remember { mutableStateOf<List<Address>>(emptyList()) }
+    var found by remember { mutableStateOf<List<FoundPlace>>(emptyList()) }
     val focus = LocalFocusManager.current
 
     fun goTo(lat: Double, lon: Double, zoom: Double) {
         map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom))
     }
 
-    fun choose(place: Address) {
+    fun choose(place: FoundPlace) {
         found = emptyList()
-        goTo(place.latitude, place.longitude, 14.0)
+        goTo(place.lat, place.lon, 14.0)
     }
 
     fun search() {
@@ -91,10 +93,7 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
         if (asked.isEmpty()) return
         focus.clearFocus()
         scope.launch {
-            @Suppress("DEPRECATION")
-            val places = withContext(Dispatchers.IO) {
-                runCatching { Geocoder(context, Locale.getDefault()).getFromLocationName(asked, MAX_PLACES) }.getOrNull().orEmpty()
-            }.distinctBy { it.label() }
+            val places = runCatching { searchPlaces(asked) }.getOrDefault(emptyList()).ifEmpty { searchPlaces.tidy(searchOnDevice(context, asked)) }
             // Mientras contestaba se ha escrito otra cosa.
             if (asked != query.trim()) return@launch
             notFound = places.isEmpty()
@@ -137,7 +136,7 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
                     found.forEachIndexed { i, place ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Box(Modifier.fillMaxWidth().clickable { choose(place) }.heightIn(min = 48.dp).padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
-                            Text(place.label(), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontSize = 15.sp, lineHeight = 20.sp))
+                            Text(place.name, color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontSize = 15.sp, lineHeight = 20.sp))
                         }
                     }
                 }
@@ -153,10 +152,15 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
     }
 }
 
-/** «Zarzalejo, Madrid, España». */
-private fun Address.label(): String = getAddressLine(0) ?: listOfNotNull(featureName, adminArea, countryName).distinct().joinToString(", ")
+/** Fuera de España el servidor no busca: lo hace el móvil. */
+@Suppress("DEPRECATION")
+private suspend fun searchOnDevice(context: Context, asked: String): List<FoundPlace> = withContext(Dispatchers.IO) {
+    runCatching { Geocoder(context, Locale.getDefault()).getFromLocationName(asked, MAX_ON_DEVICE) }.getOrNull().orEmpty().map { a ->
+        FoundPlace(a.getAddressLine(0) ?: listOfNotNull(a.featureName, a.adminArea, a.countryName).joinToString(", "), a.latitude, a.longitude)
+    }
+}
 
-private const val MAX_PLACES = 5
+private const val MAX_ON_DEVICE = 5
 private const val PIN_DP = 44
 
 /** Desde más lejos, el pin tapa medio valle y el punto no diría nada. */

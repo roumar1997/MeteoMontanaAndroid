@@ -88,6 +88,11 @@ object NetworkModule {
         repo: com.meteomontana.android.domain.repository.CountryRepository
     ) = com.meteomontana.android.domain.usecase.geo.GetCountriesUseCase(repo)
 
+    @Provides
+    @Singleton
+    fun provideSearchPlaces(api: com.meteomontana.android.data.api.KtorGeoApi) =
+        com.meteomontana.android.domain.usecase.geo.SearchPlacesUseCase(com.meteomontana.android.data.repository.KtorPlaceSearchRepository(api))
+
     @Provides @Singleton
     fun provideKtorBlockApi(client: HttpClient) = KtorBlockApi(client)
 

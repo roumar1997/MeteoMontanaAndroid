@@ -3,6 +3,7 @@ package com.meteomontana.android.data.api
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import kotlinx.serialization.Serializable
 
 /**
@@ -23,6 +24,9 @@ data class CountryDto(
     val regions: List<String> = emptyList()
 )
 
+@Serializable
+data class PlaceDto(val name: String, val lat: Double, val lon: Double)
+
 class KtorGeoApi(private val client: HttpClient) {
     /**
      * El caller debe tolerar el fallo: sin red se cae a España, que es lo que
@@ -33,4 +37,8 @@ class KtorGeoApi(private val client: HttpClient) {
      */
     @Throws(Exception::class)
     suspend fun countries(): List<CountryDto> = client.get("geo/countries").body()
+
+    /** Pueblos y parajes de España por su nombre (OpenStreetMap). */
+    @Throws(Exception::class)
+    suspend fun places(query: String): List<PlaceDto> = client.get("geocode") { parameter("q", query) }.body()
 }

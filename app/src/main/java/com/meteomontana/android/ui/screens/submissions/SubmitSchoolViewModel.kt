@@ -32,7 +32,8 @@ data class CatalogOptions(
 class SubmitSchoolViewModel @Inject constructor(
     private val submitSchool: SubmitSchoolUseCase,
     private val getSchools: GetSchoolsUseCase,
-    private val getCountries: com.meteomontana.android.domain.usecase.geo.GetCountriesUseCase
+    private val getCountries: com.meteomontana.android.domain.usecase.geo.GetCountriesUseCase,
+    val searchPlaces: com.meteomontana.android.domain.usecase.geo.SearchPlacesUseCase
 ) : ViewModel() {
     private val _state = MutableStateFlow<SubmitState>(SubmitState.Idle)
     val state: StateFlow<SubmitState> = _state.asStateFlow()

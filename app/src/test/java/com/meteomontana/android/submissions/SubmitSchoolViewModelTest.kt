@@ -57,7 +57,7 @@ class SubmitSchoolViewModelTest {
     }
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm() = SubmitSchoolViewModel(submit, getSchools, getCountries)
+    private fun vm() = SubmitSchoolViewModel(submit, getSchools, getCountries, mockk())
 
     @Test fun `opciones son unicas ordenadas y sin blancos`() = runTest {
         val vm = vm(); advanceUntilIdle()
