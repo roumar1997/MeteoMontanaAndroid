@@ -16,6 +16,7 @@ struct MapPointPicker: View {
     @State private var focusToken = 0
     @State private var query = ""
     @State private var notFound = false
+    @State private var found: [FoundPlace] = []
     @State private var zoom: Double
     @FocusState private var focused: Bool
 
@@ -31,7 +32,7 @@ struct MapPointPicker: View {
 
     var body: some View {
         ZStack {
-            MapLibreView(center: start ?? CLLocationCoordinate2D(latitude: 40.4, longitude: -3.7), zoom: start == nil ? 5 : 16, style: .satellite,
+            MapLibreView(center: start ?? CLLocationCoordinate2D(latitude: 40.4, longitude: -3.7), zoom: start == nil ? 5 : 16, style: .satelliteNames,
                          onCameraChange: { c, z in center = c; zoom = z }, focusCoordinate: focus, focusZoom: focusZoom, focusToken: focusToken)
                 // La punta del pin marca el centro exacto: su lienzo es doble y ella cae en medio.
                 .overlay {
@@ -42,8 +43,21 @@ struct MapPointPicker: View {
                 HStack(spacing: 8) {
                     FloatingSearchField(text: $query, placeholder: L("map_pick_search"), focused: $focused)
                         .onSubmit { Task { await search() } }
-                        .onChange(of: query) { _, _ in notFound = false }
+                        .onChange(of: query) { _, _ in notFound = false; found = [] }
                     FloatingRoundButton(icon: "location", label: L("map_pick_here")) { Task { await goHere() } }
+                }
+                if !found.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(Array(found.enumerated()), id: \.element.id) { i, place in
+                            if i > 0 { RowRule() }
+                            Button { choose(place) } label: {
+                                Text(place.label).font(.system(size: 15)).foregroundStyle(Cumbre.ink).multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 4).floatingCard()
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 10) {
@@ -68,15 +82,43 @@ struct MapPointPicker: View {
     }
 
     private func search() async {
+        let asked = query.trimmingCharacters(in: .whitespaces)
+        guard !asked.isEmpty else { return }
+        focused = false
         let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = query
-        let found = try? await MKLocalSearch(request: request).start().mapItems.first
-        notFound = found == nil
-        if let c = found?.placemark.coordinate { go(c, zoom: 14) }
+        request.naturalLanguageQuery = asked
+        request.region = MKCoordinateRegion(center: center, span: MKCoordinateSpan(latitudeDelta: 10, longitudeDelta: 10))
+        let items = (try? await MKLocalSearch(request: request).start().mapItems) ?? []
+        // Mientras contestaba se ha escrito otra cosa.
+        guard asked == query.trimmingCharacters(in: .whitespaces) else { return }
+        var seen = Set<String>()
+        let places = Array(items.map(FoundPlace.init).filter { seen.insert($0.label).inserted }.prefix(5))
+        notFound = places.isEmpty
+        if places.count == 1 { choose(places[0]) } else { found = places }
+    }
+
+    private func choose(_ place: FoundPlace) {
+        found = []
+        go(place.at, zoom: 14)
     }
 
     private func goHere() async {
         if let here = await OneShotPosition.current() { go(here, zoom: 17) }
+    }
+}
+
+/// Un sitio del mundo encontrado por su nombre: «Zarzalejo, Madrid, España».
+private struct FoundPlace: Identifiable {
+    let label: String
+    let at: CLLocationCoordinate2D
+    var id: String { label }
+
+    init(_ item: MKMapItem) {
+        let p = item.placemark
+        var parts: [String] = []
+        for part in [item.name, p.locality, p.administrativeArea, p.country].compactMap({ $0 }) where !parts.contains(part) { parts.append(part) }
+        label = parts.joined(separator: ", ")
+        at = p.coordinate
     }
 }
 

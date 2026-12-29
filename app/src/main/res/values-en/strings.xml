@@ -787,7 +787,7 @@
     <string name="map_pick_search">Search a town or a place</string>
     <string name="map_pick_use">Use this spot</string>
     <string name="map_pick_here">I\'m here</string>
-    <string name="map_pick_map">On the map</string>
+    <string name="map_pick_map">Search on the map</string>
     <string name="map_pick_none">I can\'t find that place</string>
     <string name="map_pick_move">Move the map until the pin sits on the rock</string>
     <string name="wind_card_strong">Very windy · %1$d km/h</string>

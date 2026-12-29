@@ -27,6 +27,9 @@ object MapStyles {
     val SATELLITE = listOf(
         com.meteomontana.android.domain.util.MapTiles.SATELLITE,
     )
+    /** Los pueblos y los límites, en transparente, para ir encima del satélite. */
+    private const val PLACE_NAMES =
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
     val DARK = listOf(
         "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
         "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
@@ -49,6 +52,7 @@ object MapStyles {
     const val TOPO_MAX_ZOOM = 17        // OpenTopoMap corta en 17
     const val OSM_MAX_ZOOM = 19
     const val SATELLITE_MAX_ZOOM = 19   // Esri World Imagery, cobertura global
+    private const val PLACE_NAMES_MAX_ZOOM = 15
     const val DARK_MAX_ZOOM = 20        // CARTO basemaps
 
     /**
@@ -81,6 +85,12 @@ object MapStyles {
     // ── Presets sobre fondo PAPEL (mapas a pantalla: escuelas, quedadas) ──────
     val topoPaper get() = raster("topo", TOPO, "© OpenTopoMap (CC-BY-SA)", PAPER_BG, TOPO_MAX_ZOOM)
     val satellitePaper get() = raster("sat", SATELLITE, "Tiles © Esri", SATELLITE_BG, SATELLITE_MAX_ZOOM)
+    /** El satélite con los nombres de los pueblos encima, para saber dónde se está. */
+    val satelliteNames get() = "{\"version\":8,\"sources\":{" +
+        "\"sat\":{\"type\":\"raster\",\"tiles\":[\"${SATELLITE.first()}\"],\"tileSize\":256,\"maxzoom\":$SATELLITE_MAX_ZOOM}," +
+        "\"names\":{\"type\":\"raster\",\"tiles\":[\"$PLACE_NAMES\"],\"tileSize\":256,\"maxzoom\":$PLACE_NAMES_MAX_ZOOM}}," +
+        "\"layers\":[{\"id\":\"bg\",\"type\":\"background\",\"paint\":{\"background-color\":\"$SATELLITE_BG\"}}," +
+        "{\"id\":\"sat\",\"type\":\"raster\",\"source\":\"sat\"},{\"id\":\"names\",\"type\":\"raster\",\"source\":\"names\"}]}"
     val osmPaper get() = raster("osm", OSM, "© OpenStreetMap", PAPER_BG, OSM_MAX_ZOOM)
     val darkPaper get() = raster("carto", DARK, "© OpenStreetMap © CARTO", DARK_BG, DARK_MAX_ZOOM)
 

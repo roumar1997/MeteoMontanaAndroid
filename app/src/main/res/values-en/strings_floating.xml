@@ -417,7 +417,7 @@
     <string name="sb_search">Search</string>
     <string name="sb_use_typed">Use “%1$s”</string>
     <string name="sb_where">Where is it?</string>
-    <string name="sb_where_note">Point at it on the map, use your location if you are there, or paste the coordinates from Google Maps.</string>
+    <string name="sb_where_note">Search for it by name on the map, use your location if you are there, or paste the coordinates from Google Maps.</string>
     <string name="sb_paste">Paste coordinates</string>
     <string name="sb_no_location">I couldn’t tell where you are. Point at it on the map.</string>
     <string name="sb_area">Area</string>

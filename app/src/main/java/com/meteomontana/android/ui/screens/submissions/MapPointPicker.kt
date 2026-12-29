@@ -4,7 +4,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import com.meteomontana.android.ui.icons.CumbreIcons
+import android.location.Address
 import android.location.Geocoder
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import com.meteomontana.android.ui.components.floating.floatingCard
+import com.meteomontana.android.ui.theme.Sans
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,19 +74,31 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
     var zoom by remember { mutableStateOf(0.0) }
     var query by remember { mutableStateOf("") }
     var notFound by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<List<Address>>(emptyList()) }
+    val focus = LocalFocusManager.current
 
     fun goTo(lat: Double, lon: Double, zoom: Double) {
         map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom))
     }
 
+    fun choose(place: Address) {
+        found = emptyList()
+        goTo(place.latitude, place.longitude, 14.0)
+    }
+
     fun search() {
+        val asked = query.trim()
+        if (asked.isEmpty()) return
+        focus.clearFocus()
         scope.launch {
             @Suppress("DEPRECATION")
-            val found = withContext(Dispatchers.IO) {
-                runCatching { Geocoder(context, Locale.getDefault()).getFromLocationName(query, 1)?.firstOrNull() }.getOrNull()
-            }
-            notFound = found == null
-            if (found != null) goTo(found.latitude, found.longitude, 14.0)
+            val places = withContext(Dispatchers.IO) {
+                runCatching { Geocoder(context, Locale.getDefault()).getFromLocationName(asked, MAX_PLACES) }.getOrNull().orEmpty()
+            }.distinctBy { it.label() }
+            // Mientras contestaba se ha escrito otra cosa.
+            if (asked != query.trim()) return@launch
+            notFound = places.isEmpty()
+            if (places.size == 1) choose(places.first()) else found = places
         }
     }
 
@@ -85,7 +108,7 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
             newMapView(context).apply {
                 onCreate(null); onStart(); onResume()
                 getMapAsync { m ->
-                    m.setStyle(Style.Builder().fromJson(MapStyles.satellitePaper))
+                    m.setStyle(Style.Builder().fromJson(MapStyles.satelliteNames))
                     m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(center.first, center.second), if (start != null) 16.0 else 5.0))
                     m.addOnCameraIdleListener {
                         zoom = m.cameraPosition.zoom
@@ -107,8 +130,16 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
 
             Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(Floating.Side), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FloatingSearchField(query, { query = it; notFound = false }, stringResource(R.string.map_pick_search), Modifier.weight(1f), onSearch = ::search)
+                    FloatingSearchField(query, { query = it; notFound = false; found = emptyList() }, stringResource(R.string.map_pick_search), Modifier.weight(1f), onSearch = ::search)
                     FloatingRoundButton(CumbreIcons.Location, stringResource(R.string.map_pick_here), { scope.launch { currentLocation(context)?.let { goTo(it.lat, it.lon, 17.0) } } })
+                }
+                if (found.isNotEmpty()) Column(Modifier.fillMaxWidth().floatingCard().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    found.forEachIndexed { i, place ->
+                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Box(Modifier.fillMaxWidth().clickable { choose(place) }.heightIn(min = 48.dp).padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+                            Text(place.label(), color = MaterialTheme.colorScheme.onBackground, style = TextStyle(fontFamily = Sans, fontSize = 15.sp, lineHeight = 20.sp))
+                        }
+                    }
                 }
             }
             PlacingBar(
@@ -122,6 +153,10 @@ internal fun MapPointPicker(start: Pair<Double, Double>?, onDismiss: () -> Unit,
     }
 }
 
+/** «Zarzalejo, Madrid, España». */
+private fun Address.label(): String = getAddressLine(0) ?: listOfNotNull(featureName, adminArea, countryName).distinct().joinToString(", ")
+
+private const val MAX_PLACES = 5
 private const val PIN_DP = 44
 
 /** Desde más lejos, el pin tapa medio valle y el punto no diría nada. */

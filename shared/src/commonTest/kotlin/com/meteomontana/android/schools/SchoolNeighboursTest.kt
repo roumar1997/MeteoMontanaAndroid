@@ -41,6 +41,17 @@ class SchoolNeighboursTest {
     }
 
     @Test
+    fun `el mapa ensena las dos mas cercanas sin pegarse ni irse lejos`() {
+        fun tall(lat: Double, lon: Double, schools: List<School>) =
+            SchoolNeighbours.frame(lat, lon, SchoolNeighbours.around("x", lat, lon, schools)).let { (it.north - it.south) / 2 * 111.32 }
+        assertEquals(6.0, tall(40.560, -4.165, all), 0.01)
+        assertEquals(30.0, tall(40.548, -4.183, emptyList()), 0.01)
+        val far = SchoolNeighbours.around("x", 40.680, -4.050, all)
+        val frame = SchoolNeighbours.frame(40.680, -4.050, far)
+        far.take(2).forEach { assertTrue(it.school.lat in frame.south..frame.north && it.school.lon in frame.west..frame.east) }
+    }
+
+    @Test
     fun `un nombre vacio o muy corto no coincide con todas`() {
         assertTrue(SchoolNeighbours.around("", 40.450, -4.300, all).none { it.repeated })
         assertTrue(SchoolNeighbours.around("la", 40.450, -4.300, all).none { it.repeated })

@@ -846,7 +846,7 @@
     <string name="map_pick_search">Busca un pueblo o un lugar</string>
     <string name="map_pick_use">Usar este punto</string>
     <string name="map_pick_here">Estoy aquí</string>
-    <string name="map_pick_map">En el mapa</string>
+    <string name="map_pick_map">Buscar en el mapa</string>
     <string name="map_pick_none">No encuentro ese sitio</string>
     <string name="map_pick_move">Mueve el mapa hasta poner el pin en la piedra</string>
     <string name="wind_card_strong">Mucho viento · %1$d km/h</string>

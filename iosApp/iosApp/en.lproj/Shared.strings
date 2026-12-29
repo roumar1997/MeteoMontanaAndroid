@@ -1084,7 +1084,7 @@
 "map_mini_cards_buscar_vias_bloques" = "Search routes, sectors, parking…";
 "map_mini_cards_v2_sin_resultados_en_esta_escuela" = "No results in this school";
 "map_pick_here" = "I'm here";
-"map_pick_map" = "On the map";
+"map_pick_map" = "Search on the map";
 "map_pick_move" = "Move the map until the pin sits on the rock";
 "map_pick_none" = "I can't find that place";
 "map_pick_search" = "Search a town or a place";
@@ -1819,7 +1819,7 @@
 "sb_type_school" = "New school";
 "sb_use_typed" = "Use “%1$@”";
 "sb_where" = "Where is it?";
-"sb_where_note" = "Point at it on the map, use your location if you are there, or paste the coordinates from Google Maps.";
+"sb_where_note" = "Search for it by name on the map, use your location if you are there, or paste the coordinates from Google Maps.";
 "sb_zoom_in" = "Get closer: search for the town or zoom in.";
 "school_detail_loader_v4_sin_conexion_y_sin_snapshot" = "No connection and no snapshot — offline map only";
 "school_detail_screen_stale_forecast" = "Forecast from %1$@";

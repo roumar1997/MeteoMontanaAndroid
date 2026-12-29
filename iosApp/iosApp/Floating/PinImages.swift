@@ -12,6 +12,8 @@ enum PinKey {
     static func school(_ score: Int?, wet: Bool, selected: Bool, label: String? = nil) -> String {
         join(["school", score.map(String.init) ?? "", "\(wet)", "\(selected)", label ?? ""])
     }
+    /// Una escuela que alguien propone, entre las que ya hay.
+    static func proposed(label: String?) -> String { join(["proposed", label ?? ""]) }
     /// Solo el color, sin número: para mapas muy lejanos.
     static func dot(_ score: Int?, wet: Bool) -> String { join(["dot", score.map(String.init) ?? "", "\(wet)"]) }
     static func lines(_ count: Int, score: Int?, selected: Bool) -> String { join(["lines", "\(count)", score.map(String.init) ?? "", "\(selected)"]) }
@@ -46,6 +48,7 @@ enum PinImages {
         let p = key.split(separator: PinKey.sep, omittingEmptySubsequences: false).map(String.init)
         switch p[0] {
         case "school" where p.count == 5: return school(Int(p[1]), wet: p[2] == "true", selected: p[3] == "true", label: p[4].isEmpty ? nil : p[4])
+        case "proposed" where p.count == 2: return proposed(p[1].isEmpty ? nil : p[1])
         case "dot" where p.count == 3: return dot(Int(p[1]), wet: p[2] == "true")
         case "lines" where p.count == 4: return filled(p[1], scoreColor(Int(p[2])), p[3] == "true")
         case "gym" where p.count == 4: return gym(p[1], selected: p[2] == "true", label: p[3].isEmpty ? nil : p[3])
@@ -93,6 +96,14 @@ enum PinImages {
             circle(c, r - 3, selected ? color : .white)
             text(score.map(String.init) ?? "·", at: c, size: selected ? 16 : 12.5, color: selected ? .white : ink)
             if wet { drop(CGPoint(x: c.x + r * 0.78, y: c.y - r * 0.78)) }
+        }
+    }
+
+    private static func proposed(_ label: String?) -> UIImage {
+        disc(46, label: label) { c, r in
+            circle(c, r, .white)
+            circle(c, r - 3, terra)
+            text("·", at: c, size: 16, color: .white)
         }
     }
 

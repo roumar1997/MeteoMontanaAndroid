@@ -418,7 +418,7 @@
     <string name="sb_search">Busca</string>
     <string name="sb_use_typed">Usar «%1$s»</string>
     <string name="sb_where">¿Dónde está?</string>
-    <string name="sb_where_note">Señálala en el mapa, usa tu ubicación si estás allí o pega las coordenadas de Google Maps.</string>
+    <string name="sb_where_note">Búscala por su nombre en el mapa, usa tu ubicación si estás allí o pega las coordenadas de Google Maps.</string>
     <string name="sb_paste">Pegar coordenadas</string>
     <string name="sb_no_location">No he podido saber dónde estás. Señálala en el mapa.</string>
     <string name="sb_area">Zona</string>

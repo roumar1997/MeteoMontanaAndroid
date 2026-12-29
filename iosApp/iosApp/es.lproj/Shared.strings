@@ -1084,7 +1084,7 @@
 "map_mini_cards_buscar_vias_bloques" = "Buscar vías, sectores, parkings…";
 "map_mini_cards_v2_sin_resultados_en_esta_escuela" = "Sin resultados en esta escuela";
 "map_pick_here" = "Estoy aquí";
-"map_pick_map" = "En el mapa";
+"map_pick_map" = "Buscar en el mapa";
 "map_pick_move" = "Mueve el mapa hasta poner el pin en la piedra";
 "map_pick_none" = "No encuentro ese sitio";
 "map_pick_search" = "Busca un pueblo o un lugar";
@@ -1819,7 +1819,7 @@
 "sb_type_school" = "Escuela nueva";
 "sb_use_typed" = "Usar «%1$@»";
 "sb_where" = "¿Dónde está?";
-"sb_where_note" = "Señálala en el mapa, usa tu ubicación si estás allí o pega las coordenadas de Google Maps.";
+"sb_where_note" = "Búscala por su nombre en el mapa, usa tu ubicación si estás allí o pega las coordenadas de Google Maps.";
 "sb_zoom_in" = "Acércate más: busca el pueblo o amplía el mapa.";
 "school_detail_loader_v4_sin_conexion_y_sin_snapshot" = "Sin conexión y sin snapshot — solo mapa offline";
 "school_detail_screen_stale_forecast" = "Previsión de %1$@";
